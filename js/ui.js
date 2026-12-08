@@ -1457,7 +1457,9 @@
     x = Math.max(M, Math.min(x, vw - M - w)); y = Math.max(M, Math.min(y, vh - M - h));
     skTipEl.style.left = Math.round(x) + 'px'; skTipEl.style.top = Math.round(y) + 'px';
   }
-  function bindColSkills(root) {
+  // onPick(j): si tocar un icono elige esa técnica (el Movimiento Inicial del Entrenamiento): con el ratón, al pulsarlo;
+  // en pantallas táctiles, el primer toque enseña su ficha flotante y el segundo, sobre el mismo, la elige
+  function bindColSkills(root, onPick) {
     skTipHide();
     for (const b of $$('.sk-ic', root)) {
       // con el ratón, al pasar por encima; con el teclado, al enfocarlo; al tocarlo (pantallas táctiles), se abre o se
@@ -1466,7 +1468,12 @@
       b.onpointerleave = (e) => { if (e.pointerType === 'mouse') skTipHide(); };
       b.onfocus = () => { if (b.matches(':focus-visible')) skTipShow(b); };
       b.onblur = skTipHide;
-      b.onclick = (e) => { e.stopPropagation(); if (skAnchor === b && !matchMedia('(hover: hover)').matches) skTipHide(); else skTipShow(b); };
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const touch = !matchMedia('(hover: hover)').matches;
+        if (onPick && (!touch || skAnchor === b)) { skTipHide(); onPick(b.dataset.sk); return; }
+        if (skAnchor === b && touch) skTipHide(); else skTipShow(b);
+      };
     }
   }
   addEventListener('scroll', () => { if (skAnchor) skTipHide(); }, true);
@@ -1703,87 +1710,70 @@
   // ===== Entrenamiento (de cada personaje) =====
   // Es el del personaje elegido (el de la caja de la pantalla de inicio, que se ve a su lado): todo lo que se compra se
   // guarda en su ficha (d.chars[id]) y solo cuenta en sus partidas (desde el 18-11-2026; antes era de toda la cuenta).
-  // Desde el 05-12-2026 (a petición del usuario) va en tres pestañas (trTab, las de Ajustes: .set-tabs .atab), y se
-  // recuerda la abierta mientras el juego está abierto:
-  // - Habilidades (la primera): las técnicas que puede usar el personaje, solo las de su tipo (SS.charJutsus, en
-  //   js/data/tipos.js: son también las únicas que le salen al subir de nivel en la partida). Arriba, sus tipos, cuántas
-  //   tiene y qué significa; debajo, las técnicas como pequeñas tarjetas (las de la Colección en pequeño, .ccard.tk: su
-  //   icono y su nombre), agrupadas por tipo (dos grupos si tiene dos tipos; dentro, por clase, TECH_ORDER), con «EN USO»
-  //   en la elegida y un candado en las que aún no tiene; y a su lado (encima, si el panel es estrecho), la ficha de la que
-  //   se está viendo (trSel): su icono, nombre, tipo y clase, qué hace, su botón y qué da cada nivel en la partida. Tocar
-  //   una tarjeta muestra su ficha; su botón (al pasar el ratón o, en pantallas táctiles, en la tocada) y el de la ficha
-  //   la eligen o la compran.
-  //   Técnica inicial: la habilidad activa con la que empieza cada partida. Para elegirla hay que comprarla una vez
-  //   (SS.START_COST ShuriKoins) y queda elegida; luego se cambia entre las que tiene sin pagar. La gratis
-  //   (Save.freeStart, siempre de su tipo) ya es suya.
-  //   (Del 20-11 al 05-12-2026 se elegía en un desplegable bajo las pasivas, con todas las técnicas del juego agrupadas
-  //   por clase, porque todas valían para todos; antes, una tarjeta grande por técnica.)
-  // - Pasivas: las mejoras (SS.TRAINING, con su precio creciente, SS.trainCost): los niveles base de las pasivas de la
-  //   partida (con los que ya empieza cada partida; desde el 20-11-2026) y, detrás, las dos que no son pasivas de la
-  //   partida (crítico y rebarajados; hasta el 23-11-2026 iban aparte, en «Otras mejoras»). (Hasta el 05-12-2026, arriba
-  //   del todo, con «Habilidades pasivas» de título.)
-  // - Tabla de tipos: la tabla entera, con los tipos del personaje (tiposTableHtml; hasta el 05-12-2026, al final).
+  // Va en pestañas (trTab, las de Ajustes: .set-tabs .atab), y se recuerda la abierta mientras el juego está abierto:
+  // - Pasivas (la primera): arriba, en su propio apartado, el Movimiento Inicial (desde el 08-12-2026, a petición: una
+  //   mejora de un solo nivel, la `pick` de SS.TRAINING, con el icono de las habilidades). Sin ella, el personaje empieza
+  //   siempre con su habilidad básica (el `start` de su ficha, Save.freeStart); con ella, se elige con cuál empieza entre
+  //   todas las que puede usar (SS.charJutsus), sin comprarlas una a una: tocar un icono la elige (en pantallas táctiles,
+  //   el primer toque enseña su ficha flotante y el segundo la elige). Debajo, las mejoras (SS.TRAINING, con su precio
+  //   creciente, SS.trainCost): los niveles base de las pasivas de la partida y las dos que no lo son (crítico y
+  //   rebarajados).
+  // - Tabla de tipos: la tabla entera, con los tipos del personaje (tiposTableHtml).
+  // (Del 05 al 08-12-2026 había otra pestaña, la primera, «Habilidades»: las técnicas de su tipo como tarjetas, con su
+  // ficha al lado, y cada una se compraba por SS.START_COST ShuriKoins para poder elegirla de inicio. Se quitó a petición:
+  // ahora se eligen todas con el Movimiento Inicial. Quien ya había comprado alguna lo tiene desbloqueado: js/save.js)
   const TECH_ORDER = ['recto', 'linea', 'circulo', 'estallido', 'meteoritos', 'teledirigido', 'invocacion', 'trampa', 'orbital', 'desplegable', 'barrido', 'frontal', 'teletransporte', 'zona'];
-  const TR_TABS = [['hab', 'Habilidades'], ['pas', 'Pasivas'], ['tipos', 'Tabla de tipos']];
-  let trTab = 'hab', trSel = null; // la pestaña abierta y la técnica que se ve en la ficha (se recuerdan al volver)
+  const TR_TABS = [['pas', 'Pasivas'], ['tipos', 'Tabla de tipos']];
+  let trTab = 'pas'; // la pestaña abierta (se recuerda al volver)
   // su clase (su perfil o, si se llama igual que él, como una técnica genérica, su etiqueta: «Invocación»…)
   const tkKind = (J) => { const n = ((SS.ATTACKS && SS.ATTACKS[J.prof]) || {}).name || J.el; return n === J.name ? J.el : n; };
   const tkRank = (j) => { const i = TECH_ORDER.indexOf(SS.JUTSU[j].prof); return i < 0 ? 99 : i; };
-  // lo del personaje id: las técnicas de su tipo (list), las que tiene (own: la gratis y las compradas), con la que
-  // empieza (cur) y la gratis (free)
-  const trState = (id) => ({ list: SS.charJutsus(id), own: Save.startTechs(id), cur: Save.startTech(id), free: Save.freeStart(id) });
-  const trOwned = (S) => S.list.filter((j) => S.own.includes(j)).length;
-  // una técnica, como la tarjeta de un personaje: su botón (En uso / Elegir / su precio), «EN USO» y el candado
-  function tkCard(j, S) {
-    const J = SS.JUTSU[j], o = S.own.includes(j), use = j === S.cur;
-    const btn = use ? '<span class="cc-act on">En uso</span>' : o ? `<button class="cc-act" data-pick="${j}">Elegir</button>` : `<button class="cc-act" data-buy="${j}">${fmt(SS.START_COST)}${ic('ryo')}</button>`;
-    return `<div class="ccard tk${o ? '' : ' locked'}${use ? ' inuse' : ''}${j === trSel ? ' sel' : ''}" data-tk="${j}" tabindex="0" title="${J.name} · ${tkKind(J)}${j === S.free ? ' · gratis' : ''}${o ? '' : ' · ' + fmt(SS.START_COST) + ' ShuriKoins'}" aria-label="${J.name}">`
-      + `<div class="cc-art">${ic('j_' + j)}${btn}</div><div class="cc-nm">${J.name}</div>`
-      + (use ? '<span class="cur">EN USO</span>' : '') + (o ? '' : `<img class="lock mic" src="${SS.Icons.url('i_lock', 2)}" alt="Por comprar" draggable="false">`) + '</div>';
-  }
-  // la ficha de una técnica: su icono (en el color de su clase, el de la subida de nivel), nombre, tipo y clase; qué
-  // hace; su botón con lo que es para el personaje, y qué da cada nivel en la partida (J.t: el 1, al conseguirla)
-  function tkDetail(j, S, ch) {
-    const J = SS.JUTSU[j]; if (!J) return '';
-    const o = S.own.includes(j), use = j === S.cur, cat = ((SS.ATTACKS && SS.ATTACKS[J.prof]) || {}).color || '#9a9aa6';
-    const act = use ? '<span class="cd-inuse">En uso</span>' : o ? `<button class="btn" data-pick="${j}">Elegir</button>` : `<button class="btn" data-buy="${j}">Comprar · ${fmt(SS.START_COST)}${ic('ryo')}</button>`;
-    const note = use ? 'Es su técnica inicial: empieza cada partida con ella.' : j === S.free ? 'Gratis: es su técnica de serie.' : o ? 'Comprada: elígela para empezar la partida con ella.' : 'Cómprala para poder elegirla como técnica inicial.';
-    return `<div class="hd-head"><div class="hd-ic" style="--cat:${cat}">${ic('j_' + j)}</div><div class="hd-nm"><h3>${J.name}</h3><div class="hd-tags">${tiposHtml(jTipos(J))}<span class="lvt k-act" style="--cat:${cat}"><b>Activa</b> · ${tkKind(J)}</span></div></div></div>`
-      + `<p class="hd-desc">${J.desc || ''}</p>`
-      + `<div class="hd-act">${act}<small>${note}</small></div>`
-      + `<h4 class="hd-sub">En la partida, por nivel</h4><ol class="hd-lv">${(J.t || []).map((t, i) => `<li><b>${i + 1}</b><span>${t}</span></li>`).join('')}</ol>`;
-  }
-  // la pestaña Habilidades
-  function trHabHtml(id) {
-    const ch = SS.CHARS[id], S = trState(id), ts = ch.tipos || [];
-    if (!S.list.includes(trSel)) trSel = S.cur;
-    const groups = (ts.length ? ts : [null]).map((t) => [t, S.list.filter((j) => !t || SS.JUTSU[j].tipo === t).sort((a, b) => tkRank(a) - tkRank(b))]).filter(([, l]) => l.length);
-    const intro = ts.length > 1 ? ch.short + ' solo puede usar las técnicas de sus dos tipos: son las únicas que le saldrán al subir de nivel en la partida.' : ch.short + ' solo puede usar las técnicas de su tipo: son las únicas que le saldrán al subir de nivel en la partida.';
-    return `<div class="panel hb-top"><div class="hb-tp"><small>${ts.length > 1 ? 'Tipos' : 'Tipo'}</small>${tiposHtml(ts)}<span class="hb-n">Tienes ${trOwned(S)} de ${S.list.length}</span></div>`
-      + `<p class="muted">${intro}</p><p class="muted">Compra las que quieras para poder elegirlas como técnica inicial, la que llevas al empezar cada partida.</p></div>`
-      + `<div class="hb-main"><div class="panel hb-list">${groups.map(([t, l]) => `<section class="tk-group"><div class="tk-gh" style="--rc:${t ? SS.TIPOS[t].color : '#b07aff'}">${t ? tipoHtml(t) : ''}<span class="muted">${l.filter((j) => S.own.includes(j)).length}/${l.length}</span></div>`
-        + `<div class="tk-cards">${l.map((j) => tkCard(j, S)).join('')}</div></section>`).join('')}</div>`
-      + `<aside class="panel hb-detail" data-tk="${trSel}">${tkDetail(trSel, S, ch)}</aside></div>`;
-  }
   // una mejora de la pestaña Pasivas
   function upCard(id, t) {
     const l = Save.trainLevel(id, t.id), max = l >= t.max, cost = SS.trainCost(t, l);
     return `<div class="panel tcard">${ic(t.icon)}<div style="flex:1"><b>${t.name}</b><div class="muted t12">${t.desc}</div><div class="pips">${Array.from({ length: t.max }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div></div>${max ? '<span class="yellow">MÁX</span>' : `<button class="btn small" data-t="${t.id}">${fmt(cost)} ${ic('ryo')}</button>`}</div>`;
   }
-  // las pestañas: Habilidades (con cuántas tiene), Pasivas y Tabla de tipos. Sus iconos, siempre los mismos: desde la
-  // noche del 08-12-2026, los del usuario para cada pestaña, i_habilidades (la estrella) e i_pasivas (el escudo), y el
-  // de la tabla de tipos (i_tipos, también suyo). (Del 05-12 al 08-12-2026, el Rasen Shuriken y el de Regeneración; unas
-  // horas del 05-12-2026: el de su técnica gratis, el de Potencia y el rayo, i_bolt)
-  const TR_ICON = { hab: 'i_habilidades', pas: 'i_pasivas', tipos: 'i_tipos' };
-  function trTabsHtml(id) {
-    const S = trState(id), icon = TR_ICON;
-    return TR_TABS.map(([k, t]) => `<button class="atab ${k === trTab ? 'on' : ''}" data-tab="${k}">${ic(icon[k])}<span class="an">${t}</span>${k === 'hab' ? `<small>${trOwned(S)}/${S.list.length}</small>` : ''}</button>`).join('');
+  // el apartado del Movimiento Inicial: su tarjeta (como las demás mejoras) y debajo «Empieza con:» y los iconos de sus
+  // habilidades (la inicial, con borde dorado; bloqueados, apagados, hasta comprarlo)
+  const trPick = () => SS.TRAINING.find((t) => t.pick);
+  function trStartHtml(id) {
+    const t = trPick(); if (!t) return '';
+    const ch = SS.CHARS[id], on = Save.trainLevel(id, t.id) > 0, list = SS.charJutsus(id), cur = Save.startTech(id);
+    const order = list.slice().sort((a, b) => (b === cur) - (a === cur) || tkRank(a) - tkRank(b));
+    const note = on ? 'Toca una habilidad para que ' + ch.short + ' empiece la partida con ella.' : 'Desbloquéalo para poder elegir entre sus ' + list.length + ' habilidades. Mientras, empieza con su habilidad básica.';
+    return `<section class="tr-start${on ? '' : ' locked'}">${upCard(id, t)}<div class="panel tr-pick">`
+      + (cur && SS.JUTSU[cur] ? `<div class="sk-start"><span>Empieza con:</span> <b class="yellow">${SS.JUTSU[cur].name}</b></div>` : '')
+      + `<div class="sk-grid">${order.map((j) => `<button type="button" class="sk-ic${j === cur ? ' start' : ''}" data-sk="${j}" aria-label="${SS.JUTSU[j].name}">${ic('j_' + j)}</button>`).join('')}</div>`
+      + `<p class="muted t12">${note}</p></div></section>`;
+  }
+  function trBindStart(id) {
+    const box = $('.tr-start'); if (!box) return;
+    trBindUp(id, box, () => trRenderStart(id));
+    if (Save.trainLevel(id, trPick().id) <= 0) { bindColSkills(box); return; }
+    bindColSkills(box, (j) => {
+      const st = Save.charState(id), ch = SS.CHARS[id];
+      if (Save.startTech(id) === j) return;
+      click(); st.loadout = [j]; Save.persist();
+      toast(ch.short + ' empezará con ' + SS.JUTSU[j].name);
+      trRenderStart(id);
+    });
+  }
+  function trRenderStart(id) {
+    const box = $('.tr-start'); if (!box) return;
+    const tmp = document.createElement('div'); tmp.innerHTML = trStartHtml(id);
+    box.replaceWith(tmp.firstElementChild); trBindStart(id);
+  }
+  // las pestañas: Pasivas y Tabla de tipos. Sus iconos, los del usuario: i_pasivas (el escudo) e i_tipos. (i_habilidades,
+  // la estrella, el de la pestaña Habilidades hasta el 08-12-2026, es ahora el del Movimiento Inicial)
+  const TR_ICON = { pas: 'i_pasivas', tipos: 'i_tipos' };
+  function trTabsHtml() {
+    return TR_TABS.map(([k, t]) => `<button class="atab ${k === trTab ? 'on' : ''}" data-tab="${k}">${ic(TR_ICON[k])}<span class="an">${t}</span></button>`).join('');
   }
   SCREENS.train = () => {
     const d = D(), id = d.selected, ch = SS.CHARS[id];
     if (!ch || !d.chars[id] || !d.chars[id].owned) { setScreen('Entrenamiento', '<p class="muted">Necesitas un personaje para entrenar.</p>'); return; }
-    if (!TR_TABS.some(([k]) => k === trTab)) trTab = 'hab';
-    setScreen('Entrenamiento', `<div class="set-tabs tr-tabs" id="tr-tabs">${trTabsHtml(id)}</div><div id="tr-body" class="tr-body"></div>`);
+    if (!TR_TABS.some(([k]) => k === trTab)) trTab = 'pas';
+    setScreen('Entrenamiento', `<div class="set-tabs tr-tabs" id="tr-tabs">${trTabsHtml()}</div><div id="tr-body" class="tr-body"></div>`);
     for (const b of $$('#tr-tabs .atab')) b.onclick = () => {
       if (trTab === b.dataset.tab) return;
       click(); trTab = b.dataset.tab;
@@ -1797,77 +1787,26 @@
   function trRender(id) {
     const body = $('#tr-body'); if (!body) return;
     const ch = SS.CHARS[id];
-    if (trTab === 'pas') {
-      body.innerHTML = `<p class="muted tr-intro">Sube su nivel base: ${ch.short} empezará cada partida con ellas ya a ese nivel, y al subir de nivel podrás seguir mejorándolas desde ahí.</p><div class="grid train">${SS.TRAINING.map((t) => upCard(id, t)).join('')}</div>`;
-      trBindUp(id, body);
-    } else if (trTab === 'tipos') body.innerHTML = `<div class="panel tr-tipos">${tiposTableHtml(ch.tipos)}</div>`;
-    else {
-      body.innerHTML = trHabHtml(id);
-      // (la ficha, a la derecha, se queda a la vista al deslizar: bajo la cabecera del panel)
-      const head = $('#screen .screen-head'); body.style.setProperty('--hb-st', ((head ? head.offsetHeight : 60) + 12) + 'px');
-      trBindHab(id);
-    }
+    skTipHide();
+    if (trTab === 'tipos') { body.innerHTML = `<div class="panel tr-tipos">${tiposTableHtml(ch.tipos)}</div>`; return; }
+    body.innerHTML = trStartHtml(id)
+      + `<p class="muted tr-intro">Sube su nivel base: ${ch.short} empezará cada partida con ellas ya a ese nivel, y al subir de nivel podrás seguir mejorándolas desde ahí.</p><div class="grid train">${SS.TRAINING.filter((t) => !t.pick).map((t) => upCard(id, t)).join('')}</div>`;
+    trBindStart(id);
+    trBindUp(id, $('.grid.train', body));
   }
   // comprar un nivel: solo se rehace su tarjeta, no la pantalla entera (04-12-2026: rehacerla, con el menú, costaba de 40
-  // a 60 ms en cada compra), y la barra superior y el menú, con las ShuriKoins que quedan
-  function trBindUp(id, root) {
+  // a 60 ms en cada compra), y la barra superior y el menú, con las ShuriKoins que quedan. after: lo que hay que rehacer
+  // además (el Movimiento Inicial, su apartado entero)
+  function trBindUp(id, root, after) {
     const st = Save.charState(id);
     $$('[data-t]', root).forEach((b) => (b.onclick = () => {
       const t = SS.TRAINING.find((x) => x.id === b.dataset.t), l = Save.trainLevel(id, t.id);
       if (!Save.spend(SS.trainCost(t, l))) return toast('No tienes suficientes ShuriKoins.');
       st.training[t.id] = l + 1; Save.persist(); SS.Audio.sfx('levelup');
-      const card = b.closest('.tcard'), tmp = document.createElement('div'); tmp.innerHTML = upCard(id, t);
-      const nc = tmp.firstElementChild; card.replaceWith(nc); trBindUp(id, nc);
+      if (after) after();
+      else { const card = b.closest('.tcard'), tmp = document.createElement('div'); tmp.innerHTML = upCard(id, t); const nc = tmp.firstElementChild; card.replaceWith(nc); trBindUp(id, nc); }
       topbar(); if (docked()) renderMenu();
     }));
-  }
-  // la pestaña Habilidades: tocar una tarjeta muestra su ficha (sin redibujar las tarjetas; en una columna, la ficha
-  // sube a la vista); elegir o comprar rehace solo las tarjetas que cambian (la que estaba en uso y la nueva), la ficha y
-  // los contadores
-  function trBindHab(id) {
-    const list = $('.hb-list'), dt = $('.hb-detail'); if (!list || !dt) return;
-    const ch = SS.CHARS[id], st = Save.charState(id);
-    const show = (j, scroll) => {
-      trSel = j;
-      $$('.ccard.tk.sel', list).forEach((x) => x.classList.remove('sel'));
-      const c = $(`.ccard.tk[data-tk="${j}"]`, list); if (c) c.classList.add('sel');
-      dt.dataset.tk = j; dt.innerHTML = tkDetail(j, trState(id), ch); bindBtns(dt);
-      if (scroll && getComputedStyle(dt).position !== 'sticky') dt.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    };
-    const sync = (prev) => {
-      const S = trState(id);
-      for (const j of new Set([prev, S.cur, trSel])) {
-        const c = $(`.ccard.tk[data-tk="${j}"]`, list); if (!c) continue;
-        const tmp = document.createElement('div'); tmp.innerHTML = tkCard(j, S);
-        const n = tmp.firstElementChild; c.replaceWith(n); bindCard(n);
-      }
-      dt.innerHTML = tkDetail(trSel, S, ch); bindBtns(dt);
-      $$('.tk-group', list).forEach((g) => { const ids = $$('.ccard.tk', g).map((c) => c.dataset.tk); setText($('.tk-gh .muted', g), ids.filter((j) => S.own.includes(j)).length + '/' + ids.length); });
-      setText($('.hb-n'), 'Tienes ' + trOwned(S) + ' de ' + S.list.length);
-      setText($('#tr-tabs [data-tab="hab"] small'), trOwned(S) + '/' + S.list.length);
-    };
-    const act = (j, buy) => {
-      const prev = Save.startTech(id);
-      if (buy) {
-        if (!Save.spend(SS.START_COST)) { toast('No tienes suficientes ShuriKoins.'); return; }
-        st.techs = (st.techs || []).concat(j); SS.Audio.sfx('levelup');
-      } else click();
-      st.loadout = [j]; trSel = j; Save.persist();
-      toast(ch.short + ' empezará con ' + SS.JUTSU[j].name);
-      sync(prev);
-      if (buy) { topbar(); if (docked()) renderMenu(); }
-    };
-    function bindBtns(root) {
-      $$('[data-pick]', root).forEach((b) => (b.onclick = (e) => { e.stopPropagation(); act(b.dataset.pick, false); }));
-      $$('[data-buy]', root).forEach((b) => (b.onclick = (e) => { e.stopPropagation(); act(b.dataset.buy, true); }));
-    }
-    function bindCard(c) {
-      c.onclick = () => { if (trSel === c.dataset.tk) return; click(); show(c.dataset.tk, true); };
-      c.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); c.click(); } };
-      bindBtns(c);
-    }
-    $$('.ccard.tk', list).forEach(bindCard);
-    bindBtns(dt);
   }
 
   // ===== Tienda (desde el 01-12-2026: sustituye a la Invocación, que está en _retirado/invocacion/) =====

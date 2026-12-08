@@ -158,6 +158,9 @@
       const free = Save.freeStart(id), keep = c.techs.filter((j) => j !== free && SS.jutsuFits(ch, j));
       if (keep.length < c.techs.length) { d.ryo += (c.techs.length - keep.length) * (SS.START_COST || 0); c.techs = keep; }
     }
+    // Desde el 08-12-2026 ya no se compran las técnicas iniciales una a una: el Movimiento Inicial del Entrenamiento deja
+    // elegir cualquiera. Quien ya había comprado alguna en un personaje lo tiene desbloqueado gratis en ese personaje
+    for (const id in d.chars) { const c = d.chars[id]; if (c.techs && c.techs.length && !c.training.inicial) c.training.inicial = 1; }
     if (d.training) {
       for (const id in d.chars) { const c = d.chars[id]; if (c.owned) for (const t in d.training) c.training[t] = Math.max(c.training[t] || 0, d.training[t] || 0); }
       delete d.training;
@@ -284,8 +287,13 @@
       const pick = (l) => (l || []).find((j) => mine.includes(j));
       return (ch && (pick(ch.start) || pick(ch.pool))) || mine.find((j) => SS.JUTSU[j].tipo === t0) || mine[0] || SS.START_JUTSU;
     },
-    // las técnicas iniciales que tiene: la gratis y las compradas (solo las de su tipo que salen en partida)
-    startTechs(id) { const c = this.charState(id), ch = SS.CHARS[id]; return [this.freeStart(id)].concat(c.techs || []).filter((j, i, a) => SS.jutsuReady(j) && (!SS.jutsuFits || SS.jutsuFits(ch, j)) && a.indexOf(j) === i); },
+    // las técnicas iniciales que puede elegir: con el Movimiento Inicial del Entrenamiento (desde el 08-12-2026), todas las
+    // suyas (SS.charJutsus); sin él, solo la gratis. (Antes: la gratis y las compradas una a una, c.techs)
+    startTechs(id) {
+      const ch = SS.CHARS[id], free = this.freeStart(id);
+      const l = this.trainLevel(id, 'inicial') > 0 && SS.charJutsus ? [free].concat(SS.charJutsus(id)) : [free];
+      return l.filter((j, i, a) => SS.jutsuReady(j) && (!SS.jutsuFits || SS.jutsuFits(ch, j)) && a.indexOf(j) === i);
+    },
     // con la que empieza la partida: la elegida (loadout) o, si ya no la tiene o no sale en partida, la gratis
     startTech(id) { const own = this.startTechs(id), j = (this.charState(id).loadout || [])[0]; return own.includes(j) ? j : own[0]; },
     ownChar(id) {
