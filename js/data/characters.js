@@ -14,6 +14,9 @@
      name, short, rarity (0 Común … 4 Único), role, desc
      stats: { hp, spd, dmg, armor, regen, crit, area?, magnet? }
      pool: [sus técnicas favoritas: le salen algo más a menudo al subir de nivel], start: [con las que empieza la partida].
+       Desde el 08-12-2026 cada uno tiene en `start` su habilidad básica (su técnica de serie, gratis: Save.freeStart,
+       js/save.js): empieza con ella salvo que elija otra en el Entrenamiento. Tiene que ser de su tipo; si no, se usa la
+       primera de su tipo. Se ve en su ficha de la Colección («Empieza con:», js/ui.js → colSkillsHtml).
        (Todas las técnicas se ofrecen a todos los personajes: ver js/attacks.js.)
      foeSkill?, foeShot?: su técnica como enemigo y el diseño de su proyectil (ver SS.foeSkillOf y SS.foeShotOf en
        js/attacks.js); sin ellos, por turnos
@@ -117,7 +120,7 @@
       anime: 'naruto', name: 'Sakura Haruno', short: 'Sakura', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'Kunoichi de la Hoja con un control del chakra impecable. Pelea de cerca y encadena puñetazos y patadas sin descanso.',
       stats: { hp: 125, spd: 1.05, dmg: 1.0, armor: 1, regen: 0.5, crit: 0.08 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       // Diseño en pixel art de PixelLab, animado en las 8 direcciones (assets/characters/src/sakura: la exportación tal
       // cual; original en PERSONAJES/COLECCION NARUTO/HARUNO SAKURA/): reposo, correr, ataque (su gesto al lanzar
       // técnicas y, como enemigo, su golpe), golpe recibido y derrota. A la escala de Naruto (PL_K).
@@ -139,7 +142,7 @@
       anime: 'naruto', name: 'Sasuke Uchiha', short: 'Sasuke', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'El último del clan Uchiha, frío y brillante, siempre un paso por delante de su rival. Golpes rápidos cargados de electricidad y un Chidori que atraviesa todo lo que tiene delante y deja a los enemigos entumecidos.',
       stats: { hp: 125, spd: 1.1, dmg: 1.15, armor: 1, regen: 0.5, crit: 0.14 },
-      pool: [], start: [],
+      pool: [], start: ['chidori'],
       // Diseño en pixel art de PixelLab, animado en las 8 direcciones (assets/characters/src/sasuke: la exportación tal
       // cual; original en PERSONAJES/COLECCION NARUTO/UCHIHA SASUKE/): reposo, correr, ataque (su gesto al lanzar
       // técnicas y, como enemigo, su golpe), golpe recibido y derrota. A la escala de Naruto (PL_K).
@@ -160,7 +163,7 @@
       anime: 'naruto', name: 'Jiraiya', short: 'Jiraiya', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'El Sannin de los sapos, ermitaño, escritor y maestro de Naruto, tan pervertido como poderoso. Duro y contundente: cada puñetazo levanta polvo y su Ōdama Rasengan revienta delante de él en una gran explosión.',
       stats: { hp: 150, spd: 1.0, dmg: 1.15, armor: 2, regen: 0.6, crit: 0.1 },
-      pool: [], start: [],
+      pool: [], start: ['flechadefuego'],
       // Diseño en pixel art de PixelLab, animado en las 8 direcciones (assets/characters/src/jiraiya: la exportación
       // tal
       // cual; original en PERSONAJES/COLECCION NARUTO/JIRAIYA/): reposo, correr, ataque (su gesto al lanzar
@@ -184,7 +187,7 @@
       anime: 'naruto', name: 'Tsunade', short: 'Tsunade', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'La Quinta Hokage, Sannin y la mejor ninja médica del mundo, con una fuerza descomunal (y muy mala suerte en el juego). Durísima y con una regeneración enorme: sus puñetazos aplastan y su Ōkashō parte el suelo y le cura al acertar.',
       stats: { hp: 160, spd: 1.0, dmg: 1.25, armor: 2, regen: 1.0, crit: 0.1 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       // Diseño en pixel art de PixelLab, animado en las 8 direcciones (assets/characters/src/tsunade: la exportación
       // tal
       // cual; original en PERSONAJES/COLECCION NARUTO/TSUNADE/): reposo, correr, ataque (su gesto al lanzar
@@ -206,7 +209,7 @@
       anime: 'naruto', name: 'Pain', short: 'Pain', rarity: 4, role: 'Cuerpo a cuerpo',
       desc: 'El líder de Akatsuki, portador del Rinnegan, que se hace llamar dios. Frío e imparable: cada golpe hace estallar el suelo y su Shinra Tensei repele de un golpe todo lo que tiene alrededor.',
       stats: { hp: 165, spd: 1.0, dmg: 1.25, armor: 3, regen: 0.6, crit: 0.1 },
-      pool: [], start: [],
+      pool: [], start: ['bijudama'],
       // Diseño en pixel art de PixelLab, animado en las 8 direcciones (assets/characters/src/pain: la exportación tal
       // cual; original en PERSONAJES/COLECCION NARUTO/PAIN/): reposo, correr, ataque (su gesto al lanzar
       // técnicas y, como enemigo, su golpe), golpe recibido y derrota. A la escala de Naruto (PL_K).
@@ -230,7 +233,7 @@
       desc: 'El genio del clan Uchiha, sereno e implacable, que cargó con todo por proteger su aldea. Rapidísimo y muy certero: sus golpes dejan una estela de cuervos y su Tsukuyomi atrapa a los enemigos en un genjutsu del que tardan en salir.',
       stats: { hp: 130, spd: 1.1, dmg: 1.25, armor: 1, regen: 0.5, crit: 0.16 },
       // Amaterasu: llamas negras que prenden bajo un enemigo y saltan al siguiente (Trampa sobre enemigo)
-      pool: ['amaterasu'], start: [],
+      pool: ['amaterasu'], start: ['ataduradelarbol'],
       // Diseño en pixel art de PixelLab, animado en las 8 direcciones (assets/characters/src/itachi: la exportación tal
       // cual; original en PERSONAJES/COLECCION NARUTO/UCHIHA ITACHI/): reposo, correr, ataque (su gesto al lanzar
       // técnicas y, como enemigo, su golpe), golpe recibido y derrota. A la escala de Naruto (PL_K).
@@ -252,7 +255,7 @@
       anime: 'naruto', name: 'Minato Namikaze', short: 'Minato', rarity: 4, role: 'Cuerpo a cuerpo',
       desc: 'El Cuarto Hokage, el Relámpago Amarillo de la Hoja y padre de Naruto, el ninja más rápido de su tiempo. El más veloz de todos y muy certero: con el Hiraishin aparece en un destello dorado junto a los enemigos lejanos y los remata con su Rasengan.',
       stats: { hp: 135, spd: 1.2, dmg: 1.2, armor: 1, regen: 0.6, crit: 0.16 },
-      pool: ['hiraishin'], start: [], // (el Hiraishin Asalto Relámpago, su técnica, desde el 05-12-2026)
+      pool: ['hiraishin'], start: ['rafagadeki'], // (el Hiraishin Asalto Relámpago, su técnica, desde el 05-12-2026)
       // Diseño en pixel art de PixelLab, animado en las 8 direcciones (assets/characters/src/minato: la exportación tal
       // cual; original en PERSONAJES/COLECCION NARUTO/NAMIKAZE MINATO/): reposo, correr, ataque (su gesto al lanzar
       // técnicas y, como enemigo, su golpe), golpe recibido y derrota. A la escala de Naruto (PL_K).
@@ -275,7 +278,7 @@
       anime: 'naruto', name: 'Hashirama Senju', short: 'Hashirama', rarity: 4, role: 'Cuerpo a cuerpo',
       desc: 'El Primer Hokage, fundador de la Aldea de la Hoja y Dios de los Shinobi, el único capaz de usar el Mokuton. Durísimo y con una regeneración enorme: sus puñetazos aplastan y su Jukai Kōtan hace brotar del suelo un bosque de raíces que atrapa a los enemigos.',
       stats: { hp: 175, spd: 1.0, dmg: 1.25, armor: 3, regen: 1.1, crit: 0.1 },
-      pool: [], start: [],
+      pool: [], start: ['zarzas'],
       // Diseño en pixel art de PixelLab, animado en las 8 direcciones (assets/characters/src/hashirama: la exportación
       // tal
       // cual; original en PERSONAJES/COLECCION NARUTO/SENJU HASHIRAMA/): reposo, correr, ataque (su gesto al lanzar
@@ -299,7 +302,7 @@
       anime: 'naruto', name: 'Madara Uchiha', short: 'Madara', rarity: 4, role: 'Cuerpo a cuerpo',
       desc: 'El legendario líder del clan Uchiha, rival eterno de Hashirama, que quiso atrapar al mundo entero en un sueño sin fin. Implacable y muy certero: golpea con una fuerza brutal y su Susanoo estalla en una onda de energía carmesí que barre todo a su alrededor.',
       stats: { hp: 165, spd: 1.05, dmg: 1.3, armor: 3, regen: 0.6, crit: 0.14 },
-      pool: [], start: [],
+      pool: [], start: ['flechadefuego'],
       // Diseño en pixel art de PixelLab, animado en las 8 direcciones (assets/characters/src/madara: la exportación tal
       // cual; original en PERSONAJES/COLECCION NARUTO/UCHIHA MADARA/): reposo, correr, ataque (su gesto al lanzar
       // técnicas y, como enemigo, su golpe), golpe recibido y derrota. A la escala de Naruto (PL_K).
@@ -337,7 +340,7 @@
       stats: { hp: 115, spd: 1.0, dmg: 0.95, armor: 1, regen: 0.6, crit: 0.1, area: 1.1 },
       // Jardín de Sombras: anillos de sombra que brotan del suelo a su alrededor; Costura de Sombras: tentáculos de sombra
       // que inmovilizan a un enemigo (Trampa sobre enemigo)
-      pool: ['jardindesombras', 'costuradesombras'], start: [],
+      pool: ['jardindesombras', 'costuradesombras'], start: ['jardindesombras'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -357,7 +360,7 @@
       desc: 'Ninja del clan Akimichi, bonachón y leal, que jamás abandona a un amigo (y no soporta que le llamen gordo). Duro y algo lento: sus puñetazos pesan como rocas y, al liberar el chakra de su clan, su Chōdan Bakugeki estalla en mariposas de chakra azul.',
       stats: { hp: 140, spd: 0.95, dmg: 1.0, armor: 2, regen: 0.6, crit: 0.08 },
       // Onda Explosiva: una cúpula de energía que estalla a su alrededor (el chakra de su clan liberado)
-      pool: ['ondaexplosiva'], start: [],
+      pool: ['ondaexplosiva'], start: ['kunaigigante'],
       // (más grande que los demás: su dibujo ocupa más lienzo y se ve más grueso a la misma escala)
       sheet: {
         k: PL_K,
@@ -379,7 +382,7 @@
       desc: 'Kunoichi del clan Yamanaka y del trío Ino-Shika-Chō, coqueta, decidida y rival de Sakura en todo. Ágil y certera: sus golpes sueltan pétalos de chakra y su Shintenshin no Jutsu se mete en la mente de los enemigos y los deja quietos un momento.',
       stats: { hp: 115, spd: 1.06, dmg: 1.0, armor: 1, regen: 0.5, crit: 0.12 },
       // Flor de Cerezo: una explosión de pétalos a su alrededor (la floristería de su familia)
-      pool: ['flordecerezo'], start: [],
+      pool: ['flordecerezo'], start: ['ataduradelarbol'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -399,7 +402,7 @@
       desc: 'Ninja del clan Inuzuka, impulsivo y salvaje, que pelea junto a su perro Akamaru. Rapidísimo y con instinto animal: golpes con zarpazos de viento y un Gatsūga que embiste girando como un tornado.',
       stats: { hp: 120, spd: 1.12, dmg: 1.0, armor: 1, regen: 0.5, crit: 0.12 },
       // Black Hurricane: un torbellino que gira a su alrededor (como su Gatsūga)
-      pool: ['blackhurricane'], start: [],
+      pool: ['blackhurricane'], start: ['kunaigigante'],
       // (su diseño no trae a Akamaru)
       sheet: {
         k: PL_K,
@@ -422,7 +425,7 @@
       desc: 'Ninja del clan Aburame, callado y metódico, que lleva en su cuerpo una colmena de insectos que se alimentan de chakra (y no perdona que se olviden de él). Paciente y certero: sus golpes sueltan nubes de insectos y su Kikaichū no Jutsu lanza un enjambre que devora el chakra de los enemigos y los deja aturdidos.',
       stats: { hp: 115, spd: 1.0, dmg: 1.0, armor: 1, regen: 0.6, crit: 0.1, area: 1.1 },
       // Enjambre de Insectos: una nube de insectos que persigue a un enemigo y le pica (Trampa sobre enemigo)
-      pool: ['enjambredeinsectos'], start: [],
+      pool: ['enjambredeinsectos'], start: ['enjambredeinsectos'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -443,7 +446,7 @@
       desc: 'La heredera del clan Hyūga, tímida y amable, que nunca deja de esforzarse (ni de admirar a Naruto). Ágil y certera: sus golpes de Puño Suave cortan el chakra y su Hakke Kūshō lanza una onda de chakra violeta que golpea lejos y aparta a los enemigos.',
       stats: { hp: 110, spd: 1.06, dmg: 1.0, armor: 1, regen: 0.6, crit: 0.12 },
       // Palma Radial: golpes de palma en todas las direcciones (como sus Ocho Trigramas)
-      pool: ['palmaradial'], start: [],
+      pool: ['palmaradial'], start: ['palmaradial'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -463,7 +466,7 @@
       desc: 'El ninja de la Raíz que acabó en el Equipo 7, que no entiende las emociones y sonríe sin querer decir nada. Ágil y con mucho alcance: sus golpes son rápidos y su Chōjū Giga da vida a un pájaro de tinta que vuela lejos y embiste a los enemigos.',
       stats: { hp: 110, spd: 1.08, dmg: 1.0, armor: 1, regen: 0.5, crit: 0.12 },
       // Fantasmas Kamikaze: figuras que salen volando y se lanzan contra los enemigos (como sus bestias de tinta)
-      pool: ['fantasmaskamikaze'], start: [],
+      pool: ['fantasmaskamikaze'], start: ['bijudama'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -486,7 +489,7 @@
       desc: 'Antiguo ANBU con el nombre en clave de Tenzō que capitaneó el Equipo 7 en lugar de Kakashi, y el único, aparte del Primer Hokage, que domina el Mokuton. Firme y muy duro: sus golpes hacen saltar astillas y su Mokuton: Shichūrō levanta una jaula de madera que atrapa a los enemigos que tiene delante.',
       stats: { hp: 150, spd: 1.0, dmg: 1.1, armor: 3, regen: 0.7, crit: 0.1 },
       // Zarzas: una corona de ramas que brota a su alrededor (su Mokuton)
-      pool: ['zarzas'], start: [],
+      pool: ['zarzas'], start: ['zarzas'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -506,7 +509,7 @@
       desc: 'El Tercer Hokage, «el Profesor», que conocía todos los jutsus de la Hoja y la gobernó durante décadas. Veterano, duro y algo lento: pega con la experiencia de mil batallas y su Katon: Karyū Endan escupe una gran llamarada que estalla delante de él.',
       stats: { hp: 150, spd: 0.97, dmg: 1.2, armor: 2, regen: 0.6, crit: 0.1, area: 1.1 },
       // Katon: una gran bola de fuego (su Karyū Endan); Muro de Tierra (su Doryūheki; 05-12-2026)
-      pool: ['katon', 'murodetierra'], start: [],
+      pool: ['katon', 'murodetierra'], start: ['katon'],
       // como enemigo, el Tirador con bolas de fuego (fijo en la ficha)
       foeSkill: 'tirador', foeShot: 'fuego',
       // (con la ropa de combate y la pipa: en reposo de lado suelta bocanadas de humo)
@@ -529,7 +532,7 @@
       anime: 'naruto', name: 'Orochimaru', short: 'Orochimaru', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'El Sannin de las serpientes, renegado de la Hoja y fundador de la Aldea del Sonido, obsesionado con la inmortalidad y con dominar todos los jutsus. Escurridizo y difícil de matar: se regenera sin parar y su Sen\'eijashu lanza serpientes que muerden muy lejos y paralizan con su veneno.',
       stats: { hp: 145, spd: 1.0, dmg: 1.15, armor: 2, regen: 0.9, crit: 0.1 },
-      pool: [], start: [],
+      pool: [], start: ['zarzas'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -557,7 +560,7 @@
       anime: 'onepiece', name: 'Roronoa Zoro', short: 'Zoro', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'Espadachín de los Sombrero de Paja que no se rinde jamás. Aquí pelea a puño limpio: golpes secos y un puñetazo cargado que levanta un tajo de viento.',
       stats: { hp: 140, spd: 1.0, dmg: 1.1, armor: 2, regen: 0.4, crit: 0.1 },
-      pool: ['shishisonson'], start: [], // (el Shishi Sonson, su técnica, desde el 05-12-2026)
+      pool: ['shishisonson'], start: ['rasenshuriken'], // (el Shishi Sonson, su técnica, desde el 05-12-2026)
       // Sin golpe recibido (su exportación no lo trae). Su ataque es atacar (el otro que traía, ataque, sin usar, se
       // quitó
       // de su exportación el 02-12-2026)
@@ -580,7 +583,7 @@
       anime: 'onepiece', name: 'Usopp', short: 'Usopp', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'Francotirador de los Sombrero de Paja y el mejor contador de historias del mar. Le tiemblan las piernas, pero da la cara: pelea a puñetazos y remata con un puño de pólvora que estalla.',
       stats: { hp: 105, spd: 1.08, dmg: 0.95, armor: 0, regen: 0.5, crit: 0.14 },
-      pool: [], start: [],
+      pool: [], start: ['zarzas'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -599,7 +602,7 @@
       anime: 'onepiece', name: 'Sanji', short: 'Sanji', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'Cocinero de los Sombrero de Paja y caballero hasta con sus enemigos. Rápido y elegante: encadena puñetazos y un golpe llameante con una estela azul. Si hay una dama cerca, se le van los ojos (y el corazón).',
       stats: { hp: 130, spd: 1.12, dmg: 1.05, armor: 1, regen: 0.5, crit: 0.12 },
-      pool: [], start: [],
+      pool: [], start: ['flechadefuego'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -617,7 +620,7 @@
       anime: 'onepiece', name: 'Nico Robin', short: 'Robin', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'Arqueóloga de los Sombrero de Paja, serena y siempre un paso por delante. Golpes precisos, con muchos críticos y algo más de alcance, y un golpe certero que estalla justo donde duele.',
       stats: { hp: 115, spd: 1.0, dmg: 1.0, armor: 1, regen: 0.6, crit: 0.16, area: 1.1 },
-      pool: [], start: [],
+      pool: [], start: ['zarzas'],
       // Diseño del 04-12-2026 (PERSONAJES/DISEÑOS ARREGLADOS/Robin), a la escala de todos (PL_K). El anterior salía
       // mucho más alto (71 px del juego a PL_K) e iba a PL_K * 1.19; está en _retirado/disenos-anteriores-2026-12-04/
       sheet: {
@@ -639,7 +642,7 @@
       anime: 'onepiece', name: 'Nami', short: 'Nami', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'Navegante de los Sombrero de Paja, lista y loca por el dinero. Ágil pero frágil: golpes rápidos, un golpe de tormenta con estela azul y un olfato para el botín que lo atrae desde más lejos que nadie.',
       stats: { hp: 110, spd: 1.1, dmg: 0.95, armor: 0, regen: 0.5, crit: 0.12, magnet: 1.3 },
-      pool: [], start: [],
+      pool: [], start: ['chidori'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -658,7 +661,7 @@
       anime: 'onepiece', name: 'Monkey D. Luffy', short: 'Luffy', rarity: 4, role: 'Cuerpo a cuerpo',
       desc: 'Capitán de los Sombrero de Paja y futuro Rey de los Piratas. Su cuerpo de goma estira los puñetazos: golpea más lejos de lo que llega su brazo, aguanta lo que le echen y se recupera comiendo.',
       stats: { hp: 160, spd: 1.08, dmg: 1.2, armor: 2, regen: 0.8, crit: 0.1 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -680,7 +683,7 @@
       anime: 'onepiece', name: 'Jimbei', short: 'Jimbei', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'Timonel de los Sombrero de Paja y maestro del kárate gyojin. Tranquilo y sólido como una roca: aguanta los golpes y devuelve puñetazos que mueven el agua de todo lo que toca.',
       stats: { hp: 165, spd: 0.98, dmg: 1.1, armor: 3, regen: 0.6, crit: 0.08 },
-      pool: [], start: [],
+      pool: [], start: ['pheasantbeak'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -701,7 +704,7 @@
       anime: 'onepiece', name: 'Franky', short: 'Franky', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'Carpintero de los Sombrero de Paja y cíborg a base de cola. ¡SUPER! Sus brazos de acero pegan duro y aguantan mucho, y su Strong Right dispara el puño, que estalla lejos de su brazo.',
       stats: { hp: 150, spd: 0.98, dmg: 1.05, armor: 3, regen: 0.5, crit: 0.08 },
-      pool: [], start: [],
+      pool: [], start: ['rafagadeki'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -721,7 +724,7 @@
       desc: 'Músico de los Sombrero de Paja, un esqueleto caballeroso y bromista. ¡Yohohoho! Ligero y rapidísimo, con golpes que dejan un tajo azul helado en el aire. Pelear le pone la piel de gallina... aunque no tenga piel.',
       stats: { hp: 105, spd: 1.14, dmg: 1.0, armor: 0, regen: 0.7, crit: 0.14 },
       // Soul Parade: un corte de energía espectral (el suyo; 05-12-2026)
-      pool: ['soulparade'], start: [],
+      pool: ['soulparade'], start: ['soulparade'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -741,7 +744,7 @@
       anime: 'onepiece', name: 'Tony Tony Chopper', short: 'Chopper', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'El médico de los Sombrero de Paja, un reno que comió la Fruta Hito Hito. Pequeño y frágil, pero se recupera rapidísimo y su Kokutei Cross golpea con sus pezuñas en cruz y, de paso, le cura las heridas. ¡No me llames mono, que soy un reno!',
       stats: { hp: 110, spd: 1.04, dmg: 0.95, armor: 1, regen: 1.0, crit: 0.08 },
-      pool: [], start: [],
+      pool: [], start: ['zarzas'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -779,7 +782,7 @@
       desc: 'El payaso pirata, capitán de los Piratas de Buggy y usuario de la Fruta Bara Bara: su cuerpo se separa en trozos. Escandaloso y con más suerte que talento, adora los tesoros (los atrae desde lejos) y su Bara Bara Hō lanza el puño lejos de su brazo, que revienta en una explosión de confeti.',
       stats: { hp: 120, spd: 1.02, dmg: 1.0, armor: 1, regen: 0.5, crit: 0.1, magnet: 1.25 },
       // Cartas de Póker: un remolino de cartas en todas las direcciones (sus cuchillos de payaso)
-      pool: ['cartasdepoker'], start: [],
+      pool: ['cartasdepoker'], start: ['kunaigigante'],
       foeSkill: 'tirador', foeShot: 'roca', // (sus Bolas Buggy)
       sheet: {
         k: PL_K,
@@ -799,7 +802,7 @@
       desc: 'Antiguo Shichibukai, jefe de Baroque Works y usuario de la Fruta Suna Suna: es arena. Frío y calculador, pelea con su garfio dorado y levanta tornados de arena, los Sables, que arrasan y lanzan por los aires a todo el que tiene delante.',
       stats: { hp: 145, spd: 1.0, dmg: 1.15, armor: 2, regen: 0.5, crit: 0.1 },
       // Black Hurricane: un torbellino a su alrededor (sus tornados de arena)
-      pool: ['blackhurricane'], start: [],
+      pool: ['blackhurricane'], start: ['meteoritodevastador'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -819,7 +822,7 @@
       desc: 'Capitán de los Piratas de Kid, de la Peor Generación, y usuario de la Fruta Jiki Jiki: magnetismo. Bruto e impaciente, pelea con su brazo de metal y lo hace estallar todo en una lluvia de chatarra; su Punk Gibson revienta lejos y lanza por los aires a todo el que pilla.',
       stats: { hp: 150, spd: 1.02, dmg: 1.2, armor: 2, regen: 0.5, crit: 0.1 },
       // Cañón de Relámpago: un cañón de rayos en línea recta (su Damned Punk)
-      pool: ['canonderelampago'], start: [],
+      pool: ['canonderelampago'], start: ['canonderelampago'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -840,7 +843,7 @@
       desc: 'El Cirujano de la Muerte, capitán de los Piratas Heart y usuario de la Fruta Ope Ope. Dentro de su Room, él decide dónde está cada cosa: su Shambles despliega la cúpula delante de él, arrastra a los enemigos al centro y los deja aturdidos.',
       stats: { hp: 135, spd: 1.04, dmg: 1.15, armor: 2, regen: 0.5, crit: 0.14 },
       // Barrera Androide: una cúpula que se levanta a su alrededor (su Room)
-      pool: ['barreraandroide'], start: [],
+      pool: ['barreraandroide'], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -860,7 +863,7 @@
       desc: 'La Emperatriz Pirata, capitana de las Kuja y reina de Amazon Lily. Tan bella como implacable: sus golpes sueltan corazones y su Mero Mero Mellow deja petrificado a todo el que se queda mirándola.',
       stats: { hp: 130, spd: 1.06, dmg: 1.15, armor: 2, regen: 0.5, crit: 0.12 },
       // Rayo de Ira: un rayo rosado en línea recta (su Mero Mero Mellow)
-      pool: ['rayodeira'], start: [],
+      pool: ['rayodeira'], start: ['ataduradelarbol'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -880,7 +883,7 @@
       desc: 'Ojo de Halcón, el mejor espadachín del mundo y antiguo Shichibukai. Ni siquiera necesita desenvainar a Yoru: con un solo gesto lanza un tajo que vuela lejos y revienta lo que encuentra. El más certero de todos.',
       stats: { hp: 140, spd: 1.04, dmg: 1.25, armor: 2, regen: 0.4, crit: 0.2 },
       // Tajo Antimagia: un tajo negro y rojo que vuela recto (los de Yoru)
-      pool: ['tajoantimagia'], start: [],
+      pool: ['tajoantimagia'], start: ['rasenshuriken'],
       foeSkill: 'tirador', foeShot: 'viento', // (sus tajos que vuelan)
       sheet: {
         k: PL_K,
@@ -902,7 +905,7 @@
       desc: 'Jefe del Estado Mayor del Ejército Revolucionario y hermano de Luffy y Ace. Heredó la Fruta Mera Mera de Ace y la combina con su Garra de Dragón: rápido y certero, cada golpe estalla en llamas y su Ryūsōken revienta lejos en una explosión de fuego.',
       stats: { hp: 140, spd: 1.08, dmg: 1.15, armor: 2, regen: 0.5, crit: 0.12 },
       // Aliento de Salamander: un chorro de fuego en línea recta (la Mera Mera)
-      pool: ['alientodesalamander'], start: [],
+      pool: ['alientodesalamander'], start: ['alientodesalamander'],
       foeSkill: 'tirador', foeShot: 'fuego',
       sheet: {
         k: PL_K,
@@ -923,7 +926,7 @@
       desc: 'Comandante Dulce de los Piratas de Big Mom y usuario de la Fruta Mochi Mochi. Su Haki de observación le deja ver el futuro: golpea siempre donde duele, y su mochi brota del suelo en un anillo que atrapa a los enemigos y los deja pegados.',
       stats: { hp: 155, spd: 1.02, dmg: 1.2, armor: 3, regen: 0.5, crit: 0.15 },
       // Bungee Gum: un charco pegajoso que se extiende a su alrededor (su mochi)
-      pool: ['bungeegum'], start: [],
+      pool: ['bungeegum'], start: ['bungeegum'],
       // (el más grande de los nuevos: su dibujo ocupa más lienzo)
       sheet: {
         k: PL_K,
@@ -945,7 +948,7 @@
       stats: { hp: 170, spd: 1.06, dmg: 1.3, armor: 3, regen: 0.6, crit: 0.15 },
       // Destello Negro: rayos negros y rojos que estallan a sus pies (su Haki del Rey). Desde el 05-12-2026 por la noche es
       // Oscuro, no de su tipo (Físico): ya no le sale ni es su técnica gratis (ahora, la primera de Físico)
-      pool: ['destellonegro'], start: [],
+      pool: ['destellonegro'], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -966,7 +969,7 @@
       stats: { hp: 150, spd: 1.05, dmg: 1.15, armor: 2, regen: 0.5, crit: 0.15 },
       // Destello Negro: rayos negros y rojos que estallan a sus pies (su Haki del Rey, como el de Roger). Desde el
       // 05-12-2026 por la noche es Oscuro, no de su tipo (Físico): ya no le sale ni es su técnica gratis
-      pool: ['destellonegro'], start: [],
+      pool: ['destellonegro'], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -990,7 +993,7 @@
       anime: 'dragonball', name: 'Yamcha', short: 'Yamcha', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'El antiguo bandido del desierto, galán y jugador de béisbol, que se unió a Goku y entrenó con el Maestro Tortuga (aunque no siempre sale bien parado). Ágil y voluntarioso: golpea rápido y su Sōkidan lanza una bola de energía que vuela lejos y estalla.',
       stats: { hp: 115, spd: 1.08, dmg: 0.95, armor: 1, regen: 0.5, crit: 0.12 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1010,7 +1013,7 @@
       anime: 'dragonball', name: 'Chaoz', short: 'Chaoz', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'El pequeño guerrero de la Escuela de la Grulla, inseparable de Ten Shin Han, con la cara de muñeco y poderes psíquicos. Frágil pero útil: golpea flojo, pero su telequinesis estalla en energía rosa y deja a los enemigos inmóviles un buen rato.',
       stats: { hp: 100, spd: 1.05, dmg: 0.9, armor: 0, regen: 0.5, crit: 0.1 },
-      pool: [], start: [],
+      pool: [], start: ['ataduradelarbol'],
       // Diseño del 04-12-2026 (PERSONAJES/DISEÑOS ARREGLADOS/Chaoz), a la escala de todos (PL_K). El anterior salía
       // enorme (71 px del juego a PL_K: dibujado 1,35 veces más grande) e iba a PL_K * 1.5; está en
       // _retirado/disenos-anteriores-2026-12-04/
@@ -1033,7 +1036,7 @@
       anime: 'dragonball', name: 'Krilin', short: 'Krilin', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'El mejor amigo de Goku desde que entrenaron juntos con el Maestro Tortuga, el humano más fuerte de la Tierra (y el que más veces ha caído). Ágil y valiente: golpea rápido y su Kakusan Kidan lanza bolas de energía que estallan en el suelo delante de él en una nube de polvo.',
       stats: { hp: 120, spd: 1.08, dmg: 1.05, armor: 1, regen: 0.5, crit: 0.12 },
-      pool: [], start: [],
+      pool: [], start: ['rafagadeki'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1052,7 +1055,7 @@
       desc: 'El guerrero de los tres ojos, antiguo alumno de la Escuela de la Grulla, serio, disciplinado e inseparable de Chaoz. Duro y contundente: golpea con fuerza y su Kikōhō dispara una ráfaga de energía que estalla delante de él.',
       stats: { hp: 130, spd: 1.0, dmg: 1.1, armor: 2, regen: 0.5, crit: 0.1 },
       // Kiai: una onda de presión del aire (el suyo; 05-12-2026)
-      pool: ['kiai'], start: [],
+      pool: ['kiai'], start: ['rafagadeki'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1071,7 +1074,7 @@
       anime: 'dragonball', name: 'Muten Roshi', short: 'Roshi', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'El Maestro Tortuga, el viejo ermitaño de la Kame House que entrenó a Goku y a Krilin, tan sabio como pervertido. Lento pero duro, con más área: pega con la experiencia de siglos y su Kamehameha a máxima potencia lanza una gran onda de energía azul celeste.',
       stats: { hp: 135, spd: 0.95, dmg: 1.15, armor: 2, regen: 0.6, crit: 0.12, area: 1.1 },
-      pool: [], start: [],
+      pool: [], start: ['rafagadeki'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1089,7 +1092,7 @@
       anime: 'dragonball', name: 'Piccolo', short: 'Piccolo', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'El guerrero de Namek, antiguo enemigo de Goku y maestro de Gohan, serio, estratega y con una capa que pesa una tonelada. Duro y con la mejor regeneración de Dragon Ball: golpea con aplomo y su Makankōsappō dispara un rayo en espiral que atraviesa muy lejos.',
       stats: { hp: 150, spd: 1.0, dmg: 1.2, armor: 2, regen: 1.0, crit: 0.1 },
-      pool: [], start: [],
+      pool: [], start: ['rafagadeki'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1107,7 +1110,7 @@
       anime: 'dragonball', name: 'Son Gohan', short: 'Gohan', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'El hijo de Goku, discípulo de Piccolo, tranquilo y estudioso, que esconde un poder enorme que estalla cuando se enfada. Rápido y contundente: golpea con la técnica de su maestro y su Masenko estalla delante de él en un destello de energía dorada.',
       stats: { hp: 140, spd: 1.08, dmg: 1.25, armor: 2, regen: 0.6, crit: 0.12 },
-      pool: [], start: [],
+      pool: [], start: ['rafagadeki'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1126,7 +1129,7 @@
       anime: 'dragonball', name: 'Trunks del Futuro', short: 'Trunks', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'El hijo de Vegeta y Bulma que viajó desde un futuro arrasado por los androides para cambiar el destino, con su espada a la espalda. Rápido y certero: golpea sin titubear y su tajo de espada suelta una estela de energía morada que corta a todos los que tiene delante.',
       stats: { hp: 140, spd: 1.12, dmg: 1.25, armor: 2, regen: 0.5, crit: 0.15 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       // Diseño del 04-12-2026 (PERSONAJES/DISEÑOS ARREGLADOS/Trunks), a la escala de todos (PL_K). El anterior salía
       // más grande (72 px del juego a PL_K) e iba a PL_K * 1.2; está en _retirado/disenos-anteriores-2026-12-04/
       sheet: {
@@ -1148,7 +1151,7 @@
       anime: 'dragonball', name: 'Son Goku', short: 'Goku', rarity: 4, role: 'Cuerpo a cuerpo',
       desc: 'El Saiyan criado en la Tierra, alumno del Maestro Tortuga, que solo piensa en comer y en pelear contra rivales cada vez más fuertes. Rápido, duro y muy contundente: sus golpes no dan respiro y su Kamehameha estalla delante de él en una gran onda de energía azul.',
       stats: { hp: 165, spd: 1.1, dmg: 1.25, armor: 2, regen: 0.8, crit: 0.12 },
-      pool: [], start: [],
+      pool: [], start: ['rafagadeki'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1166,7 +1169,7 @@
       anime: 'dragonball', name: 'Vegeta', short: 'Vegeta', rarity: 4, role: 'Cuerpo a cuerpo',
       desc: 'El orgulloso príncipe de los Saiyans, eterno rival de Goku, que nunca acepta quedar en segundo lugar. El que más pega de Dragon Ball y muy certero: golpea con rabia y su Big Bang Attack revienta el suelo delante de él en una explosión de energía azul.',
       stats: { hp: 155, spd: 1.08, dmg: 1.3, armor: 2, regen: 0.6, crit: 0.16 },
-      pool: [], start: [],
+      pool: [], start: ['rafagadeki'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1197,7 +1200,7 @@
       anime: 'dragonball', name: 'Mr. Satán', short: 'Mr. Satán', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'El campeón del mundo de artes marciales y, según él, el héroe que derrotó a Cell. Fanfarrón, cobarde y con un corazón de oro, el padre de Videl siempre sale bien parado. Frágil pero con mucha suerte: sus golpes rematan más a menudo de lo que nadie espera.',
       stats: { hp: 110, spd: 1.0, dmg: 0.9, armor: 1, regen: 0.5, crit: 0.16 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1216,7 +1219,7 @@
       anime: 'dragonball', name: 'Videl', short: 'Videl', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'La hija de Mr. Satán, que patrulla la ciudad y ayuda a la policía a detener a los criminales, aunque su padre se lleve la fama. Aprendió a volar con Gohan. Rápida y valiente: no da un paso atrás y se lanza a por todos con sus puños.',
       stats: { hp: 115, spd: 1.1, dmg: 0.95, armor: 1, regen: 0.5, crit: 0.12 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1235,7 +1238,7 @@
       anime: 'dragonball', name: 'Dodoria', short: 'Dodoria', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'Uno de los hombres de confianza de Freezer, enorme, rosado y cubierto de pinchos, que arrasa planetas enteros sin pestañear. Lento pero muy duro: aguanta golpe tras golpe y reparte puñetazos que pesan como rocas.',
       stats: { hp: 150, spd: 0.92, dmg: 1.0, armor: 2, regen: 0.5, crit: 0.06 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1256,7 +1259,7 @@
       anime: 'dragonball', name: 'Raditz', short: 'Raditz', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'El hermano mayor de Goku, el primer Saiyan que llegó a la Tierra, con su larga melena y su cola de mono. Arrogante y cruel: rápido y certero, golpea sin piedad a cualquiera que crea más débil que él.',
       stats: { hp: 125, spd: 1.06, dmg: 1.1, armor: 1, regen: 0.5, crit: 0.12 },
-      pool: [], start: [],
+      pool: [], start: ['bijudama'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1278,7 +1281,7 @@
       desc: 'El gigantesco Saiyan calvo que llegó a la Tierra con Vegeta, un bruto que disfruta destrozándolo todo. Lento pero muy duro, con más área: cada golpe hace temblar el suelo y su onda de energía arrasa todo lo que tiene alrededor.',
       stats: { hp: 155, spd: 0.94, dmg: 1.1, armor: 2, regen: 0.5, crit: 0.08, area: 1.1 },
       // Onda Explosiva: una cúpula de energía que estalla a su alrededor (como la que arrasó la ciudad del Este)
-      pool: ['ondaexplosiva'], start: [],
+      pool: ['ondaexplosiva'], start: ['ondaexplosiva'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1299,7 +1302,7 @@
       anime: 'dragonball', name: 'Zarbon', short: 'Zarbon', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'La mano derecha de Freezer, elegante y presumido, que esconde bajo su bello rostro una transformación monstruosa. Rápido y certero: pelea con estilo, con la capa al viento, y no falla un golpe.',
       stats: { hp: 125, spd: 1.06, dmg: 1.1, armor: 1, regen: 0.5, crit: 0.15 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1319,7 +1322,7 @@
       anime: 'dragonball', name: 'Recoome', short: 'Recoome', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'El más grandote de las Fuerzas Especiales Ginyu, pelirrojo, bruto y aficionado a las poses de combate más ridículas. Lento pero durísimo: encaja lo que le echen y devuelve cada golpe con todo su peso.',
       stats: { hp: 160, spd: 0.93, dmg: 1.08, armor: 2, regen: 0.5, crit: 0.08 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1338,7 +1341,7 @@
       anime: 'dragonball', name: 'Capitán Ginyu', short: 'Ginyu', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'El líder de las Fuerzas Especiales Ginyu, el escuadrón de élite de Freezer, famoso por sus poses y por su Body Change, que le deja robar el cuerpo de su rival. Equilibrado y astuto: golpea con la experiencia de mil batallas.',
       stats: { hp: 135, spd: 1.04, dmg: 1.15, armor: 2, regen: 0.5, crit: 0.12 },
-      pool: [], start: [],
+      pool: [], start: ['ataduradelarbol'],
       foeSkill: 'tirador', foeShot: 'sombra',
       sheet: {
         k: PL_K,
@@ -1360,7 +1363,7 @@
       desc: 'La fusión de Goten y Trunks niños con la danza Metamoru: un fanfarrón con un poder descomunal que bautiza cada técnica con un nombre ridículo. Rapidísimo: golpea sin parar y sus fantasmas kamikaze explotan delante de él en una gran explosión dorada.',
       stats: { hp: 125, spd: 1.12, dmg: 1.15, armor: 1, regen: 0.5, crit: 0.12 },
       // Fantasmas Kamikaze: fantasmas burlones que salen en todas las direcciones y estallan contra los enemigos
-      pool: ['fantasmaskamikaze'], start: [],
+      pool: ['fantasmaskamikaze'], start: ['fantasmaskamikaze'],
       foeSkill: 'tirador', foeShot: 'relampago',
       sheet: {
         k: PL_K,
@@ -1382,7 +1385,7 @@
       desc: 'La fusión de Goku y Vegeta con los pendientes Potara: la confianza de uno y el orgullo del otro en el guerrero más poderoso que ha existido. Rápido, durísimo y letal: juega con sus rivales y remata con su Final Kamehameha.',
       stats: { hp: 170, spd: 1.12, dmg: 1.32, armor: 3, regen: 0.7, crit: 0.16 },
       // Kamehameha: un gran rayo de energía en línea recta (su Final Kamehameha)
-      pool: ['kamehameha'], start: [],
+      pool: ['kamehameha'], start: ['kamehameha'],
       foeSkill: 'tirador', foeShot: 'agua',
       sheet: {
         k: PL_K,
@@ -1408,7 +1411,7 @@
       anime: 'jjk', name: 'Panda', short: 'Panda', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'Alumno de segundo de la Escuela de Jujutsu de Tokio: un cadáver maldito con forma de panda que creó el director Yaga, con tres núcleos y muy buen corazón. Lento pero muy duro: reparte zarpazos y, en su Modo Gorila, suelta un golpe que atraviesa la guardia del enemigo.',
       stats: { hp: 150, spd: 0.95, dmg: 1.0, armor: 2, regen: 0.6, crit: 0.06 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1426,7 +1429,7 @@
       anime: 'jjk', name: 'Nobara Kugisaki', short: 'Nobara', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'Alumna de primero de la Escuela de Jujutsu de Tokio, de pueblo y con muchísimo carácter, que pelea con martillo y clavos. Valiente y directa: golpea fuerte y su Resonancia clava un clavo en un muñeco de paja que hiere al enemigo aunque esté lejos.',
       stats: { hp: 115, spd: 1.05, dmg: 1.05, armor: 1, regen: 0.5, crit: 0.12 },
-      pool: [], start: [],
+      pool: [], start: ['cadenadejuicio'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1446,7 +1449,7 @@
       anime: 'jjk', name: 'Megumi Fushiguro', short: 'Megumi', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'Alumno de primero de la Escuela de Jujutsu de Tokio, serio y reservado, que invoca shikigamis a partir de las sombras con la Técnica de las Diez Sombras. Ágil y versátil: golpea rápido y sus Perros Divinos se lanzan a morder a los enemigos que tiene delante.',
       stats: { hp: 125, spd: 1.08, dmg: 1.1, armor: 1, regen: 0.5, crit: 0.12 },
-      pool: [], start: [],
+      pool: [], start: ['bijudama'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1465,7 +1468,7 @@
       anime: 'jjk', name: 'Kento Nanami', short: 'Nanami', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'Hechicero de grado 1, antiguo oficinista que odia hacer horas extra y pelea con un machete envuelto en tela. Metódico y certero: su técnica Ratio divide al enemigo en proporción 7:3 y golpea justo en su punto débil.',
       stats: { hp: 145, spd: 1.0, dmg: 1.15, armor: 2, regen: 0.5, crit: 0.16 },
-      pool: [], start: [],
+      pool: [], start: ['rafagadeki'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1483,7 +1486,7 @@
       anime: 'jjk', name: 'Toji Fushiguro', short: 'Toji', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'El Asesino de Hechiceros, padre de Megumi, nacido sin energía maldita a cambio de un cuerpo de fuerza y reflejos sobrehumanos. El más rápido de Jujutsu Kaisen: ataca sin dar tregua y su Lanza Invertida del Cielo atraviesa cualquier técnica.',
       stats: { hp: 150, spd: 1.18, dmg: 1.25, armor: 2, regen: 0.5, crit: 0.16 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1501,7 +1504,7 @@
       anime: 'jjk', name: 'Suguru Geto', short: 'Geto', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'El antiguo mejor amigo de Gojo, hechicero de grado especial que absorbe maldiciones y las controla a su antojo. Sereno y calculador, con más área: golpea con aplomo y su Manipulación de Maldiciones suelta un torbellino de espíritus que arrasa todo a su alrededor.',
       stats: { hp: 145, spd: 1.0, dmg: 1.2, armor: 2, regen: 0.6, crit: 0.12, area: 1.15 },
-      pool: [], start: [],
+      pool: [], start: ['cadenadejuicio'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1521,7 +1524,7 @@
       anime: 'jjk', name: 'Yuta Okkotsu', short: 'Yuta', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'Hechicero de grado especial de la Escuela de Jujutsu de Tokio, tímido y amable, con una reserva enorme de energía maldita y su katana siempre a mano. Muy certero: golpea con precisión y Rika, la maldición que lo acompaña, arrasa con todo lo que se le pone delante.',
       stats: { hp: 145, spd: 1.1, dmg: 1.25, armor: 2, regen: 0.7, crit: 0.14 },
-      pool: [], start: [],
+      pool: [], start: ['cadenadejuicio'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1540,7 +1543,7 @@
       anime: 'jjk', name: 'Yuji Itadori', short: 'Yuji', rarity: 4, role: 'Cuerpo a cuerpo',
       desc: 'El chico de fuerza sobrehumana que se tragó un dedo de Sukuna y se convirtió en su recipiente, alumno de primero de la Escuela de Jujutsu de Tokio. Rápido, duro y con un corazón enorme: encadena puñetazos y su Puño Divergente golpea dos veces, con un eco de energía maldita que estalla después del impacto.',
       stats: { hp: 160, spd: 1.12, dmg: 1.2, armor: 2, regen: 0.8, crit: 0.12 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1559,7 +1562,7 @@
       anime: 'jjk', name: 'Ryomen Sukuna', short: 'Sukuna', rarity: 4, role: 'Cuerpo a cuerpo',
       desc: 'El Rey de las Maldiciones, la maldición más poderosa que ha existido, cuyos dedos se reparten por todo el mundo. Cruel y devastador: sus golpes cortan como cuchillas invisibles y su Desmantelar hace pedazos todo lo que tiene delante.',
       stats: { hp: 170, spd: 1.08, dmg: 1.3, armor: 2, regen: 0.8, crit: 0.14 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1579,7 +1582,7 @@
       anime: 'jjk', name: 'Satoru Gojo', short: 'Gojo', rarity: 4, role: 'Cuerpo a cuerpo',
       desc: 'El hechicero más fuerte de su tiempo, profesor de la Escuela de Jujutsu de Tokio, con los Seis Ojos y el Infinito, que detiene todo lo que se le acerca. Imparable y con una defensa enorme: golpea con una ventaja aplastante y su Púrpura Hueco borra todo lo que encuentra a su paso.',
       stats: { hp: 150, spd: 1.12, dmg: 1.3, armor: 3, regen: 0.6, crit: 0.16 },
-      pool: [], start: [],
+      pool: [], start: ['bijudama'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1604,7 +1607,7 @@
       desc: 'Alumno de segundo de la Escuela de Jujutsu de Tokio y heredero del Habla Maldita: sus palabras son órdenes, así que solo habla con ingredientes de onigiri y lleva la boca tapada. Frágil pero con más área: cuando se baja el cuello, todos los que le rodean obedecen.',
       stats: { hp: 105, spd: 1.05, dmg: 0.95, armor: 0, regen: 0.5, crit: 0.1, area: 1.1 },
       // Discurso Maldito: un círculo de runas que estalla en esquirlas en todas las direcciones (su Habla Maldita)
-      pool: ['discursomaldito'], start: [],
+      pool: ['discursomaldito'], start: ['discursomaldito'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1626,7 +1629,7 @@
       desc: 'Una maldición de grado especial nacida del miedo de los humanos al mar, con cara de pulpo y capa oscura, que se incubó durante años hasta despertar. Lento pero muy duro: aguanta lo que le echen y, con su Expansión de Dominio, ahoga a sus rivales en un mar de peces malditos.',
       stats: { hp: 150, spd: 0.94, dmg: 1.0, armor: 2, regen: 0.6, crit: 0.06 },
       // Dragón del Mar: un dragón de agua en línea recta (sus shikigami marinos)
-      pool: ['dragondelmar'], start: [],
+      pool: ['dragondelmar'], start: ['dragondelmar'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1649,7 +1652,7 @@
       stats: { hp: 140, spd: 0.97, dmg: 1.05, armor: 2, regen: 0.9, crit: 0.08 },
       // Zarzas: una corona de zarzas con rosas que se levanta a su alrededor (sus raíces y flores malditas); Brotes
       // Malditos: semillas malditas que germinan en los enemigos (Trampa sobre enemigo)
-      pool: ['zarzas', 'brotesmalditos'], start: [],
+      pool: ['zarzas', 'brotesmalditos'], start: ['zarzas'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1671,7 +1674,7 @@
       desc: 'Una maldición de grado especial nacida del miedo de los humanos a los volcanes, con la cabeza en forma de cráter, muy orgullosa y de mecha corta. Frágil pero devastador, con más área: todo lo que toca arde y del cielo hace caer meteoritos en llamas.',
       stats: { hp: 115, spd: 1.0, dmg: 1.12, armor: 1, regen: 0.5, crit: 0.1, area: 1.1 },
       // Meteorito devastador: una nube de fuego de la que caen meteoritos (su ¡Meteorito Máximo!)
-      pool: ['meteoritodevastador'], start: [],
+      pool: ['meteoritodevastador'], start: ['meteoritodevastador'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1691,7 +1694,7 @@
       anime: 'jjk', name: 'Maki Zenin', short: 'Maki', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'Alumna de segundo de la Escuela de Jujutsu de Tokio, nacida en el clan Zenin sin apenas energía maldita, que lo compensa con un cuerpo y unos reflejos fuera de lo común. Rápida y certera: no necesita técnicas para tumbar a cualquiera que la subestime.',
       stats: { hp: 120, spd: 1.12, dmg: 1.08, armor: 1, regen: 0.5, crit: 0.14 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1711,7 +1714,7 @@
       anime: 'jjk', name: 'Aoi Todo', short: 'Todo', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'Alumno de tercero de la Escuela de Jujutsu de Kioto, un coloso que solo respeta a quien le responde bien qué tipo de chica le gusta, y el mejor amigo (según él) de Yuji. Duro y contundente: con una palmada de su Boogie Woogie cambia de sitio y aparece donde menos lo esperas.',
       stats: { hp: 150, spd: 1.02, dmg: 1.15, armor: 2, regen: 0.5, crit: 0.1 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
         k: PL_K,
@@ -1732,7 +1735,7 @@
       desc: 'El mayor de los Nueve Cuadros de la Muerte, mitad humano y mitad maldición, que maneja su propia sangre como un arma y daría la vida por sus hermanos. Duro y certero: su Sangre Perforante sale disparada en un rayo carmesí que lo atraviesa todo.',
       stats: { hp: 135, spd: 1.04, dmg: 1.15, armor: 2, regen: 0.6, crit: 0.13 },
       // Rayo de Ira: un rayo carmesí en línea recta (su Sangre Perforante)
-      pool: ['rayodeira'], start: [],
+      pool: ['rayodeira'], start: ['zarzas'],
       foeSkill: 'tirador', foeShot: 'fuego',
       sheet: {
         k: PL_K,
@@ -1753,7 +1756,7 @@
       anime: 'jjk', name: 'Kinji Hakari', short: 'Hakari', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'Alumno de tercero de la Escuela de Jujutsu de Tokio, apasionado de las apuestas y de las peleas, al que Gojo considera uno de los más prometedores. Su Expansión de Dominio es una máquina tragaperras: con suerte, se recupera de casi todo y remata más a menudo que nadie.',
       stats: { hp: 140, spd: 1.06, dmg: 1.1, armor: 2, regen: 1.0, crit: 0.15 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       foeSkill: 'tirador', foeShot: 'relampago',
       sheet: {
         k: PL_K,
@@ -1774,7 +1777,7 @@
       anime: 'jjk', name: 'Mahito', short: 'Mahito', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'Una maldición de grado especial nacida del odio y el miedo que los humanos se tienen entre sí, infantil y cruel, con el rostro lleno de costuras. Su Transfiguración Inerte moldea el alma a su antojo: cambia de forma para esquivar, se recompone sin parar y deforma a todo el que toca.',
       stats: { hp: 140, spd: 1.08, dmg: 1.22, armor: 2, regen: 0.9, crit: 0.12 },
-      pool: [], start: [],
+      pool: [], start: ['cadenadejuicio'],
       foeSkill: 'tirador', foeShot: 'sombra',
       sheet: {
         k: PL_K,
@@ -1796,7 +1799,7 @@
       desc: 'Una de las pocas hechiceras de grado especial, libre y despreocupada, que recorre el mundo buscando la forma de acabar con las maldiciones para siempre. Durísima y letal: su Furia Estelar le da a cada golpe la masa de una estrella y aplasta lo que tiene debajo.',
       stats: { hp: 150, spd: 1.05, dmg: 1.25, armor: 2, regen: 0.6, crit: 0.14 },
       // Júpiter: una roca gigante que cae de un portal sobre los enemigos (la masa de su Furia Estelar)
-      pool: ['jupiter'], start: [],
+      pool: ['jupiter'], start: ['kunaigigante'],
       foeSkill: 'tirador', foeShot: 'roca',
       sheet: {
         k: PL_K,
@@ -1822,7 +1825,7 @@
       anime: 'blackclover', name: 'Charmy Pappitson', short: 'Charmy', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'Maga de los Toros Negros, pequeña y con un apetito sin fondo, que solo piensa en comer y cocina con su magia del algodón. Frágil pero con muy buena regeneración: entre bocado y bocado, sus ovejas cocineras la dejan como nueva.',
       stats: { hp: 100, spd: 1.0, dmg: 0.95, armor: 0, regen: 1.0, crit: 0.1 },
-      pool: [], start: [],
+      pool: [], start: ['zarzas'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1841,7 +1844,7 @@
       anime: 'blackclover', name: 'Finral Roulacase', short: 'Finral', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'Mago de los Toros Negros, galán incorregible, que usa su magia espacial para abrir portales y llevar a toda la escuadra de un lado a otro. Frágil pero escurridizo: siempre encuentra un atajo para salir del lío.',
       stats: { hp: 100, spd: 1.12, dmg: 0.92, armor: 0, regen: 0.5, crit: 0.1 },
-      pool: [], start: [],
+      pool: [], start: ['ataduradelarbol'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1860,7 +1863,7 @@
       anime: 'blackclover', name: 'Gordon Agrippa', short: 'Gordon', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'Mago de los Toros Negros, siniestro por fuera y tierno por dentro, que solo quiere hacer amigos aunque nadie entienda lo que murmura. Lento pero duro: su magia de maldición venenosa va debilitando a quien se le acerca.',
       stats: { hp: 140, spd: 0.94, dmg: 0.98, armor: 2, regen: 0.5, crit: 0.06 },
-      pool: [], start: [],
+      pool: [], start: ['cadenadejuicio'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1879,7 +1882,7 @@
       anime: 'blackclover', name: 'Grey', short: 'Grey', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'Maga de los Toros Negros, tímida a más no poder, que se esconde tras su magia de transformación con la forma de un hombretón. Equilibrada y escurridiza: cambia de forma y confunde a sus rivales.',
       stats: { hp: 115, spd: 1.04, dmg: 0.98, armor: 1, regen: 0.5, crit: 0.1 },
-      pool: [], start: [],
+      pool: [], start: ['cadenadejuicio'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1899,7 +1902,7 @@
       desc: 'Mago de los Toros Negros, plebeyo, pandillero y orgulloso de su magia de fuego, que siempre va de frente y se toma muy en serio ser el veterano de Asta. Valiente y contundente: sus bolas de fuego salen disparadas contra el primero que tiene delante.',
       stats: { hp: 125, spd: 1.04, dmg: 1.1, armor: 1, regen: 0.5, crit: 0.1 },
       // Flecha de Fuego: una flecha de llamas que vuela recta (sus bolas de fuego)
-      pool: ['flechadefuego'], start: [],
+      pool: ['flechadefuego'], start: ['flechadefuego'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1920,7 +1923,7 @@
       desc: 'Mago de los Toros Negros, siempre sonriente y obsesionado con pelear contra los más fuertes, que corre a la velocidad del rayo. Rapidísimo y certero: sus botas de relámpago le llevan de un enemigo a otro en un abrir y cerrar de ojos.',
       stats: { hp: 115, spd: 1.16, dmg: 1.08, armor: 1, regen: 0.5, crit: 0.15 },
       // Kanmuru: un rayo azul en línea recta (su magia de relámpago)
-      pool: ['kanmuru'], start: [],
+      pool: ['kanmuru'], start: ['kanmuru'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1941,7 +1944,7 @@
       desc: 'Mago de los Toros Negros que solo vive para su hermana pequeña Marie, con su parche y su magia de espejos. Certero y con más área: sus espejos multiplican cada ataque y lo devuelven desde todas direcciones.',
       stats: { hp: 115, spd: 1.04, dmg: 1.08, armor: 1, regen: 0.5, crit: 0.14, area: 1.1 },
       // Refracción de Espejos: unos espejos le rodean y lanzan esquirlas en todas las direcciones (su magia de espejos)
-      pool: ['refracciondeespejos'], start: [],
+      pool: ['refracciondeespejos'], start: ['refracciondeespejos'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1961,7 +1964,7 @@
       anime: 'blackclover', name: 'Vanessa Enoteca', short: 'Vanessa', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'Maga de los Toros Negros, bruja de la Selva Prohibida aficionada al vino, que teje con sus hilos el destino de sus compañeros. Ágil y escurridiza, con buena regeneración: su Gato Rojo del Destino tuerce la suerte a su favor.',
       stats: { hp: 115, spd: 1.08, dmg: 1.02, armor: 1, regen: 0.8, crit: 0.12 },
-      pool: [], start: [],
+      pool: [], start: ['cadenadejuicio'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -1980,7 +1983,7 @@
       anime: 'blackclover', name: 'Henry Legolant', short: 'Henry', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'Mago de los Toros Negros, enfermizo y retraído, que absorbe la magia de su alrededor y convierte la base de la escuadra en un gigante de piedra. Lento pero durísimo: encaja golpe tras golpe con el cuerpo reforzado por su magia de reconstrucción.',
       stats: { hp: 150, spd: 0.92, dmg: 1.04, armor: 3, regen: 0.6, crit: 0.06 },
-      pool: [], start: [],
+      pool: [], start: ['meteoritodevastador'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -2002,7 +2005,7 @@
       desc: 'La princesa de la familia real Silva, de los Toros Negros, que no sabía controlar su enorme poder mágico hasta que aprendió a creer en sí misma. Frágil pero devastadora: su Rugido del Dragón del Mar arrasa todo lo que tiene delante.',
       stats: { hp: 125, spd: 1.04, dmg: 1.18, armor: 1, regen: 0.6, crit: 0.12 },
       // Dragón del Mar: un dragón de agua en línea recta (su Rugido del Dragón del Mar)
-      pool: ['dragondelmar'], start: [],
+      pool: ['dragondelmar'], start: ['dragondelmar'],
       foeSkill: 'tirador', foeShot: 'agua',
       sheet: {
         k: PL_K,
@@ -2023,7 +2026,7 @@
       anime: 'blackclover', name: 'Zora Ideale', short: 'Zora', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'El hijo de un antiguo capitán de los Toros Negros, que desprecia a los nobles y a los Caballeros Mágicos que solo buscan la fama. Astuto y certero: llena el campo de trampas mágicas y castiga a quien las pisa.',
       stats: { hp: 130, spd: 1.08, dmg: 1.15, armor: 1, regen: 0.5, crit: 0.16 },
-      pool: [], start: [],
+      pool: [], start: ['cadenadejuicio'],
       foeSkill: 'tirador', foeShot: 'roca',
       sheet: {
         k: PL_K,
@@ -2043,7 +2046,7 @@
       anime: 'blackclover', name: 'Nero', short: 'Nero', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'Secre Swallowtail, la maga del sello que pasó siglos convertida en Nero, el pájaro que nunca se separa de Asta. Ágil y precisa: sella los movimientos de sus enemigos y los deja a merced de la escuadra.',
       stats: { hp: 120, spd: 1.12, dmg: 1.1, armor: 1, regen: 0.6, crit: 0.14 },
-      pool: [], start: [],
+      pool: [], start: ['cadenadejuicio'],
       foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
         k: PL_K,
@@ -2064,7 +2067,7 @@
       desc: 'El capitán de los Leones Carmesí, noble de la familia real Vermillion, firme y justo, que respeta a quien se esfuerza. Duro y contundente: Salamander, el espíritu del fuego, arrasa con su aliento todo lo que tiene delante.',
       stats: { hp: 145, spd: 1.02, dmg: 1.18, armor: 2, regen: 0.5, crit: 0.12 },
       // Aliento de Salamander: un chorro de fuego en línea recta (el de su espíritu del fuego)
-      pool: ['alientodesalamander'], start: [],
+      pool: ['alientodesalamander'], start: ['alientodesalamander'],
       foeSkill: 'tirador', foeShot: 'fuego',
       sheet: {
         k: PL_K,
@@ -2086,7 +2089,7 @@
       desc: 'El rival y hermano de Asta, criado con él en la iglesia de Hage, de los Amanecer Dorado, con su grimorio de cuatro hojas y Sylph, el espíritu del viento. Rápido y certero: sus cuchillas de viento salen en todas direcciones.',
       stats: { hp: 140, spd: 1.14, dmg: 1.22, armor: 2, regen: 0.5, crit: 0.15 },
       // Cuchillas de Viento: un remolino de viento que estalla en cuchillas en todas las direcciones (las de Sylph)
-      pool: ['cuchillasdeviento'], start: [],
+      pool: ['cuchillasdeviento'], start: ['cuchillasdeviento'],
       foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
         k: PL_K,
@@ -2110,7 +2113,7 @@
       // Supernova: un anillo de fuego del que cae una bola de fuego (sus llamas salvajes); Calidus Brachium: su gran puño
       // de fuego con forma de garra de león (el suyo; 05-12-2026, y otra vez esa noche, con la mecánica nueva del Ataque
       // frontal)
-      pool: ['supernova', 'calidusbrachium'], start: [],
+      pool: ['supernova', 'calidusbrachium'], start: ['supernova'],
       foeSkill: 'tirador', foeShot: 'fuego',
       sheet: {
         k: PL_K,
@@ -2132,7 +2135,7 @@
       desc: 'El vicecapitán de los Toros Negros, misterioso y seco, que se esconde en las sombras y ha pactado con cuatro demonios. Escurridizo y letal: aparece desde las sombras y remata a quien baja la guardia.',
       stats: { hp: 140, spd: 1.1, dmg: 1.22, armor: 2, regen: 0.5, crit: 0.18 },
       // Jardín de Sombras: anillos de sombra que brotan a su alrededor (su magia de sombras)
-      pool: ['jardindesombras'], start: [],
+      pool: ['jardindesombras'], start: ['jardindesombras'],
       foeSkill: 'tirador', foeShot: 'sombra',
       sheet: {
         k: PL_K,
@@ -2154,7 +2157,7 @@
       desc: 'El capitán de los Amanecer Dorado, con su máscara y su magia del Árbol del Mundo, que confía en cada uno de sus magos. Sereno y duro, con la mejor regeneración de su colección: sus raíces brotan del suelo y atrapan a todo el que se acerca.',
       stats: { hp: 150, spd: 1.0, dmg: 1.2, armor: 2, regen: 1.0, crit: 0.12, area: 1.1 },
       // Zarzas: una corona de zarzas que se levanta a su alrededor (su magia del Árbol del Mundo)
-      pool: ['zarzas'], start: [],
+      pool: ['zarzas'], start: ['zarzas'],
       foeSkill: 'tirador', foeShot: 'roca',
       sheet: {
         k: PL_K,
@@ -2178,7 +2181,7 @@
       desc: 'El chico sin magia de la iglesia de Hage que sueña con ser Rey Mago, de los Toros Negros, con su grimorio de cinco hojas y sus espadas antimagia. Incansable y durísimo: nunca se rinde, se recupera como nadie y sus tajos antimagia cortan cualquier hechizo.',
       stats: { hp: 165, spd: 1.08, dmg: 1.25, armor: 3, regen: 0.9, crit: 0.12 },
       // Tajo Antimagia: un tajo negro y rojo que vuela recto (el de sus espadas antimagia)
-      pool: ['tajoantimagia'], start: [],
+      pool: ['tajoantimagia'], start: ['tajoantimagia'],
       foeSkill: 'tirador', foeShot: 'sombra',
       sheet: {
         k: PL_K,
@@ -2201,7 +2204,7 @@
       stats: { hp: 160, spd: 1.05, dmg: 1.32, armor: 3, regen: 0.6, crit: 0.16 },
       // Black Hole: un agujero negro que se abre a sus pies (su magia de oscuridad); Corte Dimensional: un corte de
       // oscuridad que atraviesa el espacio (05-12-2026)
-      pool: ['blackhole', 'cortedimensional'], start: [],
+      pool: ['blackhole', 'cortedimensional'], start: ['blackhole'],
       foeSkill: 'tirador', foeShot: 'sombra',
       sheet: {
         k: PL_K,
@@ -2222,7 +2225,7 @@
       anime: 'blackclover', name: 'Julius Nova Chrono', short: 'Julius', rarity: 4, role: 'Cuerpo a cuerpo',
       desc: 'El Rey Mago del Reino del Trébol, siempre curioso por toda clase de magia, que maneja el tiempo a su antojo. Rápido y certero como nadie: detiene el tiempo de sus rivales y golpea antes de que se den cuenta.',
       stats: { hp: 150, spd: 1.15, dmg: 1.28, armor: 2, regen: 0.8, crit: 0.18 },
-      pool: [], start: [],
+      pool: [], start: ['cadenadejuicio'],
       foeSkill: 'tirador', foeShot: 'relampago',
       sheet: {
         k: PL_K,
@@ -2248,7 +2251,7 @@
       anime: 'hxh', name: 'Leorio Paradinight', short: 'Leorio', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'El compañero de Gon en el examen de Cazador, que quiere ser médico para curar gratis a quien no pueda pagarlo, siempre con su traje y su maletín. Duro y con buena regeneración: su puñetazo de Nen sale por un portal y golpea desde lejos.',
       stats: { hp: 130, spd: 1.0, dmg: 0.98, armor: 1, regen: 0.8, crit: 0.08 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -2267,7 +2270,7 @@
       anime: 'hxh', name: 'Phinks Magcub', short: 'Phinks', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'Miembro de la Brigada Fantasma, bruto y fanfarrón, que gira el brazo una y otra vez antes de golpear: cuantas más vueltas da, más fuerte pega. Lento pero contundente: sus puñetazos tumban a cualquiera.',
       stats: { hp: 135, spd: 0.98, dmg: 1.02, armor: 2, regen: 0.5, crit: 0.08 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -2287,7 +2290,7 @@
       anime: 'hxh', name: 'Kite', short: 'Kite', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'El discípulo de Ging que enseñó a Gon lo que significa ser Cazador, un biólogo que investiga especies desconocidas. Equilibrado y certero: su Ruleta Loca le da un arma al azar, de una guadaña a un rifle.',
       stats: { hp: 120, spd: 1.04, dmg: 1.0, armor: 1, regen: 0.5, crit: 0.12 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -2309,7 +2312,7 @@
       desc: 'Miembro de la Brigada Fantasma, pequeño, rapidísimo y despiadado, con un paraguas que esconde una espada. Frágil pero devastador: cuanto más daño recibe, más arde el sol de su Dolor Abrasador.',
       stats: { hp: 110, spd: 1.14, dmg: 1.12, armor: 1, regen: 0.5, crit: 0.15 },
       // Supernova: un anillo de fuego del que cae una bola de fuego (el sol de su Dolor Abrasador)
-      pool: ['supernova'], start: [],
+      pool: ['supernova'], start: ['supernova'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -2330,7 +2333,7 @@
       anime: 'hxh', name: 'Shaiapouf', short: 'Pouf', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'El guardia real de las Hormigas Quimera más devoto del rey, refinado y retorcido, que puede dividirse en un enjambre de diminutas copias. Escurridizo y con más área: sus escamas lo cubren todo a su alrededor.',
       stats: { hp: 120, spd: 1.06, dmg: 1.08, armor: 1, regen: 0.8, crit: 0.1, area: 1.1 },
-      pool: [], start: [],
+      pool: [], start: ['ataduradelarbol'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -2351,7 +2354,7 @@
       anime: 'hxh', name: 'Biscuit Krueger', short: 'Biscuit', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'Una Cazadora de piedras preciosas con aspecto de niña que en realidad pasa de los cincuenta, y la maestra que entrenó a Gon y a Killua. Dura y certera: cuando se pone seria, su cuerpo de luchadora no deja a nadie en pie.',
       stats: { hp: 130, spd: 1.04, dmg: 1.1, armor: 2, regen: 0.6, crit: 0.12 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -2371,7 +2374,7 @@
       anime: 'hxh', name: 'Alluka Zoldyck', short: 'Alluka', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'La hermana de Killua, dulce y cariñosa, en cuyo interior vive Nanika, un ser capaz de conceder cualquier deseo. Frágil pero con muy buena regeneración: Nanika lo cura todo con solo pedírselo.',
       stats: { hp: 105, spd: 1.04, dmg: 1.05, armor: 0, regen: 1.0, crit: 0.12 },
-      pool: [], start: [],
+      pool: [], start: ['cadenadejuicio'],
       sheet: {
         k: PL_K,
         anims: {},
@@ -2394,7 +2397,7 @@
       desc: 'El hermano mayor de Killua, un asesino Zoldyck sin emociones que controla a la gente clavándole agujas de Nen. Frío y certero: sus agujas caen sobre los enemigos sin que lleguen a verlas.',
       stats: { hp: 125, spd: 1.08, dmg: 1.15, armor: 1, regen: 0.5, crit: 0.16 },
       // Resonancia: clavos que caen sobre cada enemigo de alrededor (sus agujas de Nen)
-      pool: ['resonancia'], start: [],
+      pool: ['resonancia'], start: ['ataduradelarbol'],
       foeSkill: 'tirador', foeShot: 'sombra',
       sheet: {
         k: PL_K,
@@ -2417,7 +2420,7 @@
       anime: 'hxh', name: 'Ging Freecss', short: 'Ging', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'El padre de Gon, uno de los mejores Cazadores del mundo, que se pasa la vida viajando y desaparece justo cuando más se le busca. Rápido y astuto: copia cualquier técnica después de recibirla una sola vez.',
       stats: { hp: 135, spd: 1.1, dmg: 1.15, armor: 2, regen: 0.6, crit: 0.13 },
-      pool: [], start: [],
+      pool: [], start: ['kunaigigante'],
       foeSkill: 'tirador', foeShot: 'roca',
       sheet: {
         k: PL_K,
@@ -2438,7 +2441,7 @@
       desc: 'El guardia real más fuerte de las Hormigas Quimera, una mole que puede cambiar de forma a su antojo. Lento pero durísimo: cuando se enfada, toda su rabia estalla en una ráfaga de energía.',
       stats: { hp: 165, spd: 0.95, dmg: 1.18, armor: 3, regen: 0.7, crit: 0.08 },
       // Rayo de Ira: un rayo carmesí en línea recta (su Ráfaga de Ira)
-      pool: ['rayodeira'], start: [],
+      pool: ['rayodeira'], start: ['rayodeira'],
       foeSkill: 'tirador', foeShot: 'fuego',
       sheet: {
         k: PL_K,
@@ -2461,7 +2464,7 @@
       anime: 'hxh', name: 'Silva Zoldyck', short: 'Silva', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'El cabeza de la familia Zoldyck y padre de Killua, un asesino legendario de melena plateada. Durísimo y contundente: lanza esferas de Nen que estallan contra todo lo que encuentran.',
       stats: { hp: 150, spd: 1.0, dmg: 1.18, armor: 3, regen: 0.5, crit: 0.12 },
-      pool: [], start: [],
+      pool: [], start: ['bijudama'],
       foeSkill: 'tirador', foeShot: 'relampago',
       sheet: {
         k: PL_K,
@@ -2484,7 +2487,7 @@
       desc: 'El abuelo de Killua, un asesino Zoldyck veterano que lleva toda la vida en el oficio y nunca trabaja gratis. Certero y experimentado: su Cabeza de Dragón sale disparada del puño como un dragón de Nen.',
       stats: { hp: 140, spd: 1.04, dmg: 1.17, armor: 2, regen: 0.5, crit: 0.14 },
       // Puño del Dragón: un dragón de energía que sale del puño en línea recta (su Cabeza de Dragón)
-      pool: ['punodeldragon'], start: [],
+      pool: ['punodeldragon'], start: ['rafagadeki'],
       foeSkill: 'tirador', foeShot: 'agua',
       sheet: {
         k: PL_K,
@@ -2507,7 +2510,7 @@
       stats: { hp: 135, spd: 1.18, dmg: 1.2, armor: 2, regen: 0.5, crit: 0.18 },
       // Kanmuru: una bola de electricidad que sale como un rayo azul en línea recta (su Nen eléctrico); Thunderbolt: una
       // línea de relámpagos (05-12-2026)
-      pool: ['kanmuru', 'thunderbolt'], start: [],
+      pool: ['kanmuru', 'thunderbolt'], start: ['kanmuru'],
       foeSkill: 'tirador', foeShot: 'relampago',
       sheet: {
         k: PL_K,
@@ -2529,7 +2532,7 @@
       desc: 'El último superviviente del clan Kurta, cuyos ojos se vuelven escarlata, que juró vengarse de la Brigada Fantasma. Certero e implacable: sus cadenas de Nen atrapan, castigan y atraviesan a sus enemigos.',
       stats: { hp: 135, spd: 1.08, dmg: 1.22, armor: 2, regen: 0.7, crit: 0.15 },
       // Cadena de Juicio: una cadena dorada que sale disparada en línea recta (la suya)
-      pool: ['cadenadejuicio'], start: [],
+      pool: ['cadenadejuicio'], start: ['cadenadejuicio'],
       foeSkill: 'tirador', foeShot: 'roca',
       sheet: {
         k: PL_K,
@@ -2550,7 +2553,7 @@
       desc: 'Un mago caprichoso y peligroso que solo vive para enfrentarse a los rivales más fuertes, siempre con una carta en la mano. Escurridizo y letal: su Goma Elástica tiene las propiedades de la goma y del chicle, y no suelta a nadie.',
       stats: { hp: 140, spd: 1.1, dmg: 1.22, armor: 2, regen: 0.6, crit: 0.18 },
       // Bungee Gum: un charco de goma que se extiende a su alrededor (su Goma Elástica)
-      pool: ['bungeegum'], start: [],
+      pool: ['bungeegum'], start: ['bungeegum'],
       foeSkill: 'tirador', foeShot: 'sombra',
       sheet: {
         k: PL_K,
@@ -2571,7 +2574,7 @@
       anime: 'hxh', name: 'Chrollo Lucilfer', short: 'Chrollo', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'El líder de la Brigada Fantasma, sereno y calculador, que roba las habilidades de Nen de los demás con su libro, el Ladrón de Habilidades. Certero y astuto: siempre tiene a mano el truco que necesita.',
       stats: { hp: 140, spd: 1.08, dmg: 1.22, armor: 2, regen: 0.6, crit: 0.16 },
-      pool: [], start: [],
+      pool: [], start: ['bijudama'],
       foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
         k: PL_K,
@@ -2591,7 +2594,7 @@
       anime: 'hxh', name: 'Neferpitou', short: 'Pitou', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'La primera de los guardias reales de las Hormigas Quimera, felina, curiosa y feroz, que daría la vida por su rey. Rapidísima y letal: salta sobre sus presas antes de que se den cuenta.',
       stats: { hp: 135, spd: 1.16, dmg: 1.25, armor: 2, regen: 0.6, crit: 0.15 },
-      pool: [], start: [],
+      pool: [], start: ['cadenadejuicio'],
       foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
         k: PL_K,
@@ -2612,7 +2615,7 @@
       desc: 'Un chico de la isla Ballena que se hizo Cazador para encontrar a su padre, Ging, alegre, testarudo y con un instinto salvaje. Incansable y durísimo: su Jajanken concentra todo su Nen en el puño y revienta lo que tiene delante.',
       stats: { hp: 165, spd: 1.1, dmg: 1.25, armor: 2, regen: 0.9, crit: 0.12 },
       // Ráfaga de Ki: una ráfaga de energía amarilla que sale recta de la mano (su Jajanken)
-      pool: ['rafagadeki'], start: [],
+      pool: ['rafagadeki'], start: ['kunaigigante'],
       foeSkill: 'tirador', foeShot: 'relampago',
       sheet: {
         k: PL_K,
@@ -2634,7 +2637,7 @@
       anime: 'hxh', name: 'Meruem', short: 'Meruem', rarity: 4, role: 'Cuerpo a cuerpo',
       desc: 'El Rey de las Hormigas Quimera, nacido para dominar el mundo, que descubrió en un tablero de gungi lo que significa ser humano. El más fuerte de su colección: rapidísimo, durísimo y letal, aprende de cada golpe que recibe.',
       stats: { hp: 175, spd: 1.12, dmg: 1.32, armor: 3, regen: 0.8, crit: 0.14 },
-      pool: [], start: [],
+      pool: [], start: ['bijudama'],
       foeSkill: 'tirador', foeShot: 'agua',
       sheet: {
         k: PL_K,
@@ -2658,7 +2661,7 @@
       desc: 'El presidente de la Asociación de Cazadores, el maestro de Nen más fuerte de su tiempo, que dio gracias con cada golpe que entrenó. Su Bodhisattva de las Cien Manos lanza palmas gigantes en todas direcciones más rápido de lo que nadie puede ver.',
       stats: { hp: 155, spd: 1.08, dmg: 1.3, armor: 2, regen: 0.6, crit: 0.16, area: 1.1 },
       // Palma Radial: golpes de palma dorados en todas las direcciones (su Bodhisattva de las Cien Manos)
-      pool: ['palmaradial'], start: [],
+      pool: ['palmaradial'], start: ['palmaradial'],
       foeSkill: 'tirador', foeShot: 'fuego',
       sheet: {
         k: PL_K,
