@@ -1,0 +1,127 @@
+{
+  "group_id": "40905679-8fa8-4962-9ab2-dcb97d367c10",
+  "states": [
+    {
+      "character": {
+        "id": "17d75e3e-29e4-450a-8df5-5afd2e68dce9",
+        "name": "Idle",
+        "prompt": "EXPERIENCE ORB",
+        "size": {
+          "width": 128,
+          "height": 128
+        },
+        "template_id": "custom",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-11-16T22:21:52.777140+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {
+          "Spin_continuously_on_a_central_axis_while_bobbing": {
+            "west": [
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/west/frame_000.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/west/frame_001.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/west/frame_002.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/west/frame_003.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/west/frame_004.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/west/frame_005.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/west/frame_006.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/west/frame_007.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/west/frame_008.png"
+            ],
+            "south-west": [
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south-west/frame_000.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south-west/frame_001.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south-west/frame_002.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south-west/frame_003.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south-west/frame_004.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south-west/frame_005.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south-west/frame_006.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south-west/frame_007.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south-west/frame_008.png"
+            ],
+            "north": [
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north/frame_000.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north/frame_001.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north/frame_002.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north/frame_003.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north/frame_004.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north/frame_005.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north/frame_006.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north/frame_007.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north/frame_008.png"
+            ],
+            "south-east": [
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south-east/frame_000.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south-east/frame_001.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south-east/frame_002.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south-east/frame_003.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south-east/frame_004.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south-east/frame_005.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south-east/frame_006.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south-east/frame_007.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south-east/frame_008.png"
+            ],
+            "north-east": [
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north-east/frame_000.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north-east/frame_001.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north-east/frame_002.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north-east/frame_003.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north-east/frame_004.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north-east/frame_005.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north-east/frame_006.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north-east/frame_007.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north-east/frame_008.png"
+            ],
+            "north-west": [
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north-west/frame_000.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north-west/frame_001.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north-west/frame_002.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north-west/frame_003.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north-west/frame_004.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north-west/frame_005.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north-west/frame_006.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north-west/frame_007.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/north-west/frame_008.png"
+            ],
+            "south": [
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south/frame_000.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south/frame_001.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south/frame_002.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south/frame_003.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south/frame_004.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south/frame_005.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south/frame_006.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south/frame_007.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/south/frame_008.png"
+            ],
+            "east": [
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/east/frame_000.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/east/frame_001.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/east/frame_002.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/east/frame_003.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/east/frame_004.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/east/frame_005.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/east/frame_006.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/east/frame_007.png",
+              "Idle/animations/Spin_continuously_on_a_central_axis_while_bobbing/east/frame_008.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-11-16T22:40:19.716520"
+}

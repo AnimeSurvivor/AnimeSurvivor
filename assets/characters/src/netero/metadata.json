@@ -1,0 +1,471 @@
+{
+  "group_id": "7271aa6b-23c8-42f5-baf6-6dd68d188316",
+  "states": [
+    {
+      "character": {
+        "id": "aa9b0ccf-ac4e-47a9-bfdd-4ab6bdd6f043",
+        "name": "Idle",
+        "prompt": "Isaac Netero FROM HUNTER X HUNTER",
+        "size": {
+          "width": 128,
+          "height": 128
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-11-18T00:22:58.405677+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {
+          "ATACAR": {
+            "west": [
+              "Idle/animations/ATACAR/west/frame_000.png",
+              "Idle/animations/ATACAR/west/frame_001.png",
+              "Idle/animations/ATACAR/west/frame_002.png",
+              "Idle/animations/ATACAR/west/frame_003.png",
+              "Idle/animations/ATACAR/west/frame_004.png",
+              "Idle/animations/ATACAR/west/frame_005.png",
+              "Idle/animations/ATACAR/west/frame_006.png",
+              "Idle/animations/ATACAR/west/frame_007.png",
+              "Idle/animations/ATACAR/west/frame_008.png"
+            ],
+            "north-east": [
+              "Idle/animations/ATACAR/north-east/frame_000.png",
+              "Idle/animations/ATACAR/north-east/frame_001.png",
+              "Idle/animations/ATACAR/north-east/frame_002.png",
+              "Idle/animations/ATACAR/north-east/frame_003.png",
+              "Idle/animations/ATACAR/north-east/frame_004.png",
+              "Idle/animations/ATACAR/north-east/frame_005.png",
+              "Idle/animations/ATACAR/north-east/frame_006.png",
+              "Idle/animations/ATACAR/north-east/frame_007.png",
+              "Idle/animations/ATACAR/north-east/frame_008.png"
+            ],
+            "south-west": [
+              "Idle/animations/ATACAR/south-west/frame_000.png",
+              "Idle/animations/ATACAR/south-west/frame_001.png",
+              "Idle/animations/ATACAR/south-west/frame_002.png",
+              "Idle/animations/ATACAR/south-west/frame_003.png",
+              "Idle/animations/ATACAR/south-west/frame_004.png",
+              "Idle/animations/ATACAR/south-west/frame_005.png",
+              "Idle/animations/ATACAR/south-west/frame_006.png",
+              "Idle/animations/ATACAR/south-west/frame_007.png",
+              "Idle/animations/ATACAR/south-west/frame_008.png"
+            ],
+            "south-east": [
+              "Idle/animations/ATACAR/south-east/frame_000.png",
+              "Idle/animations/ATACAR/south-east/frame_001.png",
+              "Idle/animations/ATACAR/south-east/frame_002.png",
+              "Idle/animations/ATACAR/south-east/frame_003.png",
+              "Idle/animations/ATACAR/south-east/frame_004.png",
+              "Idle/animations/ATACAR/south-east/frame_005.png",
+              "Idle/animations/ATACAR/south-east/frame_006.png",
+              "Idle/animations/ATACAR/south-east/frame_007.png",
+              "Idle/animations/ATACAR/south-east/frame_008.png"
+            ],
+            "south": [
+              "Idle/animations/ATACAR/south/frame_000.png",
+              "Idle/animations/ATACAR/south/frame_001.png",
+              "Idle/animations/ATACAR/south/frame_002.png",
+              "Idle/animations/ATACAR/south/frame_003.png",
+              "Idle/animations/ATACAR/south/frame_004.png",
+              "Idle/animations/ATACAR/south/frame_005.png",
+              "Idle/animations/ATACAR/south/frame_006.png",
+              "Idle/animations/ATACAR/south/frame_007.png",
+              "Idle/animations/ATACAR/south/frame_008.png"
+            ],
+            "north-west": [
+              "Idle/animations/ATACAR/north-west/frame_000.png",
+              "Idle/animations/ATACAR/north-west/frame_001.png",
+              "Idle/animations/ATACAR/north-west/frame_002.png",
+              "Idle/animations/ATACAR/north-west/frame_003.png",
+              "Idle/animations/ATACAR/north-west/frame_004.png",
+              "Idle/animations/ATACAR/north-west/frame_005.png",
+              "Idle/animations/ATACAR/north-west/frame_006.png",
+              "Idle/animations/ATACAR/north-west/frame_007.png",
+              "Idle/animations/ATACAR/north-west/frame_008.png"
+            ],
+            "north": [
+              "Idle/animations/ATACAR/north/frame_000.png",
+              "Idle/animations/ATACAR/north/frame_001.png",
+              "Idle/animations/ATACAR/north/frame_002.png",
+              "Idle/animations/ATACAR/north/frame_003.png",
+              "Idle/animations/ATACAR/north/frame_004.png",
+              "Idle/animations/ATACAR/north/frame_005.png",
+              "Idle/animations/ATACAR/north/frame_006.png",
+              "Idle/animations/ATACAR/north/frame_007.png",
+              "Idle/animations/ATACAR/north/frame_008.png"
+            ],
+            "east": [
+              "Idle/animations/ATACAR/east/frame_000.png",
+              "Idle/animations/ATACAR/east/frame_001.png",
+              "Idle/animations/ATACAR/east/frame_002.png",
+              "Idle/animations/ATACAR/east/frame_003.png",
+              "Idle/animations/ATACAR/east/frame_004.png",
+              "Idle/animations/ATACAR/east/frame_005.png",
+              "Idle/animations/ATACAR/east/frame_006.png",
+              "Idle/animations/ATACAR/east/frame_007.png",
+              "Idle/animations/ATACAR/east/frame_008.png"
+            ]
+          },
+          "Idle": {
+            "west": [
+              "Idle/animations/Idle/west/frame_000.png",
+              "Idle/animations/Idle/west/frame_001.png",
+              "Idle/animations/Idle/west/frame_002.png",
+              "Idle/animations/Idle/west/frame_003.png",
+              "Idle/animations/Idle/west/frame_004.png",
+              "Idle/animations/Idle/west/frame_005.png",
+              "Idle/animations/Idle/west/frame_006.png",
+              "Idle/animations/Idle/west/frame_007.png"
+            ],
+            "north-east": [
+              "Idle/animations/Idle/north-east/frame_000.png",
+              "Idle/animations/Idle/north-east/frame_001.png",
+              "Idle/animations/Idle/north-east/frame_002.png",
+              "Idle/animations/Idle/north-east/frame_003.png",
+              "Idle/animations/Idle/north-east/frame_004.png",
+              "Idle/animations/Idle/north-east/frame_005.png",
+              "Idle/animations/Idle/north-east/frame_006.png",
+              "Idle/animations/Idle/north-east/frame_007.png"
+            ],
+            "south": [
+              "Idle/animations/Idle/south/frame_000.png",
+              "Idle/animations/Idle/south/frame_001.png",
+              "Idle/animations/Idle/south/frame_002.png",
+              "Idle/animations/Idle/south/frame_003.png",
+              "Idle/animations/Idle/south/frame_004.png",
+              "Idle/animations/Idle/south/frame_005.png",
+              "Idle/animations/Idle/south/frame_006.png",
+              "Idle/animations/Idle/south/frame_007.png"
+            ],
+            "east": [
+              "Idle/animations/Idle/east/frame_000.png",
+              "Idle/animations/Idle/east/frame_001.png",
+              "Idle/animations/Idle/east/frame_002.png",
+              "Idle/animations/Idle/east/frame_003.png",
+              "Idle/animations/Idle/east/frame_004.png",
+              "Idle/animations/Idle/east/frame_005.png",
+              "Idle/animations/Idle/east/frame_006.png",
+              "Idle/animations/Idle/east/frame_007.png"
+            ],
+            "north-west": [
+              "Idle/animations/Idle/north-west/frame_000.png",
+              "Idle/animations/Idle/north-west/frame_001.png",
+              "Idle/animations/Idle/north-west/frame_002.png",
+              "Idle/animations/Idle/north-west/frame_003.png",
+              "Idle/animations/Idle/north-west/frame_004.png",
+              "Idle/animations/Idle/north-west/frame_005.png",
+              "Idle/animations/Idle/north-west/frame_006.png",
+              "Idle/animations/Idle/north-west/frame_007.png"
+            ],
+            "south-east": [
+              "Idle/animations/Idle/south-east/frame_000.png",
+              "Idle/animations/Idle/south-east/frame_001.png",
+              "Idle/animations/Idle/south-east/frame_002.png",
+              "Idle/animations/Idle/south-east/frame_003.png",
+              "Idle/animations/Idle/south-east/frame_004.png",
+              "Idle/animations/Idle/south-east/frame_005.png",
+              "Idle/animations/Idle/south-east/frame_006.png",
+              "Idle/animations/Idle/south-east/frame_007.png"
+            ],
+            "south-west": [
+              "Idle/animations/Idle/south-west/frame_000.png",
+              "Idle/animations/Idle/south-west/frame_001.png",
+              "Idle/animations/Idle/south-west/frame_002.png",
+              "Idle/animations/Idle/south-west/frame_003.png",
+              "Idle/animations/Idle/south-west/frame_004.png",
+              "Idle/animations/Idle/south-west/frame_005.png",
+              "Idle/animations/Idle/south-west/frame_006.png",
+              "Idle/animations/Idle/south-west/frame_007.png"
+            ],
+            "north": [
+              "Idle/animations/Idle/north/frame_000.png",
+              "Idle/animations/Idle/north/frame_001.png",
+              "Idle/animations/Idle/north/frame_002.png",
+              "Idle/animations/Idle/north/frame_003.png",
+              "Idle/animations/Idle/north/frame_004.png",
+              "Idle/animations/Idle/north/frame_005.png",
+              "Idle/animations/Idle/north/frame_006.png",
+              "Idle/animations/Idle/north/frame_007.png"
+            ]
+          },
+          "GOLPE_RECIBIDO": {
+            "east": [
+              "Idle/animations/GOLPE_RECIBIDO/east/frame_000.png",
+              "Idle/animations/GOLPE_RECIBIDO/east/frame_001.png",
+              "Idle/animations/GOLPE_RECIBIDO/east/frame_002.png",
+              "Idle/animations/GOLPE_RECIBIDO/east/frame_003.png",
+              "Idle/animations/GOLPE_RECIBIDO/east/frame_004.png",
+              "Idle/animations/GOLPE_RECIBIDO/east/frame_005.png",
+              "Idle/animations/GOLPE_RECIBIDO/east/frame_006.png",
+              "Idle/animations/GOLPE_RECIBIDO/east/frame_007.png",
+              "Idle/animations/GOLPE_RECIBIDO/east/frame_008.png"
+            ],
+            "south-east": [
+              "Idle/animations/GOLPE_RECIBIDO/south-east/frame_000.png",
+              "Idle/animations/GOLPE_RECIBIDO/south-east/frame_001.png",
+              "Idle/animations/GOLPE_RECIBIDO/south-east/frame_002.png",
+              "Idle/animations/GOLPE_RECIBIDO/south-east/frame_003.png",
+              "Idle/animations/GOLPE_RECIBIDO/south-east/frame_004.png",
+              "Idle/animations/GOLPE_RECIBIDO/south-east/frame_005.png",
+              "Idle/animations/GOLPE_RECIBIDO/south-east/frame_006.png",
+              "Idle/animations/GOLPE_RECIBIDO/south-east/frame_007.png",
+              "Idle/animations/GOLPE_RECIBIDO/south-east/frame_008.png"
+            ],
+            "north-east": [
+              "Idle/animations/GOLPE_RECIBIDO/north-east/frame_000.png",
+              "Idle/animations/GOLPE_RECIBIDO/north-east/frame_001.png",
+              "Idle/animations/GOLPE_RECIBIDO/north-east/frame_002.png",
+              "Idle/animations/GOLPE_RECIBIDO/north-east/frame_003.png",
+              "Idle/animations/GOLPE_RECIBIDO/north-east/frame_004.png",
+              "Idle/animations/GOLPE_RECIBIDO/north-east/frame_005.png",
+              "Idle/animations/GOLPE_RECIBIDO/north-east/frame_006.png",
+              "Idle/animations/GOLPE_RECIBIDO/north-east/frame_007.png",
+              "Idle/animations/GOLPE_RECIBIDO/north-east/frame_008.png"
+            ],
+            "south": [
+              "Idle/animations/GOLPE_RECIBIDO/south/frame_000.png",
+              "Idle/animations/GOLPE_RECIBIDO/south/frame_001.png",
+              "Idle/animations/GOLPE_RECIBIDO/south/frame_002.png",
+              "Idle/animations/GOLPE_RECIBIDO/south/frame_003.png",
+              "Idle/animations/GOLPE_RECIBIDO/south/frame_004.png",
+              "Idle/animations/GOLPE_RECIBIDO/south/frame_005.png",
+              "Idle/animations/GOLPE_RECIBIDO/south/frame_006.png",
+              "Idle/animations/GOLPE_RECIBIDO/south/frame_007.png",
+              "Idle/animations/GOLPE_RECIBIDO/south/frame_008.png"
+            ],
+            "south-west": [
+              "Idle/animations/GOLPE_RECIBIDO/south-west/frame_000.png",
+              "Idle/animations/GOLPE_RECIBIDO/south-west/frame_001.png",
+              "Idle/animations/GOLPE_RECIBIDO/south-west/frame_002.png",
+              "Idle/animations/GOLPE_RECIBIDO/south-west/frame_003.png",
+              "Idle/animations/GOLPE_RECIBIDO/south-west/frame_004.png",
+              "Idle/animations/GOLPE_RECIBIDO/south-west/frame_005.png",
+              "Idle/animations/GOLPE_RECIBIDO/south-west/frame_006.png",
+              "Idle/animations/GOLPE_RECIBIDO/south-west/frame_007.png",
+              "Idle/animations/GOLPE_RECIBIDO/south-west/frame_008.png"
+            ],
+            "north-west": [
+              "Idle/animations/GOLPE_RECIBIDO/north-west/frame_000.png",
+              "Idle/animations/GOLPE_RECIBIDO/north-west/frame_001.png",
+              "Idle/animations/GOLPE_RECIBIDO/north-west/frame_002.png",
+              "Idle/animations/GOLPE_RECIBIDO/north-west/frame_003.png",
+              "Idle/animations/GOLPE_RECIBIDO/north-west/frame_004.png",
+              "Idle/animations/GOLPE_RECIBIDO/north-west/frame_005.png",
+              "Idle/animations/GOLPE_RECIBIDO/north-west/frame_006.png",
+              "Idle/animations/GOLPE_RECIBIDO/north-west/frame_007.png",
+              "Idle/animations/GOLPE_RECIBIDO/north-west/frame_008.png"
+            ],
+            "west": [
+              "Idle/animations/GOLPE_RECIBIDO/west/frame_000.png",
+              "Idle/animations/GOLPE_RECIBIDO/west/frame_001.png",
+              "Idle/animations/GOLPE_RECIBIDO/west/frame_002.png",
+              "Idle/animations/GOLPE_RECIBIDO/west/frame_003.png",
+              "Idle/animations/GOLPE_RECIBIDO/west/frame_004.png",
+              "Idle/animations/GOLPE_RECIBIDO/west/frame_005.png",
+              "Idle/animations/GOLPE_RECIBIDO/west/frame_006.png",
+              "Idle/animations/GOLPE_RECIBIDO/west/frame_007.png",
+              "Idle/animations/GOLPE_RECIBIDO/west/frame_008.png"
+            ],
+            "north": [
+              "Idle/animations/GOLPE_RECIBIDO/north/frame_000.png",
+              "Idle/animations/GOLPE_RECIBIDO/north/frame_001.png",
+              "Idle/animations/GOLPE_RECIBIDO/north/frame_002.png",
+              "Idle/animations/GOLPE_RECIBIDO/north/frame_003.png",
+              "Idle/animations/GOLPE_RECIBIDO/north/frame_004.png",
+              "Idle/animations/GOLPE_RECIBIDO/north/frame_005.png",
+              "Idle/animations/GOLPE_RECIBIDO/north/frame_006.png",
+              "Idle/animations/GOLPE_RECIBIDO/north/frame_007.png",
+              "Idle/animations/GOLPE_RECIBIDO/north/frame_008.png"
+            ]
+          },
+          "Running": {
+            "south-east": [
+              "Idle/animations/Running/south-east/frame_000.png",
+              "Idle/animations/Running/south-east/frame_001.png",
+              "Idle/animations/Running/south-east/frame_002.png",
+              "Idle/animations/Running/south-east/frame_003.png",
+              "Idle/animations/Running/south-east/frame_004.png",
+              "Idle/animations/Running/south-east/frame_005.png",
+              "Idle/animations/Running/south-east/frame_006.png",
+              "Idle/animations/Running/south-east/frame_007.png"
+            ],
+            "east": [
+              "Idle/animations/Running/east/frame_000.png",
+              "Idle/animations/Running/east/frame_001.png",
+              "Idle/animations/Running/east/frame_002.png",
+              "Idle/animations/Running/east/frame_003.png",
+              "Idle/animations/Running/east/frame_004.png",
+              "Idle/animations/Running/east/frame_005.png",
+              "Idle/animations/Running/east/frame_006.png",
+              "Idle/animations/Running/east/frame_007.png"
+            ],
+            "south-west": [
+              "Idle/animations/Running/south-west/frame_000.png",
+              "Idle/animations/Running/south-west/frame_001.png",
+              "Idle/animations/Running/south-west/frame_002.png",
+              "Idle/animations/Running/south-west/frame_003.png",
+              "Idle/animations/Running/south-west/frame_004.png",
+              "Idle/animations/Running/south-west/frame_005.png",
+              "Idle/animations/Running/south-west/frame_006.png",
+              "Idle/animations/Running/south-west/frame_007.png"
+            ],
+            "west": [
+              "Idle/animations/Running/west/frame_000.png",
+              "Idle/animations/Running/west/frame_001.png",
+              "Idle/animations/Running/west/frame_002.png",
+              "Idle/animations/Running/west/frame_003.png",
+              "Idle/animations/Running/west/frame_004.png",
+              "Idle/animations/Running/west/frame_005.png",
+              "Idle/animations/Running/west/frame_006.png",
+              "Idle/animations/Running/west/frame_007.png"
+            ],
+            "north-west": [
+              "Idle/animations/Running/north-west/frame_000.png",
+              "Idle/animations/Running/north-west/frame_001.png",
+              "Idle/animations/Running/north-west/frame_002.png",
+              "Idle/animations/Running/north-west/frame_003.png",
+              "Idle/animations/Running/north-west/frame_004.png",
+              "Idle/animations/Running/north-west/frame_005.png",
+              "Idle/animations/Running/north-west/frame_006.png",
+              "Idle/animations/Running/north-west/frame_007.png"
+            ],
+            "north": [
+              "Idle/animations/Running/north/frame_000.png",
+              "Idle/animations/Running/north/frame_001.png",
+              "Idle/animations/Running/north/frame_002.png",
+              "Idle/animations/Running/north/frame_003.png",
+              "Idle/animations/Running/north/frame_004.png",
+              "Idle/animations/Running/north/frame_005.png",
+              "Idle/animations/Running/north/frame_006.png",
+              "Idle/animations/Running/north/frame_007.png"
+            ],
+            "south": [
+              "Idle/animations/Running/south/frame_000.png",
+              "Idle/animations/Running/south/frame_001.png",
+              "Idle/animations/Running/south/frame_002.png",
+              "Idle/animations/Running/south/frame_003.png",
+              "Idle/animations/Running/south/frame_004.png",
+              "Idle/animations/Running/south/frame_005.png",
+              "Idle/animations/Running/south/frame_006.png",
+              "Idle/animations/Running/south/frame_007.png"
+            ],
+            "north-east": [
+              "Idle/animations/Running/north-east/frame_000.png",
+              "Idle/animations/Running/north-east/frame_001.png",
+              "Idle/animations/Running/north-east/frame_002.png",
+              "Idle/animations/Running/north-east/frame_003.png",
+              "Idle/animations/Running/north-east/frame_004.png",
+              "Idle/animations/Running/north-east/frame_005.png",
+              "Idle/animations/Running/north-east/frame_006.png",
+              "Idle/animations/Running/north-east/frame_007.png"
+            ]
+          },
+          "DERROTA": {
+            "north-west": [
+              "Idle/animations/DERROTA/north-west/frame_000.png",
+              "Idle/animations/DERROTA/north-west/frame_001.png",
+              "Idle/animations/DERROTA/north-west/frame_002.png",
+              "Idle/animations/DERROTA/north-west/frame_003.png",
+              "Idle/animations/DERROTA/north-west/frame_004.png",
+              "Idle/animations/DERROTA/north-west/frame_005.png",
+              "Idle/animations/DERROTA/north-west/frame_006.png",
+              "Idle/animations/DERROTA/north-west/frame_007.png",
+              "Idle/animations/DERROTA/north-west/frame_008.png"
+            ],
+            "west": [
+              "Idle/animations/DERROTA/west/frame_000.png",
+              "Idle/animations/DERROTA/west/frame_001.png",
+              "Idle/animations/DERROTA/west/frame_002.png",
+              "Idle/animations/DERROTA/west/frame_003.png",
+              "Idle/animations/DERROTA/west/frame_004.png",
+              "Idle/animations/DERROTA/west/frame_005.png",
+              "Idle/animations/DERROTA/west/frame_006.png",
+              "Idle/animations/DERROTA/west/frame_007.png",
+              "Idle/animations/DERROTA/west/frame_008.png"
+            ],
+            "south-west": [
+              "Idle/animations/DERROTA/south-west/frame_000.png",
+              "Idle/animations/DERROTA/south-west/frame_001.png",
+              "Idle/animations/DERROTA/south-west/frame_002.png",
+              "Idle/animations/DERROTA/south-west/frame_003.png",
+              "Idle/animations/DERROTA/south-west/frame_004.png",
+              "Idle/animations/DERROTA/south-west/frame_005.png",
+              "Idle/animations/DERROTA/south-west/frame_006.png",
+              "Idle/animations/DERROTA/south-west/frame_007.png",
+              "Idle/animations/DERROTA/south-west/frame_008.png"
+            ],
+            "north": [
+              "Idle/animations/DERROTA/north/frame_000.png",
+              "Idle/animations/DERROTA/north/frame_001.png",
+              "Idle/animations/DERROTA/north/frame_002.png",
+              "Idle/animations/DERROTA/north/frame_003.png",
+              "Idle/animations/DERROTA/north/frame_004.png",
+              "Idle/animations/DERROTA/north/frame_005.png",
+              "Idle/animations/DERROTA/north/frame_006.png",
+              "Idle/animations/DERROTA/north/frame_007.png",
+              "Idle/animations/DERROTA/north/frame_008.png"
+            ],
+            "south": [
+              "Idle/animations/DERROTA/south/frame_000.png",
+              "Idle/animations/DERROTA/south/frame_001.png",
+              "Idle/animations/DERROTA/south/frame_002.png",
+              "Idle/animations/DERROTA/south/frame_003.png",
+              "Idle/animations/DERROTA/south/frame_004.png",
+              "Idle/animations/DERROTA/south/frame_005.png",
+              "Idle/animations/DERROTA/south/frame_006.png",
+              "Idle/animations/DERROTA/south/frame_007.png",
+              "Idle/animations/DERROTA/south/frame_008.png"
+            ],
+            "north-east": [
+              "Idle/animations/DERROTA/north-east/frame_000.png",
+              "Idle/animations/DERROTA/north-east/frame_001.png",
+              "Idle/animations/DERROTA/north-east/frame_002.png",
+              "Idle/animations/DERROTA/north-east/frame_003.png",
+              "Idle/animations/DERROTA/north-east/frame_004.png",
+              "Idle/animations/DERROTA/north-east/frame_005.png",
+              "Idle/animations/DERROTA/north-east/frame_006.png",
+              "Idle/animations/DERROTA/north-east/frame_007.png",
+              "Idle/animations/DERROTA/north-east/frame_008.png"
+            ],
+            "east": [
+              "Idle/animations/DERROTA/east/frame_000.png",
+              "Idle/animations/DERROTA/east/frame_001.png",
+              "Idle/animations/DERROTA/east/frame_002.png",
+              "Idle/animations/DERROTA/east/frame_003.png",
+              "Idle/animations/DERROTA/east/frame_004.png",
+              "Idle/animations/DERROTA/east/frame_005.png",
+              "Idle/animations/DERROTA/east/frame_006.png",
+              "Idle/animations/DERROTA/east/frame_007.png",
+              "Idle/animations/DERROTA/east/frame_008.png"
+            ],
+            "south-east": [
+              "Idle/animations/DERROTA/south-east/frame_000.png",
+              "Idle/animations/DERROTA/south-east/frame_001.png",
+              "Idle/animations/DERROTA/south-east/frame_002.png",
+              "Idle/animations/DERROTA/south-east/frame_003.png",
+              "Idle/animations/DERROTA/south-east/frame_004.png",
+              "Idle/animations/DERROTA/south-east/frame_005.png",
+              "Idle/animations/DERROTA/south-east/frame_006.png",
+              "Idle/animations/DERROTA/south-east/frame_007.png",
+              "Idle/animations/DERROTA/south-east/frame_008.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-03T16:39:25.037255"
+}

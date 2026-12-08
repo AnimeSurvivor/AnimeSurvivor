@@ -1,0 +1,342 @@
+{
+  "group_id": "b96b6c51-6a9d-4388-9d8a-98808c778222",
+  "states": [
+    {
+      "character": {
+        "id": "cc6f7378-24d4-4976-805c-5ed5a4f85956",
+        "name": "Idle",
+        "prompt": "Julius Nova Chrono FROM BLACK CLOVER",
+        "size": {
+          "width": 128,
+          "height": 128
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-11-17T00:14:43.239720+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {
+          "React_to_a_sudden_hit_with_a_sharp_recoil_snapping": {
+            "south-east": [
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/south-east/frame_000.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/south-east/frame_001.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/south-east/frame_002.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/south-east/frame_003.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/south-east/frame_004.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/south-east/frame_005.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/south-east/frame_006.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/south-east/frame_007.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/south-east/frame_008.png"
+            ],
+            "east": [
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/east/frame_000.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/east/frame_001.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/east/frame_002.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/east/frame_003.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/east/frame_004.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/east/frame_005.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/east/frame_006.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/east/frame_007.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/east/frame_008.png"
+            ],
+            "north": [
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/north/frame_000.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/north/frame_001.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/north/frame_002.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/north/frame_003.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/north/frame_004.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/north/frame_005.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/north/frame_006.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/north/frame_007.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/north/frame_008.png"
+            ],
+            "south": [
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/south/frame_000.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/south/frame_001.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/south/frame_002.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/south/frame_003.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/south/frame_004.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/south/frame_005.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/south/frame_006.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/south/frame_007.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/south/frame_008.png"
+            ],
+            "north-east": [
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/north-east/frame_000.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/north-east/frame_001.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/north-east/frame_002.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/north-east/frame_003.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/north-east/frame_004.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/north-east/frame_005.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/north-east/frame_006.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/north-east/frame_007.png",
+              "Idle/animations/React_to_a_sudden_hit_with_a_sharp_recoil_snapping/north-east/frame_008.png"
+            ]
+          },
+          "derrota": {
+            "north": [
+              "Idle/animations/derrota/north/frame_000.png",
+              "Idle/animations/derrota/north/frame_001.png",
+              "Idle/animations/derrota/north/frame_002.png",
+              "Idle/animations/derrota/north/frame_003.png",
+              "Idle/animations/derrota/north/frame_004.png",
+              "Idle/animations/derrota/north/frame_005.png",
+              "Idle/animations/derrota/north/frame_006.png",
+              "Idle/animations/derrota/north/frame_007.png",
+              "Idle/animations/derrota/north/frame_008.png"
+            ],
+            "east": [
+              "Idle/animations/derrota/east/frame_000.png",
+              "Idle/animations/derrota/east/frame_001.png",
+              "Idle/animations/derrota/east/frame_002.png",
+              "Idle/animations/derrota/east/frame_003.png",
+              "Idle/animations/derrota/east/frame_004.png",
+              "Idle/animations/derrota/east/frame_005.png",
+              "Idle/animations/derrota/east/frame_006.png",
+              "Idle/animations/derrota/east/frame_007.png",
+              "Idle/animations/derrota/east/frame_008.png"
+            ],
+            "north-east": [
+              "Idle/animations/derrota/north-east/frame_000.png",
+              "Idle/animations/derrota/north-east/frame_001.png",
+              "Idle/animations/derrota/north-east/frame_002.png",
+              "Idle/animations/derrota/north-east/frame_003.png",
+              "Idle/animations/derrota/north-east/frame_004.png",
+              "Idle/animations/derrota/north-east/frame_005.png",
+              "Idle/animations/derrota/north-east/frame_006.png",
+              "Idle/animations/derrota/north-east/frame_007.png",
+              "Idle/animations/derrota/north-east/frame_008.png"
+            ],
+            "south-east": [
+              "Idle/animations/derrota/south-east/frame_000.png",
+              "Idle/animations/derrota/south-east/frame_001.png",
+              "Idle/animations/derrota/south-east/frame_002.png",
+              "Idle/animations/derrota/south-east/frame_003.png",
+              "Idle/animations/derrota/south-east/frame_004.png",
+              "Idle/animations/derrota/south-east/frame_005.png",
+              "Idle/animations/derrota/south-east/frame_006.png",
+              "Idle/animations/derrota/south-east/frame_007.png",
+              "Idle/animations/derrota/south-east/frame_008.png"
+            ],
+            "south": [
+              "Idle/animations/derrota/south/frame_000.png",
+              "Idle/animations/derrota/south/frame_001.png",
+              "Idle/animations/derrota/south/frame_002.png",
+              "Idle/animations/derrota/south/frame_003.png",
+              "Idle/animations/derrota/south/frame_004.png",
+              "Idle/animations/derrota/south/frame_005.png",
+              "Idle/animations/derrota/south/frame_006.png",
+              "Idle/animations/derrota/south/frame_007.png",
+              "Idle/animations/derrota/south/frame_008.png"
+            ]
+          },
+          "running": {
+            "east": [
+              "Idle/animations/running/east/frame_000.png",
+              "Idle/animations/running/east/frame_001.png",
+              "Idle/animations/running/east/frame_002.png",
+              "Idle/animations/running/east/frame_003.png",
+              "Idle/animations/running/east/frame_004.png",
+              "Idle/animations/running/east/frame_005.png",
+              "Idle/animations/running/east/frame_006.png",
+              "Idle/animations/running/east/frame_007.png"
+            ],
+            "north-east": [
+              "Idle/animations/running/north-east/frame_000.png",
+              "Idle/animations/running/north-east/frame_001.png",
+              "Idle/animations/running/north-east/frame_002.png",
+              "Idle/animations/running/north-east/frame_003.png",
+              "Idle/animations/running/north-east/frame_004.png",
+              "Idle/animations/running/north-east/frame_005.png",
+              "Idle/animations/running/north-east/frame_006.png",
+              "Idle/animations/running/north-east/frame_007.png"
+            ],
+            "south": [
+              "Idle/animations/running/south/frame_000.png",
+              "Idle/animations/running/south/frame_001.png",
+              "Idle/animations/running/south/frame_002.png",
+              "Idle/animations/running/south/frame_003.png",
+              "Idle/animations/running/south/frame_004.png",
+              "Idle/animations/running/south/frame_005.png",
+              "Idle/animations/running/south/frame_006.png",
+              "Idle/animations/running/south/frame_007.png"
+            ],
+            "north": [
+              "Idle/animations/running/north/frame_000.png",
+              "Idle/animations/running/north/frame_001.png",
+              "Idle/animations/running/north/frame_002.png",
+              "Idle/animations/running/north/frame_003.png",
+              "Idle/animations/running/north/frame_004.png",
+              "Idle/animations/running/north/frame_005.png",
+              "Idle/animations/running/north/frame_006.png",
+              "Idle/animations/running/north/frame_007.png"
+            ],
+            "south-east": [
+              "Idle/animations/running/south-east/frame_000.png",
+              "Idle/animations/running/south-east/frame_001.png",
+              "Idle/animations/running/south-east/frame_002.png",
+              "Idle/animations/running/south-east/frame_003.png",
+              "Idle/animations/running/south-east/frame_004.png",
+              "Idle/animations/running/south-east/frame_005.png",
+              "Idle/animations/running/south-east/frame_006.png",
+              "Idle/animations/running/south-east/frame_007.png"
+            ]
+          },
+          "Idle": {
+            "south-east": [
+              "Idle/animations/Idle/south-east/frame_000.png",
+              "Idle/animations/Idle/south-east/frame_001.png",
+              "Idle/animations/Idle/south-east/frame_002.png",
+              "Idle/animations/Idle/south-east/frame_003.png",
+              "Idle/animations/Idle/south-east/frame_004.png",
+              "Idle/animations/Idle/south-east/frame_005.png",
+              "Idle/animations/Idle/south-east/frame_006.png",
+              "Idle/animations/Idle/south-east/frame_007.png"
+            ],
+            "north-west": [
+              "Idle/animations/Idle/north-west/frame_000.png",
+              "Idle/animations/Idle/north-west/frame_001.png",
+              "Idle/animations/Idle/north-west/frame_002.png",
+              "Idle/animations/Idle/north-west/frame_003.png",
+              "Idle/animations/Idle/north-west/frame_004.png",
+              "Idle/animations/Idle/north-west/frame_005.png",
+              "Idle/animations/Idle/north-west/frame_006.png",
+              "Idle/animations/Idle/north-west/frame_007.png"
+            ],
+            "south": [
+              "Idle/animations/Idle/south/frame_000.png",
+              "Idle/animations/Idle/south/frame_001.png",
+              "Idle/animations/Idle/south/frame_002.png",
+              "Idle/animations/Idle/south/frame_003.png",
+              "Idle/animations/Idle/south/frame_004.png",
+              "Idle/animations/Idle/south/frame_005.png",
+              "Idle/animations/Idle/south/frame_006.png",
+              "Idle/animations/Idle/south/frame_007.png"
+            ],
+            "north": [
+              "Idle/animations/Idle/north/frame_000.png",
+              "Idle/animations/Idle/north/frame_001.png",
+              "Idle/animations/Idle/north/frame_002.png",
+              "Idle/animations/Idle/north/frame_003.png",
+              "Idle/animations/Idle/north/frame_004.png",
+              "Idle/animations/Idle/north/frame_005.png",
+              "Idle/animations/Idle/north/frame_006.png",
+              "Idle/animations/Idle/north/frame_007.png"
+            ],
+            "south-west": [
+              "Idle/animations/Idle/south-west/frame_000.png",
+              "Idle/animations/Idle/south-west/frame_001.png",
+              "Idle/animations/Idle/south-west/frame_002.png",
+              "Idle/animations/Idle/south-west/frame_003.png",
+              "Idle/animations/Idle/south-west/frame_004.png",
+              "Idle/animations/Idle/south-west/frame_005.png",
+              "Idle/animations/Idle/south-west/frame_006.png",
+              "Idle/animations/Idle/south-west/frame_007.png"
+            ],
+            "north-east": [
+              "Idle/animations/Idle/north-east/frame_000.png",
+              "Idle/animations/Idle/north-east/frame_001.png",
+              "Idle/animations/Idle/north-east/frame_002.png",
+              "Idle/animations/Idle/north-east/frame_003.png",
+              "Idle/animations/Idle/north-east/frame_004.png",
+              "Idle/animations/Idle/north-east/frame_005.png",
+              "Idle/animations/Idle/north-east/frame_006.png",
+              "Idle/animations/Idle/north-east/frame_007.png"
+            ],
+            "east": [
+              "Idle/animations/Idle/east/frame_000.png",
+              "Idle/animations/Idle/east/frame_001.png",
+              "Idle/animations/Idle/east/frame_002.png",
+              "Idle/animations/Idle/east/frame_003.png",
+              "Idle/animations/Idle/east/frame_004.png",
+              "Idle/animations/Idle/east/frame_005.png",
+              "Idle/animations/Idle/east/frame_006.png",
+              "Idle/animations/Idle/east/frame_007.png"
+            ],
+            "west": [
+              "Idle/animations/Idle/west/frame_000.png",
+              "Idle/animations/Idle/west/frame_001.png",
+              "Idle/animations/Idle/west/frame_002.png",
+              "Idle/animations/Idle/west/frame_003.png",
+              "Idle/animations/Idle/west/frame_004.png",
+              "Idle/animations/Idle/west/frame_005.png",
+              "Idle/animations/Idle/west/frame_006.png",
+              "Idle/animations/Idle/west/frame_007.png"
+            ]
+          },
+          "lowers_their_body_bends_their_knees_leans_their_to": {
+            "east": [
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/east/frame_000.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/east/frame_001.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/east/frame_002.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/east/frame_003.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/east/frame_004.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/east/frame_005.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/east/frame_006.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/east/frame_007.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/east/frame_008.png"
+            ],
+            "south-east": [
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/south-east/frame_000.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/south-east/frame_001.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/south-east/frame_002.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/south-east/frame_003.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/south-east/frame_004.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/south-east/frame_005.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/south-east/frame_006.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/south-east/frame_007.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/south-east/frame_008.png"
+            ],
+            "north": [
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/north/frame_000.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/north/frame_001.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/north/frame_002.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/north/frame_003.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/north/frame_004.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/north/frame_005.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/north/frame_006.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/north/frame_007.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/north/frame_008.png"
+            ],
+            "north-east": [
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/north-east/frame_000.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/north-east/frame_001.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/north-east/frame_002.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/north-east/frame_003.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/north-east/frame_004.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/north-east/frame_005.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/north-east/frame_006.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/north-east/frame_007.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/north-east/frame_008.png"
+            ],
+            "south": [
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/south/frame_000.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/south/frame_001.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/south/frame_002.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/south/frame_003.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/south/frame_004.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/south/frame_005.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/south/frame_006.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/south/frame_007.png",
+              "Idle/animations/lowers_their_body_bends_their_knees_leans_their_to/south/frame_008.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-03T16:26:05.489449"
+}
