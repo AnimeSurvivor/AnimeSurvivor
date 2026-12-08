@@ -296,6 +296,14 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
 #hero-stats.s-nolbl .st > span { font-size: 0; }
 /* pie: una línea pequeña abajo en el centro, bajo el dock */
 #legal { position: fixed; left: 50%; bottom: 9px; transform: translateX(-50%); width: max-content; max-width: min(1000px, calc(100vw - 48px)); text-align: center; font-size: 10px; line-height: 13px; color: rgba(238,232,224,.42); text-shadow: none; pointer-events: none; z-index: 1; }
+/* «HOLA MUNDO» (08-12-2026, a petición): grande y dorado, en dos líneas, centrado en el hueco a la izquierda del
+   protagonista (que va centrado a lo ancho: ese hueco mide la mitad de la ventana menos medio marco, --hero-h); la letra
+   se ajusta a ese hueco. Se oculta al abrir una pantalla, que mueve ahí al protagonista */
+#hola-mundo { position: fixed; left: 24px; top: 50%; transform: translateY(-50%); width: calc(50vw - var(--hero-h, 440px) * var(--hero-ar, 1) / 2 - 48px); margin: 0; z-index: 1; pointer-events: none;
+  text-align: center; font-size: calc((50vw - var(--hero-h, 440px) / 2 - 48px) / 4.3); font-weight: 900; letter-spacing: .03em; line-height: 1.02; background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(229,185,85,.35)) drop-shadow(0 2px 0 rgba(0,0,0,.6)); }
+#hola-mundo span { display: block; }
+#menu.with-screen #hola-mundo { visibility: hidden; }
 
 /* ======================================================================================================================
    FONDO «AURORA» DEL INICIO (08-12-2026, de prueba; js/fondo.js)
@@ -806,6 +814,8 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
   #menu { --mfr: min(340px, calc(100vw - 24px), 46vh); }
   #side { grid-row: auto; min-height: auto; width: var(--mfr); justify-self: center; align-self: start; transform: none; transition: none; }
   #legal { grid-row: auto; }
+  #hola-mundo { position: static; transform: none; width: auto; grid-column: 1; grid-row: 2; font-size: clamp(36px, 12vw, 64px); }
+  #hola-mundo span { display: inline; }
   /* (el sello, a la altura del marco de móvil, y sin que la página se deslice de lado) */
   #menu { overflow-x: hidden; }
   .sello { top: calc(var(--mfr) / 2); width: min(100vw, 560px); }
