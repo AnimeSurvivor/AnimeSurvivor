@@ -617,6 +617,13 @@ select { font-size: 12px; font-family: var(--galmuri11); background: var(--well)
 .tr-tabs { margin: 2px 0 12px; }
 .tr-tabs .atab small { margin-left: 2px; }
 .tr-intro { margin: 0 0 10px; }
+/* Movimiento Inicial (08-12-2026): su tarjeta y debajo sus habilidades (js/ui.js → trStartHtml); bloqueado, apagadas */
+.tr-start { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; }
+.tr-pick { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px; text-align: center; }
+.tr-pick > p { margin: 0; }
+.tr-start:not(.locked) .sk-ic { cursor: pointer; }
+.tr-start.locked .sk-ic img { filter: grayscale(.85) brightness(.6); }
+.tr-start.locked .sk-ic.start img { filter: none; }
 /* Habilidades: arriba, sus tipos, cuántas tiene y qué significa (.hb-top); debajo, las técnicas de su tipo (.hb-list,
    tarjetas pequeñas agrupadas por tipo) y la ficha de la que se ve (.hb-detail): a la derecha si el panel es ancho, y
    entonces se queda a la vista al deslizar, bajo la cabecera (--hb-st); si es estrecho, encima de las tarjetas */

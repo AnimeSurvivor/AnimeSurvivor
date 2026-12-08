@@ -33,13 +33,18 @@
   }).concat([
     { id: 'crit', name: 'Puntos Vitales', desc: '+2% crítico', max: TRAIN_MAX, base: 450, s: { crit: 0.02 }, icon: 'i_vital' }, // (su icono, el Rinnegan del usuario desde el 07-12-2026; antes, un Sharingan pixelado)
     { id: 'reroll', name: 'Estrategia Nara', desc: '+1 rebarajado por partida', max: 5, base: 1500, s: { reroll: 1 }, icon: 'i_dice' },
+    // Movimiento Inicial (08-12-2026, a petición): una sola mejora (un nivel) que deja elegir con qué habilidad empieza la
+    // partida entre todas las que puede usar el personaje (sin ella, la básica de su ficha: Save.startTechs, js/save.js).
+    // Va aparte, arriba de la pestaña Pasivas (pick), con el icono de las habilidades. Sustituye a comprar cada técnica
+    // inicial por START_COST
+    { id: 'inicial', name: 'Movimiento Inicial', desc: 'Elige con qué habilidad empiezas la partida', max: 1, base: 2000, pick: true, icon: 'i_habilidades' },
   ]);
   SS.trainCost = (t, lvl) => Math.round(t.base * Math.pow(1.45, lvl) / 10) * 10;
   // El Entrenamiento es de cada personaje (desde el 18-11-2026): sus mejoras (TRAINING) y su técnica inicial se guardan
   // en su ficha (js/save.js) y solo cuentan en sus partidas. Técnica inicial: la habilidad activa con la que empieza la
   // partida. Gratis, la de su ficha (`start` en js/data/characters.js: Naruto, el Rasen Shuriken) o, si no tiene,
-  // START_JUTSU; las demás (todas las que salen en partida) se compran una vez por START_COST ShuriKoins y luego se
-  // elige entre las que tiene cuando se quiera, sin pagar.
+  // START_JUTSU. Desde el 08-12-2026, con el Movimiento Inicial (arriba) se elige cualquiera de las suyas; hasta entonces
+  // cada una se compraba por START_COST ShuriKoins (que se sigue usando para devolver las de técnicas retiradas).
   SS.START_JUTSU = 'bijudama';
   SS.START_COST = 1000;
 
