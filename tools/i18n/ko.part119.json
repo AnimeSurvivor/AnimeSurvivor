@@ -1,0 +1,18 @@
+{
+"Ataque frontal": "전방 공격",
+"Frontal": "전방",
+"+20% de alcance.": "사거리 +20%.",
+"+25% de alcance y +20% de potencia.": "사거리 +25%, 위력 +20%.",
+"Evoluciona: 8 golpes a la vez, en todas las direcciones, con todas sus mejoras.": "진화: 모든 방향으로 동시에 일격 8개. 모든 강화가 그대로 적용된다.",
+"el estallido al llegar el golpe (opcional), centrado donde llega": "일격이 닿을 때의 폭발 (선택). 닿은 곳이 중심",
+"Calidus Brachium": "칼리두스 브라키움",
+"¡Llegan los ataques frontales!": "전방 공격 등장!",
+"el puño entero, mirando a la derecha (gira hacia donde va), desde quien lo lanza hasta su alcance: se estira (grow) y golpea al llegar (hit)": "주먹 전체. 오른쪽을 향함 (나아가는 방향으로 회전). 시전자부터 사거리 끝까지: 뻗어 나가고 (grow), 도착하면 때린다 (hit)",
+"en su nivel máximo (opcional), el estallido alrededor de quien lo lanza que crece con sus golpes (grow) y se deshace (end); sus rayos, hacia donde van": "최대 레벨에서 (선택), 시전자 주위의 폭발. 공격과 함께 커지고 (grow) 사라진다 (end). 광선은 나아가는 방향으로",
+"Evoluciona: una explosión de fuego que lanza 8 llamaradas a la vez, en todas las direcciones, con todas sus mejoras.": "진화: 모든 방향으로 8개의 화염을 동시에 날리는 불꽃 폭발. 모든 강화 효과를 유지한다.",
+"Un gran golpe hacia el enemigo más cercano que se acerca que daña a todos los enemigos de su área de impacto; en su nivel máximo evoluciona y sale en todas las direcciones a la vez.": "다가오는 가장 가까운 적을 향해 거대한 일격을 날려 충격 범위 안의 모든 적에게 피해를 준다. 최대 레벨에서 진화해 모든 방향으로 동시에 날린다.",
+"Lanza un gran golpe hacia el enemigo más cercano que se acerca (el personaje se gira hacia él) que daña a todos los enemigos de su área de impacto.": "다가오는 가장 가까운 적을 향해 거대한 일격을 날려(캐릭터가 그 적을 향해 돌아선다) 충격 범위 안의 모든 적에게 피해를 준다.",
+"Un puño de fuego con aspecto de garra de león que golpea al enemigo más cercano que se acerca y daña y quema a los enemigos; en su nivel máximo, una explosión de fuego que lanza ocho llamaradas en todas las direcciones.": "다가오는 가장 가까운 적에게 내지르는 사자 발톱 모양의 불꽃 주먹. 적에게 피해를 주고 불태운다. 최대 레벨에서는 모든 방향으로 8개의 화염을 날리는 불꽃 폭발이 된다.",
+"Lanza Calidus Brachium: un puño de fuego hacia el enemigo más cercano que se acerca que daña a los enemigos de su área de impacto y los quema 3 segundos.": "칼리두스 브라키움을 날린다: 다가오는 가장 가까운 적을 향해 불꽃 주먹을 내질러 충격 범위 안의 적에게 피해를 주고 3초 동안 불태운다.",
+"Un nuevo tipo de habilidad activa para todos los personajes: el Ataque frontal, un gran golpe que se lanza solo hacia el enemigo más cercano que se te acerca (tu personaje se gira hacia él sin dejar de moverse) y daña a todos los enemigos de su área de impacto. Estrena Calidus Brachium, el puño de fuego con forma de garra de león de Mereoleona, que además quema a los enemigos durante unos segundos. Al subir de nivel llega más lejos y pega más fuerte, y en su nivel máximo evoluciona: lanza 8 golpes a la vez, en todas las direcciones.": "모든 캐릭터를 위한 새로운 액티브 스킬: 전방 공격. 다가오는 가장 가까운 적을 향해 저절로 거대한 일격을 날려(캐릭터는 멈추지 않고 그 적을 향해 돌아선다) 충격 범위 안의 모든 적에게 피해를 준다. 첫 번째는 메레오레오나의 사자 발톱 모양 불꽃 주먹, 칼리두스 브라키움. 적을 몇 초 동안 불태우기도 한다. 레벨이 오르면 더 멀리 닿고 더 세게 때리며, 최대 레벨에서 진화해 모든 방향으로 8번의 일격을 동시에 날린다."
+}

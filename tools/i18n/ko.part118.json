@@ -1,0 +1,19 @@
+{
+"Barrido horizontal": "수평 베기",
+"Barrido": "베기",
+"Una onda alargada que aparece delante del personaje y avanza en línea recta hacia el enemigo más cercano, dañando a todos los enemigos que atraviesa; con las mejoras, varias oleadas seguidas.": "캐릭터 앞에 나타나는 길쭉한 파동. 가장 가까운 적을 향해 일직선으로 나아가며 통과하는 모든 적에게 피해를 준다. 강화하면 여러 번 연달아 날린다.",
+"Lanza un barrido: una onda alargada que avanza en línea recta hacia el enemigo más cercano y daña a todos los enemigos que atraviesa.": "수평 베기를 날린다: 길쭉한 파동이 가장 가까운 적을 향해 일직선으로 나아가며 통과하는 모든 적에게 피해를 준다.",
+"+25% de anchura de la línea.": "선의 너비 +25%.",
+"+1 barrido (2 en total) y +10% de velocidad de lanzamiento.": "수평 베기 +1 (총 2개), 발사 속도 +10%.",
+"+1 barrido (3 en total) y +25% de distancia recorrida.": "수평 베기 +1 (총 3개), 이동 거리 +25%.",
+"la onda entera, de lado (de izquierda a derecha) y con lo de arriba hacia donde avanza (gira hacia donde va): aparece (appear), avanza en bucle (loop) y se deshace al final de su recorrido (end)": "파동 전체. 옆으로 누운 모양 (왼쪽에서 오른쪽)이고 위쪽이 나아가는 방향 (나아가는 방향으로 회전): 나타나고 (appear), 반복하며 나아가고 (loop), 이동이 끝나면 사라진다 (end)",
+"el impacto al dar a un enemigo (opcional)": "적에게 맞았을 때의 충격 (선택)",
+"Onda Cortante de Agua": "수단파",
+"Tsunami de Arena": "모래 해일",
+"Corte Dimensional": "차원 베기",
+"Lanza el Corte Dimensional: un corte de energía oscura que avanza hacia el enemigo más cercano y atraviesa a todos los enemigos sin detenerse.": "차원 베기를 날린다: 어둠의 에너지로 된 참격이 가장 가까운 적을 향해 나아가며 모든 적을 멈추지 않고 꿰뚫는다.",
+"Thunderbolt": "낙뢰",
+"Soul Parade": "소울 퍼레이드",
+"Kiai": "기합",
+"¡Llegan los barridos!": "수평 베기 등장!"
+}

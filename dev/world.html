@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Mundo</title>
+<style>body{background:#1a1424;color:#eee;font:12px monospace;margin:0}canvas{image-rendering:pixelated;display:block}#bar{position:fixed;top:4px;left:4px;background:rgba(0,0,0,.6);padding:4px 6px}</style>
+</head><body>
+<div id="bar"></div>
+<canvas id="cv"></canvas>
+<script src="../js/pixel.js"></script>
+<script src="../js/data/characters.js"></script>
+<script src="../js/data/levels.js"></script>
+<script src="../js/sprites/icons.js"></script>
+<script src="../js/sprites/fx.js"></script>
+<script src="../js/data/suelo.js"></script>
+<script src="../js/suelo.js"></script>
+<script src="../js/world.js"></script>
+<script src="../js/data/elementos.js"></script>
+<script>
+// las rutas de los elementos del terreno son relativas a index.html: desde dev/ se sube un nivel
+for (const l of Object.values(SS.TERRAIN_ELEMENTS || {})) for (const it of l) it.src = '../' + it.src;
+</script>
+<script src="../js/terrain.js"></script>
+<script src="../js/cielo.js"></script>
+<script>
+/* Visor de escenarios: ?b=bosque&x=0&y=0&w=640&h=400&s=2&boxes=1&seed=1234&anim=1 (b: un escenario de SUELOS, en
+   js/terrain.js, o cielo, el Santuario Celestial de js/cielo.js; boxes: las cajas de colisión de los elementos y, en
+   cian, las mesetas y los charcos; en el Santuario, en amarillo, por dónde no se anda) */
+const q = new URLSearchParams(location.search), num = (k, d) => +(q.get(k) || d);
+const b = q.get('b') || 'bosque', W = num('w', 640), H = num('h', 380), S = num('s', 2), cx = num('x', 0) - W / 2, cy = num('y', 0) - H / 2;
+document.getElementById('bar').textContent = b + ' (' + num('x', 0) + ',' + num('y', 0) + ')';
+const world = new SS.World(b, num('seed', 1234));
+const cv = document.getElementById('cv'), R = 2; // el terreno ilustrado se ve a más resolución
+cv.width = W * R; cv.height = H * R; cv.style.width = W * S + 'px'; cv.style.height = H * S + 'px';
+const ctx = cv.getContext('2d'); ctx.setTransform(R, 0, 0, R, 0, 0); ctx.imageSmoothingEnabled = false;
+function draw(t) {
+  world.drawGround(ctx, cx, cy, W, H);
+  const props = world.propsIn(cx, cy, cx + W, cy + H, []);
+  for (const p of props) if (p.def.flat) world.drawProp(ctx, p, cx, cy);
+  world.drawShadows(ctx, props, cx, cy);
+  for (const p of props.filter((p) => !p.def.flat).sort((a, b) => a.y - b.y)) world.drawProp(ctx, p, cx, cy);
+  world.drawClouds(ctx, cx, cy, W, H, t);
+  if (q.get('boxes')) {
+    ctx.strokeStyle = '#ff00ff'; ctx.lineWidth = 1 / R; for (const p of props) if (p.boxes) for (const bx of p.boxes) ctx.strokeRect(bx[0] - cx, bx[1] - cy, bx[2] - bx[0], bx[3] - bx[1]);
+    const TC = SS.WorldConst.TC; ctx.globalAlpha = 0.35;
+    for (let y = Math.floor(cy / TC) * TC; y < cy + H; y += TC) for (let x = Math.floor(cx / TC) * TC; x < cx + W; x += TC) {
+      const z = world.zoneAt(x + 1, y + 1), hi = world.highCell(Math.floor(x / TC), Math.floor(y / TC));
+      if (hi || z) { ctx.fillStyle = hi ? '#00ffff' : z === 'water' ? '#0040ff' : z === 'lava' ? '#ff3000' : '#ffff00'; ctx.fillRect(x - cx, y - cy, TC, TC); }
+      else if (world.b.outside && world.outside(x + TC / 2, y + TC / 2)) { ctx.fillStyle = '#ffd000'; ctx.fillRect(x - cx, y - cy, TC, TC); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (q.get('anim')) requestAnimationFrame((ts) => draw(ts / 1000));
+}
+(SS.Terrain ? SS.Terrain.load() : Promise.resolve()).then(() => draw(0));
+</script>
+</body></html>

@@ -1,0 +1,19 @@
+{
+"Barrido horizontal": "Varredura horizontal",
+"Barrido": "Varredura",
+"Una onda alargada que aparece delante del personaje y avanza en línea recta hacia el enemigo más cercano, dañando a todos los enemigos que atraviesa; con las mejoras, varias oleadas seguidas.": "Uma onda alongada que aparece na frente do personagem e avança em linha reta até o inimigo mais próximo, causando dano a todos os inimigos que atravessa; com as melhorias, várias ondas seguidas.",
+"Lanza un barrido: una onda alargada que avanza en línea recta hacia el enemigo más cercano y daña a todos los enemigos que atraviesa.": "Lança uma varredura: uma onda alongada que avança em linha reta até o inimigo mais próximo e causa dano a todos os inimigos que atravessa.",
+"+25% de anchura de la línea.": "+25% de largura da linha.",
+"+1 barrido (2 en total) y +10% de velocidad de lanzamiento.": "+1 varredura (2 no total) e +10% de velocidade de lançamento.",
+"+1 barrido (3 en total) y +25% de distancia recorrida.": "+1 varredura (3 no total) e +25% de distância percorrida.",
+"la onda entera, de lado (de izquierda a derecha) y con lo de arriba hacia donde avanza (gira hacia donde va): aparece (appear), avanza en bucle (loop) y se deshace al final de su recorrido (end)": "a onda inteira, de lado (da esquerda para a direita) e com a parte de cima para onde avança (gira para onde vai): aparece (appear), avança em loop (loop) e se desfaz no fim do percurso (end)",
+"el impacto al dar a un enemigo (opcional)": "o impacto ao acertar um inimigo (opcional)",
+"Onda Cortante de Agua": "Onda Cortante de Água",
+"Tsunami de Arena": "Tsunami de Areia",
+"Corte Dimensional": "Corte Dimensional",
+"Lanza el Corte Dimensional: un corte de energía oscura que avanza hacia el enemigo más cercano y atraviesa a todos los enemigos sin detenerse.": "Lança o Corte Dimensional: um corte de energia sombria que avança até o inimigo mais próximo e atravessa todos os inimigos sem parar.",
+"Thunderbolt": "Thunderbolt",
+"Soul Parade": "Soul Parade",
+"Kiai": "Kiai",
+"¡Llegan los barridos!": "Chegaram as varreduras!"
+}

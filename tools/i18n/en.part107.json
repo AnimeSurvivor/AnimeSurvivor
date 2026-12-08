@@ -1,0 +1,13 @@
+{
+"Invocaciones": "Summons",
+"Invocación": "Summon",
+"Invoca criaturas aliadas que van solas a por los enemigos cercanos y los atacan durante un tiempo; cada una sale de un diseño distinto.": "Summons allied creatures that go after nearby enemies on their own and attack them for a while; each one comes from a different design.",
+"Invoca una criatura aliada durante 8 segundos que persigue y ataca sola a los enemigos cercanos.": "Summons an allied creature for 8 seconds that chases and attacks nearby enemies on its own.",
+"+1 invocación (2 a la vez).": "+1 summon (2 at once).",
+"+25% de duración y +15% de velocidad de ataque.": "+25% duration and +15% attack speed.",
+"+1 invocación (3 a la vez) y +20% de velocidad de movimiento.": "+1 summon (3 at once) and +20% movement speed.",
+"+25% de potencia y +15% de velocidad de lanzamiento.": "+25% power and +15% launch speed.",
+"cada criatura que invoca: una parte por diseño, con su nombre (agua, sombra…); cada invocación sale de una al azar": "each creature it summons: one part per design, with its name (water, shadow…); each summon comes from one at random",
+"¡Llegan las invocaciones!": "Summons are here!",
+"Un nuevo tipo de habilidad activa para todos los personajes: las Invocaciones, criaturas aliadas que van solas a por los enemigos cercanos y los atacan durante unos segundos; si matan a uno, buscan otro, y si no hay nadie cerca, se quedan a tu lado. Cada una sale de un diseño distinto: un banco de peces y tiburones de agua o unas criaturas de sombra. No reciben daño ni te estorban. Al subir de nivel invocas 2 y luego 3 a la vez, que duran más, atacan más deprisa y se mueven más rápido.": "A new type of active skill for every character: Summons, allied creatures that go after nearby enemies on their own and attack them for a few seconds; when they kill one, they look for another, and if no one is nearby, they stay by your side. Each one comes from a different design: a school of water fish and sharks or a pack of shadow creatures. They take no damage and never get in your way. As you level up you summon 2 and then 3 at once, and they last longer, attack faster and move quicker."
+}

@@ -1,0 +1,23 @@
+{
+"Torretas estáticas / Minas en el terreno": "固定タレット／地雷",
+"Desplegable": "設置",
+"Despliega en el suelo, alrededor del personaje, torretas que disparan solas a los enemigos cercanos o minas que estallan cuando se acercan.": "キャラクターの周りの地面に、近くの敵を自動で撃つタレットや、敵が近づくと爆発する地雷を設置する。",
+"Despliega una torreta o mina estática en el suelo durante 10 segundos.": "固定タレットか地雷を地面に10秒間設置する。",
+"+2 entidades desplegables (3 en total).": "設置数+2（合計3つ）。",
+"+2 entidades desplegables (5 en total) y +25% de radio de detección.": "設置数+2（合計5つ）、索敵範囲+25%。",
+"+25% de potencia y +20% de área de impacto.": "威力+25%、着弾範囲+20%。",
+"la entidad desplegada: torreta (appear, idle, charge, fire, recover) o mina (armed, erupt y, si se queda como muro, settle y hold)": "設置物：タレット（appear、idle、charge、fire、recover）または地雷（armed、erupt、壁として残る場合はsettleとhold）",
+"el rayo de la torreta (se estira desde su boca hasta el enemigo)": "タレットのビーム（発射口から敵まで伸びる）",
+"Magic Cannon Flower": "マジックキャノンフラワー",
+"Una gran flor naranja que brota del suelo y se queda quieta como una torreta, disparando sola rayos de energía vegetal a los enemigos cercanos.": "地面から咲く大きなオレンジの花。タレットのようにその場にとどまり、近くの敵へ植物エネルギーのビームを自動で放つ。",
+"Invoca una Magic Cannon Flower durante 10 segundos que dispara sola rayos de energía vegetal a los enemigos cercanos.": "近くの敵へ植物エネルギーのビームを自動で放つマジックキャノンフラワーを10秒間召喚する。",
+"+2 flores (3 en total).": "花+2（合計3つ）。",
+"+2 flores (5 en total) y +25% de radio de detección.": "花+2（合計5つ）、索敵範囲+25%。",
+"Muro de Tierra": "土流壁",
+"Grietas en el suelo alrededor del personaje de las que emergen muros de piedra cuando se acerca un enemigo: le hacen daño al aparecer y bloquean el avance de los enemigos.": "キャラクターの周りの地面に走る亀裂。敵が近づくと石の壁がせり上がり、出現時にダメージを与えて敵の進路をふさぐ。",
+"Agrieta el suelo junto al personaje durante 10 segundos: cuando se acerca un enemigo, emerge un Muro de Tierra que hace daño al aparecer y bloquea su avance.": "キャラクターのそばの地面に10秒間亀裂を入れる。敵が近づくと土流壁がせり上がり、出現時にダメージを与えて進路をふさぐ。",
+"+2 muros (3 en total).": "壁+2（合計3つ）。",
+"+2 muros (5 en total) y +25% de radio de detección.": "壁+2（合計5つ）、索敵範囲+25%。",
+"¡Llegan las torretas y las minas!": "タレットと地雷が登場！",
+"Un nuevo tipo de habilidad activa para todos los personajes: las Torretas estáticas y las Minas en el terreno, que se despliegan a tu alrededor y se quedan donde están aunque te muevas. Estrena dos: la Magic Cannon Flower, una gran flor que dispara sola rayos de energía vegetal a los enemigos cercanos, y el Muro de Tierra, grietas en el suelo de las que emerge un muro de piedra cuando se acerca un enemigo, que le hace daño al aparecer y bloquea el paso a los demás. Al subir de nivel despliegas 3 y luego 5 a la vez, que duran más, detectan desde más lejos y pegan más fuerte.": "全キャラクター向けの新しいアクティブスキル：固定タレットと地雷。あなたの周りに設置され、あなたが移動してもその場にとどまる。2種類が登場：近くの敵へ植物エネルギーのビームを自動で放つ大きな花「マジックキャノンフラワー」と、敵が近づくと地面の亀裂から石の壁がせり上がり、出現時にダメージを与えて他の敵の行く手をふさぐ「土流壁」。レベルアップで同時に3つ、さらに5つ設置でき、持続時間が延び、より遠くから感知し、より強力になる。"
+}

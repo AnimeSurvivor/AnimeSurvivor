@@ -1,0 +1,13 @@
+{
+"Invocaciones": "Invocations",
+"Invocación": "Invocation",
+"Invoca criaturas aliadas que van solas a por los enemigos cercanos y los atacan durante un tiempo; cada una sale de un diseño distinto.": "Invoque des créatures alliées qui foncent seules sur les ennemis proches et les attaquent pendant un moment ; chacune a un design différent.",
+"Invoca una criatura aliada durante 8 segundos que persigue y ataca sola a los enemigos cercanos.": "Invoque pendant 8 secondes une créature alliée qui poursuit et attaque seule les ennemis proches.",
+"+1 invocación (2 a la vez).": "+1 invocation (2 à la fois).",
+"+25% de duración y +15% de velocidad de ataque.": "+25% de durée et +15% de vitesse d'attaque.",
+"+1 invocación (3 a la vez) y +20% de velocidad de movimiento.": "+1 invocation (3 à la fois) et +20% de vitesse de déplacement.",
+"+25% de potencia y +15% de velocidad de lanzamiento.": "+25% de puissance et +15% de vitesse de lancer.",
+"cada criatura que invoca: una parte por diseño, con su nombre (agua, sombra…); cada invocación sale de una al azar": "chaque créature invoquée : une partie par design, avec son nom (eau, ombre…) ; chaque invocation en prend une au hasard",
+"¡Llegan las invocaciones!": "Les invocations arrivent !",
+"Un nuevo tipo de habilidad activa para todos los personajes: las Invocaciones, criaturas aliadas que van solas a por los enemigos cercanos y los atacan durante unos segundos; si matan a uno, buscan otro, y si no hay nadie cerca, se quedan a tu lado. Cada una sale de un diseño distinto: un banco de peces y tiburones de agua o unas criaturas de sombra. No reciben daño ni te estorban. Al subir de nivel invocas 2 y luego 3 a la vez, que duran más, atacan más deprisa y se mueven más rápido.": "Un nouveau type de compétence active pour tous les personnages : les Invocations, des créatures alliées qui foncent seules sur les ennemis proches et les attaquent pendant quelques secondes ; quand elles en tuent un, elles en cherchent un autre, et s'il n'y a personne à proximité, elles restent à tes côtés. Chacune a un design différent : un banc de poissons et de requins d'eau ou des créatures de l'ombre. Elles ne subissent aucun dégât et ne te gênent jamais. En montant de niveau, tu en invoques 2 puis 3 à la fois, qui durent plus longtemps, attaquent plus vite et se déplacent plus rapidement."
+}

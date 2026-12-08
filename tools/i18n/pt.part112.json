@@ -1,0 +1,23 @@
+{
+"Torretas estáticas / Minas en el terreno": "Torres estáticas / Minas no terreno",
+"Desplegable": "Implantável",
+"Despliega en el suelo, alrededor del personaje, torretas que disparan solas a los enemigos cercanos o minas que estallan cuando se acercan.": "Implanta no chão, ao redor do personagem, torres que atiram sozinhas nos inimigos próximos ou minas que explodem quando eles se aproximam.",
+"Despliega una torreta o mina estática en el suelo durante 10 segundos.": "Implanta uma torre ou mina estática no chão durante 10 segundos.",
+"+2 entidades desplegables (3 en total).": "+2 entidades implantáveis (3 no total).",
+"+2 entidades desplegables (5 en total) y +25% de radio de detección.": "+2 entidades implantáveis (5 no total) e +25% de raio de detecção.",
+"+25% de potencia y +20% de área de impacto.": "+25% de potência e +20% de área de impacto.",
+"la entidad desplegada: torreta (appear, idle, charge, fire, recover) o mina (armed, erupt y, si se queda como muro, settle y hold)": "a entidade implantada: torre (appear, idle, charge, fire, recover) ou mina (armed, erupt e, se ficar como muro, settle e hold)",
+"el rayo de la torreta (se estira desde su boca hasta el enemigo)": "o raio da torre (estica-se da boca dela até o inimigo)",
+"Magic Cannon Flower": "Magic Cannon Flower",
+"Una gran flor naranja que brota del suelo y se queda quieta como una torreta, disparando sola rayos de energía vegetal a los enemigos cercanos.": "Uma grande flor laranja que brota do chão e fica parada como uma torre, disparando sozinha raios de energia vegetal nos inimigos próximos.",
+"Invoca una Magic Cannon Flower durante 10 segundos que dispara sola rayos de energía vegetal a los enemigos cercanos.": "Invoca uma Magic Cannon Flower durante 10 segundos que dispara sozinha raios de energia vegetal nos inimigos próximos.",
+"+2 flores (3 en total).": "+2 flores (3 no total).",
+"+2 flores (5 en total) y +25% de radio de detección.": "+2 flores (5 no total) e +25% de raio de detecção.",
+"Muro de Tierra": "Muro de Terra",
+"Grietas en el suelo alrededor del personaje de las que emergen muros de piedra cuando se acerca un enemigo: le hacen daño al aparecer y bloquean el avance de los enemigos.": "Rachaduras no chão ao redor do personagem das quais surgem muros de pedra quando um inimigo se aproxima: causam dano ao aparecer e bloqueiam o avanço dos inimigos.",
+"Agrieta el suelo junto al personaje durante 10 segundos: cuando se acerca un enemigo, emerge un Muro de Tierra que hace daño al aparecer y bloquea su avance.": "Racha o chão junto ao personagem durante 10 segundos: quando um inimigo se aproxima, surge um Muro de Terra que causa dano ao aparecer e bloqueia o avanço dele.",
+"+2 muros (3 en total).": "+2 muros (3 no total).",
+"+2 muros (5 en total) y +25% de radio de detección.": "+2 muros (5 no total) e +25% de raio de detecção.",
+"¡Llegan las torretas y las minas!": "Chegam as torres e as minas!",
+"Un nuevo tipo de habilidad activa para todos los personajes: las Torretas estáticas y las Minas en el terreno, que se despliegan a tu alrededor y se quedan donde están aunque te muevas. Estrena dos: la Magic Cannon Flower, una gran flor que dispara sola rayos de energía vegetal a los enemigos cercanos, y el Muro de Tierra, grietas en el suelo de las que emerge un muro de piedra cuando se acerca un enemigo, que le hace daño al aparecer y bloquea el paso a los demás. Al subir de nivel despliegas 3 y luego 5 a la vez, que duran más, detectan desde más lejos y pegan más fuerte.": "Um novo tipo de habilidade ativa para todos os personagens: as Torres estáticas e as Minas no terreno, que são implantadas ao seu redor e ficam onde estão mesmo quando você se move. Estreia com duas: a Magic Cannon Flower, uma grande flor que dispara sozinha raios de energia vegetal nos inimigos próximos, e o Muro de Terra, rachaduras no chão das quais surge um muro de pedra quando um inimigo se aproxima, que o fere ao aparecer e bloqueia a passagem dos outros. Ao subir de nível, você implanta 3 e depois 5 de uma vez, que duram mais, detectam de mais longe e batem mais forte."
+}

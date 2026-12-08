@@ -1,0 +1,16 @@
+{
+"{} solo puede usar las técnicas de su tipo: son las únicas que le saldrán al subir de nivel en la partida.": "{}只能使用自身属性的技能：局内升级时也只会出现这些技能。",
+"{} solo puede usar las técnicas de sus dos tipos: son las únicas que le saldrán al subir de nivel en la partida.": "{}只能使用自身两种属性的技能：局内升级时也只会出现这些技能。",
+"Compra las que quieras para poder elegirlas como técnica inicial, la que llevas al empezar cada partida.": "购买想要的技能后即可将其设为开局技能，也就是每局开始时携带的技能。",
+"Comprada: elígela para empezar la partida con ella.": "已购买：选择后开局即使用该技能。",
+"Cómprala para poder elegirla como técnica inicial.": "购买后即可设为开局技能。",
+"Comprar · {}": "购买 · {}",
+"En la partida, por nivel": "局内各等级效果",
+"Es su técnica inicial: empieza cada partida con ella.": "这是开局技能：每局都会携带它开始。",
+"Gratis: es su técnica de serie.": "免费：这是该角色的默认技能。",
+"Habilidades": "技能",
+"Pasivas": "被动",
+"Habilidades y mejoras de tu personaje": "角色的技能与强化",
+"Cada personaje, con las técnicas de su tipo": "每个角色只用自身属性的技能",
+"Ahora cada personaje solo puede usar las técnicas de su tipo (o de sus dos tipos, si tiene dos): al subir de nivel en la partida solo te saldrán esas. Y el Entrenamiento se renueva con pestañas: en Habilidades verás todas las técnicas que puede usar tu personaje, con lo que hace cada una y lo que gana en cada nivel. Cómpralas para poder elegirlas como técnica inicial; la de serie de cada personaje, siempre de su tipo, es gratis. Si habías comprado técnicas que tu personaje ya no puede usar, te hemos devuelto sus ShuriKoins.": "现在每个角色只能使用自身属性（若有两种属性，则为其中任意一种）的技能：局内升级时也只会出现这些技能。修行界面也改为分页：在「技能」中可以查看角色能使用的所有技能、每个技能的效果以及每级的强化内容。购买后即可设为开局技能；每个角色的默认技能（必定是自身属性）免费。若你曾购买过角色已无法使用的技能，其ShuriKoins已退还给你。"
+}

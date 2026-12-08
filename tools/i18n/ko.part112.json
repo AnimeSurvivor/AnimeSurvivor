@@ -1,0 +1,23 @@
+{
+"Torretas estáticas / Minas en el terreno": "고정 포탑 / 지뢰",
+"Desplegable": "설치형",
+"Despliega en el suelo, alrededor del personaje, torretas que disparan solas a los enemigos cercanos o minas que estallan cuando se acercan.": "캐릭터 주위 땅에 근처의 적을 스스로 쏘는 포탑이나 적이 다가오면 폭발하는 지뢰를 설치한다.",
+"Despliega una torreta o mina estática en el suelo durante 10 segundos.": "고정 포탑이나 지뢰를 땅에 10초 동안 설치한다.",
+"+2 entidades desplegables (3 en total).": "설치물 +2 (총 3개).",
+"+2 entidades desplegables (5 en total) y +25% de radio de detección.": "설치물 +2 (총 5개), 탐지 반경 +25%.",
+"+25% de potencia y +20% de área de impacto.": "위력 +25%, 충격 범위 +20%.",
+"la entidad desplegada: torreta (appear, idle, charge, fire, recover) o mina (armed, erupt y, si se queda como muro, settle y hold)": "설치된 개체: 포탑 (appear, idle, charge, fire, recover) 또는 지뢰 (armed, erupt, 벽으로 남으면 settle과 hold)",
+"el rayo de la torreta (se estira desde su boca hasta el enemigo)": "포탑의 광선 (발사구에서 적까지 늘어난다)",
+"Magic Cannon Flower": "매직 캐논 플라워",
+"Una gran flor naranja que brota del suelo y se queda quieta como una torreta, disparando sola rayos de energía vegetal a los enemigos cercanos.": "땅에서 피어나는 커다란 주황색 꽃. 포탑처럼 그 자리에 머물며 근처의 적에게 식물 에너지 광선을 스스로 쏜다.",
+"Invoca una Magic Cannon Flower durante 10 segundos que dispara sola rayos de energía vegetal a los enemigos cercanos.": "근처의 적에게 식물 에너지 광선을 스스로 쏘는 매직 캐논 플라워를 10초 동안 소환한다.",
+"+2 flores (3 en total).": "꽃 +2 (총 3개).",
+"+2 flores (5 en total) y +25% de radio de detección.": "꽃 +2 (총 5개), 탐지 반경 +25%.",
+"Muro de Tierra": "토류벽",
+"Grietas en el suelo alrededor del personaje de las que emergen muros de piedra cuando se acerca un enemigo: le hacen daño al aparecer y bloquean el avance de los enemigos.": "캐릭터 주위 땅에 생긴 균열. 적이 다가오면 돌벽이 솟아올라 나타날 때 피해를 주고 적의 진격을 막는다.",
+"Agrieta el suelo junto al personaje durante 10 segundos: cuando se acerca un enemigo, emerge un Muro de Tierra que hace daño al aparecer y bloquea su avance.": "캐릭터 옆 땅에 10초 동안 균열을 낸다. 적이 다가오면 토류벽이 솟아올라 나타날 때 피해를 주고 진격을 막는다.",
+"+2 muros (3 en total).": "벽 +2 (총 3개).",
+"+2 muros (5 en total) y +25% de radio de detección.": "벽 +2 (총 5개), 탐지 반경 +25%.",
+"¡Llegan las torretas y las minas!": "포탑과 지뢰 등장!",
+"Un nuevo tipo de habilidad activa para todos los personajes: las Torretas estáticas y las Minas en el terreno, que se despliegan a tu alrededor y se quedan donde están aunque te muevas. Estrena dos: la Magic Cannon Flower, una gran flor que dispara sola rayos de energía vegetal a los enemigos cercanos, y el Muro de Tierra, grietas en el suelo de las que emerge un muro de piedra cuando se acerca un enemigo, que le hace daño al aparecer y bloquea el paso a los demás. Al subir de nivel despliegas 3 y luego 5 a la vez, que duran más, detectan desde más lejos y pegan más fuerte.": "모든 캐릭터를 위한 새로운 액티브 스킬: 고정 포탑과 지뢰. 당신 주위에 설치되며 당신이 움직여도 그 자리에 머문다. 두 가지가 등장한다: 근처의 적에게 식물 에너지 광선을 스스로 쏘는 커다란 꽃 '매직 캐논 플라워'와, 적이 다가오면 땅의 균열에서 돌벽이 솟아올라 나타날 때 피해를 주고 다른 적의 길을 막는 '토류벽'. 레벨이 오르면 동시에 3개, 이어서 5개를 설치하며, 더 오래 지속되고 더 멀리서 감지하고 더 세게 때린다."
+}

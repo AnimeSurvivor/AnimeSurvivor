@@ -1,0 +1,20 @@
+{
+"Cuatro ataques en círculo nuevos":"새로운 원형 공격 4종",
+"Llegan cuatro nuevos Ataques en círculo bajo el jugador, que estallan a tus pies cada pocos segundos: el Ice Age (Agua), una placa de hielo con púas entre vapor helado; el Spiritual Message (Psíquico), una espiral de energía como una galaxia; el Tatsumaki (Viento), un tornado de viento verde, y el Tsukuyomi (Psíquico), un círculo carmesí con la luna roja y cuervos negros. Cada uno solo les sale a los personajes de su tipo.":"몇 초마다 발밑에서 터지는 플레이어 주변 원형 공격 4종이 새로 등장해요: 아이스 에이지(물)는 차가운 증기 속 가시 돋친 얼음판, 스피리추얼 메시지(초능력)는 은하 같은 에너지 소용돌이, 타츠마키(바람)는 초록 바람의 회오리, 츠쿠요미(초능력)는 붉은 달과 검은 까마귀가 있는 진홍빛 원이에요. 각 공격은 같은 타입의 캐릭터에게만 나와요.",
+"Ice Age":"아이스 에이지",
+"Una placa de hielo con púas se congela a tus pies entre vapor helado y daña y aparta a los enemigos que están dentro.":"차가운 증기 속에 가시 돋친 얼음판이 발밑에 얼어붙어 안에 있는 적에게 피해를 주고 밀어내요.",
+"Cada pocos segundos, el Ice Age congela el suelo a tu alrededor: daña y aparta a los enemigos que están dentro.":"몇 초마다 아이스 에이지가 주변 땅을 얼려요: 안에 있는 적에게 피해를 주고 밀어내요.",
+"+15% de área del Ice Age.":"아이스 에이지 범위 +15%.",
+"Spiritual Message":"스피리추얼 메시지",
+"Una espiral de energía espiritual gira a tus pies como una galaxia y daña y aparta a los enemigos que están dentro.":"영적 에너지의 소용돌이가 은하처럼 발밑에서 돌며 안에 있는 적에게 피해를 주고 밀어내요.",
+"Cada pocos segundos, el Spiritual Message gira a tus pies: daña y aparta a los enemigos que están dentro.":"몇 초마다 스피리추얼 메시지가 발밑에서 돌아요: 안에 있는 적에게 피해를 주고 밀어내요.",
+"+15% de área del Spiritual Message.":"스피리추얼 메시지 범위 +15%.",
+"Tatsumaki":"타츠마키",
+"Un tornado de viento verde se levanta a tu alrededor y daña y aparta a los enemigos que están dentro.":"초록 바람의 회오리가 주변에 솟아올라 안에 있는 적에게 피해를 주고 밀어내요.",
+"Cada pocos segundos, el Tatsumaki se levanta a tu alrededor: daña y aparta a los enemigos que están dentro.":"몇 초마다 타츠마키가 주변에 솟아올라요: 안에 있는 적에게 피해를 주고 밀어내요.",
+"+15% de área del Tatsumaki.":"타츠마키 범위 +15%.",
+"Tsukuyomi":"츠쿠요미",
+"Un círculo carmesí con la luna roja y cuervos negros envuelve el suelo a tus pies y daña y aparta a los enemigos que están dentro.":"붉은 달과 검은 까마귀가 있는 진홍빛 원이 발밑의 땅을 감싸 안에 있는 적에게 피해를 주고 밀어내요.",
+"Cada pocos segundos, el Tsukuyomi envuelve el suelo a tus pies: daña y aparta a los enemigos que están dentro.":"몇 초마다 츠쿠요미가 발밑의 땅을 감싸요: 안에 있는 적에게 피해를 주고 밀어내요.",
+"+15% de área del Tsukuyomi.":"츠쿠요미 범위 +15%."
+}

@@ -1,0 +1,20 @@
+{
+"Proyectil teledirigido": "追尾弾",
+"Teledirigido": "追尾",
+"Un proyectil que persigue al enemigo más cercano, girando en el aire hasta alcanzarlo; si muere antes, busca otro.": "最も近い敵を追いかけ、空中で曲がりながら命中するまで追尾する弾。先に敵が倒れたら別の敵を探す。",
+"Lanza un proyectil que persigue al enemigo más cercano hasta alcanzarlo; si muere antes, busca otro.": "最も近い敵を命中するまで追尾する弾を放つ。先に敵が倒れたら別の敵を探す。",
+"+2 proyectiles, que van a por el mismo enemigo (3 en total).": "弾+2、すべて同じ敵を狙う（合計3）。",
+"+10% de velocidad de lanzamiento y +20% de velocidad de los proyectiles.": "発射速度+10%、弾速+20%。",
+"+2 proyectiles (5 en total) y +25% de radio de detección.": "弾+2（合計5）、索敵範囲+25%。",
+"el proyectil en vuelo (mirando a la derecha: gira hacia donde va, también al curvarse)": "飛んでいる弾（右向き：曲がるときも進む方向へ回転する）",
+"el impacto al dar a un enemigo (con mirror, mira hacia donde iba el proyectil)": "敵に当たったときの衝撃（mirror付きなら、弾が進んでいた方向を向く）",
+"el destello al lanzarlo, a los pies de quien lo lanza (opcional; debajo de los personajes, le sigue)": "発射時の閃光、使い手の足元（任意。キャラクターの下に描かれ、使い手についていく）",
+"Rocas que se arrancan del suelo envueltas en energía psíquica morada y persiguen al enemigo más cercano, girando en el aire hasta alcanzarlo.": "紫の念力に包まれて地面から引き抜かれた岩が、空中で曲がりながら最も近い敵に命中するまで追いかける。",
+"+2 ráfagas de rocas, que van a por el mismo enemigo (3 en total).": "岩の一群+2、すべて同じ敵を狙う（合計3）。",
+"+10% de velocidad de lanzamiento y +20% de velocidad de las rocas.": "発射速度+10%、岩の速度+20%。",
+"+2 ráfagas de rocas (5 en total) y +25% de radio de detección.": "岩の一群+2（合計5）、索敵範囲+25%。",
+"Un tiburón de agua que salta entre olas y persigue al enemigo más cercano, girando en el aire hasta morderlo en un chapoteo.": "波間を跳ねる水の鮫が、空中で曲がりながら最も近い敵を追いかけ、水しぶきとともに噛みつく。",
+"+10% de velocidad de lanzamiento y +20% de velocidad de los tiburones.": "発射速度+10%、鮫の速度+20%。",
+"Un tiburón de relámpagos azules que persigue al enemigo más cercano, girando en el aire hasta estallar en una descarga eléctrica.": "青い稲妻の鮫が、空中で曲がりながら最も近い敵を追いかけ、放電とともに炸裂する。",
+"¡Llegan los proyectiles teledirigidos!": "追尾弾が登場！"
+}

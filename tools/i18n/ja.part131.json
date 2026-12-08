@@ -1,0 +1,20 @@
+{
+"Cuatro ataques en círculo nuevos":"円形攻撃が4つ登場",
+"Llegan cuatro nuevos Ataques en círculo bajo el jugador, que estallan a tus pies cada pocos segundos: el Ice Age (Agua), una placa de hielo con púas entre vapor helado; el Spiritual Message (Psíquico), una espiral de energía como una galaxia; el Tatsumaki (Viento), un tornado de viento verde, y el Tsukuyomi (Psíquico), un círculo carmesí con la luna roja y cuervos negros. Cada uno solo les sale a los personajes de su tipo.":"数秒ごとに足元で炸裂する足元の円形攻撃が4つ登場：アイスエイジ（水）は冷気の湯気に包まれたトゲのある氷の床、スピリチュアルメッセージ（超能力）は銀河のようなエネルギーの渦、竜巻（風）は緑の風の竜巻、月読（超能力）は赤い月と黒いカラスの浮かぶ深紅の円です。それぞれ同じタイプのキャラにしか出ません。",
+"Ice Age":"アイスエイジ",
+"Una placa de hielo con púas se congela a tus pies entre vapor helado y daña y aparta a los enemigos que están dentro.":"冷気の湯気とともにトゲのある氷の床が足元に凍りつき、中の敵にダメージを与えて押し返す。",
+"Cada pocos segundos, el Ice Age congela el suelo a tu alrededor: daña y aparta a los enemigos que están dentro.":"数秒ごとに、アイスエイジが周りの地面を凍らせる：中の敵にダメージを与えて押し返す。",
+"+15% de área del Ice Age.":"アイスエイジの範囲+15%。",
+"Spiritual Message":"スピリチュアルメッセージ",
+"Una espiral de energía espiritual gira a tus pies como una galaxia y daña y aparta a los enemigos que están dentro.":"霊的エネルギーの渦が銀河のように足元で回転し、中の敵にダメージを与えて押し返す。",
+"Cada pocos segundos, el Spiritual Message gira a tus pies: daña y aparta a los enemigos que están dentro.":"数秒ごとに、スピリチュアルメッセージが足元で回転する：中の敵にダメージを与えて押し返す。",
+"+15% de área del Spiritual Message.":"スピリチュアルメッセージの範囲+15%。",
+"Tatsumaki":"竜巻",
+"Un tornado de viento verde se levanta a tu alrededor y daña y aparta a los enemigos que están dentro.":"緑の風の竜巻が周りに巻き上がり、中の敵にダメージを与えて押し返す。",
+"Cada pocos segundos, el Tatsumaki se levanta a tu alrededor: daña y aparta a los enemigos que están dentro.":"数秒ごとに、竜巻が周りに巻き上がる：中の敵にダメージを与えて押し返す。",
+"+15% de área del Tatsumaki.":"竜巻の範囲+15%。",
+"Tsukuyomi":"月読",
+"Un círculo carmesí con la luna roja y cuervos negros envuelve el suelo a tus pies y daña y aparta a los enemigos que están dentro.":"赤い月と黒いカラスの浮かぶ深紅の円が足元の地面を包み、中の敵にダメージを与えて押し返す。",
+"Cada pocos segundos, el Tsukuyomi envuelve el suelo a tus pies: daña y aparta a los enemigos que están dentro.":"数秒ごとに、月読が足元の地面を包む：中の敵にダメージを与えて押し返す。",
+"+15% de área del Tsukuyomi.":"月読の範囲+15%。"
+}

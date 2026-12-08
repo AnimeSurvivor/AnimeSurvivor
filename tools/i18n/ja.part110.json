@@ -1,0 +1,20 @@
+{
+"Amaterasu": "天照",
+"Llamas negras de bordes violetas que aparecen bajo un enemigo al azar y lo queman sin parar durante varios segundos; si muere, se propagan al enemigo más cercano.": "ランダムな敵の足元に現れ、数秒間燃やし続ける紫の縁の黒炎。倒れたら、最も近い敵に燃え移る。",
+"Prende Amaterasu bajo un enemigo al azar, que le quema cada segundo durante 5 segundos; si muere antes, las llamas se propagan al más cercano.": "ランダムな敵の足元に天照を灯し、5秒間毎秒焼く。先に倒れたら、炎が最も近い敵に燃え移る。",
+"Costura de Sombras": "影縫い",
+"Tentáculos de sombra que emergen del suelo bajo un enemigo al azar, lo atraviesan y lo inmovilizan mientras le hieren; si muere, buscan al más cercano.": "ランダムな敵の足元の地面から伸び、貫いて動きを封じながら傷つける影の触手。倒れたら、最も近い敵を探す。",
+"Atrapa a un enemigo al azar con la Costura de Sombras, que lo inmoviliza y le hiere cada segundo durante 5 segundos; si muere antes, salta al más cercano.": "影縫いでランダムな敵を捕らえ、動きを封じて5秒間毎秒傷つける。先に倒れたら、最も近い敵に飛び移る。",
+"Enjambre de Insectos": "蟲の大群",
+"Un enjambre de insectos que vuela hasta un enemigo al azar, lo rodea y le pica sin descanso; si muere, el enjambre se traslada al más cercano.": "ランダムな敵まで飛んでいき、取り囲んで休みなく刺し続ける虫の群れ。倒れたら、群れは最も近い敵へ移る。",
+"Suelta un Enjambre de Insectos que persigue a un enemigo al azar y le pica cada segundo durante 5 segundos; si muere antes, vuela al más cercano.": "ランダムな敵を追いかける蟲の大群を放ち、5秒間毎秒刺す。先に倒れたら、最も近い敵へ飛んでいく。",
+"+2 enemigos con enjambre a la vez (3 en total).": "同時に群れに襲われる敵+2（合計3体）。",
+"+2 enemigos con enjambre a la vez (5 en total) y +25% de radio de propagación.": "同時に群れに襲われる敵+2（合計5体）、伝播範囲+25%。",
+"Brotes Malditos": "呪いの芽",
+"Dispara una semilla maldita que se pega a un enemigo al azar y germina poco a poco, haciéndole daño mientras crece; si muere, lanza otra semilla al más cercano.": "ランダムな敵に張り付く呪われた種を撃ち出す。種は少しずつ芽吹き、育ちながらダメージを与える。倒れたら、最も近い敵に別の種を撃つ。",
+"Dispara una semilla maldita a un enemigo al azar, que germina y le hace daño cada segundo durante 5 segundos; si muere antes, lanza otra al más cercano.": "ランダムな敵に呪われた種を撃ち出し、芽吹いて5秒間毎秒ダメージを与える。先に倒れたら、最も近い敵に別の種を撃つ。",
+"Ilusión Demoníaca: Atadura del Árbol": "魔幻・樹縛殺",
+"Un árbol ilusorio que brota bajo un enemigo al azar: sus ramas lo atrapan, lo inmovilizan y le hacen daño mental sin parar; si muere, brota bajo el más cercano.": "ランダムな敵の足元に生える幻の樹。枝で捕らえて動きを封じ、精神ダメージを与え続ける。倒れたら、最も近い敵の足元に生える。",
+"Hace brotar un árbol ilusorio bajo un enemigo al azar, que lo inmoviliza y le hace daño mental cada segundo durante 5 segundos; si muere antes, salta al más cercano.": "ランダムな敵の足元に幻の樹を生やし、動きを封じて5秒間毎秒精神ダメージを与える。先に倒れたら、最も近い敵に飛び移る。",
+"Un nuevo tipo de habilidad activa para todos los personajes: la Trampa sobre enemigo, que se pega a un enemigo al azar y le hace daño cada segundo, vaya donde vaya; si muere antes de que se acabe, salta al enemigo más cercano con el tiempo que le quedaba. Estrena cinco: el Amaterasu, llamas negras de bordes violetas; la Costura de Sombras, tentáculos que inmovilizan a su presa; el Enjambre de Insectos, que persigue a su enemigo y no deja de picar; los Brotes Malditos, semillas que se disparan y germinan, y la Ilusión Demoníaca: Atadura del Árbol, un árbol ilusorio que atrapa e inmoviliza. Al subir de nivel afectas a 3 y luego a 5 enemigos a la vez, durante más tiempo y saltando más lejos.": "全キャラクター向けの新しいアクティブスキル：敵へのトラップ。ランダムな敵に取り付き、どこへ行っても毎秒ダメージを与える。効果が切れる前に倒れたら、残り時間を保ったまま最も近い敵に飛び移る。5種類が登場：紫の縁の黒炎「天照」、獲物の動きを封じる触手「影縫い」、敵を追いかけて刺し続ける「蟲の大群」、撃ち出されて芽吹く種「呪いの芽」、捕らえて動きを封じる幻の樹「魔幻・樹縛殺」。レベルアップで同時に3体、さらに5体に効果が及び、持続時間が延び、より遠くまで飛び移る。"
+}

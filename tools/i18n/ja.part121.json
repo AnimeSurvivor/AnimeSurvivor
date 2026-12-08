@@ -1,0 +1,13 @@
+{
+"Death Meteor": "デスメテオ",
+"Misil de Tiburón de Agua": "水鮫ミサイル",
+"Thunder Shark Tempo": "サンダーシャーク・テンポ",
+"Lanza un Death Meteor: una ráfaga de rocas que persigue al enemigo más cercano hasta alcanzarlo; si muere antes, busca otro.": "デスメテオを放つ：最も近い敵を命中するまで追尾する岩の一群。先に敵が倒れたら別の敵を探す。",
+"Lanza un Misil de Tiburón de Agua que persigue al enemigo más cercano hasta morderlo; si muere antes, busca otro.": "最も近い敵に噛みつくまで追尾する水鮫ミサイルを放つ。先に敵が倒れたら別の敵を探す。",
+"Lanza un Thunder Shark Tempo que persigue al enemigo más cercano hasta alcanzarlo; si muere antes, busca otro.": "最も近い敵に命中するまで追尾するサンダーシャーク・テンポを放つ。先に敵が倒れたら別の敵を探す。",
+"+2 Misiles de Tiburón de Agua, que van a por el mismo enemigo (3 en total).": "水鮫ミサイル+2、すべて同じ敵を狙う（合計3）。",
+"+2 Misiles de Tiburón de Agua (5 en total) y +25% de radio de detección.": "水鮫ミサイル+2（合計5）、索敵範囲+25%。",
+"+2 Thunder Shark Tempo, que van a por el mismo enemigo (3 en total).": "サンダーシャーク・テンポ+2、すべて同じ敵を狙う（合計3）。",
+"+2 Thunder Shark Tempo (5 en total) y +25% de radio de detección.": "サンダーシャーク・テンポ+2（合計5）、索敵範囲+25%。",
+"Un nuevo tipo de habilidad activa para todos los personajes: el Proyectil teledirigido, que busca solo al enemigo más cercano y lo persigue, girando en el aire, hasta alcanzarlo; si muere antes, busca otro. Estrena tres: el Death Meteor, rocas que se arrancan del suelo envueltas en energía morada; el Misil de Tiburón de Agua, que salta entre olas y muerde en un chapoteo, y el Thunder Shark Tempo, que estalla en una descarga eléctrica. Al subir de nivel lanzas 3 y luego 5 a la vez, todos a por el mismo enemigo, más rápidos y desde más lejos.": "全キャラクター向けの新しいアクティブスキルのタイプ「追尾弾」：最も近い敵を自動で探し、空中で曲がりながら命中するまで追いかける。先に敵が倒れたら別の敵を探す。最初の3種は、紫の念力に包まれて地面から引き抜かれた岩「デスメテオ」、波間を跳ねて水しぶきとともに噛みつく「水鮫ミサイル」、放電とともに炸裂する「サンダーシャーク・テンポ」。レベルが上がると3発、さらに5発を同時に放ち、すべて同じ敵を狙って、より速く、より遠くから追いかける。"
+}

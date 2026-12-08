@@ -1,0 +1,18 @@
+{
+"Armas orbitales": "环绕武器",
+"Orbital": "环绕",
+"Armas que giran alrededor del personaje y golpean a todos los enemigos que tocan.": "围绕角色旋转、攻击所有碰到的敌人的武器。",
+"Invoca 2 armas que giran alrededor del personaje durante 5 segundos y golpean a todos los enemigos que tocan.": "召唤2把围绕角色旋转5秒的武器，攻击所有碰到的敌人。",
+"+2 armas orbitales (4 en total).": "环绕武器+2（共4把）。",
+"+20% de velocidad de rotación y +10% de velocidad de lanzamiento.": "旋转速度+20%，施法速度+10%。",
+"+2 armas orbitales (6 en total) y +25% de tamaño de las armas.": "环绕武器+2（共6把），武器尺寸+25%。",
+"el arma que gira (mirando hacia donde gira: a la derecha)": "旋转的武器（朝向旋转方向：向右）",
+"el arma al golpear (opcional)": "击中时的武器（可选）",
+"Puños Relámpago": "雷拳",
+"Puños envueltos en rayos que giran alrededor del personaje y golpean a todos los enemigos que tocan.": "缠绕雷电的拳头围绕角色旋转，攻击所有碰到的敌人。",
+"Invoca 2 Puños Relámpago que giran alrededor del personaje durante 5 segundos y golpean a todos los enemigos que tocan.": "召唤2个围绕角色旋转5秒的雷拳，攻击所有碰到的敌人。",
+"+2 puños (4 en total).": "拳头+2（共4个）。",
+"+2 puños (6 en total) y +25% de tamaño de los puños.": "拳头+2（共6个），拳头尺寸+25%。",
+"¡Llegan las armas orbitales!": "环绕武器登场！",
+"Un nuevo tipo de habilidad activa para todos los personajes: las Armas orbitales, que giran sin parar a tu alrededor durante unos segundos y golpean a todos los enemigos que tocan; te acompañan vayas hacia donde vayas. Estrena los Puños Relámpago, dos puños envueltos en rayos. Al subir de nivel tienes 4 y luego 6, repartidos a tu alrededor, que giran más deprisa, son más grandes y pegan más fuerte.": "所有角色的全新主动技能：环绕武器，会在你身边不停旋转数秒，攻击所有碰到的敌人，无论你走到哪里都会跟随。首发是缠绕雷电的两只拳头「雷拳」。升级后变为4个，再到6个，均匀分布在你周围，转得更快、更大、更有力。"
+}

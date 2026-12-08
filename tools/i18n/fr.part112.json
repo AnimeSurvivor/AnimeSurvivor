@@ -1,0 +1,23 @@
+{
+"Torretas estáticas / Minas en el terreno": "Tourelles statiques / Mines au sol",
+"Desplegable": "Déployable",
+"Despliega en el suelo, alrededor del personaje, torretas que disparan solas a los enemigos cercanos o minas que estallan cuando se acercan.": "Déploie au sol, autour du personnage, des tourelles qui tirent seules sur les ennemis proches ou des mines qui explosent quand ils approchent.",
+"Despliega una torreta o mina estática en el suelo durante 10 segundos.": "Déploie une tourelle ou une mine statique au sol pendant 10 secondes.",
+"+2 entidades desplegables (3 en total).": "+2 entités déployables (3 au total).",
+"+2 entidades desplegables (5 en total) y +25% de radio de detección.": "+2 entités déployables (5 au total) et +25% de rayon de détection.",
+"+25% de potencia y +20% de área de impacto.": "+25% de puissance et +20% de zone d'impact.",
+"la entidad desplegada: torreta (appear, idle, charge, fire, recover) o mina (armed, erupt y, si se queda como muro, settle y hold)": "l'entité déployée : tourelle (appear, idle, charge, fire, recover) ou mine (armed, erupt et, si elle reste comme mur, settle et hold)",
+"el rayo de la torreta (se estira desde su boca hasta el enemigo)": "le rayon de la tourelle (il s'étire de sa bouche jusqu'à l'ennemi)",
+"Magic Cannon Flower": "Magic Cannon Flower",
+"Una gran flor naranja que brota del suelo y se queda quieta como una torreta, disparando sola rayos de energía vegetal a los enemigos cercanos.": "Une grande fleur orange qui pousse du sol et reste immobile comme une tourelle, tirant seule des rayons d'énergie végétale sur les ennemis proches.",
+"Invoca una Magic Cannon Flower durante 10 segundos que dispara sola rayos de energía vegetal a los enemigos cercanos.": "Invoque une Magic Cannon Flower pendant 10 secondes qui tire seule des rayons d'énergie végétale sur les ennemis proches.",
+"+2 flores (3 en total).": "+2 fleurs (3 au total).",
+"+2 flores (5 en total) y +25% de radio de detección.": "+2 fleurs (5 au total) et +25% de rayon de détection.",
+"Muro de Tierra": "Mur de terre",
+"Grietas en el suelo alrededor del personaje de las que emergen muros de piedra cuando se acerca un enemigo: le hacen daño al aparecer y bloquean el avance de los enemigos.": "Des fissures dans le sol autour du personnage d'où surgissent des murs de pierre quand un ennemi approche : ils infligent des dégâts en apparaissant et bloquent l'avancée des ennemis.",
+"Agrieta el suelo junto al personaje durante 10 segundos: cuando se acerca un enemigo, emerge un Muro de Tierra que hace daño al aparecer y bloquea su avance.": "Fissure le sol à côté du personnage pendant 10 secondes : quand un ennemi approche, un Mur de terre surgit, inflige des dégâts en apparaissant et bloque son avancée.",
+"+2 muros (3 en total).": "+2 murs (3 au total).",
+"+2 muros (5 en total) y +25% de radio de detección.": "+2 murs (5 au total) et +25% de rayon de détection.",
+"¡Llegan las torretas y las minas!": "Les tourelles et les mines arrivent !",
+"Un nuevo tipo de habilidad activa para todos los personajes: las Torretas estáticas y las Minas en el terreno, que se despliegan a tu alrededor y se quedan donde están aunque te muevas. Estrena dos: la Magic Cannon Flower, una gran flor que dispara sola rayos de energía vegetal a los enemigos cercanos, y el Muro de Tierra, grietas en el suelo de las que emerge un muro de piedra cuando se acerca un enemigo, que le hace daño al aparecer y bloquea el paso a los demás. Al subir de nivel despliegas 3 y luego 5 a la vez, que duran más, detectan desde más lejos y pegan más fuerte.": "Un nouveau type de compétence active pour tous les personnages : les Tourelles statiques et les Mines au sol, qui se déploient autour de toi et restent où elles sont même quand tu bouges. Il arrive avec deux techniques : la Magic Cannon Flower, une grande fleur qui tire seule des rayons d'énergie végétale sur les ennemis proches, et le Mur de terre, des fissures dans le sol d'où surgit un mur de pierre quand un ennemi approche, qui le blesse en apparaissant et barre la route aux autres. En montant de niveau, tu en déploies 3 puis 5 à la fois, qui durent plus longtemps, détectent de plus loin et frappent plus fort."
+}

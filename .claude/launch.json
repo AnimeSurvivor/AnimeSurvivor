@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "shinobi-survivors",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "serve.ps1", "-Port", "8123"],
+      "port": 8123
+    },
+    {
+      "name": "prueba-jefe-final",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "serve.ps1", "-Port", "8131", "-PruebaJefeFinal"],
+      "port": 8131
+    },
+    {
+      "name": "glass-node",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["C:\\Users\\sergi\\AppData\\Local\\Temp\\claude\\s\\826469659618\\scratchpad\\serve.js", ".", "8124"],
+      "port": 8124
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+"Proyectil teledirigido": "Homing Projectile",
+"Teledirigido": "Homing",
+"Un proyectil que persigue al enemigo más cercano, girando en el aire hasta alcanzarlo; si muere antes, busca otro.": "A projectile that chases the nearest enemy, curving through the air until it hits; if the enemy dies first, it finds another.",
+"Lanza un proyectil que persigue al enemigo más cercano hasta alcanzarlo; si muere antes, busca otro.": "Launches a projectile that chases the nearest enemy until it hits; if the enemy dies first, it finds another.",
+"+2 proyectiles, que van a por el mismo enemigo (3 en total).": "+2 projectiles, all chasing the same enemy (3 total).",
+"+10% de velocidad de lanzamiento y +20% de velocidad de los proyectiles.": "+10% launch speed and +20% projectile speed.",
+"+2 proyectiles (5 en total) y +25% de radio de detección.": "+2 projectiles (5 total) and +25% detection radius.",
+"el proyectil en vuelo (mirando a la derecha: gira hacia donde va, también al curvarse)": "the projectile in flight (facing right: it turns toward where it's going, also while curving)",
+"el impacto al dar a un enemigo (con mirror, mira hacia donde iba el proyectil)": "the impact when hitting an enemy (with mirror, it faces where the projectile was going)",
+"el destello al lanzarlo, a los pies de quien lo lanza (opcional; debajo de los personajes, le sigue)": "the flash when launching it, at the caster's feet (optional; beneath the characters, it follows them)",
+"Rocas que se arrancan del suelo envueltas en energía psíquica morada y persiguen al enemigo más cercano, girando en el aire hasta alcanzarlo.": "Rocks torn from the ground, wrapped in purple psychic energy, that chase the nearest enemy, curving through the air until they hit.",
+"+2 ráfagas de rocas, que van a por el mismo enemigo (3 en total).": "+2 rock volleys, all chasing the same enemy (3 total).",
+"+10% de velocidad de lanzamiento y +20% de velocidad de las rocas.": "+10% launch speed and +20% rock speed.",
+"+2 ráfagas de rocas (5 en total) y +25% de radio de detección.": "+2 rock volleys (5 total) and +25% detection radius.",
+"Un tiburón de agua que salta entre olas y persigue al enemigo más cercano, girando en el aire hasta morderlo en un chapoteo.": "A water shark that leaps through the waves and chases the nearest enemy, curving through the air until it bites it in a splash.",
+"+10% de velocidad de lanzamiento y +20% de velocidad de los tiburones.": "+10% launch speed and +20% shark speed.",
+"Un tiburón de relámpagos azules que persigue al enemigo más cercano, girando en el aire hasta estallar en una descarga eléctrica.": "A shark of blue lightning that chases the nearest enemy, curving through the air until it bursts in an electric discharge.",
+"¡Llegan los proyectiles teledirigidos!": "Homing projectiles are here!"
+}

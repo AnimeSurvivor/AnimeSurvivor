@@ -1,0 +1,16 @@
+{
+"{} solo puede usar las técnicas de su tipo: son las únicas que le saldrán al subir de nivel en la partida.": "{}は自分のタイプの技しか使えません。プレイ中のレベルアップで出るのもその技だけです。",
+"{} solo puede usar las técnicas de sus dos tipos: son las únicas que le saldrán al subir de nivel en la partida.": "{}は自分の2つのタイプの技しか使えません。プレイ中のレベルアップで出るのもその技だけです。",
+"Compra las que quieras para poder elegirlas como técnica inicial, la que llevas al empezar cada partida.": "好きな技を購入すると初期技に選べます。初期技は毎回のプレイ開始時から使える技です。",
+"Comprada: elígela para empezar la partida con ella.": "購入済み：選ぶとこの技でプレイを開始します。",
+"Cómprala para poder elegirla como técnica inicial.": "購入すると初期技に選べます。",
+"Comprar · {}": "購入 · {}",
+"En la partida, por nivel": "プレイ中のレベル別効果",
+"Es su técnica inicial: empieza cada partida con ella.": "初期技です：毎回この技でプレイを開始します。",
+"Gratis: es su técnica de serie.": "無料：このキャラの標準の技です。",
+"Habilidades": "能力",
+"Pasivas": "パッシブ",
+"Habilidades y mejoras de tu personaje": "キャラの能力と強化",
+"Cada personaje, con las técnicas de su tipo": "キャラごとに自分のタイプの技を",
+"Ahora cada personaje solo puede usar las técnicas de su tipo (o de sus dos tipos, si tiene dos): al subir de nivel en la partida solo te saldrán esas. Y el Entrenamiento se renueva con pestañas: en Habilidades verás todas las técnicas que puede usar tu personaje, con lo que hace cada una y lo que gana en cada nivel. Cómpralas para poder elegirlas como técnica inicial; la de serie de cada personaje, siempre de su tipo, es gratis. Si habías comprado técnicas que tu personaje ya no puede usar, te hemos devuelto sus ShuriKoins.": "各キャラは自分のタイプ（2つあればそのどちらか）の技しか使えなくなりました。プレイ中のレベルアップで出るのもその技だけです。さらに修行がタブ式に一新：「能力」ではキャラが使えるすべての技と、それぞれの効果、レベルごとの強化内容を確認できます。購入すると初期技に選べます。各キャラの標準の技（必ず自分のタイプ）は無料です。キャラが使えなくなった技を購入していた場合は、そのShuriKoinsを返却しました。"
+}

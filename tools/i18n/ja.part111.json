@@ -1,0 +1,18 @@
+{
+"Armas orbitales": "オービタルウェポン",
+"Orbital": "オービタル",
+"Armas que giran alrededor del personaje y golpean a todos los enemigos que tocan.": "キャラクターの周りを回転し、触れた敵すべてを攻撃する武器。",
+"Invoca 2 armas que giran alrededor del personaje durante 5 segundos y golpean a todos los enemigos que tocan.": "キャラクターの周りを5秒間回転する武器を2つ召喚し、触れた敵すべてを攻撃する。",
+"+2 armas orbitales (4 en total).": "オービタルウェポン+2（合計4つ）。",
+"+20% de velocidad de rotación y +10% de velocidad de lanzamiento.": "回転速度+20%、発射速度+10%。",
+"+2 armas orbitales (6 en total) y +25% de tamaño de las armas.": "オービタルウェポン+2（合計6つ）、武器のサイズ+25%。",
+"el arma que gira (mirando hacia donde gira: a la derecha)": "回転する武器（回転する方向を向く：右向き）",
+"el arma al golpear (opcional)": "攻撃時の武器（任意）",
+"Puños Relámpago": "雷拳",
+"Puños envueltos en rayos que giran alrededor del personaje y golpean a todos los enemigos que tocan.": "雷をまとった拳がキャラクターの周りを回転し、触れた敵すべてを攻撃する。",
+"Invoca 2 Puños Relámpago que giran alrededor del personaje durante 5 segundos y golpean a todos los enemigos que tocan.": "キャラクターの周りを5秒間回転する雷拳を2つ召喚し、触れた敵すべてを攻撃する。",
+"+2 puños (4 en total).": "拳+2（合計4つ）。",
+"+2 puños (6 en total) y +25% de tamaño de los puños.": "拳+2（合計6つ）、拳のサイズ+25%。",
+"¡Llegan las armas orbitales!": "オービタルウェポンが登場！",
+"Un nuevo tipo de habilidad activa para todos los personajes: las Armas orbitales, que giran sin parar a tu alrededor durante unos segundos y golpean a todos los enemigos que tocan; te acompañan vayas hacia donde vayas. Estrena los Puños Relámpago, dos puños envueltos en rayos. Al subir de nivel tienes 4 y luego 6, repartidos a tu alrededor, que giran más deprisa, son más grandes y pegan más fuerte.": "全キャラクター向けの新しいアクティブスキル：オービタルウェポン。数秒間あなたの周りを回り続け、触れた敵すべてを攻撃する。どこへ移動してもついてくる。第一弾は雷をまとった2つの拳「雷拳」。レベルアップで4つ、さらに6つに増えて周囲に均等に並び、より速く回転し、より大きく、より強力になる。"
+}

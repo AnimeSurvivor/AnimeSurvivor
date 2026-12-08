@@ -1,0 +1,19 @@
+{
+"Barrido horizontal": "Balayage horizontal",
+"Barrido": "Balayage",
+"Una onda alargada que aparece delante del personaje y avanza en línea recta hacia el enemigo más cercano, dañando a todos los enemigos que atraviesa; con las mejoras, varias oleadas seguidas.": "Une onde allongée qui apparaît devant le personnage et avance en ligne droite vers l'ennemi le plus proche, en blessant tous les ennemis qu'elle traverse ; avec les améliorations, plusieurs vagues d'affilée.",
+"Lanza un barrido: una onda alargada que avanza en línea recta hacia el enemigo más cercano y daña a todos los enemigos que atraviesa.": "Lance un balayage : une onde allongée qui avance en ligne droite vers l'ennemi le plus proche et blesse tous les ennemis qu'elle traverse.",
+"+25% de anchura de la línea.": "+25% de largeur de la ligne.",
+"+1 barrido (2 en total) y +10% de velocidad de lanzamiento.": "+1 balayage (2 au total) et +10% de vitesse de lancer.",
+"+1 barrido (3 en total) y +25% de distancia recorrida.": "+1 balayage (3 au total) et +25% de distance parcourue.",
+"la onda entera, de lado (de izquierda a derecha) y con lo de arriba hacia donde avanza (gira hacia donde va): aparece (appear), avanza en bucle (loop) y se deshace al final de su recorrido (end)": "l'onde entière, de côté (de gauche à droite), le haut tourné vers là où elle avance (elle pivote vers où elle va) : elle apparaît (appear), avance en boucle (loop) et se dissipe à la fin de son parcours (end)",
+"el impacto al dar a un enemigo (opcional)": "l'impact en touchant un ennemi (optionnel)",
+"Onda Cortante de Agua": "Onde tranchante d'eau",
+"Tsunami de Arena": "Tsunami de sable",
+"Corte Dimensional": "Tranche dimensionnelle",
+"Lanza el Corte Dimensional: un corte de energía oscura que avanza hacia el enemigo más cercano y atraviesa a todos los enemigos sin detenerse.": "Lance la Tranche dimensionnelle : une entaille d'énergie obscure qui avance vers l'ennemi le plus proche et traverse tous les ennemis sans s'arrêter.",
+"Thunderbolt": "Thunderbolt",
+"Soul Parade": "Soul Parade",
+"Kiai": "Kiai",
+"¡Llegan los barridos!": "Les balayages arrivent !"
+}

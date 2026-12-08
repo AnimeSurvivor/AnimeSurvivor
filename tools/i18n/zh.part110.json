@@ -1,0 +1,20 @@
+{
+"Amaterasu": "天照",
+"Llamas negras de bordes violetas que aparecen bajo un enemigo al azar y lo queman sin parar durante varios segundos; si muere, se propagan al enemigo más cercano.": "在随机敌人脚下出现、连续灼烧数秒的紫边黑炎；若目标倒下，会蔓延到最近的敌人身上。",
+"Prende Amaterasu bajo un enemigo al azar, que le quema cada segundo durante 5 segundos; si muere antes, las llamas se propagan al más cercano.": "在随机敌人脚下点燃天照，5秒内每秒灼烧；若目标先倒下，火焰会蔓延到最近的敌人身上。",
+"Costura de Sombras": "影缝",
+"Tentáculos de sombra que emergen del suelo bajo un enemigo al azar, lo atraviesan y lo inmovilizan mientras le hieren; si muere, buscan al más cercano.": "从随机敌人脚下的地面钻出的暗影触手，刺穿并定身目标，同时造成伤害；若目标倒下，会寻找最近的敌人。",
+"Atrapa a un enemigo al azar con la Costura de Sombras, que lo inmoviliza y le hiere cada segundo durante 5 segundos; si muere antes, salta al más cercano.": "用影缝困住随机敌人，使其无法移动，5秒内每秒造成伤害；若目标先倒下，会跳到最近的敌人身上。",
+"Enjambre de Insectos": "虫群",
+"Un enjambre de insectos que vuela hasta un enemigo al azar, lo rodea y le pica sin descanso; si muere, el enjambre se traslada al más cercano.": "飞向随机敌人、将其包围并不停叮咬的虫群；若目标倒下，虫群会转移到最近的敌人身上。",
+"Suelta un Enjambre de Insectos que persigue a un enemigo al azar y le pica cada segundo durante 5 segundos; si muere antes, vuela al más cercano.": "放出追击随机敌人的虫群，5秒内每秒叮咬；若目标先倒下，会飞向最近的敌人。",
+"+2 enemigos con enjambre a la vez (3 en total).": "同时遭受虫群攻击的敌人+2（共3个）。",
+"+2 enemigos con enjambre a la vez (5 en total) y +25% de radio de propagación.": "同时遭受虫群攻击的敌人+2（共5个），传播半径+25%。",
+"Brotes Malditos": "诅咒之芽",
+"Dispara una semilla maldita que se pega a un enemigo al azar y germina poco a poco, haciéndole daño mientras crece; si muere, lanza otra semilla al más cercano.": "射出附着在随机敌人身上的诅咒种子，种子逐渐发芽，在生长时造成伤害；若目标倒下，会向最近的敌人射出另一颗种子。",
+"Dispara una semilla maldita a un enemigo al azar, que germina y le hace daño cada segundo durante 5 segundos; si muere antes, lanza otra al más cercano.": "向随机敌人射出诅咒种子，发芽后5秒内每秒造成伤害；若目标先倒下，会向最近的敌人射出另一颗。",
+"Ilusión Demoníaca: Atadura del Árbol": "魔幻·树缚杀",
+"Un árbol ilusorio que brota bajo un enemigo al azar: sus ramas lo atrapan, lo inmovilizan y le hacen daño mental sin parar; si muere, brota bajo el más cercano.": "在随机敌人脚下长出的幻影之树：树枝缠住并定身目标，不停造成精神伤害；若目标倒下，会在最近的敌人脚下长出。",
+"Hace brotar un árbol ilusorio bajo un enemigo al azar, que lo inmoviliza y le hace daño mental cada segundo durante 5 segundos; si muere antes, salta al más cercano.": "在随机敌人脚下长出幻影之树，使其无法移动，5秒内每秒造成精神伤害；若目标先倒下，会跳到最近的敌人身上。",
+"Un nuevo tipo de habilidad activa para todos los personajes: la Trampa sobre enemigo, que se pega a un enemigo al azar y le hace daño cada segundo, vaya donde vaya; si muere antes de que se acabe, salta al enemigo más cercano con el tiempo que le quedaba. Estrena cinco: el Amaterasu, llamas negras de bordes violetas; la Costura de Sombras, tentáculos que inmovilizan a su presa; el Enjambre de Insectos, que persigue a su enemigo y no deja de picar; los Brotes Malditos, semillas que se disparan y germinan, y la Ilusión Demoníaca: Atadura del Árbol, un árbol ilusorio que atrapa e inmoviliza. Al subir de nivel afectas a 3 y luego a 5 enemigos a la vez, durante más tiempo y saltando más lejos.": "所有角色的全新主动技能：敌人陷阱，附着在随机敌人身上，无论它走到哪里都每秒造成伤害；若目标在效果结束前倒下，陷阱会带着剩余时间跳到最近的敌人身上。首发五种：紫边黑炎「天照」、定身猎物的触手「影缝」、追击敌人叮咬不停的「虫群」、射出后发芽的种子「诅咒之芽」，以及缠住并定身敌人的幻影之树「魔幻·树缚杀」。升级后可同时影响3个、再到5个敌人，持续更久，跳得更远。"
+}

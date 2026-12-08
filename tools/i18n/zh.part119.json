@@ -1,0 +1,18 @@
+{
+"Ataque frontal": "前方攻击",
+"Frontal": "前方",
+"+20% de alcance.": "射程+20%。",
+"+25% de alcance y +20% de potencia.": "射程+25%，威力+20%。",
+"Evoluciona: 8 golpes a la vez, en todas las direcciones, con todas sus mejoras.": "进化：同时向所有方向打出8记重击，保留所有强化。",
+"el estallido al llegar el golpe (opcional), centrado donde llega": "重击抵达时的爆炸（可选），以抵达处为中心",
+"Calidus Brachium": "炽热之臂",
+"¡Llegan los ataques frontales!": "前方攻击登场！",
+"el puño entero, mirando a la derecha (gira hacia donde va), desde quien lo lanza hasta su alcance: se estira (grow) y golpea al llegar (hit)": "整个拳头，朝右（转向前进方向），从施放者到射程尽头：伸展（grow），抵达时击中（hit）",
+"en su nivel máximo (opcional), el estallido alrededor de quien lo lanza que crece con sus golpes (grow) y se deshace (end); sus rayos, hacia donde van": "满级时（可选），施放者周围的爆炸，随攻击扩大（grow）后消散（end）；光芒朝攻击方向",
+"Evoluciona: una explosión de fuego que lanza 8 llamaradas a la vez, en todas las direcciones, con todas sus mejoras.": "进化：化为火焰爆炸，同时向所有方向放出8道烈焰，保留所有强化。",
+"Un gran golpe hacia el enemigo más cercano que se acerca que daña a todos los enemigos de su área de impacto; en su nivel máximo evoluciona y sale en todas las direcciones a la vez.": "向正在逼近的最近敌人打出一记重击，对冲击范围内的所有敌人造成伤害；满级时进化，同时向所有方向打出。",
+"Lanza un gran golpe hacia el enemigo más cercano que se acerca (el personaje se gira hacia él) que daña a todos los enemigos de su área de impacto.": "向正在逼近的最近敌人打出一记重击（角色会转向它），对冲击范围内的所有敌人造成伤害。",
+"Un puño de fuego con aspecto de garra de león que golpea al enemigo más cercano que se acerca y daña y quema a los enemigos; en su nivel máximo, una explosión de fuego que lanza ocho llamaradas en todas las direcciones.": "形如狮爪的火焰拳，打向正在逼近的最近敌人，伤害并灼烧敌人；满级时化为火焰爆炸，向所有方向放出八道烈焰。",
+"Lanza Calidus Brachium: un puño de fuego hacia el enemigo más cercano que se acerca que daña a los enemigos de su área de impacto y los quema 3 segundos.": "施放炽热之臂：朝正在逼近的最近敌人打出火焰拳，对冲击范围内的敌人造成伤害并灼烧3秒。",
+"Un nuevo tipo de habilidad activa para todos los personajes: el Ataque frontal, un gran golpe que se lanza solo hacia el enemigo más cercano que se te acerca (tu personaje se gira hacia él sin dejar de moverse) y daña a todos los enemigos de su área de impacto. Estrena Calidus Brachium, el puño de fuego con forma de garra de león de Mereoleona, que además quema a los enemigos durante unos segundos. Al subir de nivel llega más lejos y pega más fuerte, y en su nivel máximo evoluciona: lanza 8 golpes a la vez, en todas las direcciones.": "所有角色都能使用的新主动技能：前方攻击。自动向正在逼近你的最近敌人打出一记重击（角色会边移动边转向它），对冲击范围内的所有敌人造成伤害。首发技能是梅列欧雷奥娜形如狮爪的火焰拳「炽热之臂」，还会灼烧敌人数秒。升级后打得更远、更狠，满级时进化：同时向所有方向打出8记重击。"
+}

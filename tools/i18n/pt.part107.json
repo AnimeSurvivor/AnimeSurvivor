@@ -1,0 +1,13 @@
+{
+"Invocaciones": "Invocações",
+"Invocación": "Invocação",
+"Invoca criaturas aliadas que van solas a por los enemigos cercanos y los atacan durante un tiempo; cada una sale de un diseño distinto.": "Invoca criaturas aliadas que vão sozinhas atrás dos inimigos próximos e os atacam por um tempo; cada uma sai de um design diferente.",
+"Invoca una criatura aliada durante 8 segundos que persigue y ataca sola a los enemigos cercanos.": "Invoca uma criatura aliada por 8 segundos que persegue e ataca sozinha os inimigos próximos.",
+"+1 invocación (2 a la vez).": "+1 invocação (2 de uma vez).",
+"+25% de duración y +15% de velocidad de ataque.": "+25% de duração e +15% de velocidade de ataque.",
+"+1 invocación (3 a la vez) y +20% de velocidad de movimiento.": "+1 invocação (3 de uma vez) e +20% de velocidade de movimento.",
+"+25% de potencia y +15% de velocidad de lanzamiento.": "+25% de potência e +15% de velocidade de lançamento.",
+"cada criatura que invoca: una parte por diseño, con su nombre (agua, sombra…); cada invocación sale de una al azar": "cada criatura que invoca: uma parte por design, com o seu nome (água, sombra…); cada invocação sai de uma ao acaso",
+"¡Llegan las invocaciones!": "Chegam as invocações!",
+"Un nuevo tipo de habilidad activa para todos los personajes: las Invocaciones, criaturas aliadas que van solas a por los enemigos cercanos y los atacan durante unos segundos; si matan a uno, buscan otro, y si no hay nadie cerca, se quedan a tu lado. Cada una sale de un diseño distinto: un banco de peces y tiburones de agua o unas criaturas de sombra. No reciben daño ni te estorban. Al subir de nivel invocas 2 y luego 3 a la vez, que duran más, atacan más deprisa y se mueven más rápido.": "Um novo tipo de habilidade ativa para todos os personagens: as Invocações, criaturas aliadas que vão sozinhas atrás dos inimigos próximos e os atacam durante alguns segundos; se matam um, procuram outro, e se não houver ninguém por perto, ficam ao seu lado. Cada uma sai de um design diferente: um cardume de peixes e tubarões de água ou umas criaturas de sombra. Não sofrem dano nem atrapalham você. Ao subir de nível, você invoca 2 e depois 3 de uma vez, que duram mais, atacam mais depressa e se movem mais rápido."
+}

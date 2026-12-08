@@ -1,0 +1,13 @@
+{
+"Death Meteor": "死亡流星",
+"Misil de Tiburón de Agua": "水鲨导弹",
+"Thunder Shark Tempo": "雷鲨节奏",
+"Lanza un Death Meteor: una ráfaga de rocas que persigue al enemigo más cercano hasta alcanzarlo; si muere antes, busca otro.": "发射死亡流星：一波追踪最近敌人直到命中的岩石；若目标先倒下，就会寻找另一个。",
+"Lanza un Misil de Tiburón de Agua que persigue al enemigo más cercano hasta morderlo; si muere antes, busca otro.": "发射一枚追踪最近敌人直到将其咬住的水鲨导弹；若目标先倒下，就会寻找另一个。",
+"Lanza un Thunder Shark Tempo que persigue al enemigo más cercano hasta alcanzarlo; si muere antes, busca otro.": "发射一道追踪最近敌人直到命中的雷鲨节奏；若目标先倒下，就会寻找另一个。",
+"+2 Misiles de Tiburón de Agua, que van a por el mismo enemigo (3 en total).": "+2枚水鲨导弹，追向同一个敌人（共3枚）。",
+"+2 Misiles de Tiburón de Agua (5 en total) y +25% de radio de detección.": "+2枚水鲨导弹（共5枚），探测半径+25%。",
+"+2 Thunder Shark Tempo, que van a por el mismo enemigo (3 en total).": "+2道雷鲨节奏，追向同一个敌人（共3道）。",
+"+2 Thunder Shark Tempo (5 en total) y +25% de radio de detección.": "+2道雷鲨节奏（共5道），探测半径+25%。",
+"Un nuevo tipo de habilidad activa para todos los personajes: el Proyectil teledirigido, que busca solo al enemigo más cercano y lo persigue, girando en el aire, hasta alcanzarlo; si muere antes, busca otro. Estrena tres: el Death Meteor, rocas que se arrancan del suelo envueltas en energía morada; el Misil de Tiburón de Agua, que salta entre olas y muerde en un chapoteo, y el Thunder Shark Tempo, que estalla en una descarga eléctrica. Al subir de nivel lanzas 3 y luego 5 a la vez, todos a por el mismo enemigo, más rápidos y desde más lejos.": "所有角色都能使用的全新主动技能类型——追踪飞弹：自动寻找最近的敌人，在空中转向追踪直到命中；若目标先倒下，就会寻找另一个。首批三种：死亡流星，裹着紫色能量从地面拔起的岩石；水鲨导弹，在浪花间跃起，在水花四溅中咬住敌人；雷鲨节奏，在电击中爆裂。升级后可同时发射3枚、再到5枚，全部追向同一个敌人，速度更快、追踪范围更远。"
+}

@@ -1,0 +1,19 @@
+{
+"Barrido horizontal": "横薙ぎ",
+"Barrido": "横薙ぎ",
+"Una onda alargada que aparece delante del personaje y avanza en línea recta hacia el enemigo más cercano, dañando a todos los enemigos que atraviesa; con las mejoras, varias oleadas seguidas.": "キャラクターの前に現れる横長の波動。最も近い敵へ向かってまっすぐ進み、通り抜けた敵すべてにダメージを与える。強化すると、何度も続けて放つ。",
+"Lanza un barrido: una onda alargada que avanza en línea recta hacia el enemigo más cercano y daña a todos los enemigos que atraviesa.": "横薙ぎを放つ：横長の波動が最も近い敵へ向かってまっすぐ進み、通り抜けた敵すべてにダメージを与える。",
+"+25% de anchura de la línea.": "ラインの幅+25%。",
+"+1 barrido (2 en total) y +10% de velocidad de lanzamiento.": "横薙ぎ+1（合計2つ）、発射速度+10%。",
+"+1 barrido (3 en total) y +25% de distancia recorrida.": "横薙ぎ+1（合計3つ）、移動距離+25%。",
+"la onda entera, de lado (de izquierda a derecha) y con lo de arriba hacia donde avanza (gira hacia donde va): aparece (appear), avanza en bucle (loop) y se deshace al final de su recorrido (end)": "波動全体。横向き（左から右）で、上側が進む方向（進む方向へ回転）：現れる（appear）、ループしながら進む（loop）、移動の終わりに消える（end）",
+"el impacto al dar a un enemigo (opcional)": "敵に当たったときの衝撃（任意）",
+"Onda Cortante de Agua": "水断波",
+"Tsunami de Arena": "砂の津波",
+"Corte Dimensional": "次元斬り",
+"Lanza el Corte Dimensional: un corte de energía oscura que avanza hacia el enemigo más cercano y atraviesa a todos los enemigos sin detenerse.": "次元斬りを放つ：闇のエネルギーの斬撃が最も近い敵へ進み、すべての敵を止まらずに貫く。",
+"Thunderbolt": "落雷",
+"Soul Parade": "ソウルパレード",
+"Kiai": "気合",
+"¡Llegan los barridos!": "横薙ぎが登場！"
+}

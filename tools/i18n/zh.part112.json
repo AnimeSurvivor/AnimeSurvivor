@@ -1,0 +1,23 @@
+{
+"Torretas estáticas / Minas en el terreno": "固定炮台／地雷",
+"Desplegable": "部署",
+"Despliega en el suelo, alrededor del personaje, torretas que disparan solas a los enemigos cercanos o minas que estallan cuando se acercan.": "在角色周围的地面部署会自动射击附近敌人的炮台，或在敌人靠近时爆炸的地雷。",
+"Despliega una torreta o mina estática en el suelo durante 10 segundos.": "在地面部署一个固定炮台或地雷，持续10秒。",
+"+2 entidades desplegables (3 en total).": "部署数+2（共3个）。",
+"+2 entidades desplegables (5 en total) y +25% de radio de detección.": "部署数+2（共5个），探测半径+25%。",
+"+25% de potencia y +20% de área de impacto.": "威力+25%，冲击范围+20%。",
+"la entidad desplegada: torreta (appear, idle, charge, fire, recover) o mina (armed, erupt y, si se queda como muro, settle y hold)": "部署的实体：炮台（appear、idle、charge、fire、recover）或地雷（armed、erupt，若留下成墙则还有settle和hold）",
+"el rayo de la torreta (se estira desde su boca hasta el enemigo)": "炮台的光束（从炮口一直延伸到敌人）",
+"Magic Cannon Flower": "魔法加农花",
+"Una gran flor naranja que brota del suelo y se queda quieta como una torreta, disparando sola rayos de energía vegetal a los enemigos cercanos.": "从地面绽放的巨大橙色花朵，像炮台一样停在原地，自动向附近的敌人发射植物能量光束。",
+"Invoca una Magic Cannon Flower durante 10 segundos que dispara sola rayos de energía vegetal a los enemigos cercanos.": "召唤一朵魔法加农花，持续10秒，自动向附近的敌人发射植物能量光束。",
+"+2 flores (3 en total).": "花朵+2（共3朵）。",
+"+2 flores (5 en total) y +25% de radio de detección.": "花朵+2（共5朵），探测半径+25%。",
+"Muro de Tierra": "土流壁",
+"Grietas en el suelo alrededor del personaje de las que emergen muros de piedra cuando se acerca un enemigo: le hacen daño al aparecer y bloquean el avance de los enemigos.": "角色周围地面上的裂缝，敌人靠近时会升起石墙，出现时造成伤害并阻挡敌人前进。",
+"Agrieta el suelo junto al personaje durante 10 segundos: cuando se acerca un enemigo, emerge un Muro de Tierra que hace daño al aparecer y bloquea su avance.": "在角色身旁的地面制造裂缝，持续10秒：敌人靠近时升起土流壁，出现时造成伤害并阻挡其前进。",
+"+2 muros (3 en total).": "石墙+2（共3道）。",
+"+2 muros (5 en total) y +25% de radio de detección.": "石墙+2（共5道），探测半径+25%。",
+"¡Llegan las torretas y las minas!": "炮台与地雷登场！",
+"Un nuevo tipo de habilidad activa para todos los personajes: las Torretas estáticas y las Minas en el terreno, que se despliegan a tu alrededor y se quedan donde están aunque te muevas. Estrena dos: la Magic Cannon Flower, una gran flor que dispara sola rayos de energía vegetal a los enemigos cercanos, y el Muro de Tierra, grietas en el suelo de las que emerge un muro de piedra cuando se acerca un enemigo, que le hace daño al aparecer y bloquea el paso a los demás. Al subir de nivel despliegas 3 y luego 5 a la vez, que duran más, detectan desde más lejos y pegan más fuerte.": "所有角色的全新主动技能：固定炮台与地雷，部署在你周围，即使你移动也会留在原地。首发两种：自动向附近敌人发射植物能量光束的巨大花朵「魔法加农花」，以及敌人靠近时从地面裂缝升起石墙、出现时造成伤害并挡住其他敌人去路的「土流壁」。升级后可同时部署3个，再到5个，持续更久、探测更远、威力更强。"
+}

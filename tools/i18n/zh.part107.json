@@ -1,0 +1,13 @@
+{
+"Invocaciones": "召唤兽",
+"Invocación": "召唤",
+"Invoca criaturas aliadas que van solas a por los enemigos cercanos y los atacan durante un tiempo; cada una sale de un diseño distinto.": "召唤会自行追击附近敌人并攻击一段时间的友方生物；每只都来自不同的设计。",
+"Invoca una criatura aliada durante 8 segundos que persigue y ataca sola a los enemigos cercanos.": "召唤一只友方生物，持续8秒，会自行追击并攻击附近的敌人。",
+"+1 invocación (2 a la vez).": "召唤数+1（同时2只）。",
+"+25% de duración y +15% de velocidad de ataque.": "持续时间+25%，攻击速度+15%。",
+"+1 invocación (3 a la vez) y +20% de velocidad de movimiento.": "召唤数+1（同时3只），移动速度+20%。",
+"+25% de potencia y +15% de velocidad de lanzamiento.": "威力+25%，施法速度+15%。",
+"cada criatura que invoca: una parte por diseño, con su nombre (agua, sombra…); cada invocación sale de una al azar": "召唤的每只生物：每个设计一个部件，带名称（水、暗影…）；每次召唤随机选出一个",
+"¡Llegan las invocaciones!": "召唤兽登场！",
+"Un nuevo tipo de habilidad activa para todos los personajes: las Invocaciones, criaturas aliadas que van solas a por los enemigos cercanos y los atacan durante unos segundos; si matan a uno, buscan otro, y si no hay nadie cerca, se quedan a tu lado. Cada una sale de un diseño distinto: un banco de peces y tiburones de agua o unas criaturas de sombra. No reciben daño ni te estorban. Al subir de nivel invocas 2 y luego 3 a la vez, que duran más, atacan más deprisa y se mueven más rápido.": "所有角色的全新主动技能：召唤兽，会自行追击附近敌人并攻击数秒的友方生物；击败一个敌人后会寻找下一个，附近没有敌人时则留在你身边。每只都来自不同的设计：水之鱼群与鲨鱼，或暗影生物。它们不会受到伤害，也不会妨碍你。升级后可同时召唤2只，再到3只，持续更久、攻击更快、移动更迅速。"
+}

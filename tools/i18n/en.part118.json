@@ -1,0 +1,19 @@
+{
+"Barrido horizontal": "Horizontal Sweep",
+"Barrido": "Sweep",
+"Una onda alargada que aparece delante del personaje y avanza en línea recta hacia el enemigo más cercano, dañando a todos los enemigos que atraviesa; con las mejoras, varias oleadas seguidas.": "A long wave that appears in front of the character and travels in a straight line toward the nearest enemy, damaging every enemy it passes through; with upgrades, several waves in a row.",
+"Lanza un barrido: una onda alargada que avanza en línea recta hacia el enemigo más cercano y daña a todos los enemigos que atraviesa.": "Casts a sweep: a long wave that travels in a straight line toward the nearest enemy and damages every enemy it passes through.",
+"+25% de anchura de la línea.": "+25% line width.",
+"+1 barrido (2 en total) y +10% de velocidad de lanzamiento.": "+1 sweep (2 in total) and +10% launch speed.",
+"+1 barrido (3 en total) y +25% de distancia recorrida.": "+1 sweep (3 in total) and +25% travel distance.",
+"la onda entera, de lado (de izquierda a derecha) y con lo de arriba hacia donde avanza (gira hacia donde va): aparece (appear), avanza en bucle (loop) y se deshace al final de su recorrido (end)": "the whole wave, sideways (left to right) with its top toward where it travels (it turns toward where it goes): appears (appear), travels in a loop (loop) and fades at the end of its path (end)",
+"el impacto al dar a un enemigo (opcional)": "the impact when hitting an enemy (optional)",
+"Onda Cortante de Agua": "Water Cutting Wave",
+"Tsunami de Arena": "Sand Tsunami",
+"Corte Dimensional": "Dimension Slash",
+"Lanza el Corte Dimensional: un corte de energía oscura que avanza hacia el enemigo más cercano y atraviesa a todos los enemigos sin detenerse.": "Casts Dimension Slash: a slash of dark energy that travels toward the nearest enemy and cuts through every enemy without stopping.",
+"Thunderbolt": "Thunderbolt",
+"Soul Parade": "Soul Parade",
+"Kiai": "Kiai",
+"¡Llegan los barridos!": "Sweeps are here!"
+}

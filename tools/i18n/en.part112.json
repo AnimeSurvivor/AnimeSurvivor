@@ -1,0 +1,23 @@
+{
+"Torretas estáticas / Minas en el terreno": "Static Turrets / Ground Mines",
+"Desplegable": "Deployable",
+"Despliega en el suelo, alrededor del personaje, torretas que disparan solas a los enemigos cercanos o minas que estallan cuando se acercan.": "Deploys turrets on the ground around the character that fire at nearby enemies on their own, or mines that blow up when enemies come close.",
+"Despliega una torreta o mina estática en el suelo durante 10 segundos.": "Deploys a static turret or mine on the ground for 10 seconds.",
+"+2 entidades desplegables (3 en total).": "+2 deployables (3 in total).",
+"+2 entidades desplegables (5 en total) y +25% de radio de detección.": "+2 deployables (5 in total) and +25% detection radius.",
+"+25% de potencia y +20% de área de impacto.": "+25% power and +20% impact area.",
+"la entidad desplegada: torreta (appear, idle, charge, fire, recover) o mina (armed, erupt y, si se queda como muro, settle y hold)": "the deployed entity: turret (appear, idle, charge, fire, recover) or mine (armed, erupt and, if it stays as a wall, settle and hold)",
+"el rayo de la torreta (se estira desde su boca hasta el enemigo)": "the turret's beam (it stretches from its mouth to the enemy)",
+"Magic Cannon Flower": "Magic Cannon Flower",
+"Una gran flor naranja que brota del suelo y se queda quieta como una torreta, disparando sola rayos de energía vegetal a los enemigos cercanos.": "A huge orange flower that sprouts from the ground and stays put like a turret, firing beams of plant energy at nearby enemies on its own.",
+"Invoca una Magic Cannon Flower durante 10 segundos que dispara sola rayos de energía vegetal a los enemigos cercanos.": "Summons a Magic Cannon Flower for 10 seconds that fires beams of plant energy at nearby enemies on its own.",
+"+2 flores (3 en total).": "+2 flowers (3 in total).",
+"+2 flores (5 en total) y +25% de radio de detección.": "+2 flowers (5 in total) and +25% detection radius.",
+"Muro de Tierra": "Earth Wall",
+"Grietas en el suelo alrededor del personaje de las que emergen muros de piedra cuando se acerca un enemigo: le hacen daño al aparecer y bloquean el avance de los enemigos.": "Cracks in the ground around the character from which stone walls burst out when an enemy comes close: they deal damage as they rise and block the enemies' advance.",
+"Agrieta el suelo junto al personaje durante 10 segundos: cuando se acerca un enemigo, emerge un Muro de Tierra que hace daño al aparecer y bloquea su avance.": "Cracks the ground next to the character for 10 seconds: when an enemy comes close, an Earth Wall bursts out, dealing damage as it rises and blocking its advance.",
+"+2 muros (3 en total).": "+2 walls (3 in total).",
+"+2 muros (5 en total) y +25% de radio de detección.": "+2 walls (5 in total) and +25% detection radius.",
+"¡Llegan las torretas y las minas!": "Turrets and mines are here!",
+"Un nuevo tipo de habilidad activa para todos los personajes: las Torretas estáticas y las Minas en el terreno, que se despliegan a tu alrededor y se quedan donde están aunque te muevas. Estrena dos: la Magic Cannon Flower, una gran flor que dispara sola rayos de energía vegetal a los enemigos cercanos, y el Muro de Tierra, grietas en el suelo de las que emerge un muro de piedra cuando se acerca un enemigo, que le hace daño al aparecer y bloquea el paso a los demás. Al subir de nivel despliegas 3 y luego 5 a la vez, que duran más, detectan desde más lejos y pegan más fuerte.": "A new type of active skill for every character: Static Turrets and Ground Mines, which deploy around you and stay where they are even when you move. It debuts with two: the Magic Cannon Flower, a huge flower that fires beams of plant energy at nearby enemies on its own, and the Earth Wall, cracks in the ground from which a stone wall bursts out when an enemy comes close, damaging it as it rises and blocking the way for the rest. As you level up you deploy 3 and then 5 at once, lasting longer, detecting from farther away and hitting harder."
+}

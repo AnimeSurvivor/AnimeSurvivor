@@ -1,0 +1,20 @@
+{
+"Cuatro ataques en círculo nuevos":"四种全新圆环攻击",
+"Llegan cuatro nuevos Ataques en círculo bajo el jugador, que estallan a tus pies cada pocos segundos: el Ice Age (Agua), una placa de hielo con púas entre vapor helado; el Spiritual Message (Psíquico), una espiral de energía como una galaxia; el Tatsumaki (Viento), un tornado de viento verde, y el Tsukuyomi (Psíquico), un círculo carmesí con la luna roja y cuervos negros. Cada uno solo les sale a los personajes de su tipo.":"四种全新的脚下圆环攻击登场，每隔几秒在你脚下爆发：冰河时代（水），冰冷雾气中带尖刺的冰板；灵魂讯息（超能力），星系般的能量漩涡；龙卷（风），绿色的风之龙卷；月读（超能力），带有红月与黑鸦的深红之环。每种攻击只会出现给同属性的角色。",
+"Ice Age":"冰河时代",
+"Una placa de hielo con púas se congela a tus pies entre vapor helado y daña y aparta a los enemigos que están dentro.":"一块带尖刺的冰板在冰冷的雾气中于脚下凝结，对其中的敌人造成伤害并击退。",
+"Cada pocos segundos, el Ice Age congela el suelo a tu alrededor: daña y aparta a los enemigos que están dentro.":"每隔几秒，冰河时代冻结你周围的地面：对其中的敌人造成伤害并击退。",
+"+15% de área del Ice Age.":"冰河时代范围+15%。",
+"Spiritual Message":"灵魂讯息",
+"Una espiral de energía espiritual gira a tus pies como una galaxia y daña y aparta a los enemigos que están dentro.":"一道灵力漩涡像星系般在脚下旋转，对其中的敌人造成伤害并击退。",
+"Cada pocos segundos, el Spiritual Message gira a tus pies: daña y aparta a los enemigos que están dentro.":"每隔几秒，灵魂讯息在你脚下旋转：对其中的敌人造成伤害并击退。",
+"+15% de área del Spiritual Message.":"灵魂讯息范围+15%。",
+"Tatsumaki":"龙卷",
+"Un tornado de viento verde se levanta a tu alrededor y daña y aparta a los enemigos que están dentro.":"一道绿色的风之龙卷在你周围升起，对其中的敌人造成伤害并击退。",
+"Cada pocos segundos, el Tatsumaki se levanta a tu alrededor: daña y aparta a los enemigos que están dentro.":"每隔几秒，龙卷在你周围升起：对其中的敌人造成伤害并击退。",
+"+15% de área del Tatsumaki.":"龙卷范围+15%。",
+"Tsukuyomi":"月读",
+"Un círculo carmesí con la luna roja y cuervos negros envuelve el suelo a tus pies y daña y aparta a los enemigos que están dentro.":"一个带有红月与黑鸦的深红之环笼罩你脚下的地面，对其中的敌人造成伤害并击退。",
+"Cada pocos segundos, el Tsukuyomi envuelve el suelo a tus pies: daña y aparta a los enemigos que están dentro.":"每隔几秒，月读笼罩你脚下的地面：对其中的敌人造成伤害并击退。",
+"+15% de área del Tsukuyomi.":"月读范围+15%。"
+}

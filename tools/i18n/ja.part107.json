@@ -1,0 +1,13 @@
+{
+"Invocaciones": "召喚獣",
+"Invocación": "召喚",
+"Invoca criaturas aliadas que van solas a por los enemigos cercanos y los atacan durante un tiempo; cada una sale de un diseño distinto.": "近くの敵を自動で追いかけ、しばらく攻撃する味方のクリーチャーを召喚する。召喚のたびに違うデザインで現れる。",
+"Invoca una criatura aliada durante 8 segundos que persigue y ataca sola a los enemigos cercanos.": "近くの敵を自動で追いかけて攻撃する味方のクリーチャーを8秒間召喚する。",
+"+1 invocación (2 a la vez).": "召喚数+1（同時に2体）。",
+"+25% de duración y +15% de velocidad de ataque.": "持続時間+25%、攻撃速度+15%。",
+"+1 invocación (3 a la vez) y +20% de velocidad de movimiento.": "召喚数+1（同時に3体）、移動速度+20%。",
+"+25% de potencia y +15% de velocidad de lanzamiento.": "威力+25%、発射速度+15%。",
+"cada criatura que invoca: una parte por diseño, con su nombre (agua, sombra…); cada invocación sale de una al azar": "召喚する各クリーチャー：デザインごとに1パーツ、名前付き（水、影…）。召喚のたびにランダムで1つ選ばれる",
+"¡Llegan las invocaciones!": "召喚獣が登場！",
+"Un nuevo tipo de habilidad activa para todos los personajes: las Invocaciones, criaturas aliadas que van solas a por los enemigos cercanos y los atacan durante unos segundos; si matan a uno, buscan otro, y si no hay nadie cerca, se quedan a tu lado. Cada una sale de un diseño distinto: un banco de peces y tiburones de agua o unas criaturas de sombra. No reciben daño ni te estorban. Al subir de nivel invocas 2 y luego 3 a la vez, que duran más, atacan más deprisa y se mueven más rápido.": "全キャラクター向けの新しいアクティブスキル：召喚獣。近くの敵を自動で追いかけ、数秒間攻撃する味方のクリーチャーだ。敵を倒すと次の敵を探し、近くに誰もいなければそばに控える。召喚のたびに違うデザインで現れる：水の魚とサメの群れ、または影のクリーチャー。ダメージを受けず、邪魔にもならない。レベルアップで同時に2体、さらに3体まで召喚でき、持続時間が延び、攻撃も移動も速くなる。"
+}

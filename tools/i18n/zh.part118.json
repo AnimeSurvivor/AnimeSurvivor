@@ -1,0 +1,19 @@
+{
+"Barrido horizontal": "横扫",
+"Barrido": "横扫",
+"Una onda alargada que aparece delante del personaje y avanza en línea recta hacia el enemigo más cercano, dañando a todos los enemigos que atraviesa; con las mejoras, varias oleadas seguidas.": "在角色前方出现的狭长波动，朝最近的敌人直线前进，伤害穿过的所有敌人；强化后可连续放出多道。",
+"Lanza un barrido: una onda alargada que avanza en línea recta hacia el enemigo más cercano y daña a todos los enemigos que atraviesa.": "施放横扫：狭长的波动朝最近的敌人直线前进，伤害穿过的所有敌人。",
+"+25% de anchura de la línea.": "线的宽度+25%。",
+"+1 barrido (2 en total) y +10% de velocidad de lanzamiento.": "横扫+1（共2道），施法速度+10%。",
+"+1 barrido (3 en total) y +25% de distancia recorrida.": "横扫+1（共3道），移动距离+25%。",
+"la onda entera, de lado (de izquierda a derecha) y con lo de arriba hacia donde avanza (gira hacia donde va): aparece (appear), avanza en bucle (loop) y se deshace al final de su recorrido (end)": "整道波动，横向（从左到右），上方朝前进方向（转向前进方向）：出现（appear），循环前进（loop），在路程尽头消散（end）",
+"el impacto al dar a un enemigo (opcional)": "击中敌人时的冲击（可选）",
+"Onda Cortante de Agua": "水断波",
+"Tsunami de Arena": "沙之海啸",
+"Corte Dimensional": "次元斩",
+"Lanza el Corte Dimensional: un corte de energía oscura que avanza hacia el enemigo más cercano y atraviesa a todos los enemigos sin detenerse.": "施放次元斩：暗之能量斩击朝最近的敌人前进，毫不停顿地贯穿所有敌人。",
+"Thunderbolt": "落雷",
+"Soul Parade": "灵魂游行",
+"Kiai": "气合",
+"¡Llegan los barridos!": "横扫登场！"
+}

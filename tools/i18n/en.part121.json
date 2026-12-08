@@ -1,0 +1,13 @@
+{
+"Death Meteor": "Death Meteor",
+"Misil de Tiburón de Agua": "Water Shark Missile",
+"Thunder Shark Tempo": "Thunder Shark Tempo",
+"Lanza un Death Meteor: una ráfaga de rocas que persigue al enemigo más cercano hasta alcanzarlo; si muere antes, busca otro.": "Launches a Death Meteor: a volley of rocks that chases the nearest enemy until it hits; if the enemy dies first, it finds another.",
+"Lanza un Misil de Tiburón de Agua que persigue al enemigo más cercano hasta morderlo; si muere antes, busca otro.": "Launches a Water Shark Missile that chases the nearest enemy until it bites it; if the enemy dies first, it finds another.",
+"Lanza un Thunder Shark Tempo que persigue al enemigo más cercano hasta alcanzarlo; si muere antes, busca otro.": "Launches a Thunder Shark Tempo that chases the nearest enemy until it hits; if the enemy dies first, it finds another.",
+"+2 Misiles de Tiburón de Agua, que van a por el mismo enemigo (3 en total).": "+2 Water Shark Missiles, all chasing the same enemy (3 total).",
+"+2 Misiles de Tiburón de Agua (5 en total) y +25% de radio de detección.": "+2 Water Shark Missiles (5 total) and +25% detection radius.",
+"+2 Thunder Shark Tempo, que van a por el mismo enemigo (3 en total).": "+2 Thunder Shark Tempo, all chasing the same enemy (3 total).",
+"+2 Thunder Shark Tempo (5 en total) y +25% de radio de detección.": "+2 Thunder Shark Tempo (5 total) and +25% detection radius.",
+"Un nuevo tipo de habilidad activa para todos los personajes: el Proyectil teledirigido, que busca solo al enemigo más cercano y lo persigue, girando en el aire, hasta alcanzarlo; si muere antes, busca otro. Estrena tres: el Death Meteor, rocas que se arrancan del suelo envueltas en energía morada; el Misil de Tiburón de Agua, que salta entre olas y muerde en un chapoteo, y el Thunder Shark Tempo, que estalla en una descarga eléctrica. Al subir de nivel lanzas 3 y luego 5 a la vez, todos a por el mismo enemigo, más rápidos y desde más lejos.": "A new type of active skill for every character: the Homing Projectile, which seeks out the nearest enemy on its own and chases it, curving through the air, until it hits; if the enemy dies first, it finds another. It debuts with three: the Death Meteor, rocks torn from the ground wrapped in purple energy; the Water Shark Missile, which leaps through the waves and bites in a splash; and the Thunder Shark Tempo, which bursts in an electric discharge. As you level up you launch 3 and then 5 at once, all chasing the same enemy, faster and from farther away."
+}

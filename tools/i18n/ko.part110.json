@@ -1,0 +1,20 @@
+{
+"Amaterasu": "아마테라스",
+"Llamas negras de bordes violetas que aparecen bajo un enemigo al azar y lo queman sin parar durante varios segundos; si muere, se propagan al enemigo más cercano.": "무작위 적의 발밑에 나타나 몇 초 동안 쉬지 않고 태우는 보라색 테두리의 검은 불꽃. 쓰러지면 가장 가까운 적에게 번진다.",
+"Prende Amaterasu bajo un enemigo al azar, que le quema cada segundo durante 5 segundos; si muere antes, las llamas se propagan al más cercano.": "무작위 적의 발밑에 아마테라스를 붙여 5초 동안 매초 태운다. 먼저 쓰러지면 불꽃이 가장 가까운 적에게 번진다.",
+"Costura de Sombras": "그림자 꿰매기",
+"Tentáculos de sombra que emergen del suelo bajo un enemigo al azar, lo atraviesan y lo inmovilizan mientras le hieren; si muere, buscan al más cercano.": "무작위 적의 발밑 땅에서 솟아나 꿰뚫고 움직이지 못하게 하며 상처를 입히는 그림자 촉수. 쓰러지면 가장 가까운 적을 찾는다.",
+"Atrapa a un enemigo al azar con la Costura de Sombras, que lo inmoviliza y le hiere cada segundo durante 5 segundos; si muere antes, salta al más cercano.": "그림자 꿰매기로 무작위 적을 붙잡아 움직이지 못하게 하고 5초 동안 매초 상처를 입힌다. 먼저 쓰러지면 가장 가까운 적에게 옮겨간다.",
+"Enjambre de Insectos": "곤충 떼",
+"Un enjambre de insectos que vuela hasta un enemigo al azar, lo rodea y le pica sin descanso; si muere, el enjambre se traslada al más cercano.": "무작위 적에게 날아가 둘러싸고 쉴 새 없이 쏘아대는 곤충 떼. 쓰러지면 곤충 떼가 가장 가까운 적에게 옮겨간다.",
+"Suelta un Enjambre de Insectos que persigue a un enemigo al azar y le pica cada segundo durante 5 segundos; si muere antes, vuela al más cercano.": "무작위 적을 쫓아가 5초 동안 매초 쏘는 곤충 떼를 풀어놓는다. 먼저 쓰러지면 가장 가까운 적에게 날아간다.",
+"+2 enemigos con enjambre a la vez (3 en total).": "동시에 곤충 떼에 시달리는 적 +2 (총 3명).",
+"+2 enemigos con enjambre a la vez (5 en total) y +25% de radio de propagación.": "동시에 곤충 떼에 시달리는 적 +2 (총 5명), 전파 반경 +25%.",
+"Brotes Malditos": "저주받은 새싹",
+"Dispara una semilla maldita que se pega a un enemigo al azar y germina poco a poco, haciéndole daño mientras crece; si muere, lanza otra semilla al más cercano.": "무작위 적에게 달라붙는 저주받은 씨앗을 쏜다. 씨앗은 조금씩 싹을 틔우며 자라는 동안 피해를 준다. 쓰러지면 가장 가까운 적에게 다른 씨앗을 쏜다.",
+"Dispara una semilla maldita a un enemigo al azar, que germina y le hace daño cada segundo durante 5 segundos; si muere antes, lanza otra al más cercano.": "무작위 적에게 저주받은 씨앗을 쏘아 싹을 틔우고 5초 동안 매초 피해를 준다. 먼저 쓰러지면 가장 가까운 적에게 다른 씨앗을 쏜다.",
+"Ilusión Demoníaca: Atadura del Árbol": "마환・수박살",
+"Un árbol ilusorio que brota bajo un enemigo al azar: sus ramas lo atrapan, lo inmovilizan y le hacen daño mental sin parar; si muere, brota bajo el más cercano.": "무작위 적의 발밑에서 솟아나는 환영의 나무. 가지로 붙잡아 움직이지 못하게 하고 쉬지 않고 정신 피해를 준다. 쓰러지면 가장 가까운 적의 발밑에서 솟아난다.",
+"Hace brotar un árbol ilusorio bajo un enemigo al azar, que lo inmoviliza y le hace daño mental cada segundo durante 5 segundos; si muere antes, salta al más cercano.": "무작위 적의 발밑에 환영의 나무를 솟아나게 해 움직이지 못하게 하고 5초 동안 매초 정신 피해를 준다. 먼저 쓰러지면 가장 가까운 적에게 옮겨간다.",
+"Un nuevo tipo de habilidad activa para todos los personajes: la Trampa sobre enemigo, que se pega a un enemigo al azar y le hace daño cada segundo, vaya donde vaya; si muere antes de que se acabe, salta al enemigo más cercano con el tiempo que le quedaba. Estrena cinco: el Amaterasu, llamas negras de bordes violetas; la Costura de Sombras, tentáculos que inmovilizan a su presa; el Enjambre de Insectos, que persigue a su enemigo y no deja de picar; los Brotes Malditos, semillas que se disparan y germinan, y la Ilusión Demoníaca: Atadura del Árbol, un árbol ilusorio que atrapa e inmoviliza. Al subir de nivel afectas a 3 y luego a 5 enemigos a la vez, durante más tiempo y saltando más lejos.": "모든 캐릭터를 위한 새로운 액티브 스킬: 적 함정. 무작위 적에게 달라붙어 어디로 가든 매초 피해를 준다. 효과가 끝나기 전에 쓰러지면 남은 시간을 그대로 가지고 가장 가까운 적에게 옮겨간다. 다섯 가지가 등장한다: 보라색 테두리의 검은 불꽃 '아마테라스', 먹잇감을 움직이지 못하게 하는 촉수 '그림자 꿰매기', 적을 쫓아가 쉴 새 없이 쏘는 '곤충 떼', 쏘아 올려 싹을 틔우는 씨앗 '저주받은 새싹', 붙잡아 움직이지 못하게 하는 환영의 나무 '마환・수박살'. 레벨이 오르면 동시에 3명, 이어서 5명에게 효과가 미치며, 더 오래 지속되고 더 멀리 옮겨간다."
+}

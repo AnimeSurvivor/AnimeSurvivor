@@ -1,0 +1,20 @@
+{
+"Proyectil teledirigido": "유도 투사체",
+"Teledirigido": "유도",
+"Un proyectil que persigue al enemigo más cercano, girando en el aire hasta alcanzarlo; si muere antes, busca otro.": "가장 가까운 적을 쫓아 공중에서 방향을 틀며 명중할 때까지 추적하는 투사체. 적이 먼저 쓰러지면 다른 적을 찾아요.",
+"Lanza un proyectil que persigue al enemigo más cercano hasta alcanzarlo; si muere antes, busca otro.": "가장 가까운 적을 명중할 때까지 쫓는 투사체를 발사해요. 적이 먼저 쓰러지면 다른 적을 찾아요.",
+"+2 proyectiles, que van a por el mismo enemigo (3 en total).": "투사체 +2, 모두 같은 적을 노려요 (총 3개).",
+"+10% de velocidad de lanzamiento y +20% de velocidad de los proyectiles.": "발사 속도 +10%, 투사체 속도 +20%.",
+"+2 proyectiles (5 en total) y +25% de radio de detección.": "투사체 +2 (총 5개), 탐지 반경 +25%.",
+"el proyectil en vuelo (mirando a la derecha: gira hacia donde va, también al curvarse)": "날아가는 투사체 (오른쪽을 향함: 방향을 틀 때도 나아가는 쪽으로 회전해요)",
+"el impacto al dar a un enemigo (con mirror, mira hacia donde iba el proyectil)": "적에게 맞았을 때의 충격 (mirror가 있으면 투사체가 가던 쪽을 향해요)",
+"el destello al lanzarlo, a los pies de quien lo lanza (opcional; debajo de los personajes, le sigue)": "발사할 때의 섬광, 시전자의 발밑 (선택; 캐릭터 아래에 그려지며 시전자를 따라가요)",
+"Rocas que se arrancan del suelo envueltas en energía psíquica morada y persiguen al enemigo más cercano, girando en el aire hasta alcanzarlo.": "보랏빛 염력에 휩싸여 땅에서 뽑혀 나온 바위들이 공중에서 방향을 틀며 가장 가까운 적을 명중할 때까지 쫓아요.",
+"+2 ráfagas de rocas, que van a por el mismo enemigo (3 en total).": "바위 무리 +2, 모두 같은 적을 노려요 (총 3개).",
+"+10% de velocidad de lanzamiento y +20% de velocidad de las rocas.": "발사 속도 +10%, 바위 속도 +20%.",
+"+2 ráfagas de rocas (5 en total) y +25% de radio de detección.": "바위 무리 +2 (총 5개), 탐지 반경 +25%.",
+"Un tiburón de agua que salta entre olas y persigue al enemigo más cercano, girando en el aire hasta morderlo en un chapoteo.": "파도 사이로 뛰어오르는 물 상어가 공중에서 방향을 틀며 가장 가까운 적을 쫓아 물보라와 함께 물어뜯어요.",
+"+10% de velocidad de lanzamiento y +20% de velocidad de los tiburones.": "발사 속도 +10%, 상어 속도 +20%.",
+"Un tiburón de relámpagos azules que persigue al enemigo más cercano, girando en el aire hasta estallar en una descarga eléctrica.": "푸른 번개로 이루어진 상어가 공중에서 방향을 틀며 가장 가까운 적을 쫓다가 전격과 함께 터져요.",
+"¡Llegan los proyectiles teledirigidos!": "유도 투사체 등장!"
+}

@@ -1,0 +1,18 @@
+{
+"Armas orbitales": "궤도 무기",
+"Orbital": "궤도",
+"Armas que giran alrededor del personaje y golpean a todos los enemigos que tocan.": "캐릭터 주위를 돌며 닿는 모든 적을 공격하는 무기.",
+"Invoca 2 armas que giran alrededor del personaje durante 5 segundos y golpean a todos los enemigos que tocan.": "캐릭터 주위를 5초 동안 도는 무기 2개를 소환해 닿는 모든 적을 공격한다.",
+"+2 armas orbitales (4 en total).": "궤도 무기 +2 (총 4개).",
+"+20% de velocidad de rotación y +10% de velocidad de lanzamiento.": "회전 속도 +20%, 발사 속도 +10%.",
+"+2 armas orbitales (6 en total) y +25% de tamaño de las armas.": "궤도 무기 +2 (총 6개), 무기 크기 +25%.",
+"el arma que gira (mirando hacia donde gira: a la derecha)": "회전하는 무기 (도는 방향을 바라봄: 오른쪽)",
+"el arma al golpear (opcional)": "공격할 때의 무기 (선택)",
+"Puños Relámpago": "번개 주먹",
+"Puños envueltos en rayos que giran alrededor del personaje y golpean a todos los enemigos que tocan.": "번개에 휩싸인 주먹이 캐릭터 주위를 돌며 닿는 모든 적을 공격한다.",
+"Invoca 2 Puños Relámpago que giran alrededor del personaje durante 5 segundos y golpean a todos los enemigos que tocan.": "캐릭터 주위를 5초 동안 도는 번개 주먹 2개를 소환해 닿는 모든 적을 공격한다.",
+"+2 puños (4 en total).": "주먹 +2 (총 4개).",
+"+2 puños (6 en total) y +25% de tamaño de los puños.": "주먹 +2 (총 6개), 주먹 크기 +25%.",
+"¡Llegan las armas orbitales!": "궤도 무기 등장!",
+"Un nuevo tipo de habilidad activa para todos los personajes: las Armas orbitales, que giran sin parar a tu alrededor durante unos segundos y golpean a todos los enemigos que tocan; te acompañan vayas hacia donde vayas. Estrena los Puños Relámpago, dos puños envueltos en rayos. Al subir de nivel tienes 4 y luego 6, repartidos a tu alrededor, que giran más deprisa, son más grandes y pegan más fuerte.": "모든 캐릭터를 위한 새로운 액티브 스킬: 궤도 무기. 몇 초 동안 쉬지 않고 당신 주위를 돌며 닿는 모든 적을 공격하고, 어디로 가든 따라온다. 첫 번째는 번개에 휩싸인 두 주먹 '번개 주먹'. 레벨이 오르면 4개, 이어서 6개가 되어 주위에 고르게 배치되고, 더 빠르게 돌며, 더 커지고, 더 세게 때린다."
+}

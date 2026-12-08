@@ -1,0 +1,18 @@
+{
+"Ataque frontal": "前方攻撃",
+"Frontal": "前方",
+"+20% de alcance.": "射程+20%。",
+"+25% de alcance y +20% de potencia.": "射程+25%、威力+20%。",
+"Evoluciona: 8 golpes a la vez, en todas las direcciones, con todas sus mejoras.": "進化：全方向へ同時に8発の一撃を放つ。強化はすべて引き継ぐ。",
+"el estallido al llegar el golpe (opcional), centrado donde llega": "一撃が届いたときの爆発（任意）。届いた地点が中心",
+"Calidus Brachium": "カリドゥス・ブラキウム",
+"¡Llegan los ataques frontales!": "前方攻撃が登場！",
+"el puño entero, mirando a la derecha (gira hacia donde va), desde quien lo lanza hasta su alcance: se estira (grow) y golpea al llegar (hit)": "拳全体。右向き（進む方向へ回転）。放った者から射程の先まで：伸びて（grow）、届くと打つ（hit）",
+"en su nivel máximo (opcional), el estallido alrededor de quien lo lanza que crece con sus golpes (grow) y se deshace (end); sus rayos, hacia donde van": "最大レベル時（任意）、放った者の周りの爆発。攻撃とともに広がり（grow）、消える（end）。光線は進む方向へ",
+"Evoluciona: una explosión de fuego que lanza 8 llamaradas a la vez, en todas las direcciones, con todas sus mejoras.": "進化：全方向へ8つの炎を同時に放つ炎の爆発になる。すべての強化を引き継ぐ。",
+"Un gran golpe hacia el enemigo más cercano que se acerca que daña a todos los enemigos de su área de impacto; en su nivel máximo evoluciona y sale en todas las direcciones a la vez.": "近づいてくる最も近い敵へ大きな一撃を放ち、着弾範囲の敵すべてにダメージを与える。最大レベルで進化し、全方向へ同時に放つ。",
+"Lanza un gran golpe hacia el enemigo más cercano que se acerca (el personaje se gira hacia él) que daña a todos los enemigos de su área de impacto.": "近づいてくる最も近い敵へ大きな一撃を放ち（キャラクターはその敵の方を向く）、着弾範囲の敵すべてにダメージを与える。",
+"Un puño de fuego con aspecto de garra de león que golpea al enemigo más cercano que se acerca y daña y quema a los enemigos; en su nivel máximo, una explosión de fuego que lanza ocho llamaradas en todas las direcciones.": "近づいてくる最も近い敵へ打ち込む、獅子の爪のような炎の拳。敵にダメージを与えて燃やす。最大レベルでは、全方向へ8つの炎を放つ炎の爆発になる。",
+"Lanza Calidus Brachium: un puño de fuego hacia el enemigo más cercano que se acerca que daña a los enemigos de su área de impacto y los quema 3 segundos.": "カリドゥス・ブラキウムを放つ：近づいてくる最も近い敵へ炎の拳を打ち込み、着弾範囲の敵にダメージを与えて3秒間燃やす。",
+"Un nuevo tipo de habilidad activa para todos los personajes: el Ataque frontal, un gran golpe que se lanza solo hacia el enemigo más cercano que se te acerca (tu personaje se gira hacia él sin dejar de moverse) y daña a todos los enemigos de su área de impacto. Estrena Calidus Brachium, el puño de fuego con forma de garra de león de Mereoleona, que además quema a los enemigos durante unos segundos. Al subir de nivel llega más lejos y pega más fuerte, y en su nivel máximo evoluciona: lanza 8 golpes a la vez, en todas las direcciones.": "全キャラクターの新しいアクティブスキル：前方攻撃。近づいてくる最も近い敵へ自動で大きな一撃を放ち（キャラクターは動きを止めずにその敵の方を向く）、着弾範囲の敵すべてにダメージを与える。最初はメレオレオナの獅子の爪のような炎の拳「カリドゥス・ブラキウム」。敵を数秒間燃やす。レベルが上がると、より遠くまで届き、より強く打ち、最大レベルで進化：全方向へ8つの一撃を同時に放つ。"
+}

@@ -1,0 +1,13 @@
+{
+"Death Meteor": "데스 메테오",
+"Misil de Tiburón de Agua": "물 상어 미사일",
+"Thunder Shark Tempo": "선더 샤크 템포",
+"Lanza un Death Meteor: una ráfaga de rocas que persigue al enemigo más cercano hasta alcanzarlo; si muere antes, busca otro.": "데스 메테오를 발사해요: 가장 가까운 적을 명중할 때까지 쫓는 바위 한 무리예요. 적이 먼저 쓰러지면 다른 적을 찾아요.",
+"Lanza un Misil de Tiburón de Agua que persigue al enemigo más cercano hasta morderlo; si muere antes, busca otro.": "가장 가까운 적을 물어뜯을 때까지 쫓는 물 상어 미사일을 발사해요. 적이 먼저 쓰러지면 다른 적을 찾아요.",
+"Lanza un Thunder Shark Tempo que persigue al enemigo más cercano hasta alcanzarlo; si muere antes, busca otro.": "가장 가까운 적을 명중할 때까지 쫓는 선더 샤크 템포를 발사해요. 적이 먼저 쓰러지면 다른 적을 찾아요.",
+"+2 Misiles de Tiburón de Agua, que van a por el mismo enemigo (3 en total).": "물 상어 미사일 +2, 모두 같은 적을 노려요 (총 3발).",
+"+2 Misiles de Tiburón de Agua (5 en total) y +25% de radio de detección.": "물 상어 미사일 +2 (총 5발), 탐지 반경 +25%.",
+"+2 Thunder Shark Tempo, que van a por el mismo enemigo (3 en total).": "선더 샤크 템포 +2, 모두 같은 적을 노려요 (총 3마리).",
+"+2 Thunder Shark Tempo (5 en total) y +25% de radio de detección.": "선더 샤크 템포 +2 (총 5마리), 탐지 반경 +25%.",
+"Un nuevo tipo de habilidad activa para todos los personajes: el Proyectil teledirigido, que busca solo al enemigo más cercano y lo persigue, girando en el aire, hasta alcanzarlo; si muere antes, busca otro. Estrena tres: el Death Meteor, rocas que se arrancan del suelo envueltas en energía morada; el Misil de Tiburón de Agua, que salta entre olas y muerde en un chapoteo, y el Thunder Shark Tempo, que estalla en una descarga eléctrica. Al subir de nivel lanzas 3 y luego 5 a la vez, todos a por el mismo enemigo, más rápidos y desde más lejos.": "모든 캐릭터를 위한 새로운 액티브 스킬 유형, 유도 투사체: 가장 가까운 적을 스스로 찾아 공중에서 방향을 틀며 명중할 때까지 쫓아요. 적이 먼저 쓰러지면 다른 적을 찾아요. 첫 세 가지는 보랏빛 에너지에 휩싸여 땅에서 뽑혀 나온 데스 메테오, 파도 사이로 뛰어올라 물보라와 함께 물어뜯는 물 상어 미사일, 그리고 전격과 함께 터지는 선더 샤크 템포예요. 레벨이 오르면 3개, 이어서 5개를 한꺼번에 발사하고, 모두 같은 적을 노리며 더 빠르고 더 멀리서 쫓아요."
+}
