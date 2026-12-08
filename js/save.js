@@ -1,0 +1,442 @@
+/* Anime Survivor — cuentas, guardado, misiones diarias, logros y la Tienda (llaves y cajas: lógica) */
+(function () {
+  'use strict';
+  const SS = window.SS, PX = SS.PX;
+  // las claves conservan el nombre antiguo del juego (Shinobi Survivors): cambiarlas dejaría sin cuentas a todo el mundo
+  const PKEY = 'shinobiSurvivors.profiles', DKEY = 'shinobiSurvivors.data.', CKEY = 'shinobiSurvivors.current';
+  const ls = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* sin almacenamiento */ } },
+  };
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const pinHash = (name, pin) => (PX.strHash('ss:' + name.toLowerCase() + ':' + pin) >>> 0).toString(36);
+
+  function fresh(name) {
+    return {
+      // keys: las llaves de la Tienda que tiene ({ normal, rara, legendaria, unica }; ver SS.KEYS en js/data/shop.js).
+      // Toda cuenta nueva empieza con 3 normales. (Hasta el 01-12-2026, tickets de invocación: 5; ver migrate)
+      v: 1, name, created: Date.now(), ryo: 1500, keys: { normal: 3, rara: 0, legendaria: 0, unica: 0 },
+      // cada personaje: owned, rank, loadout (su técnica inicial elegida, [id]), training (sus mejoras del Entrenamiento,
+      // { id: nivel }) y techs (las técnicas iniciales que ha comprado; la gratis no va aquí): ver charState
+      chars: SS.STARTER && SS.CHARS[SS.STARTER] ? { [SS.STARTER]: { owned: true, rank: 0, loadout: SS.CHARS[SS.STARTER].start.slice(), training: {}, techs: [] } } : {},
+      selected: SS.STARTER && SS.CHARS[SS.STARTER] ? SS.STARTER : null,
+      // stats.bestTime: récord de tiempo (segundos); stats.cleared: partidas en que aguantó hasta el minuto 30;
+      // stats.pulls: cajas abiertas en la Tienda (hasta el 01-12-2026, invocaciones: se siguen contando)
+      stats: { kills: 0, bossKills: 0, cleared: 0, riftsEntered: 0, riftWins: 0, pulls: 0, chars: SS.STARTER && SS.CHARS[SS.STARTER] ? 1 : 0, bestLevel: 0, bestTime: 0, runs: 0, playTime: 0, ramen: 0 },
+      // runs: sus partidas, la más reciente primero (ver addRun), para los rankings de Récords
+      ach: {}, daily: null, runs: [], favs: {},
+      // Ajustes (los de la pantalla de Ajustes, desde el 30-11-2026 en pestañas: ver SCREENS.settings en js/ui.js):
+      //  - Sonido: music, sfx (volúmenes, de 0 a 1) y muted (todo en silencio, sin perder los volúmenes).
+      //  - Gráficos: quality ('auto', 'high', 'medium', 'low': ver SS.QUALITY en js/game.js), dmgNums (números de daño),
+      //    lowFx (menos sacudidas y destellos), hpBars (barras de vida de los enemigos), showFps y showPing (contador en
+      //    una esquina) y fpsCap (FPS máximos de la partida; 0, sin límite).
+      //  - Controles: keys (las teclas cambiadas: { acción: [tecla, otra] }; las de siempre, SS.Input.DEFAULT_KEYS),
+      //    padVib (vibración del mando), joySize ('l', 'm', 's') y joyMode ('float': aparece donde se pulsa; 'fixed': en
+      //    un sitio, joyX y joyY, en fracción de la pantalla).
+      //  - Accesibilidad: lang (idioma: 'es', 'en', 'fr', 'pt', 'ja', 'ko', 'zh') y mouseAim (apuntar con el ratón).
+      //  - bgPaused: fondo animado del menú en pausa (botón de la barra superior).
+      //  - menuBg: el fondo del inicio (Ajustes → Gráficos, desde el 08-12-2026): 'aurora' (luces, sello y chispas, de
+      //    js/fondo.js) o 'mundo' (el mapa pixel art con personajes paseando, el de antes).
+      //  - worldStyle: el dibujo de los mapas (Ajustes → Gráficos, desde el 08-12-2026): 'cristal' (js/cristal.js) o
+      //    'pixel' (el de antes).
+      //  - groupDupes: al abrir varias cajas a la vez, el final agrupa los repetidos (cada personaje una vez, con las
+      //    veces que ha salido) en vez de enseñarlos todos uno a uno (Ajustes → Gráficos, desde el 08-12-2026; ver
+      //    multiCards en js/tienda.js).
+      // (Hasta el 30-11-2026 también: easy, el modo fácil, que se quitó, y shake, que pasó a lowFx al revés.)
+      settings: {
+        music: 0.45, sfx: 0.7, muted: false,
+        quality: 'auto', dmgNums: true, lowFx: false, hpBars: true, showFps: false, showPing: false, fpsCap: 0,
+        keys: {}, padVib: true, joySize: 'm', joyMode: 'float', joyX: null, joyY: null,
+        lang: 'es', mouseAim: false,
+        bgPaused: false, menuBg: 'aurora', worldStyle: 'cristal', groupDupes: false,
+      },
+    };
+  }
+  // Entrenamiento de antes del 20-11-2026: mejora → [la pasiva a la que pasa, lo que daba cada nivel suyo comparado con
+  // uno de la pasiva] (Fuerza Ninja, un 5 %, es medio nivel de Potencia, un 10 %), y las que se quitaron → su precio
+  // base de entonces (para devolverlo)
+  const OLD_TRAIN = { hp: ['vitalidad', 0.6], dmg: ['potencia', 0.5], armor: ['armadura', 0.5], spd: ['velocidad', 0.375], regen: ['regeneracion', 0.4], magnet: ['iman', 1 / 3], cd: ['casteo', 0.3], xp: ['aprendizaje', 0.5] };
+  const OLD_GONE = { luck: 400, revive: 12000 };
+  // Partidas que se guardan para los rankings de Récords: todas hasta RUNS_MAX; pasado eso se olvidan las más antiguas,
+  // salvo las RUNS_TOP mejores de siempre en enemigos derrotados y en tiempo aguantado
+  const RUNS_MAX = 500, RUNS_TOP = 50;
+  // una partida tal como se guarda: cuándo, con quién, cuánto aguantó (s), a cuántos derrotó, su nivel y si llegó al minuto 30
+  const runOf = (h) => ({ at: h.at || 0, char: h.char, time: Math.floor(h.time || 0), kills: h.kills || 0, lvl: h.lvl || 1, win: !!h.win });
+  function pruneRuns(runs) {
+    if (runs.length <= RUNS_MAX) return runs;
+    const keep = new Set();
+    for (const k of ['kills', 'time']) runs.slice().sort((a, b) => b[k] - a[k]).slice(0, RUNS_TOP).forEach((r) => keep.add(r));
+    let room = RUNS_MAX - keep.size;
+    return runs.filter((r) => keep.has(r) || room-- > 0);
+  }
+  // las llaves de la mision o el logro (llaves: { llave: cuántas }) en la cuenta d
+  function addKeys(d, llaves) { for (const k in llaves || {}) if (SS.KEY[k] && llaves[k] > 0) d.keys[k] = (d.keys[k] || 0) + llaves[k]; }
+  function migrate(d) {
+    const f = fresh(d.name);
+    // La Invocación se quitó el 01-12-2026 (ahora hay cajas en la Tienda): los tickets que quedaban pasan a ser llaves
+    // normales, una por ticket (un ticket era una invocación y una llave normal es una caja: nadie pierde tiradas). Las
+    // cuentas que ya existían no reciben las 3 llaves de las nuevas
+    if (!d.keys || typeof d.keys !== 'object') { d.keys = { normal: Math.max(0, Math.floor(+d.tickets || 0)), rara: 0, legendaria: 0, unica: 0 }; }
+    delete d.tickets; if (d.stats) delete d.stats.ticketsFound;
+    for (const k of SS.KEYS) d.keys[k.id] = Math.max(0, Math.floor(+d.keys[k.id] || 0));
+    for (const k in d.keys) if (!SS.KEY[k]) delete d.keys[k];
+    // Hasta el 29-11-2026 solo se guardaban las 30 últimas partidas (d.history, para «Últimas partidas»): pasan a d.runs
+    if (!Array.isArray(d.runs) && Array.isArray(d.history)) d.runs = d.history.map(runOf);
+    delete d.history;
+    for (const k in f) if (d[k] === undefined) d[k] = f[k];
+    for (const k in f.stats) if (d.stats[k] === undefined) d.stats[k] = 0;
+    // (30-11-2026: «sacudidas» pasa a «Menos sacudidas y destellos», al revés; el modo fácil se quita)
+    if (d.settings.shake === false && d.settings.lowFx === undefined) d.settings.lowFx = true;
+    delete d.settings.shake; delete d.settings.easy;
+    for (const k in f.settings) if (d.settings[k] === undefined) d.settings[k] = f.settings[k];
+    if (!d.settings.keys || typeof d.settings.keys !== 'object') d.settings.keys = {};
+    delete d.settings.keys.ult; // (la tecla de la técnica definitiva, que se quitó el 02-12-2026)
+    delete d.settings.zoom; // (el zoom de cámara de los ajustes se quitó el 21-11-2026: siempre a la distancia normal)
+    // Partidas guardadas antiguas: se retiran equipo, cofres, trajes y variantes de color
+    delete d.inventory; delete d.equipped; delete d.uidSeq; delete d.stats.fusions; delete d.stats.bestRarity; delete d.pity;
+    if (d.stats.variants !== undefined) { delete d.stats.variants; delete d.ach.c3; }
+    for (const id in d.favs) if (!SS.CHARS[id]) delete d.favs[id];
+    for (const id in d.chars) { const c = d.chars[id]; delete c.skins; delete c.skin; delete c.variants; delete c.variant; if (!SS.CHARS[id]) delete d.chars[id]; }
+    for (const k of ['f1', 'f2', 'f3', 'f4']) delete d.ach[k];
+    // Las evoluciones de técnicas se quitaron el 02-12-2026: fuera su contador y sus logros (e1 y e2)
+    delete d.stats.evos; delete d.ach.e1; delete d.ach.e2;
+    // La partida ya no va por rondas sino por tiempo: fuera el récord de rondas, y las misiones de rondas pasan a minutos
+    delete d.best;
+    // Territorios (quitados el 29-11-2026, ver _retirado/territorios/): el récord de cada uno se queda en el récord de
+    // tiempo de la cuenta, y cleared (el último completado) pasa a contar partidas que llegaron al minuto 30 (para
+    // completar el territorio n hacía falta haberlo hecho n veces, así que nadie pierde logros)
+    if (d.bestTime !== undefined || d.unlocked !== undefined) {
+      d.stats.bestTime = Math.max(d.stats.bestTime || 0, ...Object.values(d.bestTime || {}).map((v) => +v || 0));
+      d.stats.cleared = Math.max(d.stats.cleared || 0, d.runs.filter((r) => r.win).length);
+      delete d.bestTime; delete d.unlocked;
+    }
+    // sus misiones: «Derrota a N enemigos en <territorio>» y «Aguanta 30 minutos en <territorio>», sin territorio
+    if (d.daily) for (const o of d.daily.offers) {
+      if (o.type === 'roundsChar') { o.type = 'timeChar'; if (SS.CHARS[o.key]) o.text = 'Sobrevive ' + o.goal + ' minutos con ' + SS.CHARS[o.key].short; }
+      else if (o.type === 'killsIn') { o.type = 'kills'; o.key = null; o.text = 'Derrota a ' + o.goal + ' enemigos'; }
+      else if (o.type === 'clear') { o.key = null; o.text = 'Aguanta 30 minutos en una partida'; }
+      // (01-12-2026) las invocaciones pasan a ser cajas abiertas, y el premio en tickets, el de llaves de su rango
+      else if (o.type === 'pulls') o.text = o.goal > 1 ? 'Abre ' + o.goal + ' cajas en la Tienda' : 'Abre 1 caja en la Tienda';
+      if (!o.llaves) { const R = SS.MISSION_RANKS.find((x) => x.id === o.rank); o.llaves = Object.assign({}, R ? R.llaves : {}); }
+      delete o.tk;
+    }
+    // Técnicas que cambiaron de id (04-12-2026, tarde): quien las había comprado en el Entrenamiento o las llevaba de
+    // inicio tiene la nueva. Las Invocaciones se separan en dos técnicas, el Banco de Agua y las Criaturas de Sombra, y la
+    // genérica, que era la única, se queda sin diseño (no sale en partida): en su lugar, el Banco de Agua. Las cinco
+    // Trampas toman su nombre de la lista del usuario. (Desde el 05-12-2026, el Banco de Agua y las Criaturas de Sombra se
+    // llaman Death Swarm y Manipulación de Espíritus Malditos; los id no cambian.)
+    const RENAMED = { invocacion: 'bancodeagua', fuegomaldito: 'amaterasu', espinasdesombra: 'costuradesombras',
+      plagadeinsectos: 'enjambredeinsectos', semillaparasita: 'brotesmalditos', arbolespectral: 'ataduradelarbol' };
+    const renamed = (l) => (Array.isArray(l) ? l.map((j) => RENAMED[j] || j).filter((j, i, a) => a.indexOf(j) === i) : l);
+    for (const id in d.chars) { const c = d.chars[id]; c.techs = renamed(c.techs); c.loadout = renamed(c.loadout); }
+    // Personajes, enemigos y técnicas retirados: fuera de la selección, el historial y las misiones.
+    // Si no tiene ninguno seleccionable, la selección queda vacía (null) hasta que consiga uno.
+    for (const id in d.chars) if (d.chars[id].loadout) d.chars[id].loadout = d.chars[id].loadout.filter((j) => SS.JUTSU[j]);
+    // toda cuenta tiene el personaje inicial
+    if (SS.STARTER && SS.CHARS[SS.STARTER]) { const s = d.chars[SS.STARTER] || (d.chars[SS.STARTER] = { owned: true, rank: 0, loadout: [] }); s.owned = true; }
+    // El Entrenamiento es de cada personaje (desde el 18-11-2026): sus mejoras (training) y sus técnicas iniciales
+    // compradas (techs) van en su ficha. El de antes, de toda la cuenta (d.training), pasa entero a cada personaje que
+    // ya se tenía, así nadie pierde nada (los que se consigan después empiezan sin entrenar)
+    // Técnicas retiradas del juego: quien la había comprado en el Entrenamiento de un personaje recupera lo que costó
+    // (SS.START_COST); si la llevaba de inicio, empieza con su técnica gratis. (Kirin y el Oni Giri estuvieron aquí unas
+    // horas del 05-12-2026: se retiraron y volvieron esa noche con un diseño nuevo y el mismo id; quien entró mientras no
+    // estaban recuperó lo que costaron, y quien no, los conserva. El Oni Giri nuevo es de Viento: si lo tenía comprado un
+    // personaje que no es de Viento, se le devuelve por la regla de los tipos, abajo.)
+    const RETIRED = [];
+    for (const id in d.chars) {
+      const c = d.chars[id]; if (!c.training) c.training = {}; c.techs = Array.isArray(c.techs) ? c.techs : [];
+      d.ryo += c.techs.filter((j) => RETIRED.includes(j) && !SS.JUTSU[j]).length * (SS.START_COST || 0);
+      c.techs = c.techs.filter((j) => SS.JUTSU[j]);
+    }
+    // Desde el 05-12-2026 cada personaje solo usa las técnicas de su tipo (SS.jutsuFits, js/data/tipos.js). Las que había
+    // comprado en su Entrenamiento y ya no puede usar, o que ahora le salen gratis (su técnica de serie es ahora una de su
+    // tipo: Save.freeStart), se le quitan y se devuelve lo que costaron (SS.START_COST cada una). Si llevaba de inicio una
+    // que ya no es suya, empieza con la gratis (Save.startTech)
+    if (SS.jutsuFits) for (const id in d.chars) {
+      const c = d.chars[id], ch = SS.CHARS[id]; if (!ch || !c.techs.length) continue;
+      const free = Save.freeStart(id), keep = c.techs.filter((j) => j !== free && SS.jutsuFits(ch, j));
+      if (keep.length < c.techs.length) { d.ryo += (c.techs.length - keep.length) * (SS.START_COST || 0); c.techs = keep; }
+    }
+    if (d.training) {
+      for (const id in d.chars) { const c = d.chars[id]; if (c.owned) for (const t in d.training) c.training[t] = Math.max(c.training[t] || 0, d.training[t] || 0); }
+      delete d.training;
+    }
+    // Desde el 20-11-2026 el Entrenamiento sube los niveles base de las habilidades pasivas (js/data/progression.js). Las
+    // mejoras de antes que eran una pasiva pasan a la suya con lo mismo que daban (redondeando hacia arriba: nadie
+    // pierde; Fuerza Ninja 10, +50 %, → Potencia 5), y las que no eran ninguna (Fortuna, Voluntad Inquebrantable) se
+    // quitan y se devuelven sus ShuriKoins
+    for (const id in d.chars) {
+      const c = d.chars[id], tr = c.training || {};
+      for (const k in OLD_TRAIN) {
+        if (!tr[k]) continue;
+        const [pid, ratio] = OLD_TRAIN[k], t = SS.TRAINING.find((x) => x.id === pid);
+        if (t) tr[pid] = Math.max(tr[pid] || 0, Math.min(t.max, Math.ceil(tr[k] * ratio - 1e-9)));
+        delete tr[k];
+      }
+      for (const k in OLD_GONE) {
+        if (!tr[k]) continue;
+        for (let l = 0; l < tr[k]; l++) d.ryo += Math.round((OLD_GONE[k] * Math.pow(1.45, l)) / 10) * 10; // lo que costó (el precio de entonces)
+        delete tr[k];
+      }
+      // Desde el 21-11-2026 cada mejora del Entrenamiento llega a menos niveles (SS.TRAINING, max): los comprados por encima
+      // se quitan y se devuelve lo que costaron (al precio de cada nivel)
+      for (const t of SS.TRAINING) {
+        if (!(tr[t.id] > t.max)) continue;
+        for (let l = t.max; l < tr[t.id]; l++) d.ryo += SS.trainCost(t, l);
+        tr[t.id] = t.max;
+      }
+    }
+    if (!d.chars[d.selected] || !d.chars[d.selected].owned) d.selected = SS.CHAR_ORDER.find((id) => d.chars[id] && d.chars[id].owned) || null;
+    d.stats.chars = Object.values(d.chars).filter((c) => c.owned).length;
+    d.runs = pruneRuns(d.runs.filter((r) => SS.CHARS[r.char]));
+    // (las misiones de una técnica que aún no sale en partida, por no tener diseño, también se quitan)
+    // (y la de encontrar tickets en combate, que ya no hay: 01-12-2026)
+    // (y las de evolucionar una técnica, derrotar a enemigos de un tipo o a un jefe, que ya no cuentan: 02-12-2026)
+    const gone = (o) => o.type === 'fusions' || o.type === 'tickets' ||(o.type === 'timeChar' && !SS.CHARS[o.key]) || (o.type === 'dmgJutsu' && !(SS.jutsuReady ? SS.jutsuReady(o.key) : SS.JUTSU[o.key]))
+      || o.type === 'evo' || o.type === 'killsType' || o.type === 'boss'
+      // (riftWin: «vence a <jefe> en <grieta>», de cuando cada grieta tenía su jefe; ahora sale uno al azar: riftBoss)
+      || o.type === 'riftWin' || (o.type === 'riftBoss' && !SS.riftBosses().includes(o.key))
+      // (y las de una técnica que ninguno de sus personajes puede usar: desde el 05-12-2026, solo las de su tipo)
+      || (o.type === 'dmgJutsu' && SS.jutsuFits && !Object.keys(d.chars).some((id) => d.chars[id].owned && SS.CHARS[id] && SS.jutsuFits(SS.CHARS[id], o.key)));
+    if (d.daily) { d.daily.offers = d.daily.offers.filter((o) => !gone(o)); d.daily.active = d.daily.active.filter((id) => d.daily.offers.some((o) => o.id === id)); }
+    return d;
+  }
+
+  const Save = {
+    data: null,
+    profiles() { try { return JSON.parse(ls.get(PKEY) || '[]'); } catch (e) { return []; } },
+    setProfiles(p) { ls.set(PKEY, JSON.stringify(p)); },
+    current() { return ls.get(CKEY); },
+    // Crea o inicia sesión con una cuenta local (nombre + PIN opcional)
+    login(name, pin) {
+      name = (name || '').trim().slice(0, 16);
+      if (!name) return { ok: false, msg: 'Escribe un nombre ninja.' };
+      const list = this.profiles();
+      let p = list.find((x) => x.name.toLowerCase() === name.toLowerCase());
+      if (p) {
+        if (p.pin && p.pin !== pinHash(name, pin || '')) return { ok: false, msg: 'PIN incorrecto.' };
+      } else {
+        p = { name, pin: pin ? pinHash(name, pin) : null, created: Date.now() };
+        list.push(p); this.setProfiles(list);
+        ls.set(DKEY + p.name.toLowerCase(), JSON.stringify(fresh(p.name)));
+      }
+      ls.set(CKEY, p.name);
+      this.load(p.name);
+      return { ok: true, created: !p.pin && !pin ? true : undefined };
+    },
+    logout() { ls.del(CKEY); this.data = null; },
+    // Borra la cuenta entera de este dispositivo (Ajustes → Cuenta, 30-11-2026): su progreso y su nombre de la lista de
+    // cuentas, y cierra la sesión. No se puede deshacer (salvo con un código de transferencia que se hubiera guardado)
+    deleteAccount() {
+      const d = this.data; if (!d) return;
+      const n = d.name.toLowerCase();
+      ls.del(DKEY + n);
+      this.setProfiles(this.profiles().filter((p) => p.name.toLowerCase() !== n));
+      this.logout();
+    },
+    load(name) {
+      let d = null;
+      try { d = JSON.parse(ls.get(DKEY + name.toLowerCase()) || 'null'); } catch (e) { d = null; }
+      const ryo0 = d && d.ryo;
+      this.data = migrate(d || fresh(name));
+      // si al ponerse al día se ha devuelto algo (técnicas que ya no puede usar o retiradas), se guarda ya: si no, se
+      // volvería a devolver en cada carga hasta que algo guardase la cuenta
+      if (d && this.data.ryo !== ryo0) this.persist();
+      this.ensureDaily();
+      return this.data;
+    },
+    persist() { if (this.data) { this.data.savedAt = Date.now(); ls.set(DKEY + this.data.name.toLowerCase(), JSON.stringify(this.data)); } },
+    // ---- Código de transferencia (mover el progreso entre dispositivos) ----
+    exportCode() {
+      const json = JSON.stringify(this.data);
+      const b64 = btoa(unescape(encodeURIComponent(json)));
+      return 'SS1-' + (PX.strHash(json) >>> 0).toString(36) + '-' + b64;
+    },
+    importCode(code) {
+      try {
+        const m = /^SS1-([0-9a-z]+)-(.+)$/.exec(code.trim());
+        if (!m) return { ok: false, msg: 'El código no tiene el formato correcto.' };
+        const json = decodeURIComponent(escape(atob(m[2])));
+        if ((PX.strHash(json) >>> 0).toString(36) !== m[1]) return { ok: false, msg: 'El código está dañado o incompleto.' };
+        const d = migrate(JSON.parse(json));
+        const list = this.profiles();
+        if (!list.find((x) => x.name.toLowerCase() === d.name.toLowerCase())) { list.push({ name: d.name, pin: null, created: d.created || Date.now() }); this.setProfiles(list); }
+        ls.set(DKEY + d.name.toLowerCase(), JSON.stringify(d));
+        ls.set(CKEY, d.name);
+        this.load(d.name);
+        return { ok: true, msg: 'Progreso de «' + d.name + '» importado.' };
+      } catch (e) { return { ok: false, msg: 'No se pudo leer el código.' }; }
+    },
+
+    // ---- Economía ----
+    spend(ryo) { const d = this.data; if (d.ryo < ryo) return false; d.ryo -= ryo; this.persist(); return true; },
+    charState(id) { const d = this.data; if (!d.chars[id]) d.chars[id] = { owned: false, rank: 0, loadout: SS.CHARS[id].start.slice(), training: {}, techs: [] }; return d.chars[id]; },
+    // ---- Entrenamiento (de cada personaje; ver SS.START_JUTSU en js/data/progression.js) ----
+    // nivel de la mejora tid en el personaje id
+    trainLevel(id, tid) { const c = this.data.chars[id]; return (c && c.training && c.training[tid]) || 0; },
+    // su técnica inicial gratis, siempre de su tipo (desde el 05-12-2026; SS.charJutsus, js/data/tipos.js): la de su
+    // ficha (start) o, si no tiene, la primera de sus favoritas (pool) que sea de su tipo o, si tampoco, la primera de su
+    // tipo principal (en el orden de SS.GENERIC_JUTSU) o de cualquiera de los suyos. Si no tuviera ninguna de su tipo que
+    // salga en partida, SS.START_JUTSU. (Antes: la de su ficha o, si no, SS.START_JUTSU, la Bijudama)
+    freeStart(id) {
+      const ch = SS.CHARS[id], mine = SS.charJutsus ? SS.charJutsus(id) : [], t0 = ch && ch.tipos && ch.tipos[0];
+      const pick = (l) => (l || []).find((j) => mine.includes(j));
+      return (ch && (pick(ch.start) || pick(ch.pool))) || mine.find((j) => SS.JUTSU[j].tipo === t0) || mine[0] || SS.START_JUTSU;
+    },
+    // las técnicas iniciales que tiene: la gratis y las compradas (solo las de su tipo que salen en partida)
+    startTechs(id) { const c = this.charState(id), ch = SS.CHARS[id]; return [this.freeStart(id)].concat(c.techs || []).filter((j, i, a) => SS.jutsuReady(j) && (!SS.jutsuFits || SS.jutsuFits(ch, j)) && a.indexOf(j) === i); },
+    // con la que empieza la partida: la elegida (loadout) o, si ya no la tiene o no sale en partida, la gratis
+    startTech(id) { const own = this.startTechs(id), j = (this.charState(id).loadout || [])[0]; return own.includes(j) ? j : own[0]; },
+    ownChar(id) {
+      const d = this.data, st = this.charState(id);
+      if (st.owned) return false;
+      st.owned = true; d.stats.chars = Object.values(d.chars).filter((c) => c.owned).length;
+      return true;
+    },
+    // Progreso de la Colección: personajes reunidos (en total o de un anime)
+    collection(anime) {
+      const d = this.data, ids = SS.CHAR_ORDER.filter((id) => !anime || anime === 'all' || SS.CHARS[id].anime === anime), total = ids.length;
+      const chars = ids.filter((id) => d.chars[id] && d.chars[id].owned).length;
+      return { chars, total, pct: total ? Math.round((chars / total) * 100) : 0 };
+    },
+    isFav(id) { return !!this.data.favs[id]; },
+    toggleFav(id) { const f = this.data.favs; if (f[id]) delete f[id]; else f[id] = 1; this.persist(); return !!f[id]; },
+
+    // ---- Tienda: llaves y cajas (desde el 01-12-2026; ver js/data/shop.js) ----
+    keyCount(k) { return (this.data.keys && this.data.keys[k]) || 0; },
+    addKeys(llaves) { addKeys(this.data, llaves); this.persist(); },
+    // (las llaves no se venden desde el mismo 01-12-2026: unas horas hubo buyKey, que las compraba con ShuriKoins)
+    // abre la caja boxId de un anime gastando su llave: sale un personaje (SS.boxRoll); si ya lo tenía, ShuriKoins.
+    // Devuelve { id, rarity, isNew, dupe, anime, box } o null (sin llave o sin personajes en ese anime)
+    openBox(anime, boxId) { return this.openBoxes(anime, boxId, 1)[0] || null; },
+    // abre n cajas iguales de golpe (las de «Abrir x10» y «x100», desde el 02-12-2026), una llave cada una (las que
+    // haya, como mucho n), y se guarda una sola vez. Devuelve la lista de lo que ha salido, en orden (vacía si no hay
+    // llave o personajes)
+    openBoxes(anime, boxId, n) {
+      const d = this.data, B = SS.BOX[boxId], out = []; if (!B) return out;
+      n = Math.min(n, this.keyCount(B.key));
+      for (let i = 0; i < n; i++) {
+        const id = SS.boxRoll(anime, boxId); if (!id) break;
+        d.keys[B.key]--;
+        const rarity = SS.CHARS[id].rarity, isNew = this.ownChar(id), dupe = isNew ? 0 : SS.DUPE_RYO[rarity];
+        d.ryo += dupe;
+        d.stats.pulls++;
+        out.push({ id, rarity, isNew, dupe, anime, box: boxId });
+      }
+      if (out.length) { this.missionEvent('pulls', null, out.length); this.persist(); }
+      return out;
+    },
+
+    // ---- Misiones diarias: el «asistente de la Mesa de Misiones» ----
+    ensureDaily() {
+      const d = this.data, t = today();
+      if (!d.daily || d.daily.date !== t) d.daily = { date: t, offers: this.genOffers(t, 0), active: [], progress: {}, claimed: {}, rerolls: 0 };
+    },
+    rerollOffers() {
+      const dl = this.data.daily, cost = dl.rerolls === 0 ? 0 : 300 * dl.rerolls;
+      if (cost && !this.spend(cost)) return { ok: false, msg: 'Necesitas ' + cost + ' ShuriKoins.' };
+      dl.rerolls++;
+      const keep = dl.offers.filter((o) => dl.active.includes(o.id));
+      const fresh2 = this.genOffers(dl.date, dl.rerolls).filter((o) => !keep.some((k) => k.text === o.text));
+      dl.offers = keep.concat(fresh2).slice(0, Math.max(5, keep.length + 2));
+      this.persist();
+      return { ok: true };
+    },
+    genOffers(date, salt) {
+      const d = this.data, r = PX.rng(PX.strHash(date + ':' + d.name + ':' + salt));
+      const pick = (a) => a[Math.floor(r() * a.length)];
+      const owned = SS.CHAR_ORDER.filter((id) => d.chars[id] && d.chars[id].owned);
+      // (solo las que salen en partida y puede usar alguno de sus personajes: las de sus tipos, desde el 05-12-2026)
+      const jutsus = (SS.GENERIC_JUTSU || []).filter((j) => SS.jutsuReady(j) && owned.some((id) => !SS.jutsuFits || SS.jutsuFits(SS.CHARS[id], j)));
+      const rifts = SS.riftBosses(); // (los jefes que pueden salir en las grietas: sin ninguno, no se abren)
+      // Cada plantilla solo se usa si existe lo que necesita (jefes, personajes, técnicas…). (Las de los territorios,
+      // «en <territorio>», y la de sus jefes por minuto se quitaron con ellos el 29-11-2026)
+      const T = [
+        (k) => { const n = [150, 300, 500, 800, 1200][k]; return { type: 'kills', key: null, goal: n, text: 'Derrota a ' + n + ' enemigos' }; },
+        owned.length && ((k) => { const c = pick(owned), n = [3, 6, 10, 15, 25][k]; return { type: 'timeChar', key: c, goal: n, text: 'Sobrevive ' + n + ' minutos con ' + SS.CHARS[c].short }; }),
+        rifts.length && ((k) => { const n = [1, 1, 2, 3, 4][k]; return { type: 'riftEnter', key: null, goal: n, text: n > 1 ? 'Entra en ' + n + ' grietas dimensionales' : 'Entra en 1 grieta dimensional' }; }),
+        rifts.length && ((k) => { const b = pick(rifts); return { type: 'riftBoss', key: b, goal: 1, text: 'Derrota a ' + SS.BOSSES[b].name + ' en una grieta dimensional', minK: 2 }; }),
+        (k) => { const n = [3, 6, 10, 15, 22][k]; return { type: 'ramen', key: null, goal: n, text: 'Come ' + n + ' cuencos de ramen Ichiraku en combate' }; },
+        (k) => { const n = [8, 12, 16, 22, 28][k]; return { type: 'lvl', key: null, goal: n, text: 'Alcanza el nivel ' + n + ' en una partida' }; },
+        (k) => { const n = [1, 3, 5, 10, 20][k]; return { type: 'pulls', key: null, goal: n, text: n > 1 ? 'Abre ' + n + ' cajas en la Tienda' : 'Abre 1 caja en la Tienda' }; },
+        jutsus.length && ((k) => { const j = pick(jutsus), n = [3000, 8000, 20000, 50000, 120000][k]; return { type: 'dmgJutsu', key: j, goal: n, text: 'Inflige ' + n.toLocaleString('es-ES') + ' de daño con ' + SS.JUTSU[j].name }; }),
+        () => ({ type: 'clear', key: null, goal: 1, text: 'Aguanta 30 minutos en una partida', minK: 4 }),
+      ].filter(Boolean);
+      const out = [];
+      for (let k = 0; k < 5; k++) {
+        let o, guard = 0;
+        do { o = pick(T)(k); guard++; } while (guard < 20 && ((o.minK && k < o.minK) || out.some((x) => x.text === o.text)));
+        const R = SS.MISSION_RANKS[k];
+        o.rank = R.id; o.ryo = R.ryo; o.llaves = Object.assign({}, R.llaves); o.id = date + ':' + salt + ':' + k;
+        out.push(o);
+      }
+      return out;
+    },
+    acceptMission(id) { const dl = this.data.daily; if (dl.active.length >= 3 || dl.active.includes(id)) return false; dl.active.push(id); dl.progress[id] = 0; this.persist(); return true; },
+    missionEvent(type, key, n) {
+      const dl = this.data && this.data.daily; if (!dl) return;
+      for (const o of dl.offers) {
+        if (!dl.active.includes(o.id) || dl.claimed[o.id]) continue;
+        if (o.type !== type) continue;
+        if (o.key && key !== undefined && key !== null && o.key !== key) continue;
+        if (o.key && (key === undefined || key === null)) continue;
+        if (type === 'lvl') dl.progress[o.id] = Math.max(dl.progress[o.id] || 0, n);
+        else dl.progress[o.id] = Math.min(o.goal, (dl.progress[o.id] || 0) + n);
+      }
+    },
+    claimMission(id) {
+      const dl = this.data.daily, o = dl.offers.find((x) => x.id === id);
+      if (!o || dl.claimed[id] || (dl.progress[id] || 0) < o.goal) return null;
+      dl.claimed[id] = true; this.data.ryo += o.ryo; addKeys(this.data, o.llaves); this.persist();
+      return o;
+    },
+    // ---- Logros ----
+    achProgress(a) { const s = this.data.stats; return s[a.stat] || 0; },
+    claimAch(id) { const a = SS.ACHIEVEMENTS.find((x) => x.id === id); if (!a || this.data.ach[id] || this.achProgress(a) < a.n) return null; this.data.ach[id] = 1; this.data.ryo += a.ryo; addKeys(this.data, a.llaves); this.persist(); return a; },
+    pendingAch() { return SS.ACHIEVEMENTS.filter((a) => !this.data.ach[a.id] && this.achProgress(a) >= a.n).length; },
+    pendingMissions() { const dl = this.data.daily; return dl.offers.filter((o) => dl.active.includes(o.id) && !dl.claimed[o.id] && (dl.progress[o.id] || 0) >= o.goal).length; },
+
+    // ---- Resultado de una partida ----
+    // Devuelve el récord de tiempo de la cuenta: { record (lo ha batido), prev (el anterior), best (el actual) }.
+    // res.win: aguantó hasta el jefe final (minuto 30); res.keys: las llaves ganadas (la única, al llegar al minuto 30)
+    applyRun(res) {
+      const d = this.data, st = d.stats, s = res.stats, secs = Math.floor(res.time);
+      d.ryo += res.ryo; addKeys(d, res.keys);
+      st.kills += s.kills; st.bossKills += s.bossKills.length; st.riftsEntered += s.riftsEntered; st.riftWins += s.riftWins.length;
+      st.runs++; st.playTime += res.time; st.ramen += s.ramen; st.bestLevel = Math.max(st.bestLevel, res.lvl);
+      const prev = st.bestTime || 0, record = secs > prev;
+      st.bestTime = Math.max(prev, secs);
+      if (res.win) st.cleared = (st.cleared || 0) + 1;
+      this.missionEvent('kills', null, s.kills);
+      this.missionEvent('timeChar', res.charId, Math.floor(secs / 60));
+      this.missionEvent('riftEnter', null, s.riftsEntered);
+      for (const rw of s.riftWins) this.missionEvent('riftBoss', rw, 1); // (los jefes de las grietas vencidas)
+      this.missionEvent('ramen', null, s.ramen);
+      this.missionEvent('lvl', null, res.lvl);
+      for (const j in s.dmgBy) this.missionEvent('dmgJutsu', j, Math.round(s.dmgBy[j]));
+      if (res.win) this.missionEvent('clear', null, 1);
+      d.runs.unshift(runOf({ at: Date.now(), char: res.charId, kills: s.kills, lvl: res.lvl, win: res.win, time: secs }));
+      d.runs = pruneRuns(d.runs);
+      this.persist();
+      return { record, prev, best: st.bestTime };
+    },
+    // ---- Rankings de Récords ----
+    // Las partidas de todas las cuentas de este dispositivo (cada una con player, el nombre de su cuenta). No hay
+    // servidor: el ranking es de este dispositivo. Las de las demás cuentas se leen de su guardado tal cual (las que aún
+    // guardaban d.history, de antes del 29-11-2026, también)
+    deviceRuns() {
+      const me = this.data, out = [];
+      const add = (name, runs) => { for (const r of runs || []) if (SS.CHARS[r.char]) out.push(Object.assign(runOf(r), { player: name })); };
+      if (me) add(me.name, me.runs);
+      for (const p of this.profiles()) {
+        if (me && p.name.toLowerCase() === me.name.toLowerCase()) continue;
+        let d = null;
+        try { d = JSON.parse(ls.get(DKEY + p.name.toLowerCase()) || 'null'); } catch (e) { d = null; }
+        if (d) add(d.name || p.name, Array.isArray(d.runs) ? d.runs : d.history);
+      }
+      return out;
+    },
+  };
+  SS.Save = Save;
+})();

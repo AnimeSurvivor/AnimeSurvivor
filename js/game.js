@@ -1,0 +1,2863 @@
+/* Anime Survivor — motor de partida: jugador, enemigos, reloj, jefes, grietas, botín y render.
+   La partida va por tiempo: se aguanta todo lo posible. Al minuto 30 llega Shenron, el jefe final (con su cinemática),
+   al que no se puede derrotar: te ataca de lejos y cada vez más cerca, y solo se le puede esquivar para durar algo más y
+   batir el récord de tiempo.
+   El jugador se anima con su hoja (js/sprites/anim.js) y solo hace daño con sus técnicas.
+   Los enemigos son, de momento, los personajes de la Colección (todos menos el que se juega, ver FOE e initFoes): salen
+   cada vez más y con más vida (crece de forma exponencial con los minutos), van a por el jugador y le golpean cuerpo a
+   cuerpo; los de rareza Épica o más tienen además una técnica a distancia. Las técnicas, del jugador y de los enemigos,
+   tienen cada una su perfil de ataque en js/attacks.js (mecánica, niveles y diseño). De jefes, los de las grietas (uno
+   al azar en cada una: SS.BOSSES y SS.riftBosses en js/data/levels.js), con su hoja de animación (drawBoss). */
+(function () {
+  'use strict';
+  const SS = window.SS, PX = SS.PX, FX = SS.FX;
+  const TAU = Math.PI * 2;
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = (k) => k * k * (3 - 2 * k); // suave al empezar y al acabar
+  // un color #rrggbb con opacidad a, u oscurecido (k: cuánto queda de él, de 0 a 1)
+  const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const hexA = (h, a) => { const [r, g, b] = hexRgb(h); return 'rgba(' + r + ',' + g + ',' + b + ',' + Math.max(0, a).toFixed(3) + ')'; };
+  const BASE_SPD = 64, BASE_MAG = 34, CELL = 32;
+  // cuántas mejoras se ofrecen al subir de nivel (4 desde el 20-11-2026; antes, 3): ver choices
+  const LEVEL_CHOICES = 4;
+  // segundos que el personaje sigue mirando hacia donde lanzó una técnica a distancia (ver aim)
+  const AIM_HOLD = 0.35;
+  // La partida empieza con la técnica inicial que el personaje tiene elegida en su Entrenamiento (cfg.loadout, de
+  // Save.startTech en js/ui.js); si no llega ninguna que salga en partida, con esta (sin golpes, no tendría cómo hacer
+  // daño; ver SS.START_JUTSU en js/data/progression.js)
+  const START_JUTSU = SS.START_JUTSU || 'bijudama';
+  // Gesto al lanzar una técnica (castGesture): su puñetazo al aire, empezando CAST_LEAD s antes del fotograma en que
+  // golpea, para que el puño se estire justo cuando sale la técnica
+  const CAST_LEAD = 0.06;
+  // Orbe de experiencia (lo que sueltan los enemigos y los cofres): pixel art de PixelLab, una esfera amarilla en
+  // remolino con un anillo y destellos que gira y sube y baja (original, verde, en assets/pickups/src/orbe/: su animación
+  // de frente, south). assets/pickups/xp.png: sus 9 fotogramas de 128x128 en una tira, pasados a amarillo
+  // (tools/pack-strip.ps1 -HueMap '65,175,60,42'), con el orbe en el centro de cada celda. Gira en bucle (fps), cada uno desde un fotograma al azar, hasta que se recoge; se dibuja con
+  // los píxeles nítidos (FX.pixCell). orb: el diámetro de la esfera (sin el anillo), en fracción de la celda · d: su
+  // diámetro en px del juego según lo que vale (desde 100, desde 25, desde 5 y el resto). Mientras carga la imagen, el
+  // pergamino de antes (iconos xp1…xp4). El orbe anterior (ilustrado) está en _retirado/orbe-xp-ilustrado/.
+  // Desde el 21-11-2026, azul celeste (-HueMap '65,175,188,206'; el amarillo, en _retirado/orbe-xp-amarillo/) y con un
+  // halo azul que late y un destello cada `glint` s, para que resalte.
+  const XP_ORB = { img: new Image(), cell: 128, n: 9, fps: 10, orb: 0.53, d: [[100, 12], [25, 10], [5, 8], [0, 7]], glint: 2.2 };
+  XP_ORB.img.src = 'assets/pickups/xp.png';
+  // Orbes que se juntan (28-11-2026, para que no baje la fluidez): cada `every` s, si hay más de `max` orbes de
+  // experiencia en el suelo, los que están en la misma casilla de `cell` px se juntan en uno que vale lo que sumaban
+  // (se ven menos y más grandes; los que ya vuelan hacia el personaje, no). Ver clusterXp
+  const XP_MERGE = { max: 150, cell: 26, every: 0.5 };
+  // ShuriKoins del suelo (21-11-2026): el shuriken dorado de su icono (assets/ui/icons/shurikoin.png, 128 px) dibujado
+  // directamente a su tamaño en pantalla con los píxeles nítidos (FX.pixCell, como el orbe), en vez del icono de 16 px
+  // ampliado (se veía borroso); más pequeño: d px del juego (big, las bolsas de 20 o más). Con un halo dorado que late y un
+  // destello en forma de estrella que aparece cada GLINT s, para que resalte.
+  const COIN = { img: new Image(), cell: 128, d: 11, big: 13, glint: 1.6 };
+  COIN.img.src = 'assets/ui/icons/shurikoin.png';
+  // Objetos del suelo con diseño (21-11-2026): pixel art de ChatGPT pasado a sus píxeles de verdad con
+  // tools/pack-pixel.ps1 (originales en assets/pickups/src/): el Ramen Ichiraku (ramen.webp, -Per 21.5), el Imán
+  // (iman.webp, -Per 21.5; hasta el 21-11-2026 era el Byakugan) y el Sello explosivo gigante (sello.webp, -Per 13: más
+  // fino, para que se lea el kanji). Cada uno, un dibujo quieto en una celda cuadrada de cell px, que se dibuja nítido
+  // (FX.pixCell) a d px del juego, meciéndose como los demás. Mientras carga, su icono pixelado de antes.
+  const ITEM_ART = { ramen: { cell: 45, d: 18, src: 'assets/pickups/ramen.png' }, magnet: { cell: 44, d: 16, src: 'assets/pickups/iman.png' }, bomb: { cell: 78, d: 19, src: 'assets/pickups/sello.png' } };
+  for (const k in ITEM_ART) { ITEM_ART[k].img = new Image(); ITEM_ART[k].img.src = ITEM_ART[k].src; }
+  // (El ticket de invocación y el lote de 10 tickets en el suelo se quitaron el 01-12-2026 con la Invocación: sus iconos
+  // están en _retirado/invocacion/)
+  // Llaves de la Tienda en el suelo (01-12-2026; caen según SS.KEY_DROPS, js/data/shop.js): su icono
+  // (assets/tienda/llaves/<llave>-icono.png, 128 px), nítido a d px del juego, con un halo de su color que late, un
+  // destello y, mientras no se recoge, una flecha en el borde de la pantalla si queda fuera
+  const KEY_ART = {};
+  for (const K of SS.KEYS || []) { const a = (KEY_ART[K.id] = { img: new Image(), cell: 128, d: 20 }); a.img.src = 'assets/tienda/llaves/' + K.id + '-icono.png'; }
+  // halos de lo que brilla en el suelo (ShuriKoins, orbes de experiencia): un círculo difuminado de su color, que se pinta
+  // una vez (rgb: el centro, el medio y el borde) y se dibuja sumando luz
+  const halos = {};
+  const halo = (key, c0, c1, c2) => {
+    if (halos[key]) return halos[key];
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(' + c0 + ',0.95)'); g.addColorStop(0.35, 'rgba(' + c1 + ',0.55)'); g.addColorStop(1, 'rgba(' + c2 + ',0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    return (halos[key] = c);
+  };
+  const coinHalo = () => halo('coin', '255,236,140', '255,200,60', '255,170,0');
+  // el de cada llave, de su color (el centro, más claro)
+  const keyHalo = (k) => {
+    const n = parseInt(((SS.KEY && SS.KEY[k]) || { color: '#ffd84a' }).color.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255];
+    return halo('key-' + k, c.map((v) => Math.round(v + (255 - v) * 0.55)).join(','), c.join(','), c.join(','));
+  };
+  const orbHalo = () => halo('orb', '190,240,255', '90,200,255', '40,150,255');
+  // destello en forma de estrella blanca en (gx, gy) (px del juego): crece y se apaga en 0,3 s (k: de 0 a 1 y vuelta)
+  function glint(ctx, gx, gy, k, big) {
+    const L = 1 + Math.round(k * big);
+    ctx.fillStyle = 'rgba(255,255,245,' + (0.55 + 0.45 * k).toFixed(2) + ')';
+    ctx.fillRect(gx - L, gy, L * 2 + 1, 1); ctx.fillRect(gx, gy - L, 1, L * 2 + 1);
+  }
+  // Cofre del mapa (21-11-2026): pixel art, un cofre de madera roja con la tapa abombada, bordes y esquinas de oro y una
+  // cerradura dorada (original en assets/pickups/src/cofre-oro.webp, de 1536x1024; assets/pickups/cofre.png: sus
+  // píxeles de verdad, 43x36 en una celda de 45x45, con tools/pack-pixel.ps1 -Per 20). Es un solo dibujo, quieto. Al
+  // romperlo (openT, s desde que se rompe) se aplasta (squash s), salta estirándose lift px (hop s) y se desvanece en fade s
+  // tras una nube de humo (que sale a mitad del salto), mientras sale el botín. Todos los cofres se ven iguales (siguen siendo de 3 tipos para el
+  // botín; el raro, tier 2, con un contorno dorado que parpadea). k: px de la imagen por px del juego (mide ~25 px del
+  // juego de ancho, algo menos de la mitad de alto que un personaje) · ax, ay: el punto de la celda que va sobre su
+  // posición (el centro del suelo que pisa). El de antes (madera con flejes dorados, 18-11-2026) está en
+  // _retirado/cofre-madera/; el anterior (escamas de dragón con vetas de lava, que abría la tapa), en
+  // _retirado/cofre-escamas-dragon/, y los primeros (dibujados por código), en _retirado/cofres-pixel-codigo/.
+  const CHEST = { img: new Image(), cell: 45, k: 1.7, ax: 22, ay: 35, squash: 0.07, hop: 0.13, lift: 5, fade: 0.16, smoke: [11, 1.15] };
+  CHEST.img.src = 'assets/pickups/cofre.png';
+  // Cofres generados con el mapa (21-11-2026; antes salían cada 16-24 s cerca del personaje): el terreno se reparte en
+  // casillas de grid px y cada una tiene un cofre con probabilidad chance, en un sitio al azar a más de edge px de sus
+  // bordes (sin pisar obstáculos, agua ni el vacío) y a más de clear px de donde empieza el terreno. Sitio y tipo salen de
+  // la semilla del terreno: en una partida, siempre los mismos. Solo existen los que quedan a menos de near px del
+  // personaje; a más de far px se quitan (vuelven a estar al regresar; los rotos, ya no). ~1 cofre por cada 510.000 px²:
+  // andando sin parar, uno cada 27-40 s. (chance era 0,6 hasta que el 21-11-2026 se bajó un 25 %, a 0,45)
+  const MAP_CHEST = { grid: 480, chance: 0.45, edge: 60, clear: 170, near: 560, far: 760, scan: 0.25 };
+  // Charcos del terreno (js/terrain.js; 02-12-2026): el agua frena (WATER_SLOW, en js/world.js; también a los enemigos);
+  // la electricidad acelera al personaje mientras la pisa (spd); la lava le quema: mientras la pisa y burn.dur s
+  // después, cada burn.every s pierde burn.pct de su vida máxima (al menos burn.min), sin que le valga la armadura
+  const ZONES = { spd: 1.4, burn: { dur: 3, every: 0.5, pct: 0.03, min: 2 } };
+  // Elementos pequeños y medianos del mapa (js/terrain.js, def.brk; 02-12-2026; los medianos, desde esa noche): las
+  // técnicas los rompen de un golpe y, al romperse, con probabilidad chance sueltan un objeto (drops: sus pesos). Se
+  // tienen en cuenta los que hay a menos de near px del personaje (se miran cada scan s); los del borde de la arena del
+  // Coliseo (p.ring), no
+  const PROP_BREAK = { chance: 0.2, drops: [['ramen', 50], ['magnet', 25], ['bomb', 25]], near: 420, scan: 0.25 };
+  // Cofre maldito (21-11-2026): un cofre de madera roja con herrajes de hierro oscuro agrietados de luz roja, remaches de
+  // rubí y una cerradura con un emblema demoníaco (original en assets/pickups/src/cofre-maldito.webp, 1254x1254;
+  // assets/pickups/cofre-maldito.png: 160x133 en una celda de 164, con tools/pack-pixel.ps1 -Per 7, una cuadrícula más
+  // fina que la de su dibujo para que no se pierdan las grietas). Un 50 % más grande que el normal (~38 px del juego de
+  // ancho; k, ax, ay como en CHEST). También sale con el mapa, en su propia cuadrícula (grid, chance, edge, clear, como
+  // MAP_CHEST: ~1 por cada 1,5 millones de px², 3 veces menos que el normal) y a más de gap px de un cofre normal.
+  // Las técnicas no lo abren: hay que quedarse a su lado (a menos de reach px de su borde, una elipse de rx × ry px que
+  // además es sólida) hold s seguidos; al alejarse, lo ganado se pierde drain veces más deprisa. Mientras, una barra con
+  // el progreso encima, un contorno rojo que se enciende y un temblor que crece. Al abrirse: lo de un cofre normal de su
+  // tipo. Hasta el 01-12-2026 traía también siempre un ticket de invocación y a veces (un 20 %) un lote de 10. Se rompe
+  // como el normal (squash, hop, lift, fade; smoke: altura y tamaño del humo).
+  const VAULT = { img: new Image(), cell: 164, k: 4.2, ax: 82, ay: 140, hold: 3, reach: 12, drain: 2, rx: 17, ry: 8,
+    grid: 960, chance: 0.6, edge: 110, clear: 220, gap: 90, squash: 0.09, hop: 0.16, lift: 6, fade: 0.2, smoke: [17, 1.7] };
+  VAULT.img.src = 'assets/pickups/cofre-maldito.png';
+  // Aura del Manto del Kyubi (habilidad especial, ver SS.SPECIALS y drawAura), en fracciones de la altura del personaje
+  // (H, la de su fotograma en reposo): su centro a cy × H sobre los pies, sus radios rx × H y ry × H; n puntos en su
+  // borde, que ondula wob y arriba se estira en lenguas de llama hasta flame; bubbles burbujas por dentro (cada una sube
+  // en rise s, al azar entre los dos valores); glow: fuerza del halo que suma luz alrededor
+  const KYUBI_AURA = { cy: 0.47, rx: 0.36, ry: 0.56, n: 36, wob: 0.05, flame: 0.26, bubbles: 12, rise: [1.1, 2], glow: 0.22 };
+  // Aura del Super Saiyan (habilidad especial; ver drawAura): el dibujo de su icono, un aura de llamas doradas con rayos y
+  // el centro vacío (assets/specials/super-saiyan/aura.png: sus píxeles de verdad, 144x177 en una celda de 181, con
+  // tools/pack-pixel.ps1 -Per 7; el dibujo va de y top a bottom, centrado en cx). Mide h veces la altura del personaje,
+  // con su base drop px bajo los pies. Parpadea al estilo Dragon Ball: fps veces por segundo cambia al azar su tamaño
+  // (jit: cuánto, a lo ancho y a lo alto), si va reflejada y su opacidad (alpha: entre los dos valores); además, un
+  // brillo que suma luz (glow) y, delante del personaje, una copia muy suave (front), destellos que suben (streaks) y a
+  // veces un rayo (bolt: probabilidad en cada cambio)
+  const SSJ_AURA = { img: new Image(), cell: 181, cx: 89.5, top: 2, bottom: 178, h: 1.42, drop: 3, fps: 12, jit: [0.04, 0.07], alpha: [0.5, 0.72], glow: 0.16, front: 0.2, streaks: 9, bolt: 0.2 };
+  SSJ_AURA.img.src = 'assets/specials/super-saiyan/aura.png';
+  // Nero, el compañero de la habilidad especial Ayuda de Nero (ver updateNero y drawNero): su vuelo, 8 fotogramas de
+  // 160x160 en una tira (assets/specials/nero/vuelo.png: el original de 4 × 2 celdas de 443 px, en src/, reducido),
+  // fps por segundo; cada celda se dibuja a size px del juego (el pájaro mide unos 26) y vuela a alt px sobre su sombra
+  // (dive: mientras se lanza), subiendo y bajando bob px. Acompaña al personaje a su espalda (follow: px detrás y hacia
+  // delante); cada every s busca el enemigo (o cofre) más cercano a menos de range px del personaje y se lanza contra
+  // él a speed px/s, pasando de largo over px; daña a los que atraviesa (a menos de r px de su sombra) con dmg × la
+  // potencia del personaje, a cada uno como mucho cada hitCd s, y vuelve.
+  const NERO = { img: new Image(), cell: 160, n: 8, fps: 14, size: 33, alt: 30, dive: 14, bob: 2, follow: [18, 3], every: 0.35, range: 150, speed: 240, over: 26, r: 12, dmg: 14, hitCd: 0.5 };
+  NERO.img.src = 'assets/specials/nero/vuelo.png';
+  // Clones de la habilidad especial Kage Bunshin (SS.SPECIALS.kageBunshin.clones; ver updateClones): copias del
+  // personaje a su espalda, una a cada lado (dx px a los lados y dy px más atrás, arriba en la pantalla), que le siguen
+  // con suavidad (follow) y hacen lo mismo que él (su misma animación y hacia el mismo lado). Se ven algo translúcidas
+  // (alpha) y con un borde de chakra azul (outline, como el de los enemigos: debajo, se transparenta y las tiñe de azul)
+  const KAGE = { dx: 20, dy: -7, follow: 10, alpha: 0.62, outline: { c: '#5aa0ff', w: 1, a: 0.9 } };
+  // estela del dash (los fantasmas del personaje): uno cada every s mientras dura, cada uno visible life s
+  const DASH_GHOST = { every: 0.025, life: 0.22, max: 8 };
+  // Campo de visión de la cámara: CAM_FAR veces más campo a lo ancho y a lo alto que el de la escala entera de la ventana
+  // (ver resize y camZoom): desde el 02-12-2026, 1,2 (un 10 % más cerca que antes: 1,32 / 1,1; y antes de eso, desde el
+  // 21-11-2026, primero 1,1 y luego un 20 % más sobre eso). La Ayuda de Nero lo multiplica además por su zoom (así, al
+  // acercar esta, la de Nero se acerca lo mismo).
+  const CAM_FAR = 1.2;
+  // Fuerza del temblor de cámara: cam.shake (px del juego) se aplica al 10 %, en píxeles reales de la pantalla. Con
+  // «Menos sacudidas y destellos» (Ajustes → Gráficos: lowFx), sin temblor ni fogonazos blancos de pantalla completa
+  const SHAKE = 0.1;
+  // Calidad gráfica (Ajustes → Gráficos, desde el 30-11-2026): cuánto se dibuja.
+  //  - dpr: cuántos píxeles de la pantalla por píxel CSS se aprovechan como mucho (en pantallas de alta densidad, más
+  //    nitidez pero muchos más píxeles que pintar);
+  //  - px: píxeles del lienzo como mucho (por encima, baja la resolución interna: ver resize);
+  //  - fx: la viñeta oscura de los bordes. (Hasta el 02-12-2026, también la niebla y los relámpagos del clima.)
+  // Auto: la del dispositivo (qualityAuto: núcleos, memoria y si es táctil) y, en la partida, si va a menos de 40 FPS
+  // durante 4 s, baja un escalón (ver frame).
+  SS.QUALITY = { high: { dpr: 3, px: 5e6, fx: true }, medium: { dpr: 2, px: 2.5e6, fx: true }, low: { dpr: 1, px: 1.2e6, fx: false } };
+  SS.qualityAuto = () => {
+    const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 8, touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (cores <= 4 || mem <= 4) return 'low';
+    if (touch || cores <= 6) return 'medium';
+    return 'high';
+  };
+  const QORDER = ['high', 'medium', 'low'];
+  // Lo que se ve de la partida en una ventana de W × H px con la calidad Q y la cámara alejada zo veces (ver resize):
+  //  - scale: px de pantalla por px del juego (entera; hasta el 21-11-2026 los ajustes tenían un zoom de cámara, Lejos /
+  //    Normal / Cerca, que restaba o sumaba 1 aquí: se quitó, la distancia es siempre la normal; solo la aleja la
+  //    habilidad especial Ayuda de Nero, ver camZoom);
+  //  - rs, es: resolución interna. El lienzo tiene los píxeles reales de la pantalla (rs por cada píxel del juego) y ocupa
+  //    exactamente esos píxeles: su tamaño en CSS es rs / dpr por píxel del juego (es). Así el navegador no lo reescala
+  //    (con una escala no entera, como en pantallas al 125 % o 150 %, lo que se movía temblaba y se veía borroso). El
+  //    pixel art se amplía sin suavizado; así también caben ilustraciones en alta resolución. dpr: hasta 3; en calidad
+  //    media, 2; en baja, 1. Con la cámara alejada (CAM_FAR, × 1,2 siempre, y además la Ayuda de Nero, × 1,75) se ve zo
+  //    veces más campo a lo ancho y a lo alto, y rs baja en la misma proporción (ya no es entera: el pixel art se dibuja
+  //    como ilustración; eso lo termina resize);
+  //  - vw, vh: lo que se ve, en px del juego
+  function viewFor(W, H, Q, zo) {
+    const scale = clamp(Math.round(Math.min(H, W * 0.9) / 280), 2, 7), dpr = Math.min(Q.dpr, window.devicePixelRatio || 1);
+    const rs = Math.max(1, Math.round(scale * dpr)), es = rs / dpr / zo;
+    return { scale, dpr, rs, es, vw: Math.ceil(W / es), vh: Math.ceil(H / es) };
+  }
+  // FINAL_T: segundo en que llega el jefe final (minuto 30). WAVE_T: cada cuántos segundos sube un escalón la dificultad
+  // (escalón 1 al empezar, 16 al minuto 30; sigue subiendo después)
+  const FINAL_T = 30 * 60, WAVE_T = 120;
+  // la mitad del lado de la arena cuadrada de las grietas (desde el 02-12-2026: 328, la superficie del círculo de 370 px
+  // de radio que era desde el 21-11-2026; antes, 230)
+  const RIFT_R = 328;
+  const RIFT_BOSS_WAIT = 9; // s dentro de la grieta: si la hoja del jefe aún no ha cargado, sale igualmente (provisional)
+  // Caer dentro de una grieta no acaba la partida (desde el 21-11-2026): te expulsa de ella (riftLost), sin su
+  // recompensa, con esta parte de la vida
+  const RIFT_LOST_HP = 0.5;
+  // Grietas dimensionales (desde el 21-11-2026): se abre una cada 1:30, 2:00 o 2:30 minutos (RIFT_GAPS, en segundos: uno
+  // de los tres al azar cada vez, también para la primera, contando desde el principio de la partida), sin contar el
+  // tiempo dentro de una grieta, y sin límite por partida, hasta el minuto 30 (FINAL_T): desde ahí ya no se abren más.
+  // (Antes, la primera siempre al minuto 1:30 y las siguientes cada 2:30-4:00 al azar, como mucho 3 por partida y no en
+  // los 2 últimos minutos.)
+  const RIFT_GAPS = [90, 120, 150];
+  const riftGap = () => RIFT_GAPS[Math.floor(Math.random() * RIFT_GAPS.length)];
+  // Oleadas (21-11-2026): cada `every` s (6 minutos: 6, 12, 18 y 24; la del 30 no, llega el jefe final) un anillo de
+  // ring[0] + ring[1] × n enemigos (n: la oleada, 1, 2…) que aparece rodeando al personaje justo fuera de la pantalla, sin
+  // contar para el máximo de enemigos, y durante `surge` s después salen rate veces más enemigos (y caben cap veces más)
+  const WAVES = { every: 360, ring: [18, 8], surge: 20, rate: 2.5, cap: 1.5 };
+  // Jefes del mapa (21-11-2026): cada `every` s (3 minutos: 3, 6… 27) aparece un jefe en el mapa (uno de los de las
+  // grietas, con su hoja), si no queda otro vivo. Se pueden derrotar, dan experiencia y botín, pero NO habilidad especial
+  // (solo los de las grietas). Su vida: hp × la de su ficha × la escala de vida de los jefes en ese minuto (bossHpMul);
+  // menos que los de las grietas, porque se pelea con los demás enemigos alrededor
+  // (vida de los del mapa: 0,8 desde el 28-11-2026; antes, 0,7)
+  const MAP_BOSS = { every: 180, hp: 0.8 };
+  // Vida de los jefes de las grietas: hp × la de su ficha × la escala de los jefes (BOSS_CURVE) en el minuto en que se entra
+  // (2,1 desde el 28-11-2026, algo más difíciles; antes, 1,8)
+  const RIFT_BOSS_HP = 2.1;
+  // Escala de vida de los jefes (los de las grietas y los del mapa) con el minuto: a × minuto + b × minuto² (al menos 0,1):
+  // ×0,16 al minuto 2, ×0,55 al 5, ×1,6 al 10, ×5,2 al 20 (Kurama, 1200, en una grieta: 400, 1390, 4030 y 13.100 de
+  // vida). Crece como el daño del personaje: la primera grieta (con la técnica inicial sola) dura ~30 s, y las de mitad
+  // de partida, 10-35 s según se pelee; hacia el final ya caen enseguida. Su daño: BOSS_DMG × el de su ficha × la escala
+  // de daño de los enemigos (foeDmgMul) (0,8 desde el 28-11-2026; antes, 0,7)
+  const BOSS_CURVE = [0.06, 0.01], BOSS_DMG = 0.8;
+  // Tamaño de los jefes (28-11-2026): se dibujan BOSS_SIZE veces más grandes que su hoja (a su k, 1,5 px de la hoja por px
+  // del juego: Kurama mediría 97 px de alto; así, unos 145, casi 3 veces el jugador). Su cuerpo en el suelo (r) y sus
+  // alturas (body, top, mouth) de la ficha crecen igual (spawnBoss). BOSS_PACE: la pausa entre sus ataques, en
+  // segundos (fase 1 y enfurecido; antes del 28-11-2026, 2,5 y 1,7)
+  const BOSS_SIZE = 1.5, BOSS_PACE = [2.2, 1.5];
+  // (Tickets de invocación en partida: del 21-11 al 01-12-2026, cuando la Invocación pasó a ser la Tienda de cajas. Los
+  // soltaban los jefes, los élites, algún enemigo, los cofres y el cofre maldito, ~80-100 por partida, y 2 al ganar.
+  // Ahora la partida solo da una llave: la única, al llegar al minuto 30, ver summonFinal y endRun)
+  // Experiencia de cada nivel (ver xpNeed)
+  const XP_CURVE = [10, 10, 0.08];
+  // Cambio de terreno: el terreno anterior se desvanece y se difumina durante FADE_T segundos mientras aparece el nuevo
+  // (al entrar o salir de una grieta, la imagen de antes durante RIFT_FADE_T)
+  const FADE_T = 1.6, RIFT_FADE_T = 0.9;
+  // El jefe final, Shenron (desde el 05-12-2026; antes, ese mismo día, Calamidad Inmortal, en _retirado/jefe-final-calamidad/,
+  // y hasta entonces Kurayami, un espíritu de humo dibujado a mano): no tiene vida, atraviesa los edificios (vuela) y su
+  // contacto es mortal; te ataca de lejos y poco a poco se acerca (ver FINAL_FIGHT). Su hoja (pixel art en 8
+  // direcciones, de PixelLab) es 'final:shenron' (js/sprites/anim.js; recortes en js/data/bosssheets.js): spawn, su
+  // aparición (baja del cielo enroscándose; la de la cinemática, solo de frente), roar, el rugido (los fotogramas de su
+  // ataque de frente, con las fauces abiertas), walk, al moverse, y punch, su ataque (se encoge y lanza un mordisco): lo
+  // hace antes de cada ataque a distancia (hit: el fotograma en el que sale) y, si te tiene cerca, una y otra vez.
+  // size: veces su hoja (a su k) a las que se dibuja (crisp lo ajusta a píxeles enteros; ~150 px de alto); r: radio de
+  // su cuerpo (el contacto); reach: a qué distancia muerde; mouth: altura de su boca (de donde salen sus orbes); body y
+  // top: la de su cuerpo y la de su cabeza (como en los jefes: a qué altura le dan las técnicas y salen sus números); aura:
+  // los colores del halo que late detrás (centro y borde); pulse: el de su pulso; orb: el de sus orbes y explosiones
+  const FINAL_BOSS = {
+    id: 'shenron', name: 'Shenron', title: 'El fin del camino · imparable: sobrevive y hazle todo el daño que puedas',
+    size: 2.3, r: 20, reach: 70, mouth: 90, body: 70, top: 150, aura: ['#ffe27a', '#2f9a4a'], pulse: '#5fd07a', orb: '#ffd84a',
+    sheet: {
+      k: 1.5, anims: {},
+      dirAnims: {
+        idle: { rows: ['idle-1'], fps: 1, side: 4 },
+        walk: { rows: ['walk-1', 'walk-2', 'walk-3', 'walk-4', 'walk-5', 'walk-6', 'walk-7', 'walk-8'], fps: 9, side: 4 },
+        punch: { rows: ['punch-2', 'punch-3', 'punch-4', 'punch-5', 'punch-6', 'punch-7', 'punch-8', 'punch-9'], fps: 11, hit: 4, side: 4 },
+        // (su aparición entera, los 28 fotogramas que siguen al reposo: se enrosca, sube volando y desaparece, baja del cielo
+        // y se posa; a 10 por segundo, 2,8 s: CINE.spawn. Lo que sale por arriba de su dibujo se desvanece: $PL_FADETOP en
+        // tools/pack-characters.ps1. Hasta la noche del 05-12-2026, solo la bajada, 9 fotogramas en 4,4 s, a saltos)
+        spawn: { rows: Array.from({ length: 28 }, (_, i) => 'spawn-' + (i + 2)), fps: 10, once: true, side: 4 },
+        roar: { rows: ['punch-3', 'punch-4', 'punch-5', 'punch-6'], fps: 6, once: true, side: 4 },
+      },
+    },
+  };
+  const FINAL_SET = 'final:' + FINAL_BOSS.id;
+  // La batalla final contra Shenron (05-12-2026, a petición: empieza fácil, con el jefe atacándote de lejos una y otra
+  // vez; poco a poco se acerca y se vuelve cada vez más difícil, obligándote a correr y esquivar, hasta que te alcanza;
+  // quien esquive bien aguanta unos minutos más). Todo depende de cuánto dura ya la lucha (t, en s) sobre ramp: f, de 0 al
+  // empezar a 1 a los ramp s (luego se queda en 1). De cada par, el valor con f = 0 y con f = 1:
+  //  - dist: la distancia (px) a la que se queda de ti, rodeándote (al principio, si te acercas, se aparta). Por encima y
+  //    por debajo de ti cuenta más (distY: × arriba y × abajo), porque la pantalla es más baja que ancha: a los lados se
+  //    queda a dist, encima a dist / 1,7 y debajo a dist / 1,3 (así casi siempre se le ve; además, la cámara se inclina
+  //    hacia él: ver CAM_FINAL);
+  //  - spd: su velocidad, × la del personaje (no se queda en el 2.º: sigue subiendo al mismo ritmo): al empezar no te
+  //    alcanza aunque quiera; a los 3 minutos va tan deprisa como tú y después, más (×1,3 a los 5);
+  //  - pace: la pausa entre sus ataques (s, ±15 %); dmg: el daño de cada impacto, en parte de la vida máxima del
+  //    personaje (le vale su armadura); warn: lo que dura el aviso en el suelo de los que lo tienen (s);
+  //  - from: desde qué segundo sale cada ataque (ver finalPattern); combo: desde qué segundo y con qué probabilidad
+  //    encadena otro enseguida.
+  // Su contacto sigue siendo mortal (r de FINAL_BOSS). (Hasta el 05-12-2026, Calamidad Inmortal solo te perseguía,
+  // acelerando: ×1,5 a los 27 s y ×2 a los 50 s)
+  const FINAL_FIGHT = {
+    ramp: 240, dist: [215, 0], distY: [1.7, 1.3], spd: [0.55, 1.15], pace: [2.6, 0.85], dmg: [0.06, 0.2], warn: [1.15, 0.6],
+    from: { orbes: 0, lluvia: 0, aliento: 20, anillo: 45, embestida: 80, espiral: 130 }, combo: [150, 0.35],
+  };
+  // Durante la lucha contra él, la cámara no va centrada en el personaje: se inclina hacia el jefe (k: la parte del
+  // camino del personaje al cuerpo del jefe; como mucho x px a los lados e y arriba o abajo), para que se vean los dos
+  const CAM_FINAL = { k: 0.35, x: 100, y: 70 };
+  // La cinemática de su llegada al minuto 30 (ver summonFinal y updateCine), en segundos desde que empieza: la cámara
+  // va hasta donde aparece (pan) y se queda (hold); se abre la brecha y aparece (spawn, la duración de su animación: sus
+  // 28 fotogramas a 10 por segundo; hasta la noche del 05-12-2026, 4,4 s); ruge (roar, su alarido) y se le ve un rato (stay); la
+  // cámara vuelve al personaje (back) y empieza la lucha. dist:
+  // a cuántos px del juego del personaje aparece (al norte; dentro de la arena); bars: alto de las franjas negras (parte
+  // de la pantalla); grace: segundos de invulnerabilidad del personaje al acabar; wake: los que el jefe se queda quieto
+  // antes de lanzarse a por él
+  const CINE = { pan: 2.2, hold: 0.6, spawn: 2.8, stay: 2.6, back: 1.5, dist: 165, bars: 0.12, grace: 2, wake: 0.8 };
+  // ---------- Enemigos: los personajes de la Colección (menos el que se juega) ----------
+  // Todo lo que se puede retocar de ellos. Por rareza (Común → Único): hp vida base, dmg daño de su puñetazo, xp
+  // experiencia que sueltan, weight peso al elegir cuál sale, bias cuánto gana de peso por minuto (las rarezas altas salen
+  // más con el tiempo) y from minuto desde el que pueden salir.
+  const FOE = {
+    scale: 0.85,              // tamaño respecto al jugador
+    // borde rojo alrededor de cada enemigo y de los jefes, para que resalten (desde el 21-11-2026): color, grosor (px
+    // del juego; en la pantalla, al menos 1 px) y opacidad. El de los enemigos se prepara con sus fotogramas (ver
+    // foeOutline y SS.Anim.prepare); el de los jefes, al dibujar cada fotograma por primera vez
+    outline: { c: '#ff2436', w: 1, a: 0.95 },
+    roster: 8, swap: 2, rotate: 75, // tipos a la vez (con su hoja descargada y preparada); cada `rotate` s cambian `swap`
+    // Equilibrado el 21-11-2026 (ver README, «Equilibrio de la partida»): empieza fácil y se endurece poco a poco; el
+    // personaje, con sus pasivas sin límite, crece más deprisa que los enemigos, y hacia el minuto 25 es casi imparable.
+    rate: [0.35, 0.3],        // enemigos por segundo: rate[0] + rate[1] × minuto (0,35 al empezar, 3,3 al minuto 10, 7,9 al 25)
+    cap: [20, 6, 160],        // como mucho a la vez: cap[0] + cap[1] × minuto, hasta cap[2] (80 al minuto 10)
+    xpCurve: 0.1,             // experiencia que sueltan: × (1 + xpCurve × minuto) (×2 al minuto 10, ×3,5 al 25)
+    // vida: × (1 + hpCurve[0] × minuto + hpCurve[1] × minuto²) (×3,2 al minuto 10, ×7,8 al 20, ×10,5 al 25; antes crecía
+    // un 10 % cada minuto, ×17 al 30) · daño: × (1 + dmgCurve × minuto) (×2,2 al minuto 10, ×4 al 25: poco al principio)
+    hpCurve: [0.1, 0.012], dmgCurve: 0.12,
+    hp: [18, 26, 36, 50, 68], dmg: [4, 5, 7, 9, 12], xp: [1, 2, 3, 5, 8],
+    weight: [10, 7, 4, 2, 1], bias: [0, 0.05, 0.12, 0.2, 0.3], from: [0, 0, 1.5, 4, 8],
+    spd: 44,                  // velocidad (× la de su ficha); el jugador va a 64 (40 hasta el 21-11-2026)
+    reach: 24,                // distancia a la que se paran a golpear (px del juego)
+    below: 0.6,               // los que llegan por debajo se paran a reach / below (40 px): si no, tapan al jugador
+    r: 10,                    // radio de su cuerpo: se apartan entre sí hasta 2 × r (rodean al jugador en vez de amontonarse)
+    elite: [0.005, 0.0008],   // probabilidad de élite: [0] + [1] × minuto (×7 de vida, ×1,6 de daño, sombra dorada)
+    ranged: 2,                // desde esta rareza (Épico) tienen además una técnica a distancia: el perfil de enemigo
+                              // de js/attacks.js (el Tirador; ver SS.foeSkillOf)
+    // barra de vida encima de la cabeza (solo cuando ya han recibido daño; ver drawFoeBars), en px del juego: ancho (el
+    // de los élite), alto, separación sobre la cabeza y opacidad. tipo: lado del cuadradito del color de cada uno de sus
+    // tipos, a la izquierda de la barra (tabla de tipos, 03-12-2026; 0, sin ellos)
+    bar: { w: 14, wElite: 20, h: 1.5, gap: 3, alpha: 0.85, tipo: 3 },
+  };
+  const FOE_ANIMS = ['idle', 'walk', 'run', 'punch', 'dead']; // las que usan (se preparan solo esas)
+  // El velo de color de un enemigo que arde (las quemaduras del Ataque frontal, e.burnT: Calidus Brachium), parpadeando:
+  // su silueta de ese color, con esa opacidad, encima de su dibujo (SS.Anim.draw, o.tint; 05-12-2026). (Los del
+  // Barrido horizontal, congelado y aturdido, se quitaron la noche del 05-12-2026 con sus efectos, a petición)
+  const FOE_BURN = { c: '#ff6a1a', a: 0.35 };
+  // Números de daño según la tabla de tipos (js/data/tipos.js): a un enemigo, eficaz (más grande y naranja) o poco eficaz
+  // (gris; el crítico, amarillo, manda); al jugador, eficaz (más grande y rojo vivo) o poco eficaz (rosa apagado)
+  const TIPO_NUM = { eff: '#ff9a2a', weak: '#9aa4b8', hurtEff: '#ff2236', hurtWeak: '#d89aa4' };
+  // elige uno de la lista con probabilidad proporcional a w(x)
+  function pickW(list, w) {
+    let tot = 0; const ws = list.map((x) => { const v = Math.max(0, w(x)); tot += v; return v; });
+    let r = Math.random() * tot; for (let i = 0; i < list.length; i++) if ((r -= ws[i]) <= 0) return list[i];
+    return list[list.length - 1];
+  }
+  // Dirección (0 abajo, 1 izquierda, 2 derecha, 3 arriba) a partir de un vector; en diagonal manda lo horizontal
+  const dirOf = (dx, dy) => (Math.abs(dx) >= Math.abs(dy) * 0.9 ? (dx > 0 ? 2 : 1) : dy > 0 ? 0 : 3);
+  // Una de las 8 direcciones de las hojas (ver dirAnims en js/sprites/anim.js): 0 arriba, 1 arriba-derecha, 2 derecha,
+  // 3 abajo-derecha, 4 abajo, 5 abajo-izquierda, 6 izquierda, 7 arriba-izquierda
+  const look8 = (dx, dy) => (Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) + 8) % 8;
+  const byY = (a, b) => a.y - b.y; // (orden por profundidad del dibujo)
+
+  // -------- utilidades de sprites (objetos del mapa) --------
+  // silueta de un color (destello al recibir un golpe, contorno del cofre raro), guardada en el propio lienzo
+  function silOf(cv, color) {
+    const k = '_s' + color;
+    if (!cv[k]) { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const x = c.getContext('2d'); x.drawImage(cv, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height); cv[k] = c; }
+    return cv[k];
+  }
+  const SHADOW = (() => { const P = new PX.PBuf(20, 7); P.ellipse(10, 3.5, 9.5, 3.2, '#000000'); return P.canvas(); })();
+
+  class Game {
+    constructor(cfg) {
+      this.cfg = cfg;
+      this.save = cfg.save;
+      // (hasta el 29-11-2026 cada partida era de un territorio, que ponía su dificultad, su música y sus jefes por
+      // minuto: se quitaron; están en _retirado/territorios/. Toda partida es igual, con la dificultad del primero, ×1)
+      this.cv = cfg.canvas;
+      this.ctx = this.cv.getContext('2d', { alpha: false }); // opaco (el suelo lo cubre entero): el navegador lo compone más deprisa
+      // terreno: toda partida empieza en el primero de SS.TERRAINS y cambia cada 5 minutos (setTerrain). Con el mundo que
+      // ya dejó preparado el menú, si lo hay (Game.prepareNext, al final), con su semilla
+      const pre = nextRun && nextRun.biome === SS.TERRAINS[0].biome ? nextRun : null; nextRun = null;
+      this.seed = pre ? pre.seed : (Math.random() * 1e9) | 0;
+      this.world = this.mainWorld = pre ? pre.world : new SS.World(SS.TERRAINS[0].biome, this.seed, { origin: { x: 0, y: 30 } });
+      this.terrainDef = SS.TERRAINS[0];
+      this.enemies = []; this.eproj = []; this.proj = []; this.fx = []; this.picks = []; this.tele = []; this.nums = [];
+      this.chests = []; this.vaults = []; this.chestScan = 0; this.openChests = []; // (openChests: los que se están abriendo tras romperlos, normales y malditos: solo se dibujan)
+      this.breakables = []; this.propScan = 0; // elementos pequeños del mapa cerca del personaje (ver PROP_BREAK)
+      this.grid = new Map();
+      this.time = 0; this.realTime = 0; this.paused = false; this.over = false; this.queue = 0;
+      this.cam = { x: 0, y: 0, shake: 0 };
+      this.keys = {}; this.joy = { x: 0, y: 0, on: false };
+      // reloj (this.time, segundos sobrevividos): aparición de enemigos, grietas, avisos cada 5 minutos (mark) y el
+      // jefe final
+      // (riftT: lo que falta para la siguiente grieta; la cuenta empieza a los 2 s de respiro del principio, ver updateTime)
+      this.spawnAcc = 0; this.mark = 0; this.riftT = riftGap() - 2;
+      this.waveMark = 0; this.surgeT = 0; this.mapBossMark = 0; // oleadas (WAVES) y jefes del mapa (MAP_BOSS) ya salidos
+      // el primer jefe del mapa ya elegido, para que su hoja se vaya descargando (28-11-2026: antes se pedían al empezar
+      // las de todos los jefes; con 20, unos 70 MB)
+      this.nextMapBoss = this.pickMapBoss();
+      this.finalBoss = null; this.finalWarn = false;
+      this.cine = null; this.bars = 0; // la cinemática del jefe final (updateCine) y sus franjas negras (0 a 1)
+      if (cfg.ui.cine) cfg.ui.cine(false); // (el HUD, visible: por si la anterior se abandonó en plena cinemática)
+      // Partida de prueba de la batalla final (05-12-2026): solo en el servidor de pruebas (serve.ps1 -PruebaJefeFinal, el
+      // del puerto 8131, que pone window.SS_PRUEBA en la página; el juego normal no lo tiene). Empieza ya en el minuto 30,
+      // con la cinemática del jefe final, y sin los enemigos normales, para probar la batalla contra él
+      this.prueba = !!(window.SS_PRUEBA && window.SS_PRUEBA.jefeFinal);
+      if (this.prueba) {
+        this.time = FINAL_T; this.finalWarn = true; this.mark = Math.floor(FINAL_T / 300);
+        this.waveMark = Math.floor(FINAL_T / WAVES.every); this.mapBossMark = Math.floor(FINAL_T / MAP_BOSS.every);
+        SS.Anim.need(FINAL_SET);
+      }
+      this.boss = null; this.portal = null; this.inRift = null; this.riftsThisRun = 0;
+      this.dyingBoss = null; this.riftBossesSeen = []; // el jefe que acaba de caer (su derrota) y los de las grietas de esta partida
+      this.stats = { kills: 0, elites: 0, bossKills: [], riftsEntered: 0, riftWins: [], ryo: 0, ramen: 0, keys: { normal: 0, rara: 0, legendaria: 0, unica: 0 }, dmgBy: {}, maxLvl: 1, cleared: false };
+      this.flashT = 0;
+      this.fade = null; // cambio de terreno en curso (ver setTerrain y render)
+      this.initPlayer();
+      // calidad gráfica (SS.QUALITY): la elegida o, en Auto, la del dispositivo, que puede bajar si va lenta (ver frame)
+      const sq = this.save.settings.quality;
+      this.qAuto = !SS.QUALITY[sq]; this.qKey = this.qAuto ? SS.qualityAuto() : sq; this.Q = SS.QUALITY[this.qKey];
+      this.slowT = 0; this.fpsT = 0; this.fpsN = 0; this.nextAt = 0;
+      this.resize();
+      // la cámara empieza ya sobre el personaje (04-12-2026: empezaba en 0, 0 y llegaba hasta él en el primer fotograma, que
+      // tardaba tanto que no se veía; con la partida empezando al instante, se vería deslizarse desde arriba a la izquierda)
+      this.cam.x = this.P.x - this.vw / 2; this.cam.y = this.P.y - 16 - this.vh / 2;
+      this.initFoes(); // los enemigos (necesita la resolución de resize)
+      this._onKey = (e) => this.onKey(e);
+      window.addEventListener('keydown', this._onKey); window.addEventListener('keyup', this._onKey);
+      this._onResize = () => this.resize();
+      window.addEventListener('resize', this._onResize);
+      // ratón, para «Apuntar con el ratón» (Ajustes → Accesibilidad; solo con ratón, no con el dedo): ver mouseAim
+      this.mouse = null;
+      this._onMouse = (e) => { if (e.pointerType && e.pointerType !== 'mouse') return; this.mouse = { x: e.clientX, y: e.clientY }; };
+      window.addEventListener('pointermove', this._onMouse);
+      this.last = performance.now();
+      this.running = true;
+      requestAnimationFrame((t) => this.frame(t));
+      // (la partida de prueba, sin la música ni el aviso del primer terreno: empieza directamente la cinemática)
+      if (!this.prueba) { SS.Audio && SS.Audio.music('partida'); this.terrainIntro(0); } // aviso con el nombre del primer terreno
+    }
+    destroy() {
+      this.running = false;
+      if (SS.Perf) SS.Perf.gameFps(null); // (el contador de FPS vuelve a contar los del menú)
+      window.removeEventListener('keydown', this._onKey); window.removeEventListener('keyup', this._onKey); window.removeEventListener('resize', this._onResize);
+      window.removeEventListener('pointermove', this._onMouse);
+    }
+    resize() {
+      const W = window.innerWidth, H = window.innerHeight;
+      // (la escala, la resolución y lo que se ve: viewFor, que usa también Game.prepareNext)
+      const zo = this.camZoom(), v = viewFor(W, H, this.Q, zo), es = v.es;
+      this.scale = v.scale;
+      this.zoomNow = zo;
+      let rs = v.rs;
+      this.vw = v.vw; this.vh = v.vh;
+      // como mucho unos 5 millones de píxeles (en calidad media, 2,5; en baja, 1,2: this.Q.px): en pantallas enormes baja
+      // la resolución interna y el navegador amplía el lienzo con suavizado
+      let fit = true;
+      while (rs > Math.ceil(es * zo) && this.vw * this.vh * (rs / zo) ** 2 > this.Q.px) { rs--; fit = false; }
+      rs /= zo;
+      this.rs = rs;
+      this.cv.width = Math.round(this.vw * rs); this.cv.height = Math.round(this.vh * rs);
+      this.cv.style.width = this.vw * es + 'px'; this.cv.style.height = this.vh * es + 'px';
+      this.cv.style.imageRendering = fit ? 'pixelated' : 'auto';
+      this.ctx.imageSmoothingEnabled = false;
+      // si cambia la resolución, los enemigos se vuelven a preparar a la nueva; mientras, se dibujan con lo preparado a la
+      // anterior (algo menos nítidos, pero sin tirones: ver foeRs)
+      if (this.foes && this.rs !== this.foeRs) {
+        this.foeRs = this.rs;
+        for (const f of this.foes.values()) { f.job = SS.Anim.prepare(f.id, FOE_ANIMS, this.rs * FOE.scale, this.foeOutline(this.rs)); f.jobRs = this.rs; }
+      }
+    }
+    // cuánto se aleja la cámara: CAM_FAR (la de siempre) por el zoom de la habilidad especial que lleva (sin ella, 1)
+    camZoom() { const P = this.P, sp = P && P.special && SS.SPECIALS && SS.SPECIALS[P.special]; return CAM_FAR * ((sp && sp.zoom) || 1); }
+    // Teclas: las de cada acción, las de Ajustes → Controles (SS.Input.keysOf; las de siempre: WASD o flechas,
+    // Espacio/Mayús dash, Esc/P pausa). (Hasta el 30-11-2026, fijas aquí.)
+    onKey(e) {
+      const down = e.type === 'keydown', k = (e.key || '').toLowerCase(), s = this.save.settings, I = SS.Input;
+      this.keys[k] = down;
+      if (!down || e.repeat) return;
+      if (k === ' ') e.preventDefault(); // (el espacio no desliza la página)
+      if (I.has(s, 'dash', k)) this.dash(); // dash de la habilidad especial (el Super Saiyan); sin ella, nada
+      if (I.has(s, 'pause', k) && !this.over) this.cfg.ui.togglePause(this);
+    }
+    // Apuntar con el ratón (Ajustes → Accesibilidad, 30-11-2026): dónde apunta el ratón, en coordenadas del mundo, o null
+    // (desactivado, o el ratón aún no se ha movido sobre la partida). Con él, el Proyectil recto y el Ataque distante en
+    // línea salen hacia el ratón en vez de hacia el enemigo más cercano (js/attacks.js). Siguen lanzándose solo con algún
+    // enemigo a su alcance
+    mouseAim() {
+      if (!this.save.settings.mouseAim || !this.mouse) return null;
+      const r = this.cv.getBoundingClientRect(); if (!r.width || !r.height) return null;
+      return { x: this.cam.x + ((this.mouse.x - r.left) * this.vw) / r.width, y: this.cam.y + ((this.mouse.y - r.top) * this.vh) / r.height };
+    }
+    // ¿está pulsada alguna tecla de la acción a?
+    held(a) { for (const k of SS.Input.keysOf(this.save.settings, a)) if (k && this.keys[k]) return true; return false; }
+    // Mando (SS.Input.poll), una vez por fotograma: con una ventana abierta (subir de nivel, pausa…), la maneja la
+    // interfaz (UI.padModal: elegir con la cruceta, A acepta, B vuelve); si no, Start pausa y A, LB o RB, el dash. El
+    // movimiento (joystick izquierdo o cruceta) lo lee updatePlayer de this.pad
+    padTick() {
+      const ps = this.pad = SS.Input ? SS.Input.poll() : null;
+      if (!ps) return;
+      if (this.cfg.ui.padModal && this.cfg.ui.padModal(this, ps)) return;
+      if (this.over) return;
+      if (ps.pressed.has('start')) { this.cfg.ui.togglePause(this); return; }
+      if (this.paused) return;
+      if (ps.pressed.has('a') || ps.pressed.has('lb') || ps.pressed.has('rb')) this.dash();
+    }
+
+    // ================= JUGADOR =================
+    initPlayer() {
+      const sv = this.save, ch = SS.CHARS[this.cfg.charId], cs = sv.chars[this.cfg.charId] || {};
+      const set = SS.Anim ? SS.Anim.get(this.cfg.charId) : null; // animaciones de su hoja (js/sprites/anim.js)
+      this.P = {
+        x: 0, y: 30, r: 6, face: 1, dir: 0, anim: 'idle', at: 0, actT: 0, actAnim: 'cast', inv: 1.5, dashT: 0, dvx: 0, dvy: 0, dashCd: 0, sDashT: 0, ghosts: [], ghostT: 0,
+        hurtT: 0, endT: 0, aimT: 0, aimFace: 1, look: 3, aimLook: 3,
+        act: null, // el gesto de lanzar una técnica en curso (castGesture)
+        // la secuencia del Ataque de teletransporte encadenado en curso (js/attacks.js): { fx, hide, left }; mientras
+        // está, es invulnerable y no se controla (ver updatePlayer). warpFree: hasta cuándo no puede empezar otra
+        warp: null, warpFree: 0,
+        lvl: 1, xp: 0, xpNext: this.xpNeed(1), set, ch, charId: this.cfg.charId, rank: cs.rank || 0,
+        tipos: (ch && ch.tipos) || [], // sus tipos (tabla de tipos): cuánto daño le hace cada golpe, en hurtPlayer
+        attacks: [], passives: {}, special: null, hp: 1, hitT: 0, rerolls: 1, regenAcc: 0,
+      };
+      // (solo si es de su tipo: SS.jutsuFits, desde el 05-12-2026)
+      for (const id of this.cfg.loadout) if (SS.jutsuReady(id) && (!SS.jutsuFits || SS.jutsuFits(ch, id))) this.P.attacks.push({ id, lvl: 1, t: rand(0.2, 0.8), st: {} });
+      // los niveles base de sus habilidades pasivas, comprados en su Entrenamiento: empieza la partida con ellas ya a ese
+      // nivel (salen en el HUD y al subir de nivel se siguen mejorando desde ahí)
+      const tr = cs.training || {};
+      for (const t of SS.TRAINING) if (t.passive && SS.PASSIVES[t.passive] && tr[t.id] > 0) this.P.passives[t.passive] = Math.min(tr[t.id], SS.PASSIVES[t.passive].max);
+      // sin ninguna: la gratis de su ficha (Save.freeStart, que es de su tipo) o, si tampoco, START_JUTSU
+      if (!this.P.attacks.length) {
+        const j0 = SS.Save && SS.Save.freeStart && this.cfg.charId ? SS.Save.freeStart(this.cfg.charId) : START_JUTSU;
+        const j = SS.jutsuReady(j0) ? j0 : START_JUTSU;
+        if (SS.jutsuReady(j)) this.P.attacks.push({ id: j, lvl: 1, t: rand(0.2, 0.8), st: {} });
+      }
+      if (SS.preloadAttackArt) SS.preloadAttackArt(); // los diseños de las técnicas, listos antes de lanzarlas (js/attacks.js)
+      if (SS.warmJutsuArt) for (const a of this.P.attacks) SS.warmJutsuArt(a.id); // (y los de las de inicio, ya descodificados)
+      this.recalc(true);
+      this.P.hp = this.P.hpMax;
+      this.P.rerolls = 1 + (this.S.reroll || 0);
+    }
+    // experiencia para pasar del nivel l al siguiente (XP_CURVE: a + b × l + c × l²; desde el 21-11-2026, más llana: con
+    // los enemigos soltando más experiencia cada minuto, hacia el minuto 25 se llega a ~nivel 80)
+    xpNeed(l) { return Math.round(XP_CURVE[0] + XP_CURVE[1] * l + XP_CURVE[2] * l * l); }
+    // Recalcula todas las estadísticas (personaje + rango + su entrenamiento + equipo + pasivas + habilidad especial). El
+    // entrenamiento es el de este personaje (el de su ficha en la cuenta: cada uno tiene el suyo)
+    recalc(first) {
+      const P = this.P, ch = P.ch, b = ch.stats, sv = this.save, add = {};
+      const put = (s, m = 1) => { for (const k in s) add[k] = (add[k] || 0) + s[k] * m; };
+      const tr = (sv.chars && sv.chars[P.charId] && sv.chars[P.charId].training) || {};
+      for (const t of SS.TRAINING) { const l = tr[t.id] || 0; if (l && t.s) put(t.s, l); } // (los niveles base de las pasivas ya van en P.passives)
+      for (const pid in P.passives) { const pp = SS.PASSIVES[pid], l = P.passives[pid]; put(pp.s, l); if (pp.top && l >= pp.max) put(pp.top); }
+      if (P.special && SS.SPECIALS && SS.SPECIALS[P.special]) put(SS.SPECIALS[P.special].s); // su habilidad especial
+      const rk = 1 + P.rank * SS.RANK_BONUS;
+      const S = {};
+      S.hpMax = Math.round(b.hp * rk * (1 + (add.hpPct || 0)));
+      S.dmg = (b.dmg || 1) * rk * (1 + (add.dmg || 0));
+      S.spd = BASE_SPD * (b.spd || 1) * Math.max(0.4, 1 + (add.spd || 0));
+      S.armor = (b.armor || 0) + (add.armor || 0);
+      S.cast = 1 + (add.cast || 0); // velocidad de casteo (Manos ágiles): divide la recarga de las técnicas
+      S.area = (b.area || 1) * (1 + (add.area || 0));
+      S.crit = (b.crit || 0.05) + (add.crit || 0);
+      S.regen = (b.regen || 0) + (add.regen || 0);
+      S.magnet = add.magnetAll ? Infinity : BASE_MAG * (b.magnet || 1) * (1 + (add.magnet || 0)); // Imán al máximo: todo, a cualquier distancia
+      S.xp = 1 + (add.xp || 0);
+      S.reroll = add.reroll || 0;
+      // (hasta el 02-12-2026 había más, que nada daba ya: vida fija, recarga, daño crítico, suerte, proyectiles extra,
+      // duración, esquiva, espinas, robo de vida, revivir y la reducción de daño de las evoluciones y las mejoras temporales)
+      const old = this.S;
+      this.S = S;
+      P.hpMax = S.hpMax;
+      if (!first && old && S.hpMax > old.hpMax) P.hp += S.hpMax - old.hpMax;
+      P.hp = Math.min(P.hp, P.hpMax);
+    }
+    // (El Kawarimi, un dash con un instante de invulnerabilidad con Espacio/Shift o su botón, se quitó el 20-11-2026: el
+    // dash ya no es de todos. P.dashT, P.dvx y P.dvy sirven para el empujón de la onda de los jefes, que lo desplaza, y
+    // para el dash de la habilidad especial que lo trae, el Super Saiyan: dash(), abajo.)
+    // Dash de la habilidad especial que lo tiene (SS.SPECIALS[id].dash: recarga cd s, recorre dist px en time s): sale
+    // disparado hacia donde se mueve (quieto, hacia donde mira), sin recibir daño mientras dura, dejando una estela de
+    // fantasmas (DASH_GHOST); los edificios y objetos le paran. Con Espacio / Mayús o el botón «Dash» (#btn-dash)
+    dash() {
+      const P = this.P, sp = P.special && SS.SPECIALS && SS.SPECIALS[P.special], D = sp && sp.dash;
+      if (!D || this.paused || this.over || P.hp <= 0 || P.dashCd > 0 || P.dashT > 0 || P.warp) return; // (ni en mitad de un teletransporte encadenado)
+      let dx = this.moveX || 0, dy = this.moveY || 0;
+      const L = Math.hypot(dx, dy);
+      if (L > 0.1) { dx /= L; dy /= L; }
+      else if (P.look !== undefined) { const a = (P.look * Math.PI) / 4; dx = Math.sin(a); dy = -Math.cos(a); } // (look: 0 arriba, en el sentido del reloj)
+      else { dx = P.face; dy = 0; }
+      const v = D.dist / D.time;
+      P.dashT = D.time; P.sDashT = D.time; P.dvx = dx * v; P.dvy = dy * v; P.dashCd = D.cd; P.ghostT = 0;
+      P.inv = Math.max(P.inv, D.time + 0.05);
+      if (Math.abs(dx) > 0.1) P.face = dx > 0 ? 1 : -1;
+      this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 4, r1: 26, c: sp.color, life: 0.3 });
+      SS.Audio && SS.Audio.sfx('dash');
+    }
+    // Nero (habilidad especial Ayuda de Nero, pet; NERO): this.nero = { x, y (su sombra en el suelo), alt (altura), t,
+    // tg (contra quién se lanza), dx, dy (hacia dónde), left (lo que le queda de pasada), cd, face, hits }. Sin la
+    // habilidad, no está. Acompaña al personaje a su espalda; cada every s, si hay un enemigo (o cofre) a menos de range
+    // px del personaje, se lanza contra él, lo atraviesa (y a todos los que pilla por el camino) y vuelve
+    updateNero(dt) {
+      const P = this.P, sp = P.special && SS.SPECIALS && SS.SPECIALS[P.special];
+      if (!sp || sp.pet !== 'nero' || P.hp <= 0) { if (!sp || sp.pet !== 'nero') this.nero = null; return; }
+      const C = NERO, fx = P.x - P.face * C.follow[0], fy = P.y + C.follow[1];
+      let N = this.nero;
+      if (!N || Math.hypot(N.x - P.x, N.y - P.y) > 420) N = this.nero = { x: fx, y: fy, alt: C.alt, t: 0, tg: null, dx: 0, dy: 0, left: 0, cd: 0.5, face: P.face, hits: new Map() };
+      N.t += dt; N.cd -= dt;
+      if (N.tg && (N.tg.dead || N.tg.hp <= 0)) N.tg = null;
+      if (!N.tg && N.left <= 0 && N.cd <= 0) {
+        const e = this.nearest(P.x, P.y, C.range);
+        if (e) { N.tg = e; N.cd = C.every; }
+      }
+      if (N.tg || N.left > 0) {
+        // lanzándose: hacia el objetivo (sigue su posición) y, al alcanzarlo, over px más en esa dirección
+        if (N.tg) {
+          const dx = N.tg.x - N.x, dy = N.tg.y - 4 - N.y, d = Math.hypot(dx, dy);
+          if (d > 0.01) { N.dx = dx / d; N.dy = dy / d; }
+          if (d < C.speed * dt + 2) { N.tg = null; N.left = C.over; }
+        }
+        const step = C.speed * dt;
+        N.x += N.dx * step; N.y += N.dy * step; if (!N.tg) N.left -= step;
+        if (Math.abs(N.dx) > 0.2) N.face = N.dx > 0 ? 1 : -1;
+        N.alt += (C.dive - N.alt) * Math.min(1, dt * 10);
+        // daña a los que atraviesa
+        for (const e of this.enemiesIn(N.x, N.y, C.r)) {
+          if ((N.hits.get(e) || 0) > this.time) continue;
+          N.hits.set(e, this.time + C.hitCd);
+          this.hitEnemy(e, C.dmg * this.S.dmg, { src: 'nero' });
+        }
+        if (N.hits.size > 60) for (const [e, t] of N.hits) if (t < this.time) N.hits.delete(e);
+      } else {
+        // a la espalda del personaje, siguiéndole con suavidad
+        const k = Math.min(1, dt * 7);
+        N.x += (fx - N.x) * k; N.y += (fy - N.y) * k;
+        N.alt += (C.alt - N.alt) * Math.min(1, dt * 6);
+        N.face = P.face;
+      }
+    }
+    // Clones del Kage Bunshin (habilidad especial con clones; KAGE): this.clones = [{ x, y, side (-1 izquierda, 1
+    // derecha), id (su técnica: una de P.attacks), t (lo que falta para lanzarla) }]. Sin la habilidad, no están (al
+    // ponérsela o quitársela, una nube de humo donde aparecen o desaparecen). Cada uno lanza una sola técnica de la
+    // build, elegida al azar al aparecer: si puede, distinta de la del otro; si la build aún no tiene bastantes y les
+    // toca la misma (o ninguna), el que la comparte elige otra en cuanto haya una que no lleve nadie. La lanza desde su
+    // sitio, a su nivel, con clones.dmg × el daño y clones.cast × la velocidad de casteo del personaje
+    // (SS.Weapons.castFrom); su daño se apunta a «Kage Bunshin» (bunshin) en los resultados
+    updateClones(dt) {
+      const P = this.P, sp = P.special && SS.SPECIALS && SS.SPECIALS[P.special], C = sp && sp.clones;
+      const puff = (c) => this.addFx({ type: 'smoke', x: c.x, y: c.y - 14, life: 0.45, size: 1.1 });
+      if (!C) { if (this.clones) { for (const c of this.clones) puff(c); this.clones = null; } return; }
+      if (!this.clones) {
+        this.clones = [];
+        for (let i = 0; i < C.n; i++) { const side = i % 2 ? 1 : -1, c = { side, x: P.x + side * KAGE.dx * (1 + Math.floor(i / 2)), y: P.y + KAGE.dy, id: null, t: rand(0.4, 0.9) }; this.clones.push(c); puff(c); }
+        SS.Audio && SS.Audio.sfx('dash');
+      }
+      const ids = P.attacks.map((a) => a.id);
+      this.clones.forEach((c, i) => {
+        // su técnica: al azar entre las que no lleva otro clon (si no queda ninguna, cualquiera)
+        const others = this.clones.filter((o) => o !== c).map((o) => o.id), free = ids.filter((id) => !others.includes(id));
+        if (ids.length && (!c.id || !ids.includes(c.id) || (others.includes(c.id) && free.length && i > 0))) { const pool = free.length ? free : ids; c.id = pool[Math.floor(Math.random() * pool.length)]; }
+        // a la espalda del personaje, a su lado
+        const tx = P.x + c.side * KAGE.dx * (1 + Math.floor(i / 2)), ty = P.y + KAGE.dy, k = 1 - Math.exp(-dt * KAGE.follow);
+        if (Math.hypot(tx - c.x, ty - c.y) > 200) { c.x = tx; c.y = ty; } else { c.x += (tx - c.x) * k; c.y += (ty - c.y) * k; }
+        if (P.hp <= 0 || this.over || !SS.Weapons || !SS.Weapons.castFrom) return;
+        const a = c.id && P.attacks.find((x) => x.id === c.id); if (!a) return;
+        c.t -= dt; if (c.t > 0) return;
+        c.t = SS.Weapons.castFrom(this, a, c, C.dmg, C.cast, 'bunshin');
+      });
+    }
+    // el borde de chakra de los clones (KAGE.outline), en px de lienzo: como el de los enemigos (foeOutline)
+    kageOutline(rs) {
+      const O = KAGE.outline, k = '_kol' + rs;
+      return this[k] || (this[k] = { c: O.c, w: Math.max(1, Math.round(rs * O.w)), a: O.a });
+    }
+    // Nero: su sombra en el suelo y, encima (a su altura, subiendo y bajando), su vuelo; mira hacia donde va (el dibujo
+    // mira de frente con la cola a la derecha: hacia la derecha se refleja, para que la cola quede detrás)
+    drawNero(ctx, N, cx, cy) {
+      const C = NERO, im = C.img; if (!(im.complete && im.naturalWidth)) return;
+      const x = N.x - cx, y = N.y - cy, a = N.alt + Math.sin(N.t * 4) * C.bob, S = C.size;
+      ctx.save();
+      ctx.globalAlpha = 0.22; ctx.fillStyle = '#000000'; ctx.beginPath(); ctx.ellipse(x, y, 6, 2, 0, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true;
+      const f = Math.floor(N.t * C.fps) % C.n, c = FX.pixCell(C, f, (this.rs * S) / C.cell);
+      ctx.translate(x, y - a); if (N.face > 0) ctx.scale(-1, 1);
+      ctx.drawImage(c, -S / 2, -S / 2, S, S);
+      ctx.restore();
+    }
+    // ---- Hacia dónde mira el personaje ----
+    // Al lanzar una técnica a distancia, hacia donde la lanza, y lo mantiene AIM_HOLD s (o lo que dure, como el rayo del
+    // Ataque distante en línea) aunque se mueva hacia el otro lado (aim). El resto del tiempo, hacia donde se mueve.
+    // Mientras está bloqueado, moverse no le hace girarse.
+    // P.face: izquierda o derecha (las animaciones, dibujadas de lado) · P.look: una de las 8 direcciones (look8), con la
+    // que se dibuja si su animación está en 8 direcciones (dirAnims)
+    facingLocked() { const P = this.P; return !!P.act || P.aimT > 0; }
+    // Una técnica a distancia lanzada hacia (x, y) (px del mundo): se gira hacia allí durante `hold` s. Si está haciendo
+    // el gesto de lanzar otra (castGesture), se gira al acabarlo, si aún dura
+    aim(x, y, hold = AIM_HOLD) {
+      const P = this.P, dx = x - P.x, dy = y - P.y; if (Math.hypot(dx, dy) < 2) return;
+      P.aimFace = Math.abs(dx) >= 2 ? (dx > 0 ? 1 : -1) : P.face; P.aimLook = look8(dx, dy); P.aimT = Math.max(P.aimT || 0, hold);
+      if (!P.act) { P.face = P.aimFace; P.look = P.aimLook; }
+    }
+    // Gesto al lanzar una técnica (las que lo piden: `gesture` en su perfil de js/attacks.js), hacia donde la lanza (aim
+    // ya le ha girado): un puñetazo al aire (su animación punch, sin golpe ni efectos). Se puede seguir moviendo. No
+    // interrumpe otro gesto ni un empujón. P.act = { a: la animación, t: su tiempo }
+    castGesture() {
+      const P = this.P, a = P.set && P.set.anims && P.set.anims.punch;
+      if (!a || P.act || P.dashT > 0 || P.hp <= 0) return;
+      P.act = { a, t: Math.max(0, (a.hit || 0) / a.fps - CAST_LEAD) };
+    }
+    // Evento de la animación del personaje, colocado en el mundo respecto a sus pies: temblor de cámara (shake) y, si lo
+    // pide, un anillo que se expande (ring: color; ringR radio, ringW grosor). En una animación en 8 direcciones
+    // (dirAnims), lo que en la hoja de lado va «delante» (x) va en la dirección en la que mira
+    spawnEv(ev, a) {
+      const P = this.P, p = a ? SS.Anim.evPos(P.set, a, ev) : { x: ev.x || 0, y: ev.y || 0 };
+      let x = P.x + P.face * p.x, y = P.y + p.y;
+      if (a && a.dirs) {
+        const ang = ((P.look * 45 - 90) * Math.PI) / 180;
+        x = P.x + p.x * Math.cos(ang); y = P.y + p.y + p.x * Math.sin(ang);
+      }
+      if (ev.ring) this.addFx({ type: 'ring', x, y, r0: 4, r1: ev.ringR || 50, c: ev.ring, w: ev.ringW || 2, life: ev.life || 0.4 });
+      if (ev.shake) this.cam.shake = Math.max(this.cam.shake, ev.shake);
+    }
+    // (El definitivo, con su carga de chakra, y los ataques básicos cuerpo a cuerpo se quitaron el 02-12-2026)
+
+    // ================= BUCLE =================
+    frame(ts) {
+      if (!this.running) return;
+      // Límite de FPS (Ajustes → Gráficos: fpsCap; 0, sin límite): con la pantalla a más hercios, se salta los fotogramas
+      // que llegan antes de tiempo (con medio ms de margen; si se queda muy atrás, no intenta recuperarlos)
+      const cap = +this.save.settings.fpsCap || 0;
+      if (cap > 0) {
+        const step = 1000 / cap;
+        if (ts < this.nextAt - 0.5) { requestAnimationFrame((t) => this.frame(t)); return; }
+        this.nextAt = Math.max(this.nextAt + step, ts + step * 0.5);
+      }
+      const dt = Math.min(0.25, Math.max(0, (ts - this.last) / 1000));
+      this.last = ts;
+      this.padTick(); // (el mando, también con la partida en pausa: maneja sus ventanas)
+      // FPS de verdad (los fotogramas que se pintan): para el contador (SS.Perf) y, en calidad Auto, para bajar un
+      // escalón si va a menos de 40 durante 4 s seguidos (no con la partida en pausa)
+      this.fpsN++; this.fpsT += dt;
+      if (this.fpsT >= 0.5) {
+        const fps = this.fpsN / this.fpsT; this.fpsN = 0; this.fpsT = 0;
+        if (SS.Perf) SS.Perf.gameFps(fps);
+        if (this.qAuto && !this.paused && !this.over && fps < 40 && (!cap || cap > 45)) {
+          if ((this.slowT += 0.5) >= 4) { this.slowT = 0; const i = QORDER.indexOf(this.qKey); if (i < QORDER.length - 1) { this.qKey = QORDER[i + 1]; this.Q = SS.QUALITY[this.qKey]; this.resize(); } }
+        } else this.slowT = 0;
+      }
+      this.realTime += dt;
+      // Subpasos fijos: el tiempo de juego sigue al real aunque el navegador baje los FPS
+      let acc = dt;
+      while (acc > 0.0001) {
+        const st = Math.min(0.034, acc);
+        acc -= st;
+        if (!this.paused && !this.over) this.update(st * (this.slowmo ? 0.35 : 1));
+        else if (this.over) { this.updateEnd(st); this.updateFx(st); }
+      }
+      this.render();
+      this.cfg.ui.hud(this, dt);
+      requestAnimationFrame((t) => this.frame(t));
+    }
+    update(dt) {
+      // durante la cinemática del jefe final, el resto de la partida se queda quieto (ver updateCine)
+      if (this.cine) { this.updateCine(dt); return; }
+      if (this.bars > 0) this.bars = Math.max(0, this.bars - dt * 1.6); // (sus franjas negras se van al acabar)
+      this.time += dt;
+      if (this.fade && (this.fade.t += dt) >= this.fade.dur) this.fade = null;
+      this.warmNext();
+      if (this.slowmo) { this.slowmo -= dt / 0.35; if (this.slowmo <= 0) this.slowmo = 0; }
+      this.updateTime(dt);
+      this.updateFoes(dt);
+      this.updatePlayer(dt);
+      this.buildGrid();
+      this.updateNero(dt);
+      this.updateClones(dt);
+      this.updateEnemies(dt);
+      if (this.boss) this.updateBoss(dt);
+      if (this.dyingBoss) { const d = this.dyingBoss; d.deadT += dt; d.flash = Math.max(0, d.flash - dt); if (d.deadT > d.deadDur) { this.dyingBoss = null; this.freeBoss(d); } }
+      if (this.finalBoss && !this.inRift) this.updateFinal(dt);
+      if (SS.Weapons) SS.Weapons.update(this, dt); // técnicas del jugador (perfiles de ataque: js/attacks.js)
+      this.updateProj(dt);
+      this.updateEProj(dt);
+      this.updateTele(dt);
+      this.updatePicks(dt);
+      this.updateChests(dt);
+      this.updateBreakables(dt);
+      this.updatePortal(dt);
+      this.updateFx(dt);
+      // los golpes fuertes (explosiones, golpes de jefe: temblor de 7 o más) también hacen vibrar el mando, una vez cada uno
+      if (this.pad && SS.Input) { if (this.cam.shake >= 7 && !this.rumbled) { this.rumbled = true; SS.Input.vibrate(this.save.settings, 0.8, 0.6, 220); } else if (this.cam.shake < 3) this.rumbled = false; }
+      this.cam.shake = Math.max(0, this.cam.shake - dt * 20);
+      this.flashT = Math.max(0, this.flashT - dt);
+      if (this.queue > 0 && !this.paused && this.P.hp > 0) { this.queue--; this.levelUp(); }
+    }
+    updatePlayer(dt) {
+      const P = this.P, S = this.S, pd = this.pad;
+      let mx = (this.held('right') ? 1 : 0) - (this.held('left') ? 1 : 0), my = (this.held('down') ? 1 : 0) - (this.held('up') ? 1 : 0);
+      if (pd && (pd.mx || pd.my)) { mx = pd.mx; my = pd.my; } // mando: joystick izquierdo (con su inclinación) o cruceta
+      if (this.joy.on) { mx = this.joy.x; my = this.joy.y; }
+      const L = Math.hypot(mx, my);
+      if (L > 1) { mx /= L; my /= L; }
+      this.moveX = mx; this.moveY = my;
+      P.inv = Math.max(0, P.inv - dt); P.actT = Math.max(0, P.actT - dt); P.hitT = Math.max(0, P.hitT - dt);
+      // dash de la habilidad especial: su recarga y, mientras dura, su estela de fantasmas (ver dash)
+      P.dashCd = Math.max(0, P.dashCd - dt);
+      for (const g of P.ghosts) g.t += dt;
+      if (P.ghosts.length && P.ghosts[0].t > DASH_GHOST.life) P.ghosts = P.ghosts.filter((g) => g.t <= DASH_GHOST.life);
+      if (P.sDashT > 0) { P.sDashT -= dt; P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = DASH_GHOST.every; P.ghosts.push({ x: P.x, y: P.y, t: 0 }); if (P.ghosts.length > DASH_GHOST.max) P.ghosts.shift(); } }
+      // movimiento por subpasos: los edificios y objetos del mapa bloquean incluso durante un empujón (dashT: la onda de
+      // un jefe le desplaza; mientras, no se controla)
+      // los charcos (ZONES): la electricidad acelera y la lava quema (el agua frena: slowAt)
+      const zone = (P.zone = this.world.zoneAt(P.x, P.y));
+      // en mitad de un teletransporte encadenado (P.warp, js/attacks.js) no se controla: lo mueve la técnica, de salto en
+      // salto, y nada le empuja. Su seguro (left): si la secuencia se perdiera, se acaba igual
+      if (P.warp) { P.dashT = 0; P.warp.hide = Math.max(0, P.warp.hide - dt); if ((P.warp.left -= dt) <= 0) P.warp = null; }
+      else if (P.dashT > 0) { P.dashT -= dt; this.world.move(P, P.dvx * dt, P.dvy * dt); }
+      else { const sp = S.spd * this.world.slowAt(P.x, P.y) * (zone === 'elec' ? ZONES.spd : 1); this.world.move(P, mx * sp * dt, my * sp * dt); }
+      if (zone === 'lava' && P.hp > 0) { if (!(P.burnT > 0)) P.burnTick = 0; P.burnT = ZONES.burn.dur; }
+      if (P.burnT > 0) { P.burnT -= dt; P.burnTick -= dt; if (P.burnTick <= 0) { P.burnTick += ZONES.burn.every; this.burnPlayer(); } }
+      this.pushFromChests(P);
+      // hacia dónde mira (ver facingLocked): tras lanzar una técnica, hacia donde la lanzó; si no, hacia donde se mueve
+      P.aimT = Math.max(0, (P.aimT || 0) - dt);
+      if (!P.act) {
+        if (P.aimT > 0) { P.face = P.aimFace; P.look = P.aimLook; }
+        else if (L > 0.1) { if (Math.abs(mx) > 0.1) P.face = mx > 0 ? 1 : -1; P.look = look8(mx, my); }
+      }
+      if (L > 0.1) P.dir = dirOf(mx, my);
+      const moving = !P.warp && (L > 0.1 || P.dashT > 0);
+      // el gesto de lanzar una técnica (castGesture), mientras dura su animación
+      if (P.act) { P.act.t += dt; if (P.act.t >= P.act.a.dur) P.act = null; }
+      // animación: gesto de lanzar > dash (el del Super Saiyan: correr) > daño > caminar / correr > reposo (las que el
+      // personaje no tenga se saltan). Camina si avanza despacio: joystick poco inclinado o terreno que frena (agua,
+      // barro...).
+      P.hurtT = Math.max(0, (P.hurtT || 0) - dt);
+      const A = (n) => !!(P.set && P.set.anims[n]);
+      const slow = P.dashT <= 0 && Math.min(1, L) * this.world.slowAt(P.x, P.y) < 0.7 && A('walk');
+      const anim = P.act ? 'punch' : P.sDashT > 0 ? 'run' : P.hurtT > 0 && A('hurt') ? 'hurt' : moving ? (slow ? 'walk' : 'run') : 'idle';
+      const t0 = anim === P.anim ? P.at : -1e-4;
+      if (anim !== P.anim) { P.anim = anim; P.at = 0; } else P.at += dt;
+      if (P.act) P.at = P.act.t;
+      // eventos ligados a los fotogramas (el temblor de la derrota…); el gesto de lanzar una técnica, sin los de su animación
+      if (A(anim) && !P.act) { const a = P.set.anims[anim]; for (const ev of SS.Anim.fired(a, t0, P.at)) this.spawnEv(ev, a); }
+      // regeneración
+      P.regenAcc += S.regen * dt;
+      if (P.regenAcc >= 1) { const h = Math.floor(P.regenAcc); P.regenAcc -= h; this.heal(h, false); }
+      // cámara: sigue al personaje con suavidad, igual a cualquier ritmo de fotogramas (exponencial); en la lucha contra el
+      // jefe final, inclinada hacia él (CAM_FINAL)
+      const fb = this.finalBoss && !this.inRift && !this.cine ? this.finalBoss : null;
+      const lx = fb ? clamp((fb.x - P.x) * CAM_FINAL.k, -CAM_FINAL.x, CAM_FINAL.x) : 0, ly = fb ? clamp((fb.y - 76 - (P.y - 16)) * CAM_FINAL.k, -CAM_FINAL.y, CAM_FINAL.y) : 0;
+      const tx = P.x + lx - this.vw / 2, ty = P.y - 16 + ly - this.vh / 2, kc = 1 - Math.exp(-dt * 9);
+      this.cam.x += (tx - this.cam.x) * kc;
+      this.cam.y += (ty - this.cam.y) * kc;
+    }
+    heal(n, show = true) {
+      const P = this.P; if (P.hp <= 0) return;
+      const before = P.hp; P.hp = Math.min(P.hpMax, P.hp + n);
+      if (show && P.hp - before >= 1) this.num(P.x, P.y - 42, '+' + Math.round(P.hp - before), '#7aff8a');
+    }
+    // La lava quema (ZONES.burn): un trozo de su vida máxima, sin armadura ni invulnerabilidad, con su número en naranja
+    // (salvo en mitad de un teletransporte encadenado: es invulnerable a todo mientras dura)
+    burnPlayer() {
+      const P = this.P; if (P.hp <= 0 || this.over || P.warp) return;
+      if (this.inRift && this.inRift.state === 'won') return;
+      const d = Math.max(ZONES.burn.min, P.hpMax * ZONES.burn.pct);
+      P.hp -= d; P.hitT = 0.12;
+      this.stats.dmgTaken = (this.stats.dmgTaken || 0) + d;
+      this.num(P.x + rand(-4, 4), P.y - 38, Math.round(d), '#ff8a2a');
+      if (P.hp <= 0) { if (this.inRift) this.riftLost(); else { P.hp = 0; this.endRun(); } }
+    }
+    // Fuego sobre el personaje mientras se quema (la lava) y chispas a sus pies sobre la electricidad: píxeles sueltos del
+    // tamaño de los del suelo (0,5 px del juego)
+    drawPlayerZone(ctx, cx, cy) {
+      const P = this.P; if (P.hp <= 0 || this.over) return;
+      const t = this.realTime, h2 = SS.PX.hash2, u = 0.5, snap = (v) => Math.round(v / u) * u;
+      if (P.burnT > 0) for (let i = 0; i < 7; i++) {
+        const ph = (t * 1.8 + i * 0.29) % 1, x = P.x - 9 + h2(i, Math.floor(t * 1.8 + i * 0.29), 5) * 18, y = P.y - 4 - ph * 34;
+        ctx.fillStyle = ph < 0.3 ? '#fff0a0' : ph < 0.65 ? '#ffb43a' : '#e0401a';
+        const s = ph < 0.65 ? 1.5 : 1; ctx.fillRect(snap(x - cx), snap(y - cy), s, s);
+      }
+      if (P.zone === 'elec') for (let i = 0; i < 3; i++) {
+        const k = Math.floor(t * 14) + i * 7, x = P.x - 10 + h2(k, i, 9) * 20, y = P.y - 2 - h2(i, k, 9) * 10;
+        ctx.fillStyle = i ? '#5ad8ff' : '#fff27a'; ctx.fillRect(snap(x - cx), snap(y - cy), u, 1.5); ctx.fillRect(snap(x - cx) + u, snap(y - cy) + 1.5, u, 1);
+      }
+    }
+    // src: quién golpea, para la tabla de tipos: un enemigo o un jefe (su tipo principal, el primero de `tipos`) o el
+    // tipo del golpe (un proyectil, que lo lleva en q.tipo); sin tipo, ×1 · lethal: golpe mortal (el jefe final): sin
+    // armadura ni tipos; solo lo evita ser invulnerable (los instantes tras recibir un golpe o al empezar)
+    hurtPlayer(dmg, src, lethal) {
+      const P = this.P, S = this.S;
+      if (P.inv > 0 || P.warp || P.hp <= 0 || this.over) return; // (P.warp: en mitad de un teletransporte encadenado, invulnerable)
+      if (this.inRift && this.inRift.state === 'won') return; // (grieta ganada: lo que quede del jefe ya no hace daño)
+      const red = S.armor / (S.armor + 15);
+      // tabla de tipos: el tipo del golpe contra los del personaje (con dos, la media; js/data/tipos.js)
+      const tp = typeof src === 'string' ? src : src && src.tipos ? src.tipos[0] : null, tm = lethal || !tp ? 1 : SS.tipoMulVs(tp, P.tipos);
+      const d = lethal ? P.hp : Math.max(1, dmg * tm * (1 - red));
+      P.hp -= d; P.inv = 0.45; P.hitT = 0.18; P.hurtT = P.set && P.set.anims.hurt ? P.set.anims.hurt.dur : 0.25;
+      this.stats.dmgTaken = (this.stats.dmgTaken || 0) + d;
+      this.num(P.x, P.y - 38, Math.round(d), tm > 1 ? TIPO_NUM.hurtEff : tm < 1 ? TIPO_NUM.hurtWeak : '#ff5a5a', tm > 1);
+      this.cam.shake = Math.max(this.cam.shake, lethal ? 8 : 3);
+      // vibración del mando al recibir daño (más fuerte cuanto más daño, sobre su vida máxima; Ajustes → Controles)
+      if (this.pad && SS.Input) SS.Input.vibrate(this.save.settings, Math.min(1, 0.35 + (d / P.hpMax) * 3), 0.3, lethal ? 400 : 140);
+      SS.Audio && SS.Audio.sfx('hurt');
+      if (P.hp <= 0) {
+        if (this.inRift) this.riftLost(); // en una grieta, solo te expulsa
+        else { P.hp = 0; this.endRun(); }
+      }
+    }
+
+    // ================= TIEMPO =================
+    // Escalón de dificultad: 1 al empezar y uno más cada WAVE_T segundos (16 al minuto 30). Sustituye a las antiguas
+    // rondas en la vida y el daño de los enemigos, su ritmo de aparición y sus habilidades, y en el botín.
+    wave() { return 1 + Math.floor(this.time / WAVE_T); }
+    updateTime(dt) {
+      if (this.inRift) { this.updateRiftArena(dt); return; }
+      const t = this.time;
+      if (t < 2) return; // un respiro al empezar
+      if (!this.prueba) this.spawnTick(dt); // (la partida de prueba del jefe final, sin enemigos normales)
+      // grietas dimensionales: una cada 1:30, 2:00 o 2:30 al azar (RIFT_GAPS; la cuenta se para dentro de una grieta),
+      // hasta el minuto 30 (la primera, justo al 1:30, 2:00 o 2:30 del reloj de la partida)
+      if (t < FINAL_T) {
+        this.riftT -= dt;
+        if (this.riftT <= 0) { this.riftT = riftGap(); if (!this.portal && this.rifts().length) this.openRift(); }
+      }
+      // oleadas cada 6 minutos y jefes del mapa cada 3, hasta el minuto 30 (si una marca pasó dentro de una grieta, sale
+      // al volver)
+      this.surgeT = Math.max(0, this.surgeT - dt);
+      if (t < FINAL_T) {
+        const wv = Math.floor(t / WAVES.every); if (wv > this.waveMark && this.foeTypes().length) { this.waveMark = wv; this.startWave(wv); } // (si los enemigos aún se preparan, en cuanto estén)
+        const mb = Math.floor(t / MAP_BOSS.every); if (mb > this.mapBossMark) { this.mapBossMark = mb; if (!this.boss) this.callMapBoss(); }
+      }
+      // cada 5 minutos: cambia el terreno (con su aviso)
+      const mk = Math.floor(t / 300);
+      if (mk > this.mark && t < FINAL_T) {
+        this.mark = mk;
+        this.setTerrain(Math.min(mk, SS.TERRAINS.length - 1));
+        SS.Audio && SS.Audio.sfx('round');
+      }
+      // el jefe final: aviso un minuto antes (su hoja empieza a descargarse) y llegada al minuto 30
+      if (!this.finalWarn && t >= FINAL_T - 60) { this.finalWarn = true; SS.Anim.need(FINAL_SET); this.banner('Algo se acerca…', '#ff8a8a', 2.6); SS.Audio && SS.Audio.sfx('warn'); }
+      if (!this.finalBoss && t >= FINAL_T) this.summonFinal();
+    }
+    // Oleada n (WAVES): aviso, un anillo de enemigos alrededor del personaje (justo fuera de la pantalla, repartidos por
+    // igual; de los tipos que hay ahora) y un rato con más enemigos (surgeT)
+    startWave(n) {
+      const ids = this.foeTypes(); if (!ids.length) return;
+      const P = this.P, N = WAVES.ring[0] + WAVES.ring[1] * n, D = Math.hypot(this.vw, this.vh) / 2 + 14, a0 = Math.random() * TAU;
+      for (let i = 0; i < N; i++) {
+        const a = a0 + (i / N) * TAU; let x = P.x + Math.cos(a) * D, y = P.y + Math.sin(a) * D * 0.85;
+        if (this.world.blocked(x, y, 7)) { x = P.x + Math.cos(a) * (D + 30); y = P.y + Math.sin(a) * (D + 30) * 0.85; }
+        if (!this.world.blocked(x, y, 7)) this.spawnFoe(ids[Math.floor(Math.random() * ids.length)], x, y);
+      }
+      this.surgeT = WAVES.surge;
+      this.banner('¡Oleada de enemigos!', '#ff6a4a', 2.2, true);
+      SS.Audio && SS.Audio.sfx('warn');
+    }
+    // Jefe del mapa (MAP_BOSS): uno al azar de los que tienen hoja, con su aviso; aparece 1,6 s después cerca del personaje.
+    // Se elige con antelación (nextMapBoss: al empezar y al salir el anterior) para que su hoja ya esté descargada
+    callMapBoss() {
+      const id = SS.BOSSES[this.nextMapBoss] ? this.nextMapBoss : this.pickMapBoss();
+      if (!id) return;
+      this.nextMapBoss = this.pickMapBoss(id);
+      this.banner('¡JEFE! ' + SS.BOSSES[id].name, '#ff5a5a', 2.4);
+      this.cfg.ui.bossIntro(SS.BOSSES[id]);
+      this.tele.push({ type: 'spawnBoss', t: 1.6, id });
+      SS.Audio && SS.Audio.sfx('boss');
+    }
+    // El siguiente jefe del mapa: uno al azar de los que tienen hoja (si hay más de uno, otro que no sea not), y su hoja
+    // empieza a descargarse
+    pickMapBoss(not) {
+      const all = Object.keys(SS.BOSSES).filter((b) => SS.BOSSES[b].rift && SS.Anim.has('boss:' + b));
+      const ids = all.length > 1 ? all.filter((b) => b !== not) : all;
+      if (!ids.length) return null;
+      const id = ids[Math.floor(Math.random() * ids.length)];
+      SS.Anim.need('boss:' + id);
+      return id;
+    }
+    // Suelta los fotogramas reducidos de un jefe que ya no se ve (SS.Anim.release; 28-11-2026: con 20 jefes, cada uno
+    // que salía dejaba guardados los suyos toda la partida). Si vuelve a salir, se rehacen. No si sigue otro con su hoja
+    freeBoss(e) {
+      if (!e || !e.id) return;
+      const busy = [this.boss, this.saved && this.saved.boss, this.dyingBoss].some((b) => b && b !== e && b.id === e.id);
+      if (!busy) SS.Anim.release('boss:' + e.id);
+    }
+    // Cambia de terreno (n: índice de SS.TERRAINS o 'final', el del jefe final). El nuevo se genera alrededor del
+    // personaje: su zona de aparición queda centrada en él. Enemigos y botín siguen donde estaban; los enemigos que caen
+    // dentro de un obstáculo nuevo se apartan. Los cofres que quedaban sin romper eran del terreno anterior: se van con él
+    // y el nuevo trae los suyos (ver MAP_CHEST). Cada terreno usa otra
+    // semilla: aunque compartan diseño, el terreno generado es distinto. El cambio se ve fluido: el terreno anterior se
+    // desvanece difuminándose mientras aparece el nuevo (fade, ver render), y sale el aviso con su nombre.
+    setTerrain(n) {
+      const P = this.P, T = n === 'final' ? SS.FINAL_TERRAIN : SS.TERRAINS[n], old = this.world;
+      this.terrainDef = T;
+      this.world = this.mainWorld = new SS.World(T.biome, this.seed + (n === 'final' ? 97 : n) * 7919, { origin: { x: Math.round(P.x), y: Math.round(P.y) } });
+      for (const e of this.enemies) if (!e.dead) this.world.collide(e);
+      if (this.boss) this.world.collide(this.boss);
+      this.chests = []; this.vaults = []; this.chestScan = 0; this.breakables = []; this.propScan = 0;
+      this.fade = { world: old, t: 0, dur: FADE_T };
+      this.terrainIntro(n);
+      return T;
+    }
+    // Aviso con el nombre del terreno al llegar a él (n: índice de SS.TERRAINS o 'final'); debajo, cuál es y en qué minuto
+    terrainIntro(n) {
+      const T = n === 'final' ? SS.FINAL_TERRAIN : SS.TERRAINS[n]; if (!T || !this.cfg.ui.terrainPop) return;
+      const sub = n === 'final' ? 'Minuto 30 · Batalla final' : (n ? n * 5 + ' minutos · ' : '') + 'Terreno ' + (n + 1) + ' de ' + SS.TERRAINS.length;
+      this.cfg.ui.terrainPop(T.name, sub, T.color || '#ffd84a');
+    }
+    // Deja preparados (decodificados) los dibujos de los objetos del próximo terreno, uno por paso: en los 30 s antes del
+    // cambio y, mientras hay una grieta abierta, los del Coliseo Final (el de las grietas). Así, al aparecer, no hay que
+    // prepararlos todos de golpe (un tirón)
+    // (el resto del tiempo, los del terreno actual que aún no hayan salido en pantalla)
+    warmNext() {
+      if (!SS.World.warmSprites || this.inRift) return;
+      const next = Math.floor(this.time / 300) + 1;
+      const T = this.portal ? SS.RIFT_TERRAIN : next * 300 - this.time > 30 ? this.terrainDef : next >= SS.TERRAINS.length ? SS.FINAL_TERRAIN : SS.TERRAINS[next];
+      if (!T || !T.biome) return;
+      SS.World.warmSprites(T.biome, 1);
+    }
+    // Imagen de la pantalla tal como está (para difuminarla al entrar o salir de una grieta)
+    snapshot() { const c = document.createElement('canvas'); c.width = this.cv.width; c.height = this.cv.height; c.getContext('2d').drawImage(this.cv, 0, 0); return c; }
+    // ================= ENEMIGOS: LOS PERSONAJES DE LA COLECCIÓN =================
+    // Salen todos los personajes que tienen hoja menos el que se juega, pero no todos a la vez: hay un grupo de FOE.roster
+    // tipos con su hoja descargada y preparada (SS.Anim.prepare: sus fotogramas reducidos a la resolución de la pantalla,
+    // poco a poco, sin tirones). Cada FOE.rotate segundos entran FOE.swap tipos nuevos y, en cuanto están listos, se
+    // retiran los más antiguos (dejan de salir; sus fotogramas se sueltan cuando no queda ninguno vivo). Qué tipos entran
+    // depende de su rareza y del minuto (FOE.weight, FOE.bias, FOE.from): al principio, sobre todo Comunes y Raros.
+    // Si no hay ningún otro personaje con hoja, el enemigo es el propio personaje que se juega.
+    initFoes() {
+      const all = (SS.CHAR_ORDER || Object.keys(SS.CHARS)).filter((id) => SS.Anim && SS.Anim.has(id)), others = all.filter((id) => id !== this.cfg.charId);
+      this.foePool = others.length ? others : all;
+      this.foes = new Map(); this.foeRs = this.rs; this.foeT = FOE.rotate; this.foeGc = 1;
+      this.foeSkip = {}; this.foeRefill = 1; this.foeLost = 0; // los que no se pudieron descargar: hasta cuándo no se eligen y cuántos faltan
+      for (let i = 0; i < FOE.roster; i++) this.addFoe();
+    }
+    // Añade al grupo un tipo nuevo (por rareza y minuto, entre los que no están ya) y empieza a prepararlo. Si el grupo
+    // está vacío y ninguno puede salir aún por su rareza (FOE.from: p. ej. solo hay Únicos), sale igualmente uno
+    // de ellos: siempre hay enemigos desde el principio
+    addFoe() {
+      const min = this.time / 60, ok = (id) => !this.foes.has(id) && !((this.foeSkip || {})[id] > this.time);
+      let list = this.foePool.filter((id) => ok(id) && FOE.from[SS.CHARS[id].rarity || 0] <= min);
+      if (!list.length && !this.foes.size) list = this.foePool.filter(ok);
+      if (!list.length) return null;
+      const id = pickW(list, (k) => { const r = SS.CHARS[k].rarity || 0; return FOE.weight[r] * (1 + min * FOE.bias[r]); });
+      // jobRs: resolución a la que se está preparando; drawRs: a la que ya está preparado (0: aún a ninguna)
+      const f = { id, job: SS.Anim.prepare(id, FOE_ANIMS, this.rs * FOE.scale, this.foeOutline(this.rs)), jobRs: this.rs, drawRs: 0, retired: false };
+      this.foes.set(id, f);
+      return f;
+    }
+    // El borde rojo de los enemigos (FOE.outline) a la resolución rs: su grosor en px de la pantalla (o.outline de
+    // SS.Anim.draw), uno por resolución
+    foeOutline(rs) {
+      const O = FOE.outline, k = '_ol' + rs;
+      return this[k] || (this[k] = { c: O.c, w: Math.max(1, Math.round(rs * O.w)), a: O.a });
+    }
+    // Tipos que pueden salir ahora (preparados y no retirados)
+    foeTypes() { const out = []; if (this.foes) for (const f of this.foes.values()) if (!f.retired && f.drawRs) out.push(f.id); return out; }
+    // Resolución con la que dibujar a un enemigo de ese tipo: a la que tiene preparados sus fotogramas
+    foeRsOf(id) { const f = this.foes && this.foes.get(id); return (f && f.drawRs) || this.rs; }
+    updateFoes(dt) {
+      if (!this.foes || this.inRift) return;
+      // se preparan de uno en uno (2,5 ms por fotograma de la partida): solo una hoja descodificándose a la vez. Si la de
+      // uno no se pudo descargar, sale del grupo y no se vuelve a elegir en 6 s (mientras, js/sprites/anim.js la vuelve a
+      // pedir); antes se quitaba para toda la partida, y un corte del servidor podía dejarla sin enemigos
+      for (const f of this.foes.values()) {
+        const s = f.job.state;
+        if (s === 'failed') { this.foes.delete(f.id); this.foeSkip[f.id] = this.time + 6; this.foeLost = (this.foeLost || 0) + 1; break; }
+        if (s === 'loaded' || s === 'decoding' || s === 'warming') { f.job.step(2.5); break; }
+      }
+      // los que se perdieron así se reponen, uno por segundo (solo esos: el relevo sigue a su ritmo)
+      if (this.foeLost > 0 && (this.foeRefill -= dt) <= 0) { this.foeRefill = 1; if (this.addFoe()) this.foeLost--; }
+      // relevo: entran tipos nuevos y, cuando hay más preparados de la cuenta, se retiran los más antiguos
+      this.foeT -= dt;
+      if (this.foeT <= 0) { this.foeT = FOE.rotate; for (let i = 0; i < FOE.swap; i++) this.addFoe(); }
+      const live = [];
+      for (const f of this.foes.values()) {
+        if (f.job.state === 'ready') f.drawRs = f.jobRs;
+        if (!f.retired && f.drawRs) live.push(f);
+      }
+      for (let i = 0; i < live.length - FOE.roster; i++) live[i].retired = true;
+      // y se sueltan sus fotogramas cuando ya no queda ninguno de ellos (una vez por segundo)
+      if ((this.foeGc -= dt) <= 0) {
+        this.foeGc = 1;
+        const alive = new Set(); for (const e of this.enemies) if (e.foe) alive.add(e.type);
+        for (const f of [...this.foes.values()]) if (f.retired && !alive.has(f.id)) { SS.Anim.release(f.id); this.foes.delete(f.id); }
+      }
+    }
+    // Aparición: FOE.rate enemigos por segundo (sube con los minutos), hasta FOE.cap vivos a la vez; en grupos del mismo
+    // personaje (de 1 a 3 a partir del minuto 3, hasta 5 a partir del 8), por fuera de la pantalla
+    spawnTick(dt) {
+      const ids = this.foeTypes(); if (!ids.length) return; // aún preparándose
+      const min = this.time / 60; // (hasta el 30-11-2026, con el modo fácil de los ajustes, × 0,75: se quitó)
+      const surge = this.surgeT > 0; // (justo después de una oleada: más enemigos, ver WAVES)
+      this.spawnAcc += (FOE.rate[0] + FOE.rate[1] * min) * (this.boss ? 0.4 : 1) * (surge ? WAVES.rate : 1) * dt;
+      const cap = Math.min(FOE.cap[2], FOE.cap[0] + FOE.cap[1] * min) * (surge ? WAVES.cap : 1);
+      let alive = 0; for (const e of this.enemies) if (!e.dead) alive++;
+      let guard = 0;
+      while (this.spawnAcc >= 1 && guard++ < 6) {
+        const cnt = 1 + (min > 3 && Math.random() < 0.35 ? 1 + (Math.random() < 0.5 ? 1 : 0) : 0) + (min > 8 && Math.random() < 0.3 ? 2 : 0);
+        this.spawnAcc -= cnt; // (puede quedar en negativo: el ritmo medio se mantiene)
+        if (alive >= cap) continue;
+        const id = ids[Math.floor(Math.random() * ids.length)], [x, y] = this.spawnPoint();
+        for (let i = 0; i < cnt && alive < cap; i++, alive++) this.spawnFoe(id, x + rand(-14, 14), y + rand(-14, 14));
+      }
+    }
+    // escala de vida y de daño de los enemigos (y de los jefes) en el minuto min (FOE.hpCurve y FOE.dmgCurve)
+    foeHpMul(min) { return 1 + FOE.hpCurve[0] * min + FOE.hpCurve[1] * min * min; }
+    foeDmgMul(min) { return 1 + FOE.dmgCurve * min; }
+    // Un personaje enemigo. Vida y daño según su rareza y por la escala del minuto (foeHpMul y foeDmgMul); velocidad
+    // según la de su ficha
+    spawnFoe(id, x, y) {
+      const c = SS.CHARS[id], r = c.rarity || 0, min = this.time / 60, set = SS.Anim.get(id);
+      if (!set) return null;
+      // su técnica a distancia, solo si tiene diseño (si no, de momento solo golpea cuerpo a cuerpo)
+      const elite = Math.random() < FOE.elite[0] + FOE.elite[1] * min, sk0 = r >= FOE.ranged && SS.foeSkillOf ? SS.foeSkillOf(id) : null, skill = sk0 && SS.foeSkillReady(sk0) ? sk0 : null;
+      const hp = FOE.hp[r] * this.foeHpMul(min) * (elite ? 7 : 1);
+      const spd = FOE.spd * ((c.stats && c.stats.spd) || 1) * rand(0.9, 1.1) * (elite ? 0.9 : 1), dead = set.anims.dead;
+      const e = {
+        type: id, foe: true, skill, x, y, r: FOE.r, hp, hpMax: hp, spd,
+        tipos: c.tipos || [], // sus tipos (tabla de tipos): lo eficaz que es cada técnica contra él y el tipo de sus golpes
+        dmg: FOE.dmg[r] * this.foeDmgMul(min) * (elite ? 1.6 : 1), xp: FOE.xp[r] * (1 + FOE.xpCurve * min) * (elite ? 12 : 1),
+        face: 1, an: 'idle', mv: spd < BASE_SPD * 0.7 && set.anims.walk ? 'walk' : 'run', at: Math.random(), act: null,
+        flash: 0, elite, cd: rand(0.3, 0.8), rcd: rand(3, 7),
+        set, dead: false, deadT: 0, deadDur: Math.min(1.4, dead ? dead.dur : 0.5) + 0.35,
+        hitCd: new Map(), wallT: 0, side: 0,
+      };
+      this.enemies.push(e);
+      return e;
+    }
+    // IA de los personajes enemigos: van a por el jugador y le golpean cuerpo a cuerpo (su animación punch: el daño llega
+    // en su fotograma de golpe, si sigue a su alcance, así que se puede esquivar). Los de rareza FOE.ranged o más tienen
+    // además su técnica a distancia (e.skill: un perfil de enemigo de js/attacks.js), que lanzan cada cd s de su perfil
+    // cuando puede (can). El tirador, además, guarda las distancias (keep). Devuelve 0 si avanza hacia el jugador, 1 si
+    // se queda quieto, 2 si empieza a lanzar su técnica y -1 si se aleja.
+    foeAI(e, dt, d, dx, dy) {
+      const P = this.P, A = e.set.anims, dn = dy < 0 ? Math.hypot(dx, dy * FOE.below) : d; // (dy < 0: está por debajo)
+      const sk = e.skill && SS.ATTACKS && SS.ATTACKS[e.skill];
+      e.cd -= dt; e.rcd -= dt;
+      // (aturdido o congelado, el Thunderbolt y Soul Parade del Barrido horizontal, se quitó la noche del 05-12-2026 con
+      // los efectos de los barridos, a petición)
+      if (e.act) {
+        const c = e.act; c.t += dt;
+        if (!c.hit && c.t >= c.ht) { c.hit = true; if (c.onHit) c.onHit(); else if (c.name === 'punch' && dn < FOE.reach + P.r + 6) this.hurtPlayer(e.dmg, e); }
+        if (c.t >= c.a.dur) e.act = null;
+        return 1;
+      }
+      const near = dn < FOE.reach;
+      if (near) e.face = dx >= 0 ? 1 : -1;
+      if (near && e.cd <= 0) {
+        e.cd = rand(1.3, 1.9);
+        if (A.punch) { e.act = { name: 'punch', a: A.punch, t: 0, ht: (A.punch.hit || 0) / A.punch.fps, hit: false }; e.at = 0; }
+        else this.hurtPlayer(e.dmg, e);
+        return 1;
+      }
+      if (sk && e.rcd <= 0 && sk.can(this, e, d) && this.onScreen(e, 6)) {
+        sk.cast(this, e);
+        e.rcd = rand(sk.base.cd[0], sk.base.cd[1]) * this.skillPace() * (e.elite ? 0.7 : 1);
+        return 2;
+      }
+      let mv = near ? 1 : 0;
+      if (!near && sk && sk.keep) mv = d < sk.keep[0] ? -1 : d < sk.keep[1] ? 1 : 0;
+      const an = mv === 1 || e.held > this.time ? 'idle' : e.mv; // (inmovilizado por una trampa: quieto, ver updateEnemies)
+      if (an !== e.an) { e.an = an; e.at = 0; }
+      if (mv === 1) e.face = dx >= 0 ? 1 : -1;
+      return mv;
+    }
+    spawnPoint(minD) {
+      const P = this.P, D = minD || Math.hypot(this.vw, this.vh) / 2 + 18;
+      for (let i = 0; i < 8; i++) {
+        let a = Math.random() * TAU;
+        if (this.moveX || this.moveY) { if (Math.random() < 0.45) a = Math.atan2(this.moveY, this.moveX) + rand(-0.9, 0.9); }
+        const x = P.x + Math.cos(a) * D, y = P.y + Math.sin(a) * D;
+        if (!this.world.blocked(x, y, 7)) return [x, y];
+      }
+      return [P.x + rand(-1, 1) * D, P.y - D];
+    }
+    // (Los esbirros clásicos de SS.ENEMIES, con su IA propia, se quitaron el 02-12-2026: los enemigos son los personajes)
+    // ================= ENEMIGOS =================
+    buildGrid() {
+      const g = this.grid; g.clear();
+      for (const e of this.enemies) {
+        if (e.dead) continue;
+        const k = (Math.floor(e.x / CELL) + 4096) * 8192 + (Math.floor(e.y / CELL) + 4096);
+        let a = g.get(k); if (!a) g.set(k, (a = [])); a.push(e);
+      }
+      // (el jefe no: es más grande que una celda; ver query)
+      // los cofres y los elementos pequeños del mapa están en la rejilla para que los jutsus los golpeen (pero nunca se apuntan)
+      for (const list of [this.chests, this.breakables]) for (const e of list) { const k = (Math.floor(e.x / CELL) + 4096) * 8192 + (Math.floor(e.y / CELL) + 4096); let a = g.get(k); if (!a) g.set(k, (a = [])); a.push(e); }
+    }
+    query(x, y, r, fn) {
+      const c0 = Math.floor((x - r - 24) / CELL), c1 = Math.floor((x + r + 24) / CELL), r0 = Math.floor((y - r - 24) / CELL), r1 = Math.floor((y + r + 24) / CELL);
+      for (let cx = c0; cx <= c1; cx++) for (let cy = r0; cy <= r1; cy++) { const a = this.grid.get((cx + 4096) * 8192 + (cy + 4096)); if (a) for (const e of a) if (!e.dead && fn(e) === false) return; }
+      // el jefe, aparte: su cuerpo sube hasta e.body (más su radio) por encima de los pies, más de lo que cubre una celda.
+      // Y el jefe final, igual (finalTarget)
+      for (const b of [this.boss, this.finalTarget()]) {
+        if (b && !b.dead) { const m = r + 24 + b.r * 1.6; if (Math.abs(b.x - x) < m && y > b.y - b.body - m && y < b.y + m && fn(b) === false) return; }
+      }
+    }
+    // El jefe final como objetivo de las técnicas (desde la noche del 05-12-2026): en cuanto acaba su cinemática. No cae
+    // nunca (vida infinita); lo que se le hace se suma en stats.finalDmg (hitEnemy) y se ve en su barra y en el resultado
+    finalTarget() { const e = this.finalBoss; return e && !e.intro && !this.cine && !this.inRift && !this.over ? e : null; }
+    enemiesIn(x, y, r) { const out = []; this.query(x, y, r, (e) => { const rr = r + e.r; if ((e.x - x) ** 2 + (e.y - y - (e.boss ? 0 : 0)) ** 2 < rr * rr) out.push(e); }); return out; }
+    nearest(x, y, maxD = 9999, skip) {
+      let best = null, bd = maxD * maxD;
+      // un cofre muy cercano solo se apunta si no hay ningún enemigo bastante más cerca
+      const consider = (e) => { if (e.dead || e.prop || (skip && skip.has(e))) return; let d = (e.x - x) ** 2 + (e.y - y) ** 2; if (e.chest) { if (d > 80 * 80) return; d *= 5; } if (d < bd) { bd = d; best = e; } };
+      if (maxD < 220) this.query(x, y, maxD, consider); else { for (const e of this.enemies) consider(e); if (this.boss) consider(this.boss); const fb = this.finalTarget(); if (fb) consider(fb); for (const c of this.chests) consider(c); }
+      return best;
+    }
+    visibleEnemies() {
+      const x0 = this.cam.x - 10, y0 = this.cam.y - 10, x1 = this.cam.x + this.vw + 10, y1 = this.cam.y + this.vh + 20;
+      const out = this.enemies.filter((e) => !e.dead && e.x > x0 && e.x < x1 && e.y > y0 && e.y < y1);
+      if (this.boss && !this.boss.dead) out.push(this.boss);
+      const fb = this.finalTarget(); if (fb && fb.x > x0 && fb.x < x1 && fb.y > y0 && fb.y < y1 + fb.top) out.push(fb);
+      return out;
+    }
+    updateEnemies(dt) {
+      const P = this.P, far = Math.hypot(this.vw, this.vh) * 0.75 + 60;
+      // los muros de las técnicas del jugador (efectos con `solid`: el Muro de Tierra, js/attacks.js) también los paran
+      const solids = this._solids || (this._solids = []); solids.length = 0;
+      for (const f of this.fx) if (f.solid) solids.push(f);
+      for (let i = this.enemies.length - 1; i >= 0; i--) {
+        const e = this.enemies[i];
+        if (e.dead) { e.deadT += dt; if (e.deadT > e.deadDur) this.enemies.splice(i, 1); continue; }
+        e.at += dt;
+        e.flash = Math.max(0, e.flash - dt);
+        const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
+        if (d > far && !e.boss) { const [nx, ny] = this.spawnPoint(); e.x = nx; e.y = ny; continue; }
+        const sp = e.spd * this.world.slowAt(e.x, e.y);
+        // si choca con un edificio, rodea el obstáculo hacia el lado más prometedor
+        let ux = dx / d, uy = dy / d;
+        if (e.wallT > 0.12 && e.side) { const c = Math.cos(e.side * 1.25), s = Math.sin(e.side * 1.25), rx = ux * c - uy * s; uy = ux * s + uy * c; ux = rx; }
+        let vx = ux * sp, vy = uy * sp;
+        const st = this.foeAI(e, dt, d, dx, dy);
+        if (st === -1) { vx = -vx * 0.8; vy = -vy * 0.8; } else if (st) { vx = 0; vy = 0; }
+        // inmovilizado por una trampa (las de `hold` en su diseño, como la Costura de Sombras y la Atadura del Árbol, que
+        // lo renuevan cada fotograma: e.held; js/attacks.js): no anda ni le apartan los demás. Sigue golpeando y lanzando
+        // su técnica si puede (foeAI)
+        const held = e.held > this.time;
+        if (held) { vx = 0; vy = 0; }
+        // (empujado, el Kiai del Barrido horizontal, se quitó la noche del 05-12-2026 con los efectos de los barridos)
+        let mvx = vx * dt, mvy = vy * dt;
+        // su paso ahora (px/s): los Meteoritos apuntan a donde estará y el Ataque frontal busca al que se acerca (js/attacks.js)
+        e.vx = vx; e.vy = vy;
+        if (Math.abs(vx) > 1) e.face = vx > 0 ? 1 : -1;
+        // separación (los cofres empujan con más fuerza: son sólidos)
+        let sx = 0, sy = 0;
+        this.query(e.x, e.y, 10, (o) => { if (o === e || o.prop) return; const ox = e.x - o.x, oy = e.y - o.y, od = ox * ox + oy * oy, rr = e.r + o.r; if (od < rr * rr && od > 0.01) { const q = Math.sqrt(od), f = o.chest ? 2 : 1; sx += (ox / q) * (rr - q) * f; sy += (oy / q) * (rr - q) * f; } });
+        if (!held) { mvx += sx * 0.5; mvy += sy * 0.5; }
+        const tx = e.x + mvx, ty = e.y + mvy;
+        let stuck = this.world.move(e, mvx, mvy);
+        if (solids.length && !e.boss && this.pushFromSolids(e, solids)) stuck = true; // (rodea el muro como un edificio)
+        if (stuck) {
+          e.wallT += dt;
+          const nx = e.x - tx, ny = e.y - ty;
+          if (!e.side && (nx || ny)) { let gx = -ny, gy = nx; if (gx * dx + gy * dy < 0) { gx = -gx; gy = -gy; } e.side = dx * gy - dy * gx >= 0 ? 1 : -1; }
+          if (e.wallT > 1.6) { e.side = -e.side || 1; e.wallT = 0.13; } // atascado en una esquina: prueba por el otro lado
+        } else { e.wallT = Math.max(0, e.wallT - dt * 0.6); if (e.wallT <= 0) e.side = 0; }
+        if (this.vaults.length) this.pushFromVaults(e); // (los cofres normales ya apartan en la separación de arriba)
+      }
+    }
+    onScreen(e, m = 0) { return e.x > this.cam.x + m && e.x < this.cam.x + this.vw - m && e.y > this.cam.y + 18 && e.y < this.cam.y + this.vh + 4; }
+    // ritmo de las habilidades: más lentas al principio, más frecuentes a medida que pasa el tiempo
+    skillPace() { return 1.35 - Math.min(0.45, this.wave() * 0.03); }
+    // Proyectil de un enemigo o de un jefe (extra: lo que lleva además; h = altura del proyectil sobre el suelo, para
+    // chocar con la base de los edificios)
+    enemyShot(x, y, a, sp, dmg, extra) {
+      this.eproj.push(Object.assign({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 4, dmg, life: 4, a, h: 13 }, extra || {}));
+    }
+    // ================= DAÑO =================
+    // o: noCrit, noNum (sin número de daño), color (el del número), src (a qué se apunta el daño en los resultados),
+    // tipo (el del golpe, para la tabla de tipos; sin él, el de la técnica src, si lo es)
+    hitEnemy(e, dmg, o = {}) {
+      if (!e || e.dead || e.hp <= 0) return 0;
+      if (e.chest) return this.hitChest(e);
+      if (e.prop) return this.breakProp(e);
+      const S = this.S;
+      // tabla de tipos (js/data/tipos.js): el tipo del golpe contra los del enemigo o el jefe (con dos, la media); lo que
+      // no tiene tipo (el Sello explosivo, Nero), ×1
+      const J = o.tipo === undefined && o.src && SS.JUTSU ? SS.JUTSU[o.src] : null, tp = o.tipo || (J && J.tipo);
+      const tm = tp && e.tipos && e.tipos.length ? SS.tipoMulVs(tp, e.tipos) : 1;
+      dmg *= tm;
+      let crit = false;
+      if (!o.noCrit && Math.random() < S.crit) { dmg *= 1.5; crit = true; } // (el crítico: ×1,5)
+      dmg = Math.max(1, dmg);
+      const dealt = Math.min(dmg, e.hp);
+      e.hp -= dmg; e.flash = 0.08;
+      if (e.final) this.stats.finalDmg = (this.stats.finalDmg || 0) + dmg; // (el jefe final: lo que se le hace, ver finalTarget)
+      // (los empujones, kb y pull, y el aturdimiento, la ralentización y las quemaduras de los enemigos se quitaron el
+      // 02-12-2026: ya no los daba nada. Desde el 05-12-2026, las quemaduras las da el Ataque frontal, por su cuenta, al
+      // golpear (burnOn; ver js/attacks.js). El empujón, el aturdimiento y la congelación que dio el Barrido horizontal
+      // unas horas esa noche se quitaron, a petición)
+      // su número: amarillo y grande si es crítico; si no, por la tabla de tipos, naranja y grande si es eficaz y gris si
+      // es poco eficaz
+      if (!o.noNum && this.save.settings.dmgNums !== false) this.num(e.x + rand(-4, 4), e.y - (e.boss ? e.top : 36) - rand(0, 6), Math.round(dmg), crit ? '#ffd84a' : tm > 1 ? TIPO_NUM.eff : tm < 1 ? TIPO_NUM.weak : o.color || '#ffffff', crit || tm > 1);
+      const src = o.src || 'otros';
+      this.stats.dmgBy[src] = (this.stats.dmgBy[src] || 0) + dealt;
+      if (e.hp <= 0) { if (e.boss) this.killBoss(e); else this.killEnemy(e); }
+      return dmg;
+    }
+    killEnemy(e) {
+      if (e.dead) return;
+      e.dead = true; e.deadT = 0;
+      this.stats.kills++;
+      this.dropXp(e.x, e.y, e.xp);
+      const r = Math.random();
+      if (e.elite) {
+        this.stats.elites++;
+        this.rollKey('elite', e.x + 6, e.y); // (a veces, una llave: SS.KEY_DROPS)
+        // (el Pergamino secreto, una subida de nivel más, la mitad de las veces, se quitó del juego el 21-11-2026, y los
+        // tickets de invocación, el 01-12-2026)
+        if (Math.random() < 0.35) this.drop('ramen', e.x, e.y + 6);
+        this.drop('ryo', e.x, e.y - 4, Math.round(rand(10, 25)));
+      } else {
+        if (r < 0.013) this.drop('ramen', e.x, e.y);
+        else if (r < 0.07) this.drop('ryo', e.x, e.y, Math.round(rand(1, 3)));
+        else if (r < 0.07 + 0.0012) this.drop('magnet', e.x, e.y);
+        else if (r < 0.07 + 0.0022) this.drop('bomb', e.x, e.y);
+      }
+    }
+    // (src: quién la provoca, para la tabla de tipos de hurtPlayer)
+    explodeAt(x, y, r, dmg, hurtsPlayer, src) {
+      this.cam.shake = Math.max(this.cam.shake, 3);
+      if (hurtsPlayer && Math.hypot(this.P.x - x, this.P.y - y) < r + 4) this.hurtPlayer(dmg, src);
+      SS.Audio && SS.Audio.sfx('boom');
+    }
+
+    // ================= JEFES =================
+    // Con su hoja de animación ('boss:<id>', ver SS.BOSSES): mira al jugador en 8 direcciones (look), camina hacia él
+    // (walk) o se queda quieto (idle), hace su ataque (punch) antes de cada patrón y cae con su derrota (dead).
+    spawnBoss(id, x, y, riftBoss) {
+      // vida con la escala de los jefes (BOSS_CURVE) y daño con la de los enemigos (foeDmgMul): los de las grietas,
+      // RIFT_BOSS_HP de su vida; los del mapa, MAP_BOSS.hp
+      const B = SS.BOSSES[id], min = this.time / 60;
+      const hp = B.hp * (riftBoss ? RIFT_BOSS_HP : MAP_BOSS.hp) * Math.max(0.1, BOSS_CURVE[0] * min + BOSS_CURVE[1] * min * min);
+      const Z = BOSS_SIZE, e = {
+        boss: true, id, B, x, y, r: (B.r || 18) * Z, body: (B.body || 28) * Z, top: (B.top || 76) * Z, mouth: (B.mouth || 28) * Z,
+        hp, hpMax: hp, spd: B.spd, dmg: B.dmg * BOSS_DMG * this.foeDmgMul(min), face: -1, look: 4, an: 'idle', at: 0, act: null, flash: 0,
+        set: SS.Anim.get('boss:' + id), pt: 2.2, phase: 1, pat: null, patT: 0, dead: false, deadT: 0, deadDur: 0, hitCd: new Map(), rift: riftBoss,
+        tipos: B.tipos || [], // sus tipos (tabla de tipos; SS.BOSS_TIPOS): sus golpes y patrones son del principal
+        col: B.color || (this.inRift ? this.inRift.def.color : '#ffb04a'), // su color: aura y proyectiles
+      };
+      this.boss = e;
+      this.addFx({ type: 'smoke', x, y: y - 20, life: 0.7, size: 2 });
+      this.cam.shake = 6;
+      this.cfg.ui.bossBar(e);
+      return e;
+    }
+    killBoss(e) {
+      e.dead = true; e.deadT = 0; e.hp = 0; e.act = null; e.pat = null; e.dashT = 0;
+      // su derrota (y luego se desvanece): sigue dibujándose aparte, ya sin vida ni golpes
+      const da = e.set && e.set.anims.dead;
+      if (da) { e.deadDur = da.dur + 0.9; this.dyingBoss = e; }
+      this.boss = null;
+      this.cfg.ui.bossBar(this.finalBoss); // si ya ha llegado el jefe final, la barra pasa a ser la suya
+      this.slowmo = 1;
+      this.cam.shake = 10;
+      this.addFx({ type: 'smoke', x: e.x, y: e.y - 20, life: 0.8, size: 2.4 });
+      SS.Audio && SS.Audio.sfx('bossDown');
+      const n = this.wave(), min = this.time / 60;
+      // experiencia: la de las grietas, algo más (crece con el minuto, como su vida)
+      this.dropXp(e.x, e.y, (e.rift ? 60 + min * 14 : 30 + min * 9), 10);
+      // (hasta el 01-12-2026 también soltaban tickets de invocación en corro: 5 los de las grietas y 2 los del mapa; desde
+      // entonces, a veces una llave de la Tienda: SS.KEY_DROPS)
+      this.rollKey(e.rift ? 'riftBoss' : 'mapBoss', e.x, e.y + 10);
+      this.drop('ramen', e.x - 12, e.y);
+      this.drop('ryo', e.x + 12, e.y, Math.round(60 + n * 12));
+      if (e.rift) { this.riftWon(e); return; }
+      this.stats.bossKills.push(e.id);
+      this.banner(e.B.name + ' derrotado', '#ffd84a', 2);
+      // (los jefes del mapa no dan habilidad especial: solo los de las grietas, en riftWon)
+    }
+    // al ponerse otra habilidad especial: sus estadísticas y, si cambia, la cámara (su zoom)
+    specialChanged() { this.recalc(); if (this.camZoom() !== this.zoomNow) this.resize(); }
+    // Habilidad especial de un jefe derrotado (SS.SPECIALS): una al azar, todas con la misma probabilidad, menos la que ya
+    // lleva (las que le salieron antes y dejó pueden volver a salir; hasta el 21-11-2026 cada una salía una sola vez por
+    // partida). Sin ninguna, se la queda; con una, decide si la cambia por la nueva (UI.specialGain). done: al acabar
+    grantSpecial(done) {
+      const P = this.P, cur = P.special, pool = Object.keys(SS.SPECIALS || {}).filter((k) => k !== cur);
+      if (!pool.length || !this.cfg.ui.specialGain) { if (done) done(); return; }
+      const id = pool[Math.floor(Math.random() * pool.length)];
+      if (!cur) { P.special = id; this.specialChanged(); }
+      this.cfg.ui.specialGain(this, id, cur, (swap) => {
+        if (cur && swap) { P.special = id; this.specialChanged(); }
+        if (P.special === id) { this.addFx({ type: 'ring', x: P.x, y: P.y - 14, r0: 6, r1: 46, c: SS.SPECIALS[id].color, life: 0.5 }); this.banner(SS.SPECIALS[id].name, SS.SPECIALS[id].color, 1.6); }
+        if (done) done();
+      });
+    }
+    updateBoss(dt) {
+      const e = this.boss, P = this.P;
+      e.at += dt; e.flash = Math.max(0, e.flash - dt);
+      if (e.phase === 1 && e.hp < e.hpMax * 0.5) { e.phase = 2; this.banner(e.B.name + ' se enfurece', '#ff5a5a', 1.4); this.addFx({ type: 'ring', x: e.x, y: e.y - e.body, r0: 10, r1: 90, c: '#ff3a3a', life: 0.5 }); }
+      const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
+      e.face = dx > 0 ? 1 : -1;
+      let an = 'idle';
+      if (e.act) {
+        // su ataque: mira al jugador y lanza el patrón en el fotograma de golpe (sin hoja, al momento)
+        const c = e.act; c.t += dt; e.look = look8(dx, dy);
+        if (e.pat) e.patT -= dt; // (la espera de su patrón, p. ej. antes de embestir, ya cuenta)
+        if (!c.fired && c.t >= c.ht) { c.fired = true; this.bossPattern(e); }
+        if (c.t >= c.dur) e.act = null;
+      } else if (e.dashT > 0) {
+        e.dashT -= dt; this.world.move(e, e.dvx * dt, e.dvy * dt); an = 'dash';
+        if (Math.abs(e.dvx) + Math.abs(e.dvy) > 1) e.look = look8(e.dvx, e.dvy);
+      } else if (!e.pat) {
+        const sp = e.spd * (e.phase === 2 ? 1.2 : 1);
+        // (se para a 16 px de tocarle: con su cuerpo, r, más grande desde el 28-11-2026; antes, siempre a 40)
+        if (d > e.r + 16) { e.x += (dx / d) * sp * dt; e.y += (dy / d) * sp * dt; an = 'walk'; }
+        e.look = look8(dx, dy);
+        e.pt -= dt;
+        if (e.pt <= 0) {
+          e.pt = BOSS_PACE[e.phase === 2 ? 1 : 0] * rand(0.85, 1.15);
+          const a = e.set && e.set.anims.punch;
+          if (a) e.act = { t: 0, ht: (a.hit || 0) / a.fps, dur: a.dur, fired: false }; else this.bossPattern(e);
+        }
+      } else {
+        e.patT -= dt;
+        if (e.pat === 'spiral') { e.spT = (e.spT || 0) - dt; if (e.spT <= 0) { e.spT = 0.09; e.spA = (e.spA || 0) + 0.42; for (let k = 0; k < (e.phase === 2 ? 3 : 2); k++) this.enemyShot(e.x, e.y - e.mouth, e.spA + (k * TAU) / (e.phase === 2 ? 3 : 2), 95, e.dmg * 0.7, { h: e.mouth, tipo: e.tipos[0] }); } }
+        if (e.patT <= 0) e.pat = null;
+        e.look = look8(dx, dy);
+      }
+      // animación de caminar o quieto (wt: su tiempo; la embestida es caminar acelerado)
+      if (an !== e.an) { e.an = an; e.wt = 0; } else e.wt = (e.wt || 0) + dt;
+      this.world.collide(e);
+      if (d < e.r + P.r + 4) this.hurtPlayer(e.dmg, e);
+    }
+    bossPattern(e) {
+      const P = this.P, B = e.B, list = B.pats, pat = list[Math.floor(Math.random() * list.length)];
+      // (todo lo suyo, de su tipo principal: tabla de tipos)
+      const a = Math.atan2(P.y - e.y, P.x - e.x), ph2 = e.phase === 2, dm = e.dmg, tp = e.tipos[0];
+      const shot = (ang, sp = 115, mul = 0.8) => this.enemyShot(e.x, e.y - e.mouth, ang, sp, dm * mul, { h: e.mouth, tipo: tp });
+      switch (pat) {
+        case 'fan': { const n = ph2 ? 7 : 5; for (let i = 0; i < n; i++) shot(a + (i - (n - 1) / 2) * 0.17); break; }
+        case 'ring': { const n = ph2 ? 20 : 14; for (let i = 0; i < n; i++) shot((i * TAU) / n + Math.random() * 0.2, 90); break; }
+        case 'spiral': e.pat = 'spiral'; e.patT = 1.8; break;
+        case 'snakes': for (let i = 0; i < (ph2 ? 6 : 4); i++) this.enemyShot(e.x, e.y - 18, a + (i - 1.5) * 0.4, 80, dm * 0.8, { home: 1.6, life: 5, h: 18, tipo: tp }); break;
+        case 'dash': {
+          const L = Math.max(30, 180 * this.world.rayClip(e.x, e.y, e.x + Math.cos(a) * 180, e.y + Math.sin(a) * 180)), x2 = e.x + Math.cos(a) * L, y2 = e.y + Math.sin(a) * L;
+          e.pat = 'dashWait'; e.patT = 0.8;
+          this.tele.push({ type: 'line', x: e.x, y: e.y - 6, x2, y2: y2 - 6, w: 16, t: 0.75, tMax: 0.75, onEnd: () => { e.dashT = 0.5; e.dvx = Math.cos(a) * L / 0.5; e.dvy = Math.sin(a) * L / 0.5; } });
+          break;
+        }
+        case 'slam': { const n = ph2 ? 4 : 3; for (let i = 0; i < n; i++) { const x = P.x + (i ? rand(-40, 40) : 0), y = P.y + (i ? rand(-40, 40) : 0); this.tele.push({ type: 'circle', x, y, r: 30, t: 0.9 + i * 0.12, tMax: 0.9 + i * 0.12, onEnd: () => { this.explodeAt(x, y, 30, dm * 1.1, true, e); } }); } break; }
+        case 'meteor': { const n = ph2 ? 12 : 8; for (let i = 0; i < n; i++) { const x = P.x + rand(-110, 110), y = P.y + rand(-80, 80); this.tele.push({ type: 'circle', x, y, r: 24, t: 0.8 + i * 0.12, tMax: 0.8 + i * 0.12, meteor: true, onEnd: () => { this.explodeAt(x, y, 24, dm, true, e); } }); } break; }
+        case 'push': this.tele.push({ type: 'circle', x: e.x, y: e.y, r: 95, t: 0.9, tMax: 0.9, onEnd: () => { this.addFx({ type: 'ring', x: e.x, y: e.y - 10, r0: 10, r1: 110, c: '#f2f0ff', life: 0.4 }); const dd = Math.hypot(P.x - e.x, P.y - e.y); if (dd < 95) { this.hurtPlayer(dm * 1.2, e); P.dvx = ((P.x - e.x) / dd) * 420; P.dvy = ((P.y - e.y) / dd) * 420; P.dashT = 0.2; } this.cam.shake = 8; } }); break;
+        case 'beam': { const L = Math.max(30, 260 * this.world.rayClip(e.x, e.y, e.x + Math.cos(a) * 260, e.y + Math.sin(a) * 260)), x2 = e.x + Math.cos(a) * L, y2 = e.y + Math.sin(a) * L; e.pat = 'beamWait'; e.patT = 1.1; this.tele.push({ type: 'line', x: e.x, y: e.y - 20, x2, y2: y2 - 20, w: 18, t: 0.9, tMax: 0.9, onEnd: () => { if (segDist(P.x, P.y - 10, e.x, e.y - 20, x2, y2 - 20) < 14) this.hurtPlayer(dm * 1.4, e); this.cam.shake = 6; } }); break; }
+        case 'teleport': { const tx = P.x + rand(-70, 70), ty = P.y + rand(-60, 60); this.addFx({ type: 'smoke', x: e.x, y: e.y - 20, life: 0.5, size: 1.4 }); e.x = tx; e.y = ty; this.addFx({ type: 'smoke', x: tx, y: ty - 20, life: 0.5, size: 1.4 }); this.tele.push({ type: 'timer', t: 0.35, tMax: 0.35, onEnd: () => { if (!e.dead) { const a2 = Math.atan2(P.y - e.y, P.x - e.x); for (let i = 0; i < 5; i++) shot(a2 + (i - 2) * 0.2); } } }); break; }
+      }
+    }
+
+    // ================= JEFE FINAL =================
+    // Shenron (FINAL_BOSS) llega al minuto 30 y no se le puede derrotar: no está en la rejilla de enemigos (los golpes no
+    // lo tocan) y atraviesa los edificios. Te ataca de lejos y cada vez más cerca, más deprisa y más fuerte (FINAL_FIGHT,
+    // updateFinal); su contacto es mortal: solo se le puede esquivar para ganar tiempo para el récord (hasta el
+    // 20-11-2026, el Kawarimi también lo atravesaba). Su llegada es una cinemática (05-12-2026, ver updateCine): la
+    // partida se para, la cámara va hasta donde aparece, baja del cielo despacio, ruge, la cámara vuelve al personaje, sale
+    // su nombre en grande y empieza la lucha, con su música (la de la batalla final, 'final' en js/audio.js).
+    summonFinal() {
+      // desde el minuto 30 ya no hay grietas: si quedaba un portal abierto sin entrar, se cierra (con su animación)
+      if (this.portal && this.portal.closing === undefined) this.portal.closing = 0;
+      // el jefe final tiene su propio terreno, el Santuario Celestial (hasta el 05-12-2026, el Coliseo Final): una
+      // plataforma cerrada alrededor del personaje. Lo que quede fuera se queda en su borde (enemigos), desaparece
+      // (cofres) o vuela hacia el personaje (botín)
+      this.setTerrain('final');
+      const W = this.world;
+      for (const p of this.picks) if (W.outside(p.x, p.y, 10)) p.mag = true;
+      // aparece al norte del personaje, a CINE.dist (dentro de la arena), mirando hacia la cámara (abajo); hasta que se
+      // abre la brecha no se ve (alpha)
+      const P = this.P, D = Math.min(CINE.dist, W.bound ? W.bound - 60 : CINE.dist);
+      // (desde la noche del 05-12-2026 se le puede golpear, como a un jefe: boss, su cuerpo body y su cabeza top para las
+      // técnicas y los números; con vida infinita, no cae nunca: lo que se le hace se suma en stats.finalDmg, ver
+      // finalTarget)
+      const e = { final: true, boss: true, B: FINAL_BOSS, x: P.x, y: P.y - D, r: FINAL_BOSS.r, body: FINAL_BOSS.body, top: FINAL_BOSS.top, hp: Infinity, hpMax: Infinity, flash: 0, face: 1, look: 4, t: 0, ringT: 1.2, an: 'spawn', at: 0, alpha: 0, intro: true };
+      this.finalBoss = e; this.stats.finalDmg = 0;
+      SS.Anim.need(FINAL_SET);
+      // su hoja, preparada poco a poco durante la cinemática (sus fotogramas mirando a la cámara, reducidos a la
+      // resolución de la pantalla y descodificada fuera del hilo principal: sin tirones al aparecer)
+      this.finalJob = SS.Anim.prepare(FINAL_SET, ['spawn', 'roar', 'idle', 'walk', 'punch'], this.rs * this.finalScale({ k: FINAL_BOSS.sheet.k }));
+      // la cinemática: la cámara sale de donde está; el HUD se aparta, la música se apaga y retumba el suelo
+      this.cine = { t: 0, from: { x: this.cam.x, y: this.cam.y }, wait: 0, pulse: 0, red: 0 };
+      this.P.act = null;
+      if (this.cfg.ui.cine) this.cfg.ui.cine(true);
+      if (SS.Audio) { if (SS.Audio.stopMusic) SS.Audio.stopMusic(1.6); SS.Audio.sfx('rumble'); }
+      this.cam.shake = 3;
+    }
+    // Escala de dibujo del jefe final: su tamaño (FINAL_BOSS.size), ajustado como el de los jefes (bossScale) para que
+    // cada píxel de su hoja ocupe un número entero de píxeles de pantalla si con eso no cambia más de un 10 %
+    finalScale(set) { return FINAL_BOSS.size * SS.Anim.crisp({ k: set.k / FINAL_BOSS.size }, this.rs); }
+    // La cinemática de su llegada (CINE): mientras dura, solo avanzan ella, la cámara, el cambio de terreno, los efectos
+    // que solo se ven (anillos, humo: los que no tienen update) y el reposo del personaje; el reloj se queda en el 30:00.
+    // Si su hoja aún no ha llegado cuando se va a abrir la brecha, la espera (como mucho 8 s; sin ella, se ve su aura)
+    updateCine(dt) {
+      const C = this.cine, e = this.finalBoss, P = this.P, FX0 = SS.Audio;
+      const T1 = CINE.pan, T2 = T1 + CINE.hold, T3 = T2 + CINE.spawn, T4 = T3 + CINE.stay, T5 = T4 + CINE.back;
+      if (this.finalJob && this.finalJob.state !== 'ready' && this.finalJob.state !== 'failed') this.finalJob.step(4);
+      let ct = dt;
+      if (C.t < T2 && C.t + dt >= T2 && !SS.Anim.get(FINAL_SET) && C.wait < 8) { C.wait += dt; ct = Math.max(0, T2 - 1e-4 - C.t); }
+      const t0 = C.t, t = (C.t += ct), at = (x) => t0 < x && t >= x;
+      this.bars = Math.min(1, this.bars + dt * 1.6);
+      if (this.fade && (this.fade.t += dt) >= this.fade.dur) this.fade = null;
+      for (let i = this.fx.length - 1; i >= 0; i--) { const f = this.fx[i]; if (f.update) continue; f.t += dt; if (f.t >= f.life) this.fx.splice(i, 1); }
+      this.cam.shake = Math.max(0, this.cam.shake - dt * 14);
+      this.flashT = Math.max(0, this.flashT - dt);
+      // el personaje, quieto mirando hacia él
+      if (P.anim !== 'idle') { P.anim = 'idle'; P.at = 0; } else P.at += dt;
+      P.look = look8(e.x - P.x, e.y - P.y); if (Math.abs(e.x - P.x) > 2) P.face = e.x > P.x ? 1 : -1;
+      // cámara: del personaje a la brecha (suave), quieta mientras aparece y aúlla, y de vuelta al personaje
+      const pc = { x: P.x - this.vw / 2, y: P.y - 16 - this.vh / 2 }, bc = { x: e.x - this.vw / 2, y: e.y - 78 - this.vh / 2 };
+      let A = bc, B = bc, k = 1;
+      if (t < T1) { A = C.from; k = ease(clamp(t / T1, 0, 1)); } else if (t >= T4) { B = pc; k = ease(clamp((t - T4) / CINE.back, 0, 1)); }
+      this.cam.x = A.x + (B.x - A.x) * k; this.cam.y = A.y + (B.y - A.y) * k;
+      // la brecha se anuncia: un zumbido que sube y chispas donde va a abrirse
+      if (at(T1 - 0.5)) { FX0 && FX0.sfx('breach'); this.addFx({ type: 'ring', x: e.x, y: e.y - 70, r0: 2, r1: 30, c: '#ff3a7a', w: 2, life: 0.6 }); }
+      // se abre (su animación de aparición, despacio): fogonazo, temblor y anillos
+      if (at(T2)) {
+        e.an = 'spawn'; e.at = 0; this.flashT = 0.3; this.cam.shake = 8; C.pulse = 0.6;
+        this.addFx({ type: 'ring', x: e.x, y: e.y - 70, r0: 6, r1: 150, c: '#ff2a6a', w: 3, life: 0.9 });
+        FX0 && FX0.sfx('boom');
+      }
+      if (t >= T2 && t < T3) {
+        // (aparece en 0,25 s, tapado por el fogonazo, para que se vea enroscado antes de subir; hasta la noche del
+        // 05-12-2026, en 0,5 s)
+        e.at = t - T2; e.alpha = Math.min(1, (t - T2) / 0.25);
+        // latidos de la brecha mientras sale: un temblor y un anillo cada poco
+        if ((C.pulse -= dt) <= 0) { C.pulse = 0.55; this.cam.shake = Math.max(this.cam.shake, 3.5); this.addFx({ type: 'ring', x: e.x, y: e.y - 60, r0: 10, r1: 90, c: '#c81a6a', w: 2, life: 0.7 }); }
+      }
+      // el rugido (con las fauces abiertas; su alarido de dragón, roar en js/audio.js); gran temblor, la pantalla se tiñe de rojo y tres
+      // ondas (sin humo: su mancha oscura lo tapaba)
+      if (at(T3)) {
+        e.an = 'roar'; e.at = 0; e.alpha = 1; this.flashT = 0.35; this.cam.shake = 14;
+        for (let i = 0; i < 3; i++) this.addFx({ type: 'ring', x: e.x, y: e.y - 70, r0: 12 + i * 22, r1: 240 + i * 70, c: i ? '#8a0a3a' : '#ff2a5a', w: 4 - i, life: 1 + i * 0.35 });
+        FX0 && FX0.sfx('roar'); // (su alarido de dragón, js/audio.js)
+        if (this.pad && SS.Input) SS.Input.vibrate(this.save.settings, 1, 1, 900);
+      }
+      if (t >= T3) { e.at += dt; const h = (t - T3) / 2.6; C.red = h < 1 ? Math.sin(Math.min(1, h * 4) * Math.PI / 2) * (1 - h) : 0; if (h < 1) this.cam.shake = Math.max(this.cam.shake, 7 * (1 - h)); }
+      if (t >= T5) this.endCine();
+    }
+    // Fin de la cinemática: sale su nombre en grande, vuelve el HUD con su barra, suena la música de la batalla final y
+    // empieza la persecución (con CINE.grace s de invulnerabilidad para el personaje). El premio por llegar al minuto 30,
+    // una llave única de la Tienda, se ve ahora (se guarda al terminar la partida, en endRun)
+    endCine() {
+      const e = this.finalBoss, P = this.P;
+      this.cine = null; this.finalJob = null;
+      e.intro = false; e.alpha = 1; e.an = 'idle'; e.at = 0; e.t = 0; e.wake = CINE.wake;
+      if (this.cfg.ui.cine) this.cfg.ui.cine(false);
+      if (this.cfg.ui.finalIntro) this.cfg.ui.finalIntro(FINAL_BOSS); else this.banner('¡' + FINAL_BOSS.name + ' ha despertado!', '#ff3a4a', 3, true);
+      this.cfg.ui.bossBar(e);
+      P.inv = Math.max(P.inv, CINE.grace);
+      this.stats.keys.unica++;
+      if (this.cfg.ui.keyFlash) this.cfg.ui.keyFlash('unica');
+      if (SS.Audio) { SS.Audio.music('final'); SS.Audio.sfx('keyGet'); }
+    }
+    // La lucha contra Shenron (FINAL_FIGHT): se queda a su distancia, rodeándote (cambia de sentido cada pocos segundos), y
+    // te ataca de lejos (finalPattern), antes de cada ataque con su gesto (punch: se encoge y abre las fauces) casi quieto.
+    // Con el tiempo se acerca, va más deprisa, ataca más a menudo y más fuerte, y con ataques nuevos, hasta alcanzarte. Si
+    // te tiene cerca, muerde una y otra vez; su contacto es mortal. Vuela: no choca con nada, pero no se aleja de la
+    // plataforma del Santuario Celestial (world.fly)
+    updateFinal(dt) {
+      const e = this.finalBoss, P = this.P, F = FINAL_FIGHT;
+      e.flash = Math.max(0, e.flash - dt); // (el destello de cada golpe que recibe)
+      // (al acabar la cinemática se queda quieto CINE.wake s, mientras sale su nombre, antes de empezar)
+      if (e.wake > 0) { e.wake -= dt; e.at += dt; return; }
+      if (P.hp <= 0) return;
+      e.t += dt;
+      const f = Math.min(1, e.t / F.ramp), lerp = (r) => r[0] + (r[1] - r[0]) * f;
+      const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+      const sp = this.S.spd * (F.spd[0] + ((F.spd[1] - F.spd[0]) * e.t) / F.ramp), D = lerp(F.dist);
+      const dk = Math.hypot(dx, dy * F.distY[dy > 0 ? 0 : 1]); // (su distancia «de pantalla»: ver distY; dy > 0, está encima)
+      if (e.orb === undefined) { e.orb = Math.random() < 0.5 ? 1 : -1; e.orbT = rand(3, 6); e.cd = 1.2; e.last = null; }
+      let moving = false;
+      if (e.dash) { // la embestida: en línea recta, muy deprisa
+        const st = Math.min(e.dash.left, e.dash.sp * dt); e.x += e.dash.ux * st; e.y += e.dash.uy * st; e.dash.left -= st; moving = true;
+        if (e.dash.left <= 0) { e.dash = null; e.cd = Math.max(e.cd, 0.5); }
+      } else if (!e.hold) {
+        // se acerca si está más lejos que su distancia y se aparta si estás mucho más cerca (al principio); y te rodea
+        let mx = 0, my = 0;
+        if (dk > D + 12) { mx = ux; my = uy; } else if (dk < D - 40) { mx = -ux * 0.6; my = -uy * 0.6; }
+        if (D > 40) { const w = dk < D + 60 ? 0.6 : 0.25; mx += -uy * e.orb * w; my += ux * e.orb * w; }
+        if ((e.orbT -= dt) <= 0) { e.orbT = rand(3, 6); e.orb = -e.orb; }
+        const L = Math.hypot(mx, my), k = e.act ? 0.25 : 1; // (mientras hace su gesto, casi quieto)
+        if (L > 0.05) { const st = sp * k * dt * Math.min(1, L); e.x += (mx / L) * st; e.y += (my / L) * st; moving = true; }
+      }
+      const V = this.world.fly;
+      if (V) { e.x = clamp(e.x, V[0], V[2]); e.y = clamp(e.y, V[1], V[3]); }
+      if (Math.abs(dx) > 2) e.face = dx > 0 ? 1 : -1;
+      e.look = e.dash ? look8(e.dash.ux, e.dash.uy) : d > 4 ? look8(dx, dy) : e.look;
+      // sus ataques: el gesto y, en su fotograma de golpe, el ataque; luego, una pausa (o, a veces, otro enseguida)
+      if (e.act) {
+        const c = e.act; c.t += dt;
+        if (!c.fired && c.t >= c.ht) { c.fired = true; this.finalPattern(e, c.pat, f); }
+        if (c.t >= c.dur) e.act = null;
+      } else if (!e.dash && !e.hold && (e.cd -= dt) <= 0) {
+        const all = Object.keys(F.from).filter((p) => e.t >= F.from[p]), pool = all.length > 1 ? all.filter((p) => p !== e.last) : all;
+        const pat = (e.last = pool[Math.floor(Math.random() * pool.length)]), a = e.set && e.set.anims.punch;
+        e.act = { t: 0, pat, ht: a ? (a.hit || 0) / a.fps : 0, dur: a ? a.dur : 0.01, fired: false };
+        e.cd = e.t >= F.combo[0] && Math.random() < F.combo[1] ? 0.35 : lerp(F.pace) * rand(0.85, 1.15);
+      }
+      // la espiral de orbes (dura un rato)
+      const s = e.spiral;
+      if (s) { if ((s.k -= dt) <= 0) { s.k = 0.1; s.a += 0.42; for (let i = 0; i < s.n; i++) this.finalShot(e, s.a + (i * TAU) / s.n, s.sp, s.dmg); } if ((s.t -= dt) <= 0) e.spiral = null; }
+      // su animación: el gesto o el mordisco de cerca, moverse (más deprisa cuanto más corre) o quieto
+      const an = e.act || d < FINAL_BOSS.reach ? 'punch' : moving ? 'walk' : 'idle';
+      if (an !== e.an) { e.an = an; e.at = 0; } else e.at += dt * (an === 'walk' ? clamp(sp / this.S.spd, 0.7, 2) : 1);
+      // su pulso (solo visual)
+      e.ringT -= dt;
+      if (e.ringT <= 0) { e.ringT = 1.6; this.addFx({ type: 'ring', x: e.x, y: e.y - 70, r0: 8, r1: 80, c: FINAL_BOSS.pulse, w: 2, life: 0.7 }); }
+      if (d < e.r + P.r) this.hurtPlayer(0, null, true);
+    }
+    // Un orbe de Shenron: sale de su boca (FINAL_BOSS.mouth), dorado
+    finalShot(e, a, sp, dmg) { this.enemyShot(e.x, e.y - FINAL_BOSS.mouth, a, sp, dmg, { h: FINAL_BOSS.mouth, col: FINAL_BOSS.orb, r: 5, life: 5 }); }
+    // Sus ataques (f: lo avanzada que va la lucha, de 0 a 1; ver FINAL_FIGHT). Todos se pueden esquivar: los orbes van
+    // apuntados a donde estás (no te siguen) y lo demás avisa en el suelo (warn)
+    //  - orbes: un abanico de 3 orbes (5 desde f = 0,4 y 7 desde 0,8), cada vez más rápidos;
+    //  - lluvia: explosiones que caen a tu alrededor (de 3 a 8; la primera, donde estás), una detrás de otra;
+    //  - aliento: un rayo en línea recta hacia ti (desde f = 0,55, tres en abanico); se queda quieto mientras lo lanza;
+    //  - anillo: orbes en todas las direcciones (de 12 a 24; desde f = 0,6, un segundo anillo entre los huecos del primero);
+    //  - embestida: se lanza hacia ti en línea recta (avisa en el suelo): al principio se queda corto (a ~70 px de donde
+    //    estabas) y al final te pasa de largo; tocarle es mortal;
+    //  - espiral: orbes girando a su alrededor durante 1,4-2,2 s (2 brazos; 3 desde f = 0,7).
+    finalPattern(e, pat, f) {
+      const P = this.P, F = FINAL_FIGHT, col = FINAL_BOSS.orb, H = FINAL_BOSS.mouth;
+      const dm = P.hpMax * (F.dmg[0] + (F.dmg[1] - F.dmg[0]) * f), w = F.warn[0] + (F.warn[1] - F.warn[0]) * f;
+      const aim = Math.atan2(P.y - 10 - (e.y - H), P.x - e.x), sx = e.x, sy = e.y, ga = Math.atan2(P.y - sy, P.x - sx);
+      switch (pat) {
+        case 'orbes': { const n = 3 + 2 * Math.min(2, Math.floor(f * 2.5)), sp = 100 + 70 * f; for (let i = 0; i < n; i++) this.finalShot(e, aim + (i - (n - 1) / 2) * 0.2, sp, dm * 0.8); break; }
+        case 'lluvia': {
+          const n = 3 + Math.round(5 * f), r = 26 + 6 * f;
+          for (let i = 0; i < n; i++) {
+            const a = Math.random() * TAU, dd = i ? rand(40, 130) : 0, x = P.x + Math.cos(a) * dd, y = P.y + Math.sin(a) * dd * 0.8, tt = w + i * 0.08;
+            this.tele.push({ type: 'circle', x, y, r, t: tt, tMax: tt, onEnd: () => { this.explodeAt(x, y, r, dm, true, null); this.addFx({ type: 'ring', x, y: y - 4, r0: 4, r1: r + 12, c: col, w: 3, life: 0.35 }); } });
+          }
+          break;
+        }
+        case 'aliento': {
+          const n = f >= 0.55 ? 3 : 1, L = 340, bw = 18 + 8 * f;
+          e.hold = true;
+          for (let i = 0; i < n; i++) {
+            const a = ga + (i - (n - 1) / 2) * 0.32, x2 = sx + Math.cos(a) * L, y2 = sy + Math.sin(a) * L;
+            this.tele.push({ type: 'line', x: sx, y: sy, x2, y2, w: bw, t: w, tMax: w, onEnd: () => {
+              e.hold = false;
+              if (segDist(P.x, P.y, sx, sy, x2, y2) < bw / 2 + 4) this.hurtPlayer(dm * 1.3, null);
+              this.addFx({ type: 'rayo', x: sx, y: sy - 16, x2, y2: y2 - 16, w: bw, c: col, life: 0.32 });
+              this.cam.shake = Math.max(this.cam.shake, 5);
+              if (!i && SS.Audio) SS.Audio.sfx('boom');
+            } });
+          }
+          break;
+        }
+        case 'anillo': {
+          const n = 12 + Math.round(12 * f), sp = 75 + 45 * f, o = Math.random() * TAU;
+          for (let i = 0; i < n; i++) this.finalShot(e, o + (i * TAU) / n, sp, dm * 0.7);
+          if (f >= 0.6) this.tele.push({ type: 'timer', t: 0.35, tMax: 0.35, onEnd: () => { for (let i = 0; i < n; i++) this.finalShot(e, o + ((i + 0.5) * TAU) / n, sp, dm * 0.7); } });
+          break;
+        }
+        case 'embestida': {
+          const d = Math.hypot(P.x - sx, P.y - sy), L = clamp(d - 70 + 110 * f, 40, 460), x2 = sx + Math.cos(ga) * L, y2 = sy + Math.sin(ga) * L;
+          e.hold = true;
+          this.tele.push({ type: 'line', x: sx, y: sy, x2, y2, w: 2 * e.r + 6, t: w, tMax: w, onEnd: () => { e.hold = false; e.dash = { ux: Math.cos(ga), uy: Math.sin(ga), left: L, sp: 520 }; } });
+          break;
+        }
+        case 'espiral': e.spiral = { t: 1.4 + 0.8 * f, k: 0, a: aim, n: f >= 0.7 ? 3 : 2, sp: 85 + 30 * f, dmg: dm * 0.6 }; break;
+      }
+    }
+    // Dibujo: su hoja (FINAL_SET) en la dirección en la que mira, con su sombra y un aura que late detrás (sus colores,
+    // FINAL_BOSS.aura). En la cinemática, su aparición (sin el borde rojo de los enemigos) y su rugido; luego, con él.
+    // Sin hoja (si no se pudo descargar), una esfera oscura con su aura. x, y: sus pies
+    drawFinal(ctx, e, cx, cy) {
+      const set = e.set || (e.set = SS.Anim.get(FINAL_SET)), rs = this.rs, t = this.realTime, AU = FINAL_BOSS.aura;
+      const x = Math.round((e.x - cx) * rs) / rs, y = Math.round((e.y - cy) * rs) / rs, a = e.alpha === undefined ? 1 : e.alpha;
+      ctx.save();
+      ctx.globalAlpha = 0.4 * a; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, y, 36, 9, 0, 0, TAU); ctx.fill();
+      const R = 100, by = y - 76, pa = (0.3 + Math.sin(t * 4) * 0.08) * (e.intro ? Math.max(a, 0.5) : 1), g = ctx.createRadialGradient(x, by, 6, x, by, R);
+      g.addColorStop(0, hexA(AU[0], pa)); g.addColorStop(0.5, hexA(AU[1], pa * 0.55)); g.addColorStop(1, hexA(AU[1], 0));
+      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(x - R, by - R, R * 2, R * 2);
+      if (!set) { ctx.globalAlpha = a; ctx.fillStyle = '#2a0820'; ctx.beginPath(); ctx.arc(x, by, 26, 0, TAU); ctx.fill(); ctx.restore(); return; }
+      ctx.restore();
+      SS.Anim.draw(ctx, set, SS.Anim.frame(set, e.an || 'walk', e.at || 0, e.look === undefined ? 4 : e.look), x, y, 1, { rs, scale: this.finalScale(set), alpha: a, outline: e.intro ? null : this.foeOutline(rs), flash: e.flash > 0 });
+    }
+    // Franjas negras de cine (arriba y abajo) y el velo rojo del aullido, encima de todo (render, en px del juego)
+    drawCine(ctx) {
+      const vw = this.vw, vh = this.vh;
+      if (this.cine && this.cine.red > 0.01) { ctx.fillStyle = 'rgba(150,0,40,' + (this.cine.red * 0.32).toFixed(3) + ')'; ctx.fillRect(0, 0, vw, vh); }
+      if (this.bars > 0) { const h = Math.round(vh * CINE.bars * ease(this.bars)); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, h); ctx.fillRect(0, vh - h, vw, h); }
+    }
+
+    // ================= GRIETAS DIMENSIONALES =================
+    // Solo se abren grietas si hay algún jefe que pueda salir en ellas (SS.riftBosses)
+    rifts() { return SS.riftBosses().length ? SS.RIFTS : []; }
+    // El jefe de una grieta: uno al azar de los que aún no han salido en esta partida (cuando ya han salido todos, uno
+    // cualquiera que no sea el de la grieta anterior)
+    pickRiftBoss() {
+      const all = SS.riftBosses(), fresh = all.filter((id) => !this.riftBossesSeen.includes(id)), last = this.riftBossesSeen[this.riftBossesSeen.length - 1];
+      const list = fresh.length ? fresh : all.length > 1 ? all.filter((id) => id !== last) : all;
+      return list[Math.floor(Math.random() * list.length)];
+    }
+    openRift() {
+      const list = this.rifts(); if (!list.length) return;
+      const P = this.P, def = list[Math.floor(Math.random() * list.length)], boss = this.pickRiftBoss();
+      let x = 0, y = 0;
+      for (let i = 0; i < 10; i++) { const a = Math.random() * TAU, dd = rand(110, 170); x = P.x + Math.cos(a) * dd; y = P.y + Math.sin(a) * dd; if (!this.world.blocked(x, y, 14)) break; }
+      this.portal = { x, y, t: 30, def, boss, at: 0 };
+      SS.Anim.need('boss:' + boss); // su hoja se descarga mientras el portal está abierto
+      this.riftsThisRun++;
+      this.banner('¡' + def.name + '!', def.color, 2.2); // (las grietas ya no tienen nombre propio: «¡Grieta Dimensional!»)
+      SS.Audio && SS.Audio.sfx('rift');
+    }
+    // El portal se abre con su animación (FX.RIFT.open) y, al acabarse su tiempo, se cierra (closing: segundos desde que
+    // empezó a cerrarse) y desaparece. Solo se puede entrar mientras está abierto del todo.
+    updatePortal(dt) {
+      const p = this.portal; if (!p) return;
+      p.at += dt;
+      if (p.closing !== undefined) { p.closing += dt; if (p.closing >= FX.RIFT.close) this.portal = null; return; }
+      p.t -= dt;
+      if (p.t <= 0) { p.t = 0; p.closing = 0; return; }
+      if (p.at >= FX.RIFT.open && Math.hypot(this.P.x - p.x, this.P.y - (p.y)) < 16) this.enterRift(p.def, p.boss);
+    }
+    enterRift(def, boss) {
+      const P = this.P;
+      // (el jefe del mapa que siguiera vivo se guarda y vuelve al salir, con su barra)
+      this.saved = { world: this.world, enemies: this.enemies, picks: this.picks, eproj: this.eproj, tele: this.tele, chests: this.chests, vaults: this.vaults, boss: this.boss && !this.boss.dead ? this.boss : null, px: P.x, py: P.y, portal: null };
+      this.boss = null; this.cfg.ui.bossBar(null);
+      this.portal = null;
+      // la arena de la grieta: el Coliseo Final (SS.RIFT_TERRAIN; hasta el 05-12-2026, también el del jefe final),
+      // cerrada en un cuadrado
+      this.world = new SS.World(SS.RIFT_TERRAIN.biome, this.seed + 77, { origin: { x: 0, y: 0 }, bound: RIFT_R });
+      this.enemies = []; this.picks = []; this.eproj = []; this.tele = []; this.chests = []; this.vaults = []; this.openChests = []; this.breakables = [];
+      P.x = 0; P.y = 110; P.inv = 2; P.warp = null; // (un teletransporte encadenado a medias se acaba aquí)
+      this.cam.x = P.x - this.vw / 2; this.cam.y = P.y - this.vh / 2;
+      if (!SS.BOSSES[boss]) boss = this.pickRiftBoss();
+      this.inRift = { def, boss, t: 0, state: 'intro' };
+      this.riftBossesSeen.push(boss);
+      this.stats.riftsEntered++;
+      this.fade = { snap: this.snapshot(), t: 0, dur: RIFT_FADE_T }; // la pantalla de antes se difumina
+      this.cfg.ui.riftIntro(def, SS.BOSSES[boss]); // el nombre del jefe, en grande
+      SS.Audio && SS.Audio.music(Array.isArray(def.biome) ? def.biome[Math.floor(Math.random() * def.biome.length)] : def.biome); // (una de sus músicas, al azar)
+      SS.Audio && SS.Audio.sfx('boss');
+    }
+    updateRiftArena(dt) {
+      const R = this.inRift;
+      R.t += dt;
+      // el jefe sale cuando su nombre empieza a irse (y su hoja ya ha cargado: se pidió al abrirse el portal; si falló, get
+      // la vuelve a pedir). Si a los RIFT_BOSS_WAIT s aún no ha llegado, sale igualmente, dibujado provisional (una esfera
+      // de su color, ver drawBoss), y se dibuja con su hoja en cuanto llegue: la grieta nunca se queda sin jefe
+      if (R.state === 'intro' && R.t > 2.6 && (SS.Anim.get('boss:' + R.boss) || R.t > RIFT_BOSS_WAIT)) { R.state = 'fight'; this.spawnBoss(R.boss, 0, -40, true); }
+    }
+    riftWon(e) {
+      const R = this.inRift;
+      R.state = 'won';
+      this.stats.riftWins.push(R.boss);
+      for (const p of this.picks) p.mag = true;
+      // 1,3 s después, su habilidad especial; al elegirla, de vuelta a la partida, sin más (desde el 21-11-2026; antes
+      // salía un portal de vuelta en el centro de la arena que había que cruzar. Hasta el 21-11-2026 también se elegía
+      // una reliquia: ver _retirado/reliquias-dimensionales/)
+      this.tele.push({ type: 'timer', t: 1.3, tMax: 1.3, onEnd: () => {
+        if (this.over) return;
+        this.grantSpecial(() => { if (this.inRift === R) this.leaveRift(); });
+      } });
+    }
+    // Has caído en la grieta: te expulsa con RIFT_LOST_HP de la vida y la partida sigue. El jefe se queda allí: sin
+    // habilidad especial
+    riftLost() {
+      const P = this.P;
+      P.hp = Math.max(1, P.hpMax * RIFT_LOST_HP); P.hurtT = 0; P.act = null;
+      this.leaveRift(true);
+    }
+    // lost: expulsado (riftLost). Lo que quedaba por recoger en la arena (el botín del jefe) se recoge al salir
+    leaveRift(lost) {
+      const s = this.saved, P = this.P;
+      for (const p of this.picks.splice(0)) this.collect(p);
+      this.world = s.world; this.enemies = s.enemies; this.picks = s.picks; this.eproj = []; this.tele = []; this.chests = s.chests || []; this.vaults = s.vaults || []; this.openChests = []; this.breakables = []; this.propScan = 0;
+      for (const e of this.enemies) e.act = null;
+      this.fade = { snap: this.snapshot(), t: 0, dur: RIFT_FADE_T }; // la arena se difumina
+      P.x = s.px; P.y = s.py; P.inv = 2; P.warp = null;
+      this.cam.x = P.x - this.vw / 2; this.cam.y = P.y - 16 - this.vh / 2;
+      for (const b of [this.dyingBoss, this.boss]) this.freeBoss(b); // (el de la grieta, que se queda en ella)
+      this.portal = null; this.inRift = null; this.dyingBoss = null;
+      this.boss = s.boss || null; this.cfg.ui.bossBar(this.boss || this.finalBoss || null); // (el jefe del mapa que se dejó vivo)
+      this.saved = null;
+      if (lost) { this.banner('¡Expulsado de la grieta!', '#ff5a5a', 1.8); this.cam.shake = Math.max(this.cam.shake, 6); }
+      else this.banner('Has vuelto de la grieta', '#ffffff', 1.4);
+      SS.Audio && SS.Audio.music('partida');
+    }
+
+    // ================= BOTÍN =================
+    dropXp(x, y, v, spread = 0) {
+      const tiers = [[100, 'xp4'], [25, 'xp3'], [5, 'xp2'], [1, 'xp1']];
+      let left = Math.max(1, Math.round(v)), guard = 0;
+      while (left > 0 && guard++ < 30) { for (const [tv, ic] of tiers) if (left >= tv) { this.picks.push({ type: 'xp', icon: ic, v: tv, x: x + rand(-4 - spread, 4 + spread), y: y + rand(-4 - spread, 4 + spread), vy: 0, t: 0, ph: rand(0, XP_ORB.n) }); left -= tv; break; } }
+      if (this.picks.length > 450) this.mergeXp();
+    }
+    mergeXp() {
+      let tot = 0; const keep = [];
+      for (const p of this.picks) { if (p.type === 'xp' && !p.mag && Math.hypot(p.x - this.P.x, p.y - this.P.y) > 160) tot += p.v; else keep.push(p); }
+      this.picks = keep;
+      if (tot > 0) { const a = Math.random() * TAU; this.picks.push({ type: 'xp', icon: 'xp4', v: tot, x: this.P.x + Math.cos(a) * 140, y: this.P.y + Math.sin(a) * 100, t: 0, ph: rand(0, XP_ORB.n) }); }
+    }
+    drop(type, x, y, v) {
+      // (el Pergamino secreto, secret, y la Píldora de soldado, pill, se quitaron del juego el 21-11-2026, y los tickets
+      // de invocación, ticket y ticket10, el 01-12-2026)
+      const icons = { ramen: 'ramen', ryo: 'ryo', magnet: 'p_byakugan', bomb: 'i_bomb' };
+      this.picks.push({ type, icon: icons[type], v: v || 1, x, y, t: 0, pop: 0.35, vx: rand(-30, 30), vy: -60 });
+    }
+    // una llave de la Tienda en el suelo (k: normal, rara, legendaria o unica); salta como los demás objetos
+    dropKey(k, x, y) {
+      if (!SS.KEY || !SS.KEY[k]) return;
+      this.picks.push({ type: 'key', k, icon: 'k_' + k, v: 1, x, y, t: 0, pop: 0.45, vx: rand(-24, 24), vy: -80 });
+    }
+    // tirada de llave de una fuente de SS.KEY_DROPS (jefes, cofres, élites): suelta la que toque, o nada
+    rollKey(src, x, y) { const k = SS.keyDrop ? SS.keyDrop(src) : null; if (k) this.dropKey(k, x, y); }
+    // Junta los orbes de experiencia de cada casilla de XP_MERGE.cell px en el primero de ellos, con lo que valían todos
+    // (y el icono de su valor, el de mientras carga la imagen)
+    clusterXp() {
+      const C = XP_MERGE.cell, cells = new Map(), keep = [];
+      for (const p of this.picks) {
+        if (p.type !== 'xp' || p.mag || p.pop > 0) { keep.push(p); continue; }
+        const k = (Math.floor(p.x / C) + 32768) * 65536 + (Math.floor(p.y / C) + 32768), q = cells.get(k);
+        if (!q) { cells.set(k, p); keep.push(p); continue; }
+        q.v += p.v; q.icon = q.v >= 100 ? 'xp4' : q.v >= 25 ? 'xp3' : q.v >= 5 ? 'xp2' : 'xp1';
+      }
+      this.picks = keep;
+    }
+    updatePicks(dt) {
+      const P = this.P, mag = this.S.magnet;
+      if ((this.xpMergeT = (this.xpMergeT || 0) - dt) <= 0) {
+        this.xpMergeT = XP_MERGE.every;
+        let n = 0; for (const p of this.picks) if (p.type === 'xp') n++;
+        if (n > XP_MERGE.max) this.clusterXp();
+      }
+      for (let i = this.picks.length - 1; i >= 0; i--) {
+        const p = this.picks[i];
+        if (!p) continue; // recoger algo (p. ej. una bomba) puede reorganizar la lista
+        p.t += dt;
+        if (p.pop > 0) { p.pop -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; continue; }
+        const dx = P.x - p.x, dy = P.y - 8 - p.y, d = Math.hypot(dx, dy);
+        const big = p.type === 'key' ? 1.6 : p.type === 'xp' ? 1 : 1.2; // (las llaves, desde más lejos)
+        if (!p.mag && d < mag * big) p.mag = true;
+        if (p.mag) { p.sp = Math.min(420, (p.sp || 40) + 600 * dt); p.x += (dx / d) * p.sp * dt; p.y += (dy / d) * p.sp * dt; }
+        if (d < 9) { this.picks.splice(i, 1); this.collect(p); }
+      }
+    }
+    collect(p) {
+      const P = this.P;
+      switch (p.type) {
+        case 'xp': this.gainXp(p.v); SS.Audio && SS.Audio.sfx('xp'); break;
+        case 'ramen': this.heal(P.hpMax * 0.25); this.stats.ramen++; this.num(P.x, P.y - 52, '¡RAMEN!', '#ffb05a'); SS.Audio && SS.Audio.sfx('ramen'); break;
+        case 'ryo': this.stats.ryo += p.v; SS.Audio && SS.Audio.sfx('coin'); break;
+        // llave de la Tienda: se apunta en la partida (se guarda al terminar, endRun) y sale «+1 Llave …» a la derecha
+        case 'key': {
+          this.stats.keys[p.k] = (this.stats.keys[p.k] || 0) + 1;
+          if (this.cfg.ui.keyFlash) this.cfg.ui.keyFlash(p.k);
+          this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 4, r1: 36, c: (SS.KEY[p.k] || {}).color || '#ffd84a', life: 0.45 });
+          SS.Audio && SS.Audio.sfx('keyGet');
+          break;
+        }
+        case 'magnet': for (const q of this.picks) if (q.type === 'xp' || q.type === 'ryo') q.mag = true; this.banner('¡Imán: todo viene hacia ti!', '#ff6a5a', 1.2); break;
+        case 'bomb': { const vis = this.visibleEnemies(); this.flashT = 0.3; for (const e of vis) if (!e.boss) this.hitEnemy(e, e.hp + 1, { noCrit: true, noNum: true, src: 'bomba' }); else if (!e.final) this.hitEnemy(e, e.hpMax * 0.05, { src: 'bomba' }); /* (al jefe final no: su vida es infinita) */ this.cam.shake = 10; this.banner('¡Sello explosivo gigante!', '#ff8a2a', 1.2); SS.Audio && SS.Audio.sfx('boom'); break; }
+      }
+    }
+
+    // ================= COFRES =================
+    // Se generan con el mapa (MAP_CHEST): hay que recorrerlo para encontrarlos; los jutsus los rompen y sueltan objetos
+    // al azar. Cada MAP_CHEST.scan s se miran las casillas cercanas: entran los cofres que quedan a menos de near px y
+    // salen los que quedan a más de far px (o son de otro terreno). Los rotos se apuntan en su terreno
+    // (world.chestsOpen) y ya no vuelven.
+    updateChests(dt) {
+      if (this.inRift) return;
+      const P = this.P;
+      for (const c of this.chests) { c.t += dt; c.flash = Math.max(0, c.flash - dt); c.shake = Math.max(0, c.shake - dt); }
+      // los malditos: se abren quedándose a su lado VAULT.hold s (cerca: dentro de su elipse ampliada en reach px y el
+      // radio del personaje); al alejarse, el progreso baja drain veces más deprisa. Un chasquido por cada segundo
+      const V = VAULT;
+      for (let i = this.vaults.length - 1; i >= 0; i--) {
+        const v = this.vaults[i]; v.t += dt;
+        const ex = (P.x - v.x) / (V.rx + P.r + V.reach), ey = (P.y - (v.y - 4)) / (V.ry + P.r + V.reach), near = ex * ex + ey * ey < 1 && P.hp > 0;
+        const was = v.prog; v.prog = near ? v.prog + dt : Math.max(0, v.prog - dt * V.drain);
+        if (near && Math.floor(v.prog) > Math.floor(was)) SS.Audio && SS.Audio.sfx('chestHit');
+        if (v.prog >= V.hold) this.openVault(v);
+      }
+      // los rotos: se aplastan, saltan y se desvanecen en una nube de humo (sale a mitad del salto, para que ya lo tape
+      // cuando se desvanece)
+      const left = (c) => { const C = c.vault ? V : CHEST; return c.openT < C.squash + C.hop + C.fade; };
+      for (const c of this.openChests) {
+        const C = c.vault ? V : CHEST;
+        c.openT += dt; c.flash = Math.max(0, (c.flash || 0) - dt);
+        if (!c.poof && c.openT >= C.squash + C.hop / 2) { c.poof = true; this.addFx({ type: 'smoke', x: c.x, y: c.y - C.smoke[0] - C.lift, life: 0.5, size: C.smoke[1] }); }
+      }
+      if (this.openChests.length) this.openChests = this.openChests.filter(left);
+      if ((this.chestScan -= dt) > 0) return;
+      const M = MAP_CHEST, W = this.world;
+      this.chestScan = M.scan;
+      const close = (c) => c.world === W && Math.hypot(c.x - P.x, c.y - P.y) < M.far;
+      this.chests = this.chests.filter(close); this.vaults = this.vaults.filter(close);
+      // las casillas a menos de near px: los normales (cuadrícula de M.grid) y los malditos (la suya, de V.grid; claves «v…»)
+      const scan = (G, add) => {
+        const i0 = Math.floor((P.x - M.near) / G), i1 = Math.floor((P.x + M.near) / G), j0 = Math.floor((P.y - M.near) / G), j1 = Math.floor((P.y + M.near) / G);
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) add(i, j);
+      };
+      scan(M.grid, (i, j) => {
+        const k = i + ':' + j;
+        if ((W.chestsOpen && W.chestsOpen.has(k)) || this.chests.some((c) => c.key === k)) return;
+        const s = this.mapChest(W, i, j);
+        // se rompen todos de un golpe (antes, 3, 5 y 8 según su tipo)
+        if (s && Math.hypot(s.x - P.x, s.y - P.y) < M.near) this.chests.push({ chest: true, key: k, world: W, tier: s.tier, x: s.x, y: s.y, r: 10, hp: 1, hpMax: 1, t: 0, inv: 0, flash: 0, shake: 0, hitCd: new Map(), dead: false });
+      });
+      scan(V.grid, (i, j) => {
+        const k = 'v' + i + ':' + j;
+        if ((W.chestsOpen && W.chestsOpen.has(k)) || this.vaults.some((c) => c.key === k)) return;
+        const s = this.mapVault(W, i, j);
+        if (s && Math.hypot(s.x - P.x, s.y - P.y) < M.near) this.vaults.push({ vault: true, key: k, world: W, tier: s.tier, x: s.x, y: s.y, t: 0, prog: 0 });
+      });
+    }
+    // El cofre maldito de la casilla (i, j) de su cuadrícula (VAULT.grid) en el terreno W, como mapChest (con otras
+    // semillas), y además a más de VAULT.gap px de cualquier cofre normal. Se calcula una vez (W.vaultCells).
+    mapVault(W, i, j) {
+      const cells = W.vaultCells || (W.vaultCells = new Map()), k = i + ':' + j;
+      if (cells.has(k)) return cells.get(k);
+      const V = VAULT, G = MAP_CHEST.grid, h = PX.hash2, sd = W.seed, span = V.grid - 2 * V.edge;
+      // ¿hay un cofre normal a menos de gap px?
+      const crowded = (x, y) => {
+        for (let bj = Math.floor((y - V.gap) / G); bj <= Math.floor((y + V.gap) / G); bj++) for (let bi = Math.floor((x - V.gap) / G); bi <= Math.floor((x + V.gap) / G); bi++) {
+          const b = this.mapChest(W, bi, bj); if (b && Math.hypot(b.x - x, b.y - y) < V.gap) return true;
+        }
+        return false;
+      };
+      let out = null;
+      if (h(i, j, sd + 601) < V.chance) {
+        for (let n = 0; n < 6 && !out; n++) {
+          const x = i * V.grid + V.edge + h(i, j, sd + 611 + n * 2) * span, y = j * V.grid + V.edge + h(i, j, sd + 612 + n * 2) * span;
+          if (Math.hypot(x - W.origin.x, y - W.origin.y) < V.clear) continue;
+          if (W.groundAt(x, y) === 'void' || W.zoneAt(x, y) || W.blocked(x, y, 20) || W.blocked(x - 14, y, 10) || W.blocked(x + 14, y, 10)) continue;
+          if (crowded(x, y)) continue;
+          const r = h(i, j, sd + 603);
+          out = { x: Math.round(x), y: Math.round(y), tier: r < 0.07 ? 2 : r < 0.34 ? 1 : 0 };
+        }
+      }
+      cells.set(k, out);
+      return out;
+    }
+    // Se abre el cofre maldito: deja de ser un obstáculo, se rompe como el normal (openChests) y suelta lo de un cofre
+    // normal de su tipo (hasta el 01-12-2026, también un ticket y a veces un lote de 10)
+    openVault(v) {
+      const i = this.vaults.indexOf(v); if (i >= 0) this.vaults.splice(i, 1);
+      if (v.world) (v.world.chestsOpen || (v.world.chestsOpen = new Set())).add(v.key); // abierto: ya no vuelve
+      v.openT = 0; v.prog = 0; this.openChests.push(v);
+      this.addFx({ type: 'ring', x: v.x, y: v.y - 14, r0: 6, r1: 54, c: '#ff3048', life: 0.5 });
+      this.cam.shake = Math.max(this.cam.shake, 5);
+      this.stats.chests = (this.stats.chests || 0) + 1; this.stats.vaults = (this.stats.vaults || 0) + 1;
+      this.chestLoot(v);
+      const x = v.x, y = v.y - 6, spot = () => [x + rand(-10, 10), y + rand(-5, 5)];
+      this.rollKey('vault', ...spot()); // (y a veces una llave de la Tienda: SS.KEY_DROPS)
+      // (sin sonido al soltar los objetos desde el 28-11-2026; antes, `chestOpen`. Sus chasquidos al abrirlo siguen)
+    }
+    // El cofre de la casilla (i, j) del terreno W: { x, y, tier } o null si no tiene. Sale de la semilla del terreno; si el
+    // sitio elegido pisa un obstáculo, agua, el vacío o la zona donde empieza el terreno, prueba otros (hasta 6). Se
+    // calcula una vez por casilla (W.chestCells).
+    mapChest(W, i, j) {
+      const cells = W.chestCells || (W.chestCells = new Map()), k = i + ':' + j;
+      if (cells.has(k)) return cells.get(k);
+      const M = MAP_CHEST, h = PX.hash2, sd = W.seed, span = M.grid - 2 * M.edge;
+      let out = null;
+      if (h(i, j, sd + 501) < M.chance) {
+        for (let n = 0; n < 6 && !out; n++) {
+          const x = i * M.grid + M.edge + h(i, j, sd + 511 + n * 2) * span, y = j * M.grid + M.edge + h(i, j, sd + 512 + n * 2) * span;
+          if (Math.hypot(x - W.origin.x, y - W.origin.y) < M.clear) continue;
+          if (W.groundAt(x, y) === 'void' || W.zoneAt(x, y) || W.blocked(x, y, 14)) continue;
+          const r = h(i, j, sd + 503);
+          out = { x: Math.round(x), y: Math.round(y), tier: r < 0.07 ? 2 : r < 0.34 ? 1 : 0 };
+        }
+      }
+      cells.set(k, out);
+      return out;
+    }
+    // Cada golpe de un jutsu quita un punto (con un breve respiro entre golpes); como todos tienen 1, el primero lo rompe
+    hitChest(c) {
+      if (c.dead || this.time < c.inv) return 0;
+      c.inv = this.time + 0.14; c.hp--; c.flash = 0.1; c.shake = 0.25;
+      // (sin sonido desde el 28-11-2026: las habilidades no suenan al dar a nada; antes, `chestHit`)
+      if (c.hp <= 0) this.breakChest(c);
+      return 1;
+    }
+    // Al romperlo deja de ser un objetivo y un obstáculo, se abre la tapa (openChests) y suelta su botín
+    breakChest(c) {
+      c.dead = true;
+      const i = this.chests.indexOf(c); if (i >= 0) this.chests.splice(i, 1);
+      if (c.world && c.key) (c.world.chestsOpen || (c.world.chestsOpen = new Set())).add(c.key); // roto: ya no vuelve
+      c.openT = 0; c.shake = 0; this.openChests.push(c);
+      // un anillo de luz que sale del cofre (dorado y más grande en el raro)
+      this.addFx({ type: 'ring', x: c.x, y: c.y - 10, r0: 4, r1: c.tier === 2 ? 40 : c.tier ? 30 : 22, c: c.tier === 2 ? '#ffd84a' : '#ff9a3a', life: 0.4 });
+      this.stats.chests = (this.stats.chests || 0) + 1;
+      this.chestLoot(c);
+      this.rollKey('chest', c.x, c.y - 4); // (a veces, una llave de la Tienda: SS.KEY_DROPS)
+      // (sin sonido al soltar los objetos desde el 28-11-2026; antes, `chestOpen`. El golpe al cofre, chestHit, sigue)
+    }
+    chestLoot(c) {
+      const n = this.wave(), x = c.x, y = c.y - 4;
+      this.drop('ryo', x, y, Math.round([rand(6, 12), rand(16, 28), rand(40, 70)][c.tier] * (1 + n * 0.05)));
+      this.dropXp(x, y, [5, 14, 36][c.tier] * (1 + n * 0.18), 8);
+      // objetos al azar (1, 2 o 3 según el cofre, y a veces uno más), con estos pesos. (La Píldora de soldado y el
+      // Pergamino secreto, que también salían, se quitaron del juego el 21-11-2026, y los tickets, el 01-12-2026)
+      const table = [['ramen', 26], ['magnet', 9], ['bomb', 8]];
+      const extra = [1, 2, 3][c.tier] + (Math.random() < 0.25 ? 1 : 0);
+      for (let i = 0; i < extra; i++) { let tot = 0; for (const [, w] of table) tot += w; let v = Math.random() * tot, pick = table[0][0]; for (const [k, w] of table) if ((v -= w) <= 0) { pick = k; break; } this.drop(pick, x + rand(-6, 6), y + rand(-4, 4)); }
+    }
+    // ================= ELEMENTOS PEQUEÑOS Y MEDIANOS DEL MAPA (rompibles) =================
+    // Cada PROP_BREAK.scan s se apuntan los que hay a menos de near px (los rompibles: def.brk, en js/terrain.js) como
+    // objetivos de las técnicas: en la rejilla (buildGrid), con su punto en sus pies (x, y) y un radio según su ancho
+    updateBreakables(dt) {
+      if ((this.propScan -= dt) > 0) return;
+      this.propScan = PROP_BREAK.scan;
+      const P = this.P, W = this.world, N = PROP_BREAK.near, keep = new Map();
+      for (const b of this.breakables) if (!b.dead && b.world === W) keep.set(b.p, b);
+      const out = [];
+      for (const p of W.propsIn(P.x - N, P.y - N, P.x + N, P.y + N, [])) {
+        if (!p.def.brk || p.ring || Math.abs(p.x - P.x) > N || Math.abs(p.y - P.y) > N) continue;
+        out.push(keep.get(p) || { prop: true, p, world: W, x: p.x, y: p.y, r: Math.max(7, p.def.gw * 0.4), hp: 1, hpMax: 1, t: 0, inv: 0, flash: 0, hitCd: new Map(), dead: false });
+      }
+      this.breakables = out;
+    }
+    // Un golpe de una técnica lo rompe: desaparece del mapa (world.breakProp) entre humo y pedacitos y, a veces, suelta un
+    // objeto (PROP_BREAK)
+    breakProp(b) {
+      if (b.dead) return 0;
+      b.dead = true;
+      b.world.breakProp(b.p);
+      const hh = b.p.def.gh || 20, y = b.p.y - hh / 2;
+      this.addFx({ type: 'smoke', x: b.x, y: y - 4, life: 0.45, size: Math.max(0.6, Math.min(1.2, hh / 28)) });
+      this.addFx({ type: 'ring', x: b.x, y, r0: 3, r1: 14 + hh * 0.3, w: 2, c: '#f2e8d8', life: 0.3 });
+      this.stats.props = (this.stats.props || 0) + 1;
+      if (Math.random() < PROP_BREAK.chance) {
+        let tot = 0; for (const [, w] of PROP_BREAK.drops) tot += w;
+        let v = Math.random() * tot, pick = PROP_BREAK.drops[0][0];
+        for (const [k, w] of PROP_BREAK.drops) if ((v -= w) <= 0) { pick = k; break; }
+        this.drop(pick, b.x, b.p.y - 6);
+      }
+      return 1;
+    }
+    pushFromChests(e) {
+      for (const c of this.chests) {
+        const dx = e.x - c.x, dy = e.y - (c.y - 2), rr = (e.r || 5) + c.r, d2 = dx * dx + dy * dy;
+        if (d2 < rr * rr && d2 > 0.0001) { const d = Math.sqrt(d2); e.x = c.x + (dx / d) * rr; e.y = c.y - 2 + (dy / d) * rr; }
+      }
+      this.pushFromVaults(e);
+    }
+    // los malditos son sólidos: una elipse de VAULT.rx × VAULT.ry px (más el radio de quien choca) sobre su suelo
+    pushFromVaults(e) {
+      const V = VAULT, r = e.r || 5;
+      for (const v of this.vaults) {
+        const dx = e.x - v.x, dy = e.y - (v.y - 4), ax = V.rx + r, ay = V.ry + r, q = Math.sqrt((dx / ax) ** 2 + (dy / ay) ** 2);
+        if (q < 1 && q > 0.0001) { e.x = v.x + dx / q; e.y = v.y - 4 + dy / q; }
+      }
+    }
+    // Los muros de las técnicas del jugador (05-12-2026; el Muro de Tierra de las Torretas / Minas, js/attacks.js): cada
+    // uno, un segmento horizontal en su suelo (f.solid: hw, medio ancho, y r, grosor) del que se aparta al enemigo e
+    // (más su radio). Devuelve si le ha tocado alguno (entonces rodea el muro como un edificio: wallT y side)
+    pushFromSolids(e, list) {
+      let hit = false;
+      for (const f of list) {
+        const S = f.solid, rr = S.r + (e.r || 5), px = Math.max(f.x - S.hw, Math.min(e.x, f.x + S.hw)), dx = e.x - px, dy = e.y - f.y, d2 = dx * dx + dy * dy;
+        if (d2 >= rr * rr) continue;
+        hit = true;
+        if (d2 > 0.0001) { const d = Math.sqrt(d2); e.x = px + (dx / d) * rr; e.y = f.y + (dy / d) * rr; }
+        else e.y = f.y + (this.P.y >= f.y ? -rr : rr); // (justo en la línea: al lado contrario al personaje)
+      }
+      return hit;
+    }
+    // Cofre (CHEST, o VAULT el maldito): quieto; roto (openT), se aplasta, salta estirándose y se desvanece. Destello
+    // blanco al recibir un golpe y, el raro, contorno dorado parpadeante. El maldito, mientras se abre (prog), tiembla
+    // cada vez más y se le enciende un contorno rojo
+    drawChest(ctx, c, cx, cy) {
+      const C = c.vault ? VAULT : CHEST; if (!(C.img.complete && C.img.naturalWidth)) return;
+      const u = c.vault && c.openT === undefined ? Math.min(1, (c.prog || 0) / VAULT.hold) : 0;
+      const cv = FX.pixCell(C, 0, this.rs / C.k), s = C.cell / C.k, sh = c.shake > 0 ? Math.sin(c.t * 70) * 1.5 : u > 0 ? Math.sin(c.t * 55) * (0.3 + 1.1 * u) : 0;
+      const op = c.openT; let sx = 1, sy = 1, lift = 0, a = 1;
+      if (op !== undefined) {
+        if (op < C.squash) { const u = op / C.squash; sx = 1 + 0.16 * u; sy = 1 - 0.16 * u; }
+        else { const u = Math.min(1, (op - C.squash) / C.hop); sx = 1.16 - 0.24 * u; sy = 0.84 + 0.3 * u; lift = Math.sin((u * Math.PI) / 2) * C.lift; }
+        a = Math.max(0, 1 - Math.max(0, op - C.squash - C.hop) / C.fade);
+      }
+      // se escala desde el suelo que pisa (ax, ay)
+      const w = s * sx, h = s * sy, dx = c.x + sh - (C.ax / C.k) * sx - cx, dy = c.y - lift - (C.ay / C.k) * sy - cy;
+      ctx.save(); ctx.imageSmoothingEnabled = true; ctx.globalAlpha *= a;
+      if (c.tier === 2 && !c.vault && op === undefined) { const g = silOf(cv, Math.sin(this.realTime * 4) > 0 ? '#ffd84a' : '#ffb02a'); for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.drawImage(g, dx + ox, dy + oy, w, h); }
+      if (u > 0) { const g = silOf(cv, '#ff3048'), a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (0.3 + 0.7 * u) * (0.8 + 0.2 * Math.sin(this.realTime * 12)); for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.drawImage(g, dx + ox, dy + oy, w, h); ctx.globalAlpha = a0; }
+      ctx.drawImage(cv, dx, dy, w, h);
+      if (c.flash > 0) { ctx.globalAlpha *= 0.85; ctx.drawImage(silOf(cv, '#ffffff'), dx, dy, w, h); }
+      ctx.restore();
+    }
+    gainXp(v) {
+      const P = this.P;
+      P.xp += v * this.S.xp;
+      while (P.xp >= P.xpNext) { P.xp -= P.xpNext; P.lvl++; P.xpNext = this.xpNeed(P.lvl); this.queue++; this.stats.maxLvl = P.lvl; }
+    }
+    levelUp() {
+      const ch = this.choices();
+      // (las técnicas nuevas que se ofrecen: sus imágenes se descodifican mientras se elige, ver SS.warmJutsuArt)
+      if (SS.warmJutsuArt) for (const c of ch) if (c.kind === 'new') SS.warmJutsuArt(c.id);
+      this.paused = true;
+      SS.Audio && SS.Audio.sfx('levelup');
+      this.addFx({ type: 'ring', x: this.P.x, y: this.P.y - 12, r0: 4, r1: 50, c: '#7ff0ff', life: 0.5 });
+      this.cfg.ui.levelUp(this, ch, (c) => { this.applyChoice(c); this.paused = false; });
+    }
+    choices() {
+      const P = this.P, owned = new Set(P.attacks.map((a) => a.id)), opts = [];
+      // las técnicas de su tipo (desde el 05-12-2026, a petición: SS.jutsuFits, js/data/tipos.js; antes, todas para todos
+      // los personajes); las de su `pool` salen algo más a menudo. Solo las que tienen diseño: SS.jutsuReady, ver js/attacks.js
+      const fits = (id) => SS.jutsuReady(id) && (!SS.jutsuFits || SS.jutsuFits(P.ch, id));
+      const own = (P.ch.pool || []).filter(fits);
+      const pool = own.concat((SS.GENERIC_JUTSU || []).filter((id) => fits(id) && !own.includes(id)));
+      const ML = SS.JUTSU_MAX_LVL || 5;
+      for (const a of P.attacks) if (a.lvl < ML) opts.push({ kind: 'up', id: a.id, w: 3 });
+      if (P.attacks.length < SS.MAX_SLOTS) for (const id of pool) if (!owned.has(id)) opts.push({ kind: 'new', id, w: own.includes(id) ? 2.6 : 1.3 });
+      const np = Object.keys(P.passives).length;
+      for (const pid in P.passives) if (P.passives[pid] < SS.PASSIVES[pid].max) opts.push({ kind: 'pup', id: pid, w: 2.2 }); // hasta su nivel máximo (su tope: ver SS.PASSIVES)
+      if (np < (SS.MAX_PASSIVES || SS.MAX_SLOTS)) for (const pid in SS.PASSIVES) if (!P.passives[pid]) opts.push({ kind: 'pnew', id: pid, w: 1.4 });
+      // LEVEL_CHOICES opciones (4 desde el 20-11-2026; antes, 3), al azar según su peso
+      const out = [];
+      while (out.length < LEVEL_CHOICES && opts.length) {
+        let tot = 0; for (const o of opts) tot += o.w;
+        let x = Math.random() * tot, idx = 0;
+        for (let i = 0; i < opts.length; i++) { if ((x -= opts[i].w) <= 0) { idx = i; break; } }
+        out.push(opts.splice(idx, 1)[0]);
+      }
+      if (!out.length) out.push({ kind: 'ramen' }, { kind: 'ryo' });
+      return out;
+    }
+    applyChoice(c) {
+      const P = this.P;
+      if (!c) return;
+      if (c.kind === 'new') { P.attacks.push({ id: c.id, lvl: 1, t: 0.3, st: {} }); if (SS.warmJutsuArt) SS.warmJutsuArt(c.id); }
+      else if (c.kind === 'up') { const a = P.attacks.find((x) => x.id === c.id); a.lvl++; if (SS.Weapons && SS.Weapons.levelUp) SS.Weapons.levelUp(this, a); } // (las Armas orbitales sacan ya las nuevas)
+      else if (c.kind === 'pnew') P.passives[c.id] = 1;
+      else if (c.kind === 'pup') P.passives[c.id]++;
+      else if (c.kind === 'ramen') this.heal(P.hpMax * 0.4);
+      else if (c.kind === 'ryo') this.stats.ryo += 50;
+      this.recalc();
+    }
+
+    // ================= PROYECTILES =================
+    addProj(p) { p.hit = p.hit || new Set(); p.t = 0; this.proj.push(p); return p; }
+    addFx(f) { f.t = 0; this.fx.push(f); return f; }
+    // (los textos con letras, como «¡RAMEN!», en el idioma elegido: js/i18n.js)
+    num(x, y, s, c, big) { if (this.nums.length > 90) this.nums.shift(); s = String(s); if (window.__ && typeof s === 'string') s = window.__(s); this.nums.push({ x, y, s, c, t: 0, big }); }
+    updateProj(dt) {
+      const W = this.world;
+      for (let i = this.proj.length - 1; i >= 0; i--) {
+        const p = this.proj[i];
+        p.t += dt;
+        if (p.steer) p.steer(this, p, dt); // (los que cambian de rumbo en vuelo: el Proyectil teledirigido, js/attacks.js)
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        let done = p.t >= p.life;
+        // Las mesetas frenan los jutsus (desde la noche del 02-12-2026; antes, los elementos grandes, que ahora atraviesan:
+        // ver solidAt en js/world.js; sin sonido al chocar desde el 28-11-2026; antes, `clank`)
+        if (!done && W.solidAt(p.x, p.y + (p.h === undefined ? 12 : p.h))) done = true;
+        if (!done) {
+          this.query(p.x, p.y, p.r, (e) => {
+            if (p.hit.has(e)) return;
+            const rr = p.r + e.r * (e.boss ? 1.6 : 1), ey = e.y - (e.boss ? e.body : 13);
+            if ((e.x - p.x) ** 2 + (ey - p.y) ** 2 > rr * rr) return;
+            p.hit.add(e);
+            if (p.onHit) p.onHit(this, p, e); else this.hitEnemy(e, p.dmg, { src: p.src, tipo: p.tipo });
+            if (p.pierce !== undefined) { p.pierce--; if (p.pierce < 0) { done = true; return false; } }
+          });
+        }
+        if (done) { if (p.onEnd) p.onEnd(this, p); this.proj.splice(i, 1); }
+      }
+    }
+    // Proyectiles de los enemigos. q.t: segundos en vuelo (para sus fotogramas) · q.onEnd(G, q): al acabar (dar al
+    // jugador, chocar o agotar su recorrido), p. ej. para dejar cómo se deshace
+    updateEProj(dt) {
+      const P = this.P;
+      const end = (i, q) => { this.eproj.splice(i, 1); if (q.onEnd) q.onEnd(this, q); };
+      for (let i = this.eproj.length - 1; i >= 0; i--) {
+        const q = this.eproj[i];
+        q.life -= dt; q.t = (q.t || 0) + dt;
+        if (q.home) { const a = Math.atan2(P.y - 10 - q.y, P.x - q.x), cur = Math.atan2(q.vy, q.vx), sp = Math.hypot(q.vx, q.vy); let da = a - cur; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; const na = cur + clamp(da, -q.home * dt, q.home * dt); q.vx = Math.cos(na) * sp; q.vy = Math.sin(na) * sp; }
+        q.x += q.vx * dt; q.y += q.vy * dt;
+        if (q.life <= 0) { end(i, q); continue; }
+        // también chocan con edificios, objetos y cofres: sirven de cobertura
+        const gy = q.y + (q.h || 13);
+        if (this.world.solidAt(q.x, gy) || this.chests.some((c) => Math.abs(c.x - q.x) < 11 && Math.abs(c.y - 4 - gy) < 8) || this.vaults.some((v) => Math.abs(v.x - q.x) < 18 && Math.abs(v.y - 5 - gy) < 10)) { end(i, q); continue; }
+        if (Math.hypot(P.x - q.x, P.y - 10 - q.y) < q.r + 5) { this.hurtPlayer(q.dmg, q.tipo); end(i, q); } // (q.tipo: el de quien lo lanzó)
+      }
+    }
+    // (Las zonas de daño de las técnicas, addZone, y las invocaciones se quitaron el 02-12-2026: no las usaba nada. Las
+    // Invocaciones de ahora, desde el 04-12-2026, son efectos de su técnica que se mueven solos: ver js/attacks.js)
+    updateTele(dt) {
+      for (let i = this.tele.length - 1; i >= 0; i--) {
+        const t = this.tele[i];
+        t.t -= dt;
+        if (t.t <= 0) {
+          this.tele.splice(i, 1);
+          if (t.type === 'spawnBoss') { const P = this.P; let x = P.x, y = P.y - 120; if (this.world.blocked(x, y, 12)) { x = P.x + 100; y = P.y; } this.spawnBoss(t.id, x, y); }
+          else if (t.onEnd) t.onEnd();
+        }
+      }
+    }
+    updateFx(dt) {
+      // (hitFxN: cuántos impactos de técnicas hay ahora; js/attacks.js no saca más de HIT_FX_MAX a la vez)
+      let nh = 0;
+      for (let i = this.fx.length - 1; i >= 0; i--) { const f = this.fx[i]; f.t += dt; if (f.update) f.update(this, f, dt); if (f.t >= f.life) this.fx.splice(i, 1); else if (f.hitFx) nh++; }
+      this.hitFxN = nh;
+      for (let i = this.nums.length - 1; i >= 0; i--) { const n = this.nums[i]; n.t += dt; n.y -= dt * 22 * (1 - n.t); if (n.t > 0.8) this.nums.splice(i, 1); }
+    }
+    banner(text, color, dur, big) { this.cfg.ui.banner(text, color, dur, big); }
+
+    // ================= FIN DE PARTIDA =================
+    // La partida solo termina al caer (o al abandonarla). win: aguantó hasta que llegó el jefe final (minuto 30)
+    endRun() {
+      if (this.over) return;
+      this.over = true;
+      const win = this.time >= FINAL_T;
+      this.stats.cleared = win;
+      const P = this.P;
+      P.anim = P.hp <= 0 ? 'dead' : 'idle'; P.at = 0; P.endT = 0; P.act = null; // derrota: ver updateEnd
+      this.overAt = this.realTime;
+      const timeRyo = Math.floor(this.time / 60) * 25; // 25 ShuriKoins por minuto aguantado
+      const clearRyo = win ? 1200 : 0;
+      const killRyo = Math.round(this.stats.kills * 0.35);
+      const total = Math.round(this.stats.ryo + timeRyo + clearRyo + killRyo);
+      // llaves de la Tienda: las recogidas en la partida y, si llegó al minuto 30, la única que da siempre (desde el
+      // 01-12-2026; antes, 2 tickets). Las dos están ya en stats.keys (collect, summonFinal)
+      const keys = Object.assign({}, this.stats.keys);
+      const result = {
+        win, charId: this.cfg.charId, kills: this.stats.kills, time: this.time, lvl: P.lvl,
+        ryo: total, ryoParts: { botin: Math.round(this.stats.ryo), tiempo: timeRyo, victoria: clearRyo, bajas: killRyo },
+        keys, stats: this.stats, attacks: P.attacks.map((a) => ({ id: a.id, lvl: a.lvl })), passives: Object.assign({}, P.passives), special: P.special,
+      };
+      SS.Audio && SS.Audio.sfx('lose');
+      // la música de la batalla final suena hasta que termina: se apaga poco a poco
+      if (this.finalBoss && SS.Audio && SS.Audio.stopMusic) SS.Audio.stopMusic(2.5);
+      setTimeout(() => this.cfg.onEnd(result), 1800);
+    }
+
+    // Tras el final: avanza la derrota y lanza sus eventos (el temblor al caer al suelo)
+    updateEnd(dt) {
+      const P = this.P; if (!P.set) return;
+      const a = P.hp <= 0 ? P.set.anims.dead : null, t0 = P.endT > 0 ? P.endT : -1e-4;
+      P.endT += dt; P.hitT = Math.max(0, P.hitT - dt); P.inv = Math.max(0, P.inv - dt); // se apaga el destello del último golpe
+      this.cam.shake = Math.max(0, this.cam.shake - dt * 20); // el temblor (golpe final, caída) se apaga como en partida
+      if (!a) return;
+      for (const ev of SS.Anim.fired(a, t0, P.endT)) this.spawnEv(ev, a);
+    }
+
+    // (El clima de pantalla de los terrenos, lluvia y relámpagos, arena, brasas, burbujas, polen, niebla, tintes y la luna
+    // del Tsukuyomi, y los reflejos del agua se quitaron el 02-12-2026: ningún terreno los usaba)
+
+    // ================= RENDER =================
+    render() {
+      const ctx = this.ctx, vw = this.vw, vh = this.vh, rs = this.rs;
+      // (Del 05-12-2026 por la tarde a esa noche, la cámara no salía de la imagen del Santuario Celestial, world.view: fuera
+      // no había nada. Desde que está dibujado por código, su cielo no se acaba y la cámara va libre)
+      // temblor: el mundo entero se desplaza unos píxeles de pantalla (como mucho 1 px del juego)
+      const lowFx = !!this.save.settings.lowFx; // (Menos sacudidas y destellos: sin temblor ni fogonazos)
+      const sh = lowFx ? 0 : this.cam.shake * SHAKE, jit = () => (sh ? clamp(Math.round(rand(-sh, sh) * rs), -rs, rs) : 0), jx = jit(), jy = jit();
+      // cámara: la parte entera (cx, cy, px del juego) la usa todo el dibujo y el resto se aplica moviendo el lienzo en
+      // píxeles reales (ox, oy). Así el mundo se desplaza tan suave como el personaje, sin saltos de un píxel del juego
+      // ni el temblor del personaje respecto al suelo (se veía doble, como desenfocado, al moverse)
+      const cx = Math.floor(this.cam.x), cy = Math.floor(this.cam.y), ox = Math.round((this.cam.x - cx) * rs), oy = Math.round((this.cam.y - cy) * rs);
+      this.cx = cx; this.cy = cy;
+      ctx.globalAlpha = 1;
+      // suelo con 1 px del juego de margen: al temblar no asoma el borde del lienzo. Si hay que pintar sectores nuevos, se
+      // pintan pocos por fotograma (budget, en ms) para que no haya tirones; el primer fotograma, todos
+      ctx.setTransform(rs, 0, 0, rs, jx - rs - ox, jy - rs - oy);
+      this.world.drawGround(ctx, cx - 1, cy - 1, vw + 2, vh + 2, { budget: this.drawn ? 4 : Infinity });
+      this.drawn = true;
+      // cambio de terreno en curso: el anterior encima, desvaneciéndose y difuminándose; los objetos del nuevo aparecen
+      const F = this.fade, fk = F ? ease(clamp(F.t / F.dur, 0, 1)) : 1, na = F && F.world ? fk : 1;
+      if (F && F.world) this.drawFadeWorld(F.world, fk, jx - ox, jy - oy, cx, cy);
+      ctx.setTransform(rs, 0, 0, rs, jx - ox, jy - oy); // se dibuja en px del juego
+      const props = this.world.propsIn(cx, cy, cx + vw, cy + vh, []);
+      // decorado plano y sombras de edificios/objetos
+      ctx.globalAlpha = na;
+      for (const p of props) if (p.def.flat) this.world.drawProp(ctx, p, cx, cy);
+      this.world.drawShadows(ctx, props, cx, cy, na);
+      // avisos en el suelo de los ataques del jefe
+      for (const t of this.tele) this.drawTele(ctx, t, cx, cy);
+      // portal
+      if (this.portal) {
+        const p = this.portal;
+        if (!FX.drawRift(ctx, p.x - cx, p.y + 6 - cy, p.at, p.closing, rs)) { const s = FX.rift(p.def.color, Math.floor(p.at * 10)); ctx.drawImage(s, Math.round(p.x - s.width / 2 - cx), Math.round(p.y - s.height + 6 - cy)); }
+      }
+      // botín (solo el que se ve: drawPicks)
+      this.drawPicks(ctx, cx, cy);
+      // sombras del jugador y de los cofres
+      ctx.globalAlpha = 0.28;
+      const P = this.P;
+      if (P.set && !(this.over && P.hp <= 0)) ctx.drawImage(SHADOW, Math.round(P.x - 12 - cx), Math.round(P.y - 4 - cy), 24, 8);
+      if (this.clones && P.set && !this.over) { ctx.globalAlpha = 0.28 * KAGE.alpha; for (const c of this.clones) ctx.drawImage(SHADOW, Math.round(c.x - 12 - cx), Math.round(c.y - 4 - cy), 24, 8); ctx.globalAlpha = 0.28; }
+      for (const c of this.chests) ctx.drawImage(SHADOW, Math.round(c.x - 14 - cx), Math.round(c.y - 4 - cy), 28, 8);
+      for (const c of this.vaults) ctx.drawImage(SHADOW, Math.round(c.x - 22 - cx), Math.round(c.y - 6 - cy), 44, 12);
+      for (const c of this.openChests) { const C = c.vault ? VAULT : CHEST, W = c.vault ? 44 : 28, H = c.vault ? 12 : 8; ctx.globalAlpha = 0.28 * Math.max(0, 1 - Math.max(0, c.openT - C.squash - C.hop) / C.fade); ctx.drawImage(SHADOW, Math.round(c.x - W / 2 - cx), Math.round(c.y - H / 2 - cy), W, H); }
+      ctx.globalAlpha = 1;
+      // orden por profundidad. (La lista y sus elementos se reutilizan de un fotograma a otro, sin crear cientos de objetos
+      // en cada uno: con muchos enemigos, el recolector de memoria daba tirones; 28-11-2026)
+      const pool = this._dlPool || (this._dlPool = []), list = this._dl || (this._dl = []); list.length = 0;
+      const add = (y, k, o) => { const it = pool[list.length] || (pool[list.length] = { y: 0, k: 0, o: null }); it.y = y; it.k = k; it.o = o; list.push(it); };
+      const inView = (c) => c.x > cx - 40 && c.x < cx + vw + 40 && c.y > cy - 10 && c.y < cy + vh + 50;
+      for (const p of props) if (!p.def.flat) add(p.y, 0, p);
+      for (const c of this.chests) if (inView(c)) add(c.y, 5, c);
+      for (const c of this.vaults) if (inView(c)) add(c.y, 5, c);
+      for (const c of this.openChests) if (inView(c)) add(c.y, 5, c);
+      for (const e of this.enemies) if (e.x > cx - 30 && e.x < cx + vw + 30 && e.y > cy - 10 && e.y < cy + vh + 50) add(e.y, 1, e);
+      if (this.boss) add(this.boss.y, 1, this.boss);
+      if (this.dyingBoss) add(this.dyingBoss.y, 1, this.dyingBoss);
+      if (this.finalBoss && !this.inRift) add(this.finalBoss.y, 6, this.finalBoss);
+      add(P.y, 2, P);
+      if (this.nero) add(this.nero.y, 7, this.nero); // Nero (Ayuda de Nero), por la altura de su sombra
+      if (this.clones && !this.over) for (const c of this.clones) add(c.y, 8, c); // clones del Kage Bunshin
+      // efectos que andan por el mapa: las Invocaciones y las Trampas sobre enemigo (js/attacks.js); zy: un poco delante
+      // (+) o detrás (−) de lo que está a su misma altura (las trampas, delante o detrás del enemigo al que se pegan)
+      for (const f of this.fx) if (f.ysort && inView(f)) add(f.y + (f.zy || 0), 9, f);
+      list.sort(byY);
+      // efectos apoyados en el suelo (círculos y marcas de las técnicas): debajo de los personajes
+      // (los que van por su altura, ysort, se dibujan entre los personajes; si uno queda delante del personaje y pegado
+      // a él, ysCover: el personaje se vuelve a dibujar encima, como con sus técnicas, ver abajo)
+      const under = (f) => f.under && !f.ysort;
+      let ysCover = false;
+      for (const f of this.fx) if (under(f)) this.drawFx(ctx, f, cx, cy);
+      this.drawFoeShadows(ctx, list, cx, cy); // (las manchas del suelo de los enemigos, todas juntas)
+      for (const it of list) {
+        if (it.k === 0) { ctx.globalAlpha = na; this.world.drawProp(ctx, it.o, cx, cy); ctx.globalAlpha = 1; }
+        else if (it.k === 1) this.drawEnemy(ctx, it.o, cx, cy);
+        else if (it.k === 2) { this.drawAura(ctx, cx, cy, false); this.drawPlayer(ctx, cx, cy); this.drawAura(ctx, cx, cy, true); this.drawPlayerZone(ctx, cx, cy); }
+        else if (it.k === 5) this.drawChest(ctx, it.o, cx, cy);
+        else if (it.k === 6) this.drawFinal(ctx, it.o, cx, cy);
+        else if (it.k === 7) this.drawNero(ctx, it.o, cx, cy);
+        else if (it.k === 8) this.drawPlayer(ctx, cx, cy, it.o);
+        else if (it.k === 9) { this.drawFx(ctx, it.o, cx, cy); if (it.o.y >= P.y && Math.abs(it.o.x - P.x) < 40 && it.o.y < P.y + 45) ysCover = true; }
+      }
+      if (this.save.settings.hpBars !== false) this.drawFoeBars(ctx, list, cx, cy); // (encima de los personajes y del decorado: no las tapa nada; Ajustes → Gráficos: Mostrar barras de vida)
+      this.drawVaultBars(ctx, cx, cy); // (y la de apertura de los cofres malditos)
+      // proyectiles del jugador (cada uno lo dibuja su perfil de ataque, js/attacks.js) y los efectos de sus técnicas; y
+      // encima, otra vez el personaje si alguno de ellos le pilla cerca: sus propias técnicas no le tapan nunca
+      // (28-11-2026, a petición; además salen fuera de su cuerpo, ver launchDist en js/attacks.js). Después, los
+      // proyectiles de los enemigos y el resto de efectos (humo, anillos, técnicas de los enemigos)
+      const mine = (f) => { const A = f.type === 'atk' && SS.ATTACKS && SS.ATTACKS[f.prof]; return !!(A && A.who === 'jugador'); };
+      let cover = ysCover;
+      const near = (x, y) => Math.abs(x - P.x) < 80 && y > P.y - 110 && y < P.y + 120;
+      for (const p of this.proj) { const A = p.prof && SS.ATTACKS && SS.ATTACKS[p.prof]; if (A) { A.draw(this, ctx, p, cx, cy); if (!cover && near(p.x, p.y)) cover = true; } }
+      for (const f of this.fx) if (!f.under && !f.ysort && mine(f)) { this.drawFx(ctx, f, cx, cy); if (!cover && (f.part === 'beam' || near(f.x, f.y))) cover = true; }
+      if (cover && !this.over) { this.drawPlayer(ctx, cx, cy, null, true); this.drawAura(ctx, cx, cy, true); }
+      for (const q of this.eproj) this.drawEProj(ctx, q, cx, cy);
+      for (const f of this.fx) if (!f.under && !f.ysort && !mine(f)) this.drawFx(ctx, f, cx, cy);
+      this.world.drawClouds(ctx, cx, cy, vw, vh, this.realTime);
+      // capas de pantalla completa (la viñeta): no tiemblan
+      ctx.setTransform(rs, 0, 0, rs, 0, 0);
+      if (this.Q.fx) { const vg = this.vignette(); if (vg.width && vg.height) ctx.drawImage(vg, 0, 0); } // (en calidad baja, sin viñeta)
+      // números y flechas: siguen al mundo (tiemblan con él)
+      ctx.setTransform(rs, 0, 0, rs, jx - ox, jy - oy);
+      // (números de daño y textos, con la letra del reloj: FX.number, js/sprites/fx.js)
+      for (const n of this.nums) FX.number(ctx, n.x - cx, n.y - cy, n.s, n.c, n.big ? 2 : 1);
+      // grieta: flecha junto al jugador con la distancia y marcador en el borde con el tiempo restante
+      if (this.portal && this.portal.closing === undefined) {
+        this.drawRiftGuide(ctx, cx, cy);
+        if (!this.inRift) this.drawArrow(ctx, this.portal.x, this.portal.y - 20, this.portal.def.color, cx, cy, Math.ceil(this.portal.t) + 's', false, true);
+      }
+      // las llaves del suelo que aún no vienen hacia ti, con una flecha de su color (como los tickets hasta el 01-12-2026)
+      for (const p of this.picks) if (p.type === 'key' && !p.mag) this.drawArrow(ctx, p.x, p.y, (SS.KEY[p.k] || {}).color || '#ffd84a', cx, cy, null, true);
+      if (this.finalBoss && !this.inRift && !this.cine && P.hp > 0) this.drawArrow(ctx, this.finalBoss.x, this.finalBoss.y - 60, '#ff3a4a', cx, cy, '!'); // por dónde viene
+      // viñeta de vida baja / destello
+      ctx.setTransform(rs, 0, 0, rs, 0, 0);
+      if (P.hp > 0 && P.hp < P.hpMax * 0.3) { const a = 0.18 + Math.sin(this.realTime * 6) * 0.08; ctx.fillStyle = 'rgba(200,0,20,' + a + ')'; ctx.fillRect(0, 0, vw, 3); ctx.fillRect(0, vh - 3, vw, 3); ctx.fillRect(0, 0, 3, vh); ctx.fillRect(vw - 3, 0, 3, vh); }
+      if (this.flashT > 0 && !lowFx) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.7, this.flashT * 2) + ')'; ctx.fillRect(0, 0, vw, vh); }
+      // al entrar o salir de una grieta: la pantalla de antes, desvaneciéndose y difuminándose
+      if (F && F.snap) this.drawFadeImage(F.snap, fk);
+      // la cinemática del jefe final: sus franjas negras y el velo rojo del aullido (encima de todo)
+      if (this.cine || this.bars > 0) { ctx.setTransform(rs, 0, 0, rs, 0, 0); this.drawCine(ctx); }
+    }
+    // Cambio de terreno: el terreno anterior (suelo y objetos, sin personajes) en un lienzo aparte, encima del nuevo. A
+    // media resolución (se va a ver difuminado, y así cuesta la cuarta parte), sin pintar sectores nuevos de él
+    drawFadeWorld(W, k, jx, jy, cx, cy) {
+      const h = this.rs / 2, vw = this.vw, vh = this.vh, oc = this.fadeCv || (this.fadeCv = document.createElement('canvas'));
+      const ow = Math.ceil(this.cv.width / 2), oh = Math.ceil(this.cv.height / 2);
+      if (oc.width !== ow || oc.height !== oh) { oc.width = ow; oc.height = oh; }
+      const o = oc.getContext('2d');
+      o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, ow, oh); o.imageSmoothingEnabled = false;
+      o.setTransform(h, 0, 0, h, (jx - this.rs) / 2, (jy - this.rs) / 2); W.drawGround(o, cx - 1, cy - 1, vw + 2, vh + 2, { budget: 0, prefetch: false });
+      // sus objetos, con los dibujos que ya tenía a la resolución completa (reducidos a la mitad al pintarlos)
+      o.setTransform(h, 0, 0, h, jx / 2, jy / 2); o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'low';
+      const props = W.propsIn(cx, cy, cx + vw, cy + vh, []);
+      for (const p of props) if (p.def.flat) W.drawProp(o, p, cx, cy);
+      W.drawShadows(o, props, cx, cy);
+      for (const p of props.filter((q) => !q.def.flat).sort((a, b) => a.y - b.y)) W.drawProp(o, p, cx, cy);
+      this.drawFadeImage(oc, k);
+    }
+    // Una imagen que cubre la pantalla, más transparente y más difuminada cuanto más avanza el cambio (k de 0 a 1). El
+    // desenfoque se hace a media resolución (cuesta la cuarta parte) y luego se amplía
+    drawFadeImage(img, k) {
+      const ctx = this.ctx, bw = Math.ceil(this.cv.width / 2), bh = Math.ceil(this.cv.height / 2);
+      const bc = this.blurCv || (this.blurCv = document.createElement('canvas'));
+      if (bc.width !== bw || bc.height !== bh) { bc.width = bw; bc.height = bh; }
+      const b = bc.getContext('2d');
+      b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, bw, bh);
+      b.filter = k > 0.01 ? 'blur(' + (k * 2 * this.rs).toFixed(1) + 'px)' : 'none';
+      b.imageSmoothingEnabled = true; b.imageSmoothingQuality = 'low'; b.drawImage(img, 0, 0, bw, bh);
+      b.filter = 'none';
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1 - k; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
+      ctx.drawImage(bc, 0, 0, this.cv.width, this.cv.height);
+      ctx.restore();
+    }
+    // Jugador: fotograma de su hoja (SS.Anim) a resolución completa; destello blanco al recibir un golpe,
+    // parpadeo mientras es invulnerable y desvanecimiento al caer.
+    // clone: un clon del Kage Bunshin (updateClones): el mismo fotograma en su sitio, translúcido y con su borde azul
+    // (KAGE), sin destello, parpadeo ni estela
+    // again: otra vez, encima de sus técnicas (ver render): sin la estela del dash, que ya se ha dibujado
+    drawPlayer(ctx, cx, cy, clone, again) {
+      const P = this.P; if (!P.set) return;
+      const end = this.over, dead = end && P.hp <= 0, hasDead = !!P.set.anims.dead;
+      const fade = dead && !hasDead ? Math.max(0, 1 - P.endT * 1.2) : 1;
+      if (!clone && !end && P.inv > 0 && P.hp > 0 && P.dashT <= 0 && P.hurtT <= 0 && Math.floor(this.realTime * 20) % 2 === 0 && P.inv < 1.2) return;
+      const name0 = dead ? 'dead' : P.anim, name = P.set.anims[name0] ? name0 : 'idle'; // (sin esa animación, en reposo)
+      // animación en 8 direcciones (dirAnims): la de la dirección en la que mira, con su propio dibujo (sin reflejar)
+      const A8 = !!(P.set.anims[name] && P.set.anims[name].dirs);
+      const f = SS.Anim.frame(P.set, name, end ? P.endT : P.at, A8 ? P.look : undefined), sc = this.pxScale(P.set), face = A8 ? 1 : P.face;
+      if (clone) { SS.Anim.draw(ctx, P.set, f, clone.x - cx, clone.y - cy, face, { rs: this.rs, scale: sc, alpha: KAGE.alpha, outline: this.kageOutline(this.rs) }); return; }
+      // estela del dash (Super Saiyan): fantasmas blancos del personaje donde ha pasado, que se apagan (ver dash)
+      // (también las imágenes residuales del Ataque de teletransporte encadenado, js/attacks.js)
+      if (!again) for (const g of P.ghosts) SS.Anim.draw(ctx, P.set, f, g.x - cx, g.y - cy, face, { rs: this.rs, scale: sc, flash: true, alpha: fade * 0.45 * (1 - g.t / DASH_GHOST.life) });
+      if (!end && P.warp && P.warp.hide > 0) return; // (teletransporte encadenado: en cada salto, un instante sin verse)
+      SS.Anim.draw(ctx, P.set, f, P.x - cx, P.y - cy, face, { rs: this.rs, scale: sc, flash: P.hitT > 0.1, alpha: fade });
+    }
+    // Aura de la habilidad especial que lleva (SS.SPECIALS[id].aura). 'kyubi' (Manto del Kyubi): un manto de chakra rojo
+    // translúcido que envuelve al personaje y se mueve como una llama (su borde ondula y arriba se estira en lenguas que
+    // bailan), con burbujas que suben borboteando por dentro y revientan al llegar arriba (KYUBI_AURA). Se dibuja en dos
+    // capas: detrás del personaje (front false: un halo rojo que suma luz, el manto relleno y su borde claro) y delante
+    // (front true: un velo rojo muy suave, para que se le vea dentro del manto, y las burbujas). 'ssj' (Super Saiyan):
+    // drawSsjAura. H: la altura del personaje (la de su fotograma en reposo), a la que se ajusta el aura
+    drawAura(ctx, cx, cy, front) {
+      const P = this.P, sp = P.special && SS.SPECIALS && SS.SPECIALS[P.special];
+      if (!sp || !sp.aura || !P.set || (this.over && P.hp <= 0)) return;
+      const set = P.set;
+      if (set._auraH === undefined) { const f = SS.Anim.frame(set, 'idle', 0); set._auraH = f && f.ay ? (f.ay * this.pxScale(set)) / set.k : 46; }
+      if (sp.aura === 'ssj') return this.drawSsjAura(ctx, cx, cy, front, set._auraH);
+      if (sp.aura !== 'kyubi') return;
+      const A = KYUBI_AURA, t = this.realTime;
+      const H = set._auraH, mx = P.x - cx, my = P.y - cy - H * A.cy, rx = H * A.rx, ry = H * A.ry;
+      // su borde: n puntos alrededor del centro (a: 0 arriba), unidos con curvas suaves
+      const path = () => {
+        const pts = [];
+        for (let i = 0; i < A.n; i++) {
+          const a = (i / A.n) * TAU, up = Math.max(0, Math.cos(a));
+          const r = 1 + A.wob * (Math.sin(a * 5 + t * 7) + Math.sin(a * 3 - t * 5.3)) * 0.5 + A.flame * up * up * (0.55 + 0.45 * Math.sin(a * 9 - t * 10));
+          pts.push([mx + Math.sin(a) * rx * r, my - Math.cos(a) * ry * r]);
+        }
+        ctx.beginPath();
+        const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+        let m0 = mid(pts[A.n - 1], pts[0]); ctx.moveTo(m0[0], m0[1]);
+        for (let i = 0; i < A.n; i++) { const p = pts[i], m = mid(p, pts[(i + 1) % A.n]); ctx.quadraticCurveTo(p[0], p[1], m[0], m[1]); }
+        ctx.closePath();
+      };
+      ctx.save();
+      if (!front) {
+        const pu = 0.5 + 0.5 * Math.sin(t * 4), R = ry * 1.5;
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = A.glow * (0.75 + 0.25 * pu);
+        ctx.drawImage(halo('kyubi', '255,50,40', '230,16,16', '150,0,0'), mx - R * (rx / ry) * 1.15, my - R, R * 2 * (rx / ry) * 1.15, R * 2);
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+        const g = ctx.createRadialGradient(mx, my + ry * 0.1, 0, mx, my, ry * 1.15);
+        g.addColorStop(0, 'rgba(235,30,24,0.12)'); g.addColorStop(0.65, 'rgba(220,18,18,0.26)'); g.addColorStop(1, 'rgba(170,0,12,0.45)');
+        path(); ctx.fillStyle = g; ctx.fill();
+        ctx.lineWidth = 0.8; ctx.strokeStyle = 'rgba(255,110,96,' + (0.55 + 0.2 * pu).toFixed(2) + ')'; ctx.stroke();
+      } else {
+        path(); ctx.fillStyle = 'rgba(230,20,20,0.1)'; ctx.fill();
+        // burbujas: cada una sube desde abajo hasta arriba del manto (por dentro, meciéndose), crece un poco y revienta
+        const h = PX.hash2;
+        for (let i = 0; i < A.bubbles; i++) {
+          const T = A.rise[0] + h(i, 1, 77) * (A.rise[1] - A.rise[0]), u = ((t + h(i, 2, 77) * T) % T) / T;
+          const by = my + ry * 0.8 - u * ry * 1.55, dy = (by - my) / ry, w = Math.sqrt(Math.max(0, 1 - dy * dy));
+          const bx = mx + (h(i, 3, 77) * 2 - 1) * rx * 0.7 * w + Math.sin(t * 3 + i * 1.7) * 1.2;
+          const pop = u > 0.88 ? (u - 0.88) / 0.12 : 0, a = Math.min(1, u / 0.15) * (1 - pop), br = (0.7 + h(i, 4, 77) * 1.4) * (1 + u * 0.35 + pop * 0.8);
+          if (a <= 0.02) continue;
+          ctx.globalAlpha = a;
+          ctx.beginPath(); ctx.arc(bx, by, br, 0, TAU);
+          ctx.fillStyle = 'rgba(255,70,60,0.35)'; ctx.fill();
+          ctx.lineWidth = 0.45; ctx.strokeStyle = 'rgba(255,200,190,0.85)'; ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(bx - br * 0.45, by - br * 0.5, Math.max(0.5, br * 0.3), Math.max(0.5, br * 0.3));
+        }
+      }
+      ctx.restore();
+    }
+    // Aura del Super Saiyan (SSJ_AURA): el dibujo del aura alrededor del personaje, con la base bajo sus pies y h veces su
+    // altura (H), que parpadea al estilo Dragon Ball: fps veces por segundo cambia al azar de tamaño, de opacidad y de
+    // lado (reflejada). Detrás: el aura y un brillo que suma luz. Delante: una copia muy suave (las llamas que le pasan
+    // por delante), destellos que suben por dentro y, a veces, un rayo que salta junto a él
+    drawSsjAura(ctx, cx, cy, front, H) {
+      const A = SSJ_AURA, im = A.img; if (!(im.complete && im.naturalWidth)) return;
+      const P = this.P, t = this.realTime, fi = Math.floor(t * A.fps), h = PX.hash2;
+      const AH = H * A.h, k = (A.bottom - A.top) / AH, cv = FX.pixCell(A, 0, this.rs / k), S = A.cell / k;
+      const sx = 1 + A.jit[0] * (h(fi, 1, 91) * 2 - 1), sy = 1 + A.jit[1] * (h(fi, 2, 91) * 2 - 1), flip = h(fi, 3, 91) < 0.5;
+      const px = P.x - cx, feet = P.y - cy + A.drop;
+      // el dibujo con su base en los pies, centrado en el personaje (m: tamaño extra)
+      const sprite = (alpha, m = 1) => {
+        const w = S * sx * m, hh = S * sy * m;
+        ctx.save(); ctx.globalAlpha *= alpha; ctx.imageSmoothingEnabled = true;
+        ctx.translate(px, feet); if (flip) ctx.scale(-1, 1);
+        ctx.drawImage(cv, -(A.cx / A.cell) * w, -(A.bottom / A.cell) * hh, w, hh);
+        ctx.restore();
+      };
+      if (!front) {
+        sprite(A.alpha[0] + (A.alpha[1] - A.alpha[0]) * h(fi, 4, 91));
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; sprite(A.glow, 1.06); ctx.restore();
+        return;
+      }
+      sprite(A.front);
+      ctx.save();
+      // destellos: rayas de luz que suben por dentro del aura, cada una a su ritmo
+      ctx.lineWidth = 0.6;
+      for (let i = 0; i < A.streaks; i++) {
+        const T = 0.45 + h(i, 5, 91) * 0.45, u = ((t + h(i, 6, 91) * T) % T) / T, len = 5 + h(i, 7, 91) * 7;
+        const x = px + (h(i, 8, 91) * 2 - 1) * AH * 0.24, y = feet - u * AH * 0.85;
+        ctx.strokeStyle = 'rgba(255,248,200,' + (0.75 * Math.sin(u * Math.PI)).toFixed(2) + ')';
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - len); ctx.stroke();
+      }
+      // a veces, un rayo: una línea quebrada blanca con un borde dorado junto a un costado
+      if (h(fi, 9, 91) < A.bolt) {
+        const side = h(fi, 10, 91) < 0.5 ? -1 : 1, y0 = feet - AH * (0.25 + h(fi, 11, 91) * 0.5), pts = [];
+        for (let i = 0; i < 6; i++) pts.push([px + side * (AH * 0.2 + h(fi, 20 + i, 91) * AH * 0.12), y0 - i * AH * 0.06 + (h(fi, 30 + i, 91) - 0.5) * 3]);
+        for (const [lw, c] of [[1.6, 'rgba(255,210,60,0.55)'], [0.6, 'rgba(255,255,235,0.95)']]) {
+          ctx.lineWidth = lw; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+          for (const [x, y] of pts.slice(1)) ctx.lineTo(x, y);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+    // Pixel art: escala para que cada píxel de la hoja ocupe un número entero de píxeles de pantalla (nítido), si con eso
+    // no se ve más de un 10 % mayor o menor; si no, a su tamaño (ver crisp en js/sprites/anim.js).
+    // Con todos igualados de tamaño (SS.CHAR_SIZE, 03-12-2026), a su tamaño exacto: ese ajuste de hasta un 10 % tocaba a
+    // unos sí y a otros no (depende del k de cada uno), y unos salían más grandes y más nítidos que otros
+    pxScale(set) { return SS.CHAR_SIZE > 0 ? 1 : SS.Anim.crisp(set, this.rs); }
+    // Enemigos: los personajes (con su hoja, a FOE.scale del tamaño del jugador). Como son los mismos que se pueden jugar,
+    // llevan debajo una mancha roja (dorada los élite) para distinguirlos. Al morir hacen su animación y se desvanecen.
+    // Jefes: drawBoss.
+    drawEnemy(ctx, e, cx, cy) {
+      if (e.boss) return this.drawBoss(ctx, e, cx, cy);
+      if (!e.foe || !e.set) return;
+      const set = e.set, K = FOE.scale, x = Math.round((e.x - cx) * this.rs) / this.rs, y = Math.round((e.y - cy) * this.rs) / this.rs;
+      const rs = this.foeRsOf(e.type); // (la de sus fotogramas preparados: tras cambiar el tamaño de la ventana, la anterior un rato)
+      const fade = e.dead ? clamp((e.deadDur - e.deadT) / 0.35, 0, 1) : 1;
+      const name = e.dead ? 'dead' : e.act ? e.act.name : e.an, t = e.dead ? e.deadT : e.act ? e.act.t : e.at;
+      // (su mancha roja o dorada en el suelo, aparte y antes que todos: drawFoeShadows)
+      // exact: copiado píxel a píxel, sin suavizar (si ya está preparado a la resolución de ahora; ver SS.Anim.draw)
+      // tint: ardiendo, un parpadeo naranja (las quemaduras del Ataque frontal)
+      const tint = !e.dead && e.burnT > this.time && Math.floor(this.time * 8) % 2 ? FOE_BURN : null;
+      SS.Anim.draw(ctx, set, SS.Anim.frame(set, name, t), x, y, e.face, { rs, scale: K, flash: e.flash > 0.02, alpha: fade, outline: this.foeOutline(rs), exact: rs === this.rs, tint });
+    }
+    // Las manchas del suelo de los enemigos (roja; dorada, los élite), todas de una vez antes que los personajes y el
+    // decorado: una imagen ya hecha por color (foeShadow), no una elipse que trazar en cada uno (28-11-2026, para que no
+    // baje la fluidez con muchos; antes, cada una con su enemigo)
+    drawFoeShadows(ctx, list, cx, cy) {
+      const rs = this.rs; ctx.globalAlpha = 1;
+      for (const it of list) {
+        const e = it.o; if (it.k !== 1 || !e.foe || !e.set) continue;
+        const fade = e.dead ? clamp((e.deadDur - e.deadT) / 0.35, 0, 1) : 1; if (fade <= 0) continue;
+        const s = this.foeShadow(e.elite), x = Math.round((e.x - cx) * rs) / rs, y = Math.round((e.y - cy) * rs) / rs;
+        if (fade < 1) ctx.globalAlpha = fade;
+        ctx.drawImage(s, x - s.hx, y - s.hy, s.width / rs, s.height / rs);
+        if (fade < 1) ctx.globalAlpha = 1;
+      }
+    }
+    // la mancha de un enemigo (elipse de 21 × 7,2 px del juego, con su opacidad: 0,4; la de los élite, 0,55) a la
+    // resolución de ahora; hx / hy: su centro en px del juego
+    foeShadow(elite) {
+      const rs = this.rs, k = (elite ? 'e' : 'n') + rs, C = this._shadows || (this._shadows = {});
+      if (C[k]) return C[k];
+      const w = 2 * Math.ceil(10.5 * rs + 1), h = 2 * Math.ceil(3.6 * rs + 1), c = document.createElement('canvas'); c.width = w; c.height = h; // (pares: su centro cae en un píxel entero)
+      const x = c.getContext('2d'); x.globalAlpha = elite ? 0.55 : 0.4; x.fillStyle = elite ? '#ffc83a' : '#c8102a'; x.beginPath(); x.ellipse(w / 2, h / 2, 10.5 * rs, 3.6 * rs, 0, 0, TAU); x.fill();
+      c.hx = w / 2 / rs; c.hy = h / 2 / rs;
+      return (C[k] = c);
+    }
+    // Barras de vida de los enemigos: finas y discretas, encima de la cabeza (a la altura de su fotograma en reposo, para
+    // que no salten con la animación) y solo cuando ya han recibido daño: los que están enteros no llevan. Roja; la de
+    // los élite, dorada y algo más larga. Los jefes tienen la suya arriba de la pantalla (UI.bossBar)
+    // Barra de apertura de cada cofre maldito (mientras tiene progreso): pixel art, 32×3 px del juego con un contorno de
+    // un píxel (el morado oscuro del logo), sobre la tapa; se llena de rojo (con un brillo arriba y una sombra abajo) en
+    // VAULT.hold s
+    drawVaultBars(ctx, cx, cy) {
+      const V = VAULT, W = 32, H = 3, top = (V.ay - 15) / V.k + 7; // (15: donde empieza el dibujo en su celda)
+      for (const v of this.vaults) {
+        if (!(v.prog > 0)) continue;
+        const u = Math.min(1, v.prog / V.hold), x = Math.round(v.x - W / 2 - cx), y = Math.round(v.y - top - H - cy), f = Math.round(W * u);
+        ctx.fillStyle = '#1c0634'; ctx.fillRect(x - 1, y - 1, W + 2, H + 2);
+        ctx.fillStyle = '#3a0c1c'; ctx.fillRect(x, y, W, H);
+        if (f > 0) { ctx.fillStyle = '#ff3048'; ctx.fillRect(x, y, f, H); ctx.fillStyle = '#ff9aa6'; ctx.fillRect(x, y, f, 1); ctx.fillStyle = '#a8122a'; ctx.fillRect(x, y + H - 1, f, 1); }
+      }
+    }
+    drawFoeBars(ctx, list, cx, cy) {
+      const rs = this.rs, px = 1 / rs, snap = (v) => Math.round(v * rs) / rs;
+      const h = Math.max(2, Math.round(rs * FOE.bar.h)) / rs, bars = [];
+      for (const it of list) {
+        const e = it.o;
+        if (it.k !== 1 || !e.foe || e.boss || e.dead || !(e.hp > 0 && e.hp < e.hpMax) || !e.set) continue;
+        const set = e.set;
+        if (set._barTop === undefined) { const f = SS.Anim.frame(set, 'idle', 0); set._barTop = f && f.ay ? (f.ay / set.k) * FOE.scale : 44; }
+        const w = e.elite ? FOE.bar.wElite : FOE.bar.w;
+        bars.push({ x: snap(e.x - cx - w / 2), y: snap(e.y - cy - set._barTop - FOE.bar.gap) - h, w, k: e.hp / e.hpMax, elite: e.elite, tp: e.tipos });
+      }
+      if (!bars.length) return;
+      // sus tipos (tabla de tipos): un cuadradito de su color por tipo a la izquierda de la barra, el principal primero,
+      // centrados con ella y en píxeles enteros de la pantalla (FOE.bar.tipo: su lado; 0, sin ellos)
+      const ts = FOE.bar.tipo ? Math.max(2, Math.round(rs * FOE.bar.tipo)) / rs : 0, pips = [], pbg = [];
+      if (ts) for (const b of bars) {
+        const n = b.tp ? b.tp.length : 0; if (!n) continue;
+        const y = snap(b.y + h / 2 - ts / 2), W = n * ts + (n - 1) * px; let x = b.x - 2 * px - W;
+        pbg.push({ x: x - px, y: y - px, w: W + 2 * px }); // (su fondo, uno para todos)
+        for (const t of b.tp) { if (SS.TIPOS[t]) pips.push({ x, y, c: SS.TIPOS[t].dot }); x += ts + px; }
+      }
+      ctx.save();
+      ctx.globalAlpha = FOE.bar.alpha;
+      ctx.fillStyle = 'rgba(12,6,20,0.7)'; // fondo, con un píxel de pantalla de margen
+      for (const b of bars) ctx.fillRect(b.x - px, b.y - px, b.w + 2 * px, h + 2 * px);
+      for (const g of pbg) ctx.fillRect(g.x, g.y, g.w, ts + 2 * px);
+      for (const elite of [false, true]) {
+        ctx.fillStyle = elite ? '#ffc83a' : '#e8343c';
+        for (const b of bars) if (b.elite === elite) ctx.fillRect(b.x, b.y, Math.max(px, snap(b.w * b.k)), h);
+      }
+      for (const p of pips) { ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, ts, ts); }
+      ctx.restore();
+    }
+    // Jefe, con su hoja de animación ('boss:<id>', pixel art en 8 direcciones): en la dirección en la que mira (look),
+    // con su sombra. Caminando, su ciclo de pasos (al embestir, el mismo más deprisa); su ataque antes de cada patrón; al
+    // caer, su derrota y luego se desvanece. Al enfurecerse (fase 2), un aura roja que late detrás. Sin hoja (no debería
+    // pasar: solo salen en las grietas los que la tienen), una esfera de su color.
+    drawBoss(ctx, e, cx, cy) {
+      const x = Math.round((e.x - cx) * this.rs) / this.rs, y = Math.round((e.y - cy) * this.rs) / this.rs;
+      const set = e.set || (e.set = SS.Anim.get('boss:' + e.id)), col = e.col || '#ffb04a';
+      const fade = e.dead ? clamp((e.deadDur - e.deadT) / 0.9, 0, 1) : 1;
+      ctx.save();
+      ctx.globalAlpha = 0.35 * fade; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, y, e.r * 1.4, e.r * 0.42, 0, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+      if (e.phase === 2 && !e.dead) {
+        const R = e.top * 0.9, by = y - e.body, g = ctx.createRadialGradient(x, by, 4, x, by, R), pa = 0.5 + Math.sin(this.realTime * 6) * 0.12;
+        g.addColorStop(0, hexA('#ff3a2a', pa)); g.addColorStop(0.55, hexA('#ff3a2a', pa * 0.6)); g.addColorStop(1, hexA('#ff3a2a', 0));
+        ctx.fillStyle = g; ctx.fillRect(x - R, by - R, R * 2, R * 2);
+      }
+      ctx.restore();
+      if (!set) {
+        ctx.save(); ctx.globalAlpha = fade; ctx.fillStyle = e.flash > 0.02 ? '#ffffff' : col;
+        ctx.beginPath(); ctx.arc(x, y - e.body, e.r, 0, TAU); ctx.fill(); ctx.restore();
+        return;
+      }
+      const name = e.dead ? 'dead' : e.act ? 'punch' : e.an === 'dash' ? 'walk' : e.an;
+      const t = e.dead ? e.deadT : e.act ? e.act.t : (e.wt || 0) * (e.an === 'dash' ? 2.5 : 1);
+      // (con el mismo borde rojo que los enemigos: FOE.outline; BOSS_SIZE veces su hoja, ver bossScale)
+      SS.Anim.draw(ctx, set, SS.Anim.frame(set, name, t, e.look), x, y, 1, { rs: this.rs, scale: this.bossScale(set), flash: e.flash > 0.02, alpha: fade, outline: this.foeOutline(this.rs) });
+    }
+    // Escala de dibujo de un jefe: BOSS_SIZE, ajustada como pxScale para que cada píxel de su hoja ocupe un número entero
+    // de píxeles de pantalla (nítido) si con eso no cambia más de un 10 %
+    bossScale(set) { return BOSS_SIZE * SS.Anim.crisp({ k: set.k / BOSS_SIZE }, this.rs); }
+    // Proyectil de un enemigo: el de una técnica lo dibuja su perfil (js/attacks.js); el del jefe, una esfera de energía
+    // de su color, con estela
+    drawEProj(ctx, q, cx, cy) {
+      const A = q.prof && SS.ATTACKS && SS.ATTACKS[q.prof]; if (A) { A.draw(this, ctx, q, cx, cy); return; }
+      const col = q.col || (this.boss && this.boss.col) || '#ff8a4a', x = q.x - cx, y = q.y - cy, sp = Math.hypot(q.vx, q.vy) || 1; // (q.col: los orbes de Shenron)
+      ctx.globalAlpha = 0.35; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x - (q.vx / sp) * 4, y - (q.vy / sp) * 4, 3.2, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.arc(x, y, 6, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x - 0.8, y - 0.8, 1.6, 0, TAU); ctx.fill();
+    }
+    // Avisos en el suelo: borde rojo parpadeante + relleno que se va llenando hasta que golpea
+    drawTele(ctx, t, cx, cy) {
+      if (!t.tMax || !['circle', 'line'].includes(t.type)) return;
+      const k = 1 - t.t / t.tMax, blink = Math.floor(this.realTime * 12) % 2, fill = '#ff2a2a', edge = blink ? '#ff4a4a' : '#ffe0e0';
+      if (t.type === 'circle') {
+        const r = Math.round(t.r), X = Math.round(t.x - cx), Y = Math.round(t.y - cy), ri = Math.max(1, Math.round(r * k));
+        ctx.globalAlpha = 0.18 + k * 0.16; ctx.drawImage(FX.circ(r, fill), X - r - 1, Y - r - 1);
+        ctx.globalAlpha = 0.38; ctx.drawImage(FX.circ(ri, fill), X - ri - 1, Y - ri - 1);
+        ctx.globalAlpha = 1; ctx.drawImage(FX.ring(r, 1, edge), X - r - 1, Y - r - 1);
+      } else if (t.type === 'line') {
+        ctx.save(); ctx.translate(Math.round(t.x - cx), Math.round(t.y - cy)); ctx.rotate(Math.atan2(t.y2 - t.y, t.x2 - t.x));
+        const L = Math.hypot(t.x2 - t.x, t.y2 - t.y);
+        ctx.fillStyle = fill; ctx.globalAlpha = 0.2 + k * 0.16; ctx.fillRect(0, -t.w / 2, L, t.w);
+        ctx.globalAlpha = 0.38; ctx.fillRect(0, -t.w / 2, L * k, t.w);
+        ctx.globalAlpha = 1; ctx.fillStyle = edge; ctx.fillRect(0, -t.w / 2, L, 1); ctx.fillRect(0, t.w / 2 - 1, L, 1); ctx.fillRect(L - 1, -t.w / 2, 1, t.w);
+        ctx.restore();
+      }
+    }
+    // El botín del suelo: solo el que se ve (con 24 px de margen), y los halos que suman luz (orbes de experiencia y
+    // ShuriKoins) todos juntos antes que los dibujos: un solo cambio de modo de fusión, no dos por objeto (28-11-2026,
+    // para que no baje la fluidez; antes se dibujaba todo, también lo de fuera de la pantalla, cada halo con su objeto)
+    drawPicks(ctx, cx, cy) {
+      const vw = this.vw, vh = this.vh, vis = this._pv || (this._pv = []); vis.length = 0;
+      for (const p of this.picks) if (p.x > cx - 24 && p.x < cx + vw + 24 && p.y > cy - 24 && p.y < cy + vh + 24) vis.push(p);
+      if (!vis.length) return;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const p of vis) this.drawPickHalo(ctx, p, cx, cy);
+      ctx.restore();
+      for (const p of vis) this.drawPick(ctx, p, cx, cy);
+      vis.length = 0;
+    }
+    // halo que late (sumando luz; el modo ya lo pone drawPicks), cada objeto a su ritmo: azul celeste el de los orbes de
+    // experiencia y dorado el de los ShuriKoins (resalta sobre cualquier suelo)
+    drawPickHalo(ctx, p, cx, cy) {
+      if (p.type === 'xp') {
+        const O = XP_ORB; if (!(O.img.complete && O.img.naturalWidth)) return;
+        const D = O.d.find(([v]) => p.v >= v)[1], X = p.x - cx, Y = p.y - cy;
+        const pu = 0.5 + 0.5 * Math.sin(p.t * 3.5 + (p.ph || 0)), R = D * (1.1 + 0.3 * pu);
+        ctx.globalAlpha = 0.4 + 0.3 * pu; ctx.drawImage(orbHalo(), X - R, Y - R, R * 2, R * 2);
+      } else if (p.type === 'ryo' && COIN.img.complete && COIN.img.naturalWidth) {
+        const bob = Math.round(Math.sin(p.t * 5 + p.x) * 1.5), W = p.v >= 20 ? COIN.big : COIN.d, X = p.x - cx, Y = p.y - cy - 4 + bob;
+        const pu = 0.5 + 0.5 * Math.sin(p.t * 4 + p.x * 0.1), R = W * (0.95 + 0.25 * pu);
+        ctx.globalAlpha = 0.3 + 0.3 * pu; ctx.drawImage(coinHalo(), X - R, Y - R, R * 2, R * 2);
+      } else if (p.type === 'key') {
+        const bob = Math.round(Math.sin(p.t * 5 + p.x) * 1.5), X = p.x - cx, Y = p.y - cy - 6 + bob;
+        const pu = 0.5 + 0.5 * Math.sin(p.t * 4), R = KEY_ART[p.k] ? KEY_ART[p.k].d * (1.15 + 0.3 * pu) : 22;
+        ctx.globalAlpha = 0.45 + 0.35 * pu; ctx.drawImage(keyHalo(p.k), X - R, Y - R, R * 2, R * 2);
+      }
+    }
+    drawPick(ctx, p, cx, cy) {
+      const ic = SS.Icons.get(p.icon), bob = Math.round(Math.sin(p.t * 5 + p.x) * 1.5);
+      const x = Math.round(p.x - cx), y = Math.round(p.y - cy);
+      if (p.type === 'xp') {
+        const O = XP_ORB, im = O.img;
+        if (im.complete && im.naturalWidth) {
+          // el orbe girando (sin redondear la posición: se mueve suave cuando vuela hacia el personaje; su halo, en
+          // drawPickHalo)
+          const D = O.d.find(([v]) => p.v >= v)[1], W = D / O.orb, f = Math.floor(p.t * O.fps + (p.ph || 0)) % O.n, sm = ctx.imageSmoothingEnabled;
+          const X = p.x - cx, Y = p.y - cy;
+          const c = FX.pixCell(O, f, (this.rs * W) / O.cell);
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(c, X - W / 2, Y - W / 2, W, W);
+          ctx.imageSmoothingEnabled = sm;
+          // destello: una estrella blanca arriba a la derecha de la esfera, cada XP_ORB.glint s (cada uno a su ritmo)
+          const g = (p.t + (p.ph || 0) * 0.37) % O.glint;
+          if (g < 0.3) glint(ctx, Math.round(X + D * 0.35), Math.round(Y - D * 0.35), Math.sin((g / 0.3) * Math.PI), D >= 10 ? 2.5 : 1.5);
+          return;
+        }
+        const s = p.v >= 25 ? 0.75 : 0.5; ctx.drawImage(ic, x - 8 * s, y - 8 * s + bob, 16 * s, 16 * s); return;
+      }
+      if (p.type === 'ryo' && COIN.img.complete && COIN.img.naturalWidth) {
+        const W = p.v >= 20 ? COIN.big : COIN.d, X = p.x - cx, Y = p.y - cy - 4 + bob;
+        // el shuriken, nítido a su tamaño (su halo dorado, en drawPickHalo)
+        const c = FX.pixCell(COIN, 0, (this.rs * W) / COIN.cell), sm = ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled = true; ctx.drawImage(c, X - W / 2, Y - W / 2, W, W); ctx.imageSmoothingEnabled = sm;
+        // destello: una estrella blanca arriba a la derecha que crece y se apaga (cada moneda, a su ritmo)
+        const g = (p.t + (Math.abs(p.x) % 7) * 0.23) % COIN.glint;
+        if (g < 0.3) glint(ctx, Math.round(X + W * 0.3), Math.round(Y - W * 0.3), Math.sin((g / 0.3) * Math.PI), 2.5);
+        return;
+      }
+      // llave: su icono, nítido a su tamaño (su halo, en drawPickHalo), con un destello de vez en cuando
+      if (p.type === 'key') {
+        const K = KEY_ART[p.k], X = p.x - cx, Y = p.y - cy - 6 + bob;
+        if (K && K.img.complete && K.img.naturalWidth) {
+          const W = K.d, c = FX.pixCell(K, 0, (this.rs * W) / K.cell), sm = ctx.imageSmoothingEnabled;
+          ctx.imageSmoothingEnabled = true; ctx.drawImage(c, X - W / 2, Y - W / 2, W, W); ctx.imageSmoothingEnabled = sm;
+        } else ctx.drawImage(ic, x - 8, y - 14 + bob);
+        const g = (p.t + (Math.abs(p.x) % 5) * 0.31) % 1.6;
+        if (g < 0.3) glint(ctx, Math.round(X + 6), Math.round(Y - 6), Math.sin((g / 0.3) * Math.PI), 2.5);
+        return;
+      }
+      // ramen, Imán y sello: su dibujo, nítido a su tamaño (ver ITEM_ART)
+      const A = ITEM_ART[p.type];
+      if (A && A.img.complete && A.img.naturalWidth) {
+        const W = A.d, X = p.x - cx, Y = p.y - cy - 4 + bob, c = FX.pixCell(A, 0, (this.rs * W) / A.cell), sm = ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled = true; ctx.drawImage(c, X - W / 2, Y - W / 2, W, W); ctx.imageSmoothingEnabled = sm;
+        return;
+      }
+      ctx.drawImage(ic, x - 8, y - 12 + bob);
+      if (p.type === 'ramen') { ctx.fillStyle = 'rgba(255,255,255,0.7)'; const st = Math.floor(p.t * 3) % 3; ctx.fillRect(x - 2 + st, y - 15 + bob, 1, 2); ctx.fillRect(x + 2 - st, y - 16 + bob, 1, 2); }
+    }
+    // Flecha junto al jugador que apunta a la grieta, con la distancia en metros (1 casilla = 1 m). La flecha ilustrada
+    // (FX.drawGuide) late creciendo y encogiendo sola; mientras carga, la de pixel art del color de la grieta, que se mece
+    drawRiftGuide(ctx, cx, cy) {
+      const p = this.portal, P = this.P; if (!p || P.hp <= 0) return;
+      const dx = p.x - P.x, dy = p.y - P.y, d = Math.hypot(dx, dy);
+      if (d < 30) return;
+      const a = Math.atan2(dy, dx), col = p.def.color, art = FX.GUIDE.img.complete && FX.GUIDE.img.naturalWidth > 0;
+      const R = art ? 32 : 22 + Math.sin(this.realTime * 6) * 2, ax = P.x + Math.cos(a) * R - cx, ay = P.y - 14 + Math.sin(a) * R * 0.85 - cy;
+      if (!FX.drawGuide(ctx, ax, ay, a, this.realTime, this.rs)) { const s = FX.arrow(col, a); ctx.drawImage(s, Math.round(ax - s.width / 2), Math.round(ay - s.height / 2)); }
+      const LR = art ? R + 20 : R + 15, lx = P.x + Math.cos(a) * LR - cx, ly = P.y - 14 + Math.sin(a) * (LR - 2) * 0.85 - cy;
+      FX.number(ctx, lx, ly - 3, Math.max(1, Math.round(d / 16)) + 'm', col);
+    }
+    vignette() {
+      if (this._vig && this._vig.width === this.vw && this._vig.height === this.vh) return this._vig;
+      const c = document.createElement('canvas'); c.width = this.vw; c.height = this.vh;
+      const x = c.getContext('2d'), g = x.createRadialGradient(this.vw / 2, this.vh / 2, Math.min(this.vw, this.vh) * 0.42, this.vw / 2, this.vh / 2, Math.hypot(this.vw, this.vh) * 0.58);
+      g.addColorStop(0, 'rgba(12,6,26,0)'); g.addColorStop(1, 'rgba(12,6,26,0.3)'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+      return (this._vig = c);
+    }
+    drawFx(ctx, f, cx, cy) {
+      const k = f.t / f.life;
+      switch (f.type) {
+        case 'smoke': { const fr = FX.smoke(f.tint || '#f2f0ea', f.size || 1); const s = fr[Math.min(fr.length - 1, Math.floor(k * fr.length))]; ctx.drawImage(s, Math.round(f.x - s.width / 2 - cx), Math.round(f.y - s.height / 2 - cy)); break; }
+        case 'ring': { const r = Math.round(f.r0 + (f.r1 - f.r0) * k); ctx.globalAlpha = 1 - k; ctx.drawImage(FX.ring(r, f.w || 2, f.c), Math.round(f.x - r - 1 - cx), Math.round(f.y - r - 1 - cy)); ctx.globalAlpha = 1; break; }
+        // un rayo de luz que se apaga y se estrecha (el aliento de Shenron): de (x, y) a (x2, y2), de w px, de color c con
+        // el centro casi blanco
+        case 'rayo': {
+          const L = Math.hypot(f.x2 - f.x, f.y2 - f.y), w = f.w * (1 - k * 0.6);
+          ctx.save(); ctx.translate(Math.round(f.x - cx), Math.round(f.y - cy)); ctx.rotate(Math.atan2(f.y2 - f.y, f.x2 - f.x));
+          ctx.globalAlpha = 0.5 * (1 - k); ctx.fillStyle = f.c; ctx.fillRect(0, -w / 2, L, w);
+          ctx.globalAlpha = 0.95 * (1 - k); ctx.fillStyle = '#fffbe0'; ctx.fillRect(0, -w / 6, L, w / 3);
+          ctx.restore(); break;
+        }
+        // partes de las técnicas (rayos, círculos, meteoritos, impactos…): las dibuja su perfil (js/attacks.js)
+        case 'atk': { const A = SS.ATTACKS && SS.ATTACKS[f.prof]; if (A) A.draw(this, ctx, f, cx, cy); break; }
+      }
+    }
+    // Flecha en el borde de la pantalla hacia algo que queda fuera de la vista (la grieta, las llaves, Shenron), con su
+    // etiqueta detrás: el dibujo del usuario (FX.drawEdge, desde el 07-12-2026), blanco en la grieta (white) y teñido de
+    // su color en las demás; mientras carga, un triángulo de su color
+    drawArrow(ctx, x, y, color, cx, cy, label, small, white) {
+      const sx = x - cx, sy = y - cy, m = 10;
+      if (sx > m && sx < this.vw - m && sy > m && sy < this.vh - m) return;
+      const mx = this.vw / 2, my = this.vh / 2, a = Math.atan2(sy - my, sx - mx);
+      const ex = clamp(sx, m, this.vw - m), ey = clamp(sy, m + 8, this.vh - m);
+      const drawn = FX.drawEdge(ctx, Math.round(ex), Math.round(ey), a, this.rs, white ? null : color, small);
+      if (!drawn) {
+        ctx.save(); ctx.translate(Math.round(ex), Math.round(ey)); ctx.rotate(a);
+        ctx.fillStyle = '#1a1424'; ctx.beginPath(); ctx.moveTo(small ? 5 : 8, 0); ctx.lineTo(small ? -4 : -6, small ? -4 : -6); ctx.lineTo(small ? -4 : -6, small ? 4 : 6); ctx.fill();
+        ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(small ? 4 : 6, 0); ctx.lineTo(small ? -3 : -5, small ? -3 : -4); ctx.lineTo(small ? -3 : -5, small ? 3 : 4); ctx.fill();
+        ctx.restore();
+      }
+      const back = drawn ? 16 : 12;
+      if (label) { FX.number(ctx, ex - Math.cos(a) * back, ey - Math.sin(a) * back - 3, label, color); }
+    }
+  }
+  function segDist(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy || 1;
+    const t = clamp(((px - x1) * dx + (py - y1) * dy) / L, 0, 1);
+    return Math.hypot(px - (x1 + dx * t), py - (y1 + dy * t));
+  }
+  SS.segDist = segDist;
+  SS.FINAL_T = FINAL_T; SS.FINAL_BOSS = FINAL_BOSS;
+  // ---------- El mundo de la próxima partida, preparado de antemano (04-12-2026) ----------
+  // Toda partida empieza en el primer terreno (SS.TERRAINS[0]), con el personaje en (0, 30) (initPlayer) y una semilla al
+  // azar. En sus dos primeros fotogramas se generaban los sectores de alrededor y se pintaba el suelo de todos los que se
+  // ven, de golpe: de 40 a 170 ms según el equipo, justo al pulsar Jugar. Ahora la semilla de la siguiente partida se
+  // elige antes y, mientras se está en el menú, se van dejando hechos esos sectores en ratos libres (prepNext, en
+  // js/ui.js), uno cada vez (de 0,2 a 9 ms); la partida empieza con ese mundo. Lo que falte (si aún no estaba todo o ha
+  // cambiado el tamaño de la ventana) se pinta al empezar, como antes.
+  // prepareNext(ms): sigue preparando durante unos ms (al menos un sector); devuelve true cuando está todo hecho
+  let nextRun = null;
+  Game.prepareNext = (ms) => {
+    const T0 = SS.TERRAINS[0];
+    if (!nextRun || nextRun.biome !== T0.biome) {
+      if (SS.Terrain && SS.Terrain.ready && !SS.Terrain.ready(T0.biome)) return false; // (sus imágenes, aún descargándose)
+      const seed = (Math.random() * 1e9) | 0, world = new SS.World(T0.biome, seed, { origin: { x: 0, y: 30 } });
+      // lo que se verá al empezar: la vista de resize (sin la Ayuda de Nero, que se gana en la partida) centrada en el
+      // personaje (ver la cámara en el constructor)
+      const st = (SS.Save && SS.Save.data && SS.Save.data.settings) || {}, Q = SS.QUALITY[SS.QUALITY[st.quality] ? st.quality : SS.qualityAuto()];
+      const v = viewFor(window.innerWidth, window.innerHeight, Q, CAM_FAR), CP = SS.World.CP;
+      const cx = Math.floor(0 - v.vw / 2), cy = Math.floor(30 - 16 - v.vh / 2), jobs = [];
+      // en este orden: se generan los sectores que mira el dibujo de los objetos (propsIn, con sus márgenes) y los que
+      // necesitan los primeros enemigos para no chocar (aparecen a D del personaje: spawnPoint; ensure mira 130 px a los
+      // lados, 16 por encima y 50 por debajo), se pinta el suelo de los que se ven (drawGround, con 1 px de margen) y se
+      // dejan hechos los dibujos y las sombras de los objetos que se ven (warmProps)
+      const D = Math.hypot(v.vw, v.vh) / 2 + 18, span = (a, b) => [Math.floor(a / CP), Math.floor(b / CP)];
+      const [pc0, pc1] = span(cx - 130, cx + v.vw + 130), [pr0, pr1] = span(cy - 40, cy + v.vh + 170);
+      const [sc0, sc1] = span(0 - D - 130, 0 + D + 130), [sr0, sr1] = span(30 - D - 16, 30 + D + 50);
+      for (let r = Math.min(pr0, sr0); r <= Math.max(pr1, sr1); r++) for (let c = Math.min(pc0, sc0); c <= Math.max(pc1, sc1); c++) jobs.push(() => world.chunk(c, r));
+      for (let r = Math.floor((cy - 1) / CP); r <= Math.floor((cy + v.vh + 1) / CP); r++) for (let c = Math.floor((cx - 1) / CP); c <= Math.floor((cx + v.vw + 1) / CP); c++) jobs.push(() => world.groundCv(c, r));
+      for (let r = pr0; r <= pr1; r++) for (let c = pc0; c <= pc1; c++) jobs.push(() => world.warmProps(c, r));
+      // y el resto de dibujos de su terreno, uno cada vez (los que aún no han salido): si no, la partida los prepara en
+      // sus primeros segundos, uno por fotograma (warmNext), y los fotogramas pasaban de 4 a 13-21 ms (04-12-2026)
+      const sprites = () => { if (SS.World.warmSprites(T0.biome, 1) > 0) jobs.push(sprites); };
+      jobs.push(sprites);
+      nextRun = { biome: T0.biome, seed, world, jobs };
+    }
+    const t0 = performance.now();
+    while (nextRun.jobs.length) { nextRun.jobs.shift()(); if (performance.now() - t0 >= ms) break; }
+    return !nextRun.jobs.length;
+  };
+  SS.Game = Game;
+})();

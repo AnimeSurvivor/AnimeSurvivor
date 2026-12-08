@@ -1,0 +1,254 @@
+/* Anime Survivor — jefes, terrenos, grietas dimensionales y habilidades especiales de los jefes (los territorios se
+   quitaron el 29-11-2026: _retirado/territorios/).
+   Los enemigos de la partida son, de momento, los personajes de la Colección (todos menos el que se juega): se
+   configuran en FOE, al principio de js/game.js (los enemigos anteriores están en _retirado/; SS.ENEMIES y
+   SS.ENEMY_SKILLS, los esbirros que podía invocar un jefe, vacíos, se quitaron el 02-12-2026). Jefes: los de las
+   grietas (SS.BOSSES, con su hoja de animación; en cada grieta sale uno al azar; desde el 28-11-2026, 20: Kurama, los
+   otros nueve bijū y diez bestias de One Piece). El provisional, el Campeón del Coliseo dibujado a mano, se quitó al
+   llegar Kurama.
+
+   Jefe (SS.BOSSES[id]): name, title, hp, spd, dmg, pats: ['fan', 'ring', 'dash', 'slam', 'spiral', 'meteor', 'push', 'beam', 'teleport'],
+     rift (sale en las grietas), color (el de sus proyectiles y su aura), r (radio de
+     su cuerpo en el suelo), body (altura del centro de su cuerpo: ahí le dan los proyectiles), top (altura de su
+     cabeza: ahí salen los números de daño), mouth (altura desde la que lanza sus proyectiles), sheet (su hoja de
+     animación, como la de un personaje: ver js/sprites/anim.js; se pide como 'boss:<id>'). Sus animaciones: idle
+     (quieto), walk (caminando hacia el jugador), punch (su ataque: lo hace antes de cada patrón, que sale en su
+     fotograma `hit`) y dead (derrota; luego se desvanece).
+   La partida va por tiempo (ver js/game.js). Al minuto 30 llega el jefe final, Shenron, al que no se puede derrotar. */
+(function () {
+  'use strict';
+  const SS = window.SS;
+
+  // Hoja de un jefe exportado de PixelLab como Kurama (28-11-2026, los 19 nuevos): quieto (la imagen de cada dirección,
+  // sin reposo animado), caminando (8 fotogramas), ataque (9: el patrón sale en su fotograma hit, contando desde 0) y
+  // derrota (9). k: 1,5 px de la hoja por px del juego, como Kurama (todos vienen dibujados a la misma escala). o: filas
+  // distintas de las 8 o 9 de siempre (p. ej. o.punch, si sobran fotogramas al final)
+  const seq = (n, c) => Array.from({ length: c }, (_, i) => n + '-' + (i + 1));
+  const plSheet = (hit, o = {}) => ({
+    k: 1.5,
+    anims: {},
+    dirAnims: {
+      idle: { rows: ['idle-1'], fps: 1, side: 3 },
+      walk: { rows: o.walk || seq('walk', 8), fps: 10, side: 2 },
+      punch: { rows: o.punch || seq('punch', 9), fps: 14, once: true, hit, side: 3 },
+      dead: { rows: o.dead || seq('dead', 9), fps: 9, once: true, side: 3 },
+    },
+  });
+  const WIN = ' · derrótalo para ganar una habilidad especial';
+  // Jefes de las grietas: en cada grieta sale uno al azar de los que tienen hoja (SS.riftBosses; si hay varios, no
+  // repite hasta haber salido todos en la partida). Su vida se escala con el minuto en que se entra (ver spawnBoss).
+  // Llegan como exportaciones de PixelLab (pixel art en 8 direcciones) en assets/bosses/src/<id>/: se pasa
+  // tools/pack-characters.ps1 -Only <id> y se añade aquí su ficha.
+  SS.BOSSES = {
+    // Kurama, el Zorro de Nueve Colas (PERSONAJES/JEFES DE LAS GRIETAS/KURAMA): quieto (la imagen de cada dirección,
+    // la exportación no trae reposo animado), caminando (8 fotogramas), ataque (9: se agazapa y lanza un mordisco; el
+    // patrón sale en el 5.º) y derrota (9: se desploma). Unos 150 × 140 px por fotograma: a 1,5 px de la hoja por px del
+    // juego mide unos 95 de alto, algo menos del doble que el jugador (en partida, desde el 28-11-2026, se dibuja
+    // BOSS_SIZE veces más grande, ~145: ver js/game.js; r, body, top y mouth, a este tamaño). Ataques: ráfagas de chakra en abanico y en
+    // círculo, embestida, zarpazos que caen donde está el jugador, rugido que empuja y la Bijūdama en línea (beam).
+    kurama: {
+      name: 'Kurama', title: 'El Zorro de Nueve Colas · derrótalo para ganar una habilidad especial', rift: true, color: '#ff7a1a',
+      hp: 1200, spd: 40, dmg: 12, r: 24, body: 40, top: 100, mouth: 40,
+      pats: ['fan', 'dash', 'slam', 'ring', 'push', 'beam'],
+      sheet: {
+        k: 1.5,
+        anims: {},
+        // side: la columna para cuando no se dibuja en 8 direcciones (no se usa en partida)
+        dirAnims: {
+          idle: { rows: ['idle-1'], fps: 1, side: 3 },
+          walk: { rows: ['walk-1', 'walk-2', 'walk-3', 'walk-4', 'walk-5', 'walk-6', 'walk-7', 'walk-8'], fps: 10, side: 2 },
+          punch: { rows: ['punch-1', 'punch-2', 'punch-3', 'punch-4', 'punch-5', 'punch-6', 'punch-7', 'punch-8', 'punch-9'], fps: 14, once: true, hit: 4, side: 3 },
+          dead: { rows: ['dead-1', 'dead-2', 'dead-3', 'dead-4', 'dead-5', 'dead-6', 'dead-7', 'dead-8', 'dead-9'], fps: 9, once: true, side: 3 },
+        },
+      },
+    },
+    // ---- Nuevos jefes (28-11-2026; PERSONAJES/JEFES DE LAS GRIETAS/NUEVOS JEFES): los otros nueve bijū de Naruto y diez
+    // bestias de One Piece. Como Kurama: exportaciones de PixelLab en 8 direcciones, de 65 a 105 px del juego de alto
+    // (Kurama, 97; en partida, × BOSS_SIZE, 1,5). Su vida (hp), velocidad (spd) y daño (dmg), cerca de los de Kurama (1200, 40, 12): los grandes y
+    // lentos, más vida; los ágiles, menos. r, body, top y mouth, medidos sobre su dibujo (ver arriba). ----
+    // Bijū, por número de colas
+    shukaku: {
+      name: 'Shukaku', title: 'El Mapache de Arena de Una Cola' + WIN, rift: true, color: '#e0b45a',
+      hp: 1100, spd: 38, dmg: 12, r: 21, body: 38, top: 94, mouth: 50,
+      pats: ['fan', 'spiral', 'slam', 'meteor', 'beam'], // balas de aire, lluvia de arena y su rayo
+      sheet: plSheet(5),
+    },
+    matatabi: {
+      name: 'Matatabi', title: 'La Gata de Fuego Azul de Dos Colas' + WIN, rift: true, color: '#3a8cff',
+      hp: 1000, spd: 52, dmg: 12, r: 20, body: 36, top: 88, mouth: 48,
+      pats: ['fan', 'dash', 'teleport', 'spiral', 'ring'], // ágil: salta sobre ti y escupe llamas azules
+      sheet: plSheet(4),
+    },
+    isobu: {
+      name: 'Isobu', title: 'La Tortuga de Tres Colas' + WIN, rift: true, color: '#5ab4d8',
+      hp: 1400, spd: 32, dmg: 11, r: 25, body: 32, top: 86, mouth: 28,
+      pats: ['ring', 'dash', 'push', 'slam', 'beam'], // lenta y dura: rueda contra ti y levanta olas
+      sheet: plSheet(5),
+    },
+    songoku: {
+      name: 'Son Gokū', title: 'El Rey Mono de Cuatro Colas' + WIN, rift: true, color: '#ff5a1a',
+      hp: 1200, spd: 42, dmg: 13, r: 19, body: 32, top: 78, mouth: 44,
+      pats: ['meteor', 'fan', 'slam', 'dash', 'beam'], // lava: rocas fundidas que caen donde estás
+      sheet: plSheet(5),
+    },
+    kokuo: {
+      name: 'Kokuō', title: 'El Caballo Delfín de Cinco Colas' + WIN, rift: true, color: '#e6ecff',
+      hp: 1150, spd: 48, dmg: 13, r: 23, body: 46, top: 108, mouth: 70,
+      pats: ['dash', 'push', 'ring', 'fan', 'slam'], // embestidas y vapor que aparta
+      sheet: plSheet(4),
+    },
+    saiken: {
+      name: 'Saiken', title: 'La Babosa de Seis Colas' + WIN, rift: true, color: '#b4f06a',
+      hp: 1300, spd: 30, dmg: 11, r: 25, body: 34, top: 88, mouth: 44,
+      pats: ['spiral', 'ring', 'slam', 'push', 'snakes'], // burbujas ácidas, algunas te persiguen
+      sheet: plSheet(5),
+    },
+    chomei: {
+      name: 'Chōmei', title: 'El Escarabajo de Siete Colas' + WIN, rift: true, color: '#a6e04a',
+      hp: 1000, spd: 50, dmg: 12, r: 24, body: 40, top: 88, mouth: 46,
+      pats: ['snakes', 'fan', 'teleport', 'dash', 'spiral'], // vuela: aparece a tu lado y suelta insectos que te persiguen
+      sheet: plSheet(4),
+    },
+    gyuki: {
+      name: 'Gyūki', title: 'El Toro Pulpo de Ocho Colas' + WIN, rift: true, color: '#e0466e',
+      hp: 1300, spd: 40, dmg: 13, r: 25, body: 38, top: 92, mouth: 52,
+      pats: ['slam', 'dash', 'fan', 'beam', 'push', 'snakes'], // tentáculos que golpean, tinta y su Bijūdama
+      sheet: plSheet(5),
+    },
+    jubi: {
+      name: 'Jūbi', title: 'El Diez Colas' + WIN, rift: true, color: '#e0283c',
+      hp: 1500, spd: 36, dmg: 14, r: 25, body: 34, top: 88, mouth: 40,
+      pats: ['ring', 'meteor', 'beam', 'slam', 'spiral', 'push'], // el más fuerte: de todo un poco
+      sheet: plSheet(5),
+    },
+    // Bestias de One Piece
+    laboon: {
+      name: 'Laboon', title: 'La Ballena del Cabo Gemelo' + WIN, rift: true, color: '#4a8ad8',
+      hp: 1400, spd: 34, dmg: 12, r: 24, body: 28, top: 70, mouth: 22,
+      pats: ['dash', 'push', 'ring', 'slam'], // embiste y salpica en círculo
+      sheet: plSheet(5),
+    },
+    senorcosta: {
+      name: 'Señor de la Costa', title: 'El Rey Marino que se llevó el brazo de Shanks' + WIN, rift: true, color: '#3ab4a0',
+      hp: 1300, spd: 42, dmg: 13, r: 24, body: 40, top: 98, mouth: 62,
+      pats: ['dash', 'fan', 'beam', 'slam', 'ring'],
+      sheet: plSheet(6),
+    },
+    momoo: {
+      name: 'Momoo', title: 'La Vaca Marina de Arlong' + WIN, rift: true, color: '#7ad07a',
+      hp: 1200, spd: 40, dmg: 12, r: 24, body: 34, top: 88, mouth: 36,
+      pats: ['dash', 'push', 'fan', 'ring'],
+      sheet: plSheet(6),
+    },
+    megalo: {
+      name: 'Megalo', title: 'El Tiburón de la Princesa Shirahoshi' + WIN, rift: true, color: '#ffd23a',
+      hp: 1100, spd: 46, dmg: 12, r: 24, body: 34, top: 84, mouth: 30,
+      pats: ['dash', 'fan', 'slam', 'ring'],
+      sheet: plSheet(7),
+    },
+    wadatsumi: {
+      name: 'Wadatsumi', title: 'El Gigante de las Profundidades' + WIN, rift: true, color: '#ffa07a',
+      hp: 1400, spd: 32, dmg: 13, r: 22, body: 34, top: 84, mouth: 50,
+      pats: ['push', 'slam', 'meteor', 'beam'], // se hincha y sopla
+      sheet: plSheet(4),
+    },
+    zunesha: {
+      name: 'Zunesha', title: 'El Elefante que Carga Zou' + WIN, rift: true, color: '#b4c88a',
+      hp: 1500, spd: 30, dmg: 14, r: 24, body: 44, top: 100, mouth: 50,
+      pats: ['slam', 'meteor', 'push', 'ring'], // pisotones y escombros de la isla que lleva encima
+      sheet: plSheet(5),
+    },
+    devorador: {
+      name: 'Devorador de Islas', title: 'El Pez Gigante que Engulle Islas' + WIN, rift: true, color: '#ff4a5a',
+      hp: 1300, spd: 36, dmg: 13, r: 24, body: 34, top: 88, mouth: 30,
+      pats: ['dash', 'fan', 'ring', 'push'],
+      // (su «derrota» de PixelLab no lo es: en las 8 direcciones abre la boca y vuelve a cerrarla. Mientras no llegue otra,
+      // abre la boca y se queda así mientras se desvanece; del 5.º al 9.º, en los que la cierra, ya no van en su hoja desde
+      // el 02-12-2026: ver $PL_SKIP en tools/pack-characters.ps1)
+      sheet: plSheet(5, { dead: ['dead-1', 'dead-2', 'dead-3', 'dead-4', 'dead-4', 'dead-4', 'dead-4'] }),
+    },
+    birdy: {
+      name: 'Birdy', title: 'El Ave Marina de Plumón Rosa' + WIN, rift: true, color: '#ff8ac8',
+      hp: 1000, spd: 48, dmg: 11, r: 21, body: 38, top: 94, mouth: 64,
+      pats: ['fan', 'dash', 'spiral', 'teleport'],
+      sheet: plSheet(5),
+    },
+    mottled: {
+      name: 'Mottled', title: 'La Bestia Marina de Rayas' + WIN, rift: true, color: '#dcdcff',
+      hp: 1200, spd: 40, dmg: 12, r: 24, body: 32, top: 84, mouth: 28,
+      pats: ['ring', 'spiral', 'dash', 'push'],
+      sheet: plSheet(4),
+    },
+    pulpoglobo: {
+      name: 'Pulpo Globo', title: 'El Pulpo que Flota como un Globo' + WIN, rift: true, color: '#c86ad8',
+      hp: 1100, spd: 34, dmg: 12, r: 18, body: 42, top: 94, mouth: 50,
+      pats: ['snakes', 'meteor', 'ring', 'teleport'], // tentáculos que te persiguen
+      sheet: plSheet(6),
+    },
+  };
+  // Los jefes que pueden salir en las grietas: los de rift con hoja de animación
+  SS.riftBosses = () => Object.keys(SS.BOSSES).filter((id) => SS.BOSSES[id].rift && SS.Anim && SS.Anim.has('boss:' + id));
+
+  // ---------- Terrenos de la partida ----------
+  // Toda partida empieza en el primero y cambia al siguiente
+  // cada 5 minutos: 6 terrenos hasta el minuto 30. FINAL_TERRAIN es exclusivo del jefe final (minuto 30) y
+  // RIFT_TERRAIN, de las grietas dimensionales. biome: escenario ilustrado (js/terrain.js, hecho con tools/pack-terrain.ps1).
+  // Todos necesitan su escenario (el suelo neutro «vacio» para los que no lo tenían se quitó el 02-12-2026). Uno nuevo
+  // se recorta y se pone aquí su bioma y su nombre. (Los anteriores, el campo de entrenamiento y el claro del bosque, están en _retirado/terrenos/.)
+  // color: el del aviso con su nombre al llegar a él
+  SS.TERRAINS = [
+    { name: 'Bosque de Konoha', biome: 'bosque', color: '#9ad86a' }, // el primer mapa de toda partida
+    { name: 'Marineford', biome: 'marineford', color: '#9ac8ff' },
+    { name: 'Planeta Namek', biome: 'namek', color: '#7ae0c8' },
+    { name: 'Shibuya Town', biome: 'shibuya', color: '#c8a8ff' },
+    { name: 'Palacio de las Sombras', biome: 'palacio', color: '#d887ff' },
+    { name: 'Continente Oscuro', biome: 'continente', color: '#ff8a6a' },
+  ];
+  // El de la batalla final (desde el 05-12-2026) es el Santuario Celestial: una plataforma de mármol flotando entre las
+  // nubes, una ilustración del usuario que no se genera (js/cielo.js), cerrada por su barandilla y con la rosa de los
+  // vientos en el centro, alrededor del personaje cuando llega el jefe final. Hasta entonces era el Coliseo Final,
+  // una arena cerrada (un cuadrado de 992 px de lado, js/terrain.js), que sigue siendo el de las grietas (alrededor de su
+  // centro, de 656 px de lado)
+  SS.FINAL_TERRAIN = { name: 'Santuario Celestial', biome: 'cielo', color: '#8fd0ff' };
+  SS.RIFT_TERRAIN = { name: 'Coliseo Final', biome: 'coliseo', color: '#ffb04a' };
+
+  // (Hasta el 29-11-2026 había 6 territorios, SS.LEVELS: cada partida era de uno, con su dificultad y su música, y
+  // aguantar 30 minutos desbloqueaba el siguiente. Se quitaron: están en _retirado/territorios/. Toda partida es igual.)
+
+  // ---------- Grietas dimensionales ----------
+  // Se abren de vez en cuando durante la partida (si hay algún jefe de grieta: SS.riftBosses). Dentro se lucha contra
+  // un jefe al azar en el terreno de las grietas (SS.RIFT_TERRAIN, el Coliseo Final) cerrado en un cuadrado; al entrar, su nombre
+  // en grande (UI.riftIntro); al derrotarlo se gana una habilidad especial (SS.SPECIALS, abajo) (y hasta el 01-12-2026, 5 tickets de invocación).
+  // (Hasta el 21-11-2026 cada grieta tenía dos reliquias, relics, que se elegían al ganar: se quitaron; están en
+  // _retirado/reliquias-dimensionales/.)
+  // Desde el 21-11-2026 no tienen nombres propios: todas son la «Grieta Dimensional», del morado de su portal. Antes había
+  // 4, cada una con su nombre, su subtítulo y su color: Prisión de Kurama (El interior de Naruto, naranja), Monte Myōboku
+  // (La tierra de los sapos, verde), Mundo del Tsukuyomi (Genjutsu del Mangekyō, rojo) y Dimensión Kamui (El espacio de
+  // Obito, lavanda). Sus 4 músicas siguen: biome, una al azar cada vez que se entra.
+  SS.RIFTS = [
+    { id: 'grieta', name: 'Grieta Dimensional', biome: ['kuramaCage', 'myoboku', 'tsukuyomi', 'kamui'], color: '#b46aff' },
+  ];
+
+  // Habilidades especiales (21-11-2026): cada jefe derrotado da, además de su experiencia, una al azar (no se elige;
+  // todas con la misma probabilidad; pueden repetirse). Solo se lleva una a la vez: si ya tienes una, el siguiente jefe
+  // te ofrece otra al azar (cualquiera menos la que llevas) y decides si la cambias o te quedas con la tuya
+  // (Game.grantSpecial y UI.specialGain). Mientras la llevas, sus estadísticas (s, con las
+  // mismas claves que las pasivas: dmg es la potencia, todo el daño que haces; cast, la velocidad de casteo) y su aura
+  // alrededor del personaje (aura: el dibujo de js/game.js, ver drawAura). icon: su icono (assets/specials/<carpeta>/
+  // icono.png, 128 px; s_<id> en SS.Icons). Todo lo que se puede retocar está aquí.
+  //  - Manto del Kyubi: +50 % de potencia y +10 % de velocidad de casteo; aura roja translúcida con burbujas.
+  //  - Super Saiyan: +50 % de velocidad de movimiento y un dash (dash: recarga cd s; recorre dist px del juego en time s,
+  //    sin recibir daño; ver Game.dash) con Espacio / Mayús o su botón; aura dorada que parpadea, con destellos y rayos.
+  //  - Ayuda de Nero: Nero (el pájaro de Secre) te acompaña volando y se lanza contra los enemigos cercanos, dañando a
+  //    los que atraviesa (pet: su compañero, ver NERO y updateNero en js/game.js); y la cámara se aleja (zoom: el campo
+  //    de visión, 1,75 veces más ancho y alto que el de la cámara normal).
+  //  - Kage Bunshin: dos clones de sombra del personaje a su espalda, uno a cada lado, algo translúcidos (clones: n
+  //    clones; cada uno lanza una sola técnica al azar de la build, con dmg × su daño y cast × su velocidad de casteo;
+  //    ver KAGE y updateClones en js/game.js).
+  SS.SPECIALS = {
+    mantoKyubi: { name: 'Manto del Kyubi', desc: '+50 % de potencia (daño de tus técnicas) y +10 % de velocidad de casteo', s: { dmg: 0.5, cast: 0.1 }, icon: 'assets/specials/manto-kyubi/icono.png', color: '#ff8a1a', aura: 'kyubi' },
+    superSaiyan: { name: 'Super Saiyan', desc: '+50 % de velocidad de movimiento y un dash (Espacio o su botón) que se recarga cada 10 s', s: { spd: 0.5 }, icon: 'assets/specials/super-saiyan/icono.png', color: '#ffd23a', aura: 'ssj', dash: { cd: 10, dist: 78, time: 0.16 } },
+    nero: { name: 'Ayuda de Nero', desc: 'Nero te acompaña y ataca a los enemigos a su paso, y la cámara se aleja un 75 % (ves mucho más campo)', s: {}, icon: 'assets/specials/nero/icono.png', color: '#c8405a', pet: 'nero', zoom: 1.75 },
+    kageBunshin: { name: 'Kage Bunshin', desc: 'Dos clones de sombra te acompañan, uno a cada lado. Cada uno lanza una técnica al azar de tu build, con el 20 % de tu daño y el 75 % de tu velocidad de casteo', s: {}, icon: 'assets/specials/kage-bunshin/icono.png', color: '#5aa0ff', clones: { n: 2, dmg: 0.2, cast: 0.75 } },
+  };
+})();

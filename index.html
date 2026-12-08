@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Anime Survivor</title>
+  <meta name="description" content="Anime Survivor: survivor roguelite de navegador con personajes de anime (Naruto, One Piece…). Proyecto fan sin ánimo de lucro.">
+  <!-- letra de toda la web: Galmuri (pixel art), de jsDelivr; las caras se declaran en css/style.css. Se piden ya las
+       dos que salen en la primera pantalla (normal y negrita de Galmuri11), así no se ve antes la del sistema -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preload" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- ESTILO GLASS (08-12-2026): la letra de la interfaz pasa a Nunito (redondeada, variable de 200 a 1000); Galmuri se
+       queda para lo que se dibuja en pixel art. Encima de css/style.css va css/glass.css, que la viste entera -->
+  <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/nunito@5.1.0/files/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/glass.css">
+  <!-- el logo sale ya en la pantalla de carga: se pide lo primero -->
+  <link rel="preload" href="assets/ui/logo.png" as="image" fetchpriority="high">
+</head>
+<body>
+  <!-- Fondo animado del menú -->
+  <canvas id="menu-bg"></canvas>
+  <!-- fondo «Aurora» del inicio (08-12-2026; js/fondo.js): luces, cortinas de aurora, chispas y grano. El de antes,
+       #menu-bg, se elige en Ajustes → Gráficos -->
+  <div id="menu-fondo" aria-hidden="true"><canvas class="mf-aura"></canvas><canvas class="mf-sparks"></canvas><i class="mf-grain"></i></div>
+
+  <!-- ===== MENÚ PRINCIPAL ===== -->
+  <!-- (08-12-2026, estilo glass: la barra superior en dos grupos, a la izquierda lo tuyo y a la derecha los botones de
+       icono, con iconos de línea; el protagonista y sus récords (y hasta la tarde, el logo), en una columna, #side; y el menú pasa a ser el
+       dock de iconos de abajo, #mainnav, fuera de #menu para seguir a la vista con las pantallas abiertas) -->
+  <div id="menu" class="hidden">
+    <header id="topbar">
+      <div class="pill" id="tb-ryo" title="ShuriKoins"></div>
+      <button class="pill btn" id="tb-keys" title="Tus llaves: abren las cajas de la Tienda"></button>
+      <button class="pill" id="tb-profile" title="Cuenta"></button>
+      <button class="pill btn icon" id="tb-save" title="Guardar partida (próximamente)" aria-label="Guardar partida (próximamente)"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 4h10.2L19 7.3v11.2a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4z"/><path d="M8 4v4h7V4M7.5 20v-5.5h9V20"/></svg></button>
+      <div class="tb-drop">
+        <button class="pill btn" id="tb-news" aria-haspopup="true" aria-expanded="false" title="Novedades"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14l1.5-2z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span class="tb-t">Novedades</span><svg class="caret gi" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button>
+        <div id="news-drop" class="glass hidden" role="dialog" aria-label="Novedades"></div>
+      </div>
+      <button class="pill btn gold" id="tb-donate" title="Apoya el proyecto">Donaciones</button>
+      <button class="pill btn icon" id="tb-sound" title="Sonido" aria-label="Sonido"></button>
+      <button class="pill btn icon" id="tb-bg" title="Pausar el fondo animado" aria-pressed="false"></button>
+      <button class="pill btn icon" id="tb-full" title="Pantalla completa" aria-label="Pantalla completa"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></svg></button>
+      <button class="pill btn" id="tb-exit" title="Salir"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 8l-4 4 4 4M6 12h9"/></svg><span class="tb-t">Salir</span></button>
+    </header>
+    <div id="side">
+      <!-- (sin logotipo desde el 08-12-2026, a petición: solo el título, para los lectores de pantalla; el de antes, en
+           _retirado/logo-en-el-inicio/) -->
+      <h1 class="sr-only">Anime Survivor</h1>
+      <section id="hero">
+        <div class="sello" aria-hidden="true"></div>
+        <div id="hero-card"></div>
+        <div id="hero-stats" class="glass" title="Ver Récords"></div>
+      </section>
+    </div>
+    <footer id="legal">Proyecto fan sin ánimo de lucro | Naruto © - One Piece © - Dragon Ball © - Jujutsu Kaisen © - Black Clover © - Hunter x Hunter © | Creado por unos tíos muy frikis</footer>
+  </div>
+
+  <!-- ===== PANTALLAS ===== -->
+  <div id="screen" class="hidden">
+    <div class="screen-head"><button class="btn back" id="scr-back" title="Volver"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg><span class="lbl">Volver</span></button><h2 id="scr-title"></h2><div class="screen-cur"></div></div>
+    <div id="scr-body"></div>
+  </div>
+
+  <!-- ===== PARTIDA ===== -->
+  <div id="game-wrap" class="hidden">
+    <canvas id="game"></canvas>
+    <div id="hud">
+      <div id="hud-top">
+        <div id="hud-xp"><div class="fill"></div><span></span></div>
+        <div id="hud-row">
+          <div id="hud-portrait"></div>
+          <div id="hud-me"><div id="hud-hp"><div class="fill"></div><span></span></div><div id="hud-slots"></div></div>
+          <div id="hud-timer"><div class="info"></div><b>00:00</b><small></small></div>
+          <div id="hud-loot"></div>
+          <button class="btn icon" id="hud-pause" title="Pausa (Esc)" aria-label="Pausa (Esc)"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5v11M15 6.5v11"/></svg></button>
+        </div>
+      </div>
+      <div id="hud-build"></div>
+      <div id="bossbar" class="hidden"><div class="bname"></div><div class="bbar"><div class="fill"></div></div><div class="bdmg"></div></div>
+      <div id="banner"></div>
+      <div id="terrain-pop"><small></small><b></b></div>
+      <div id="boss-pop"><small></small><b></b></div>
+      <div id="key-flash"></div>
+      <div id="hud-actions">
+        <button id="btn-dash" class="act dash hidden"><span>Dash</span><small>Espacio</small><div class="charge"></div></button>
+      </div>
+      <div id="joy"><div id="joy-knob"></div></div>
+    </div>
+    <div id="modal" class="hidden"></div>
+  </div>
+
+  <!-- ===== DOCK: el menú principal, una barra de cristal con iconos (08-12-2026; lo monta js/ui.js, Dock). Después de
+       la partida y de las pantallas: se esconde en la partida, en Cuenta y sin menú ni pantalla (ver css/glass.css) -->
+  <nav id="mainnav" class="dock" aria-label="Menú principal"></nav>
+
+  <!-- ===== TIENDA: apertura de una caja (la monta js/tienda.js) ===== -->
+  <div id="case-anim" class="hidden"></div>
+
+  <div id="toast"></div>
+  <div id="boot"><img class="boot-logo" src="assets/ui/logo.png" alt="Anime Survivor" draggable="false" onload="this.classList.add('on')"><span>Preparando Mundo...</span></div>
+
+  <!-- idioma (antes que nada: pide el diccionario y traduce la página; ver js/i18n.js) -->
+  <script src="js/i18n.js"></script>
+  <script src="js/pixel.js"></script>
+  <script src="js/data/characters.js"></script>
+  <script src="js/data/levels.js"></script>
+  <!-- tabla de tipos: los tipos de los personajes, los jefes y los ataques (después de sus fichas) -->
+  <script src="js/data/tipos.js"></script>
+  <script src="js/data/jutsus.js"></script>
+  <script src="js/data/progression.js"></script>
+  <script src="js/data/shop.js"></script>
+  <script src="js/data/portraits.js"></script>
+  <script src="js/data/charsheets.js"></script>
+  <script src="js/data/bosssheets.js"></script>
+  <script src="js/data/photos.js"></script>
+  <script src="js/data/elementos.js"></script>
+  <script src="js/sprites/anim.js"></script>
+  <script src="js/sprites/icons.js"></script>
+  <script src="js/sprites/fx.js"></script>
+  <script src="js/data/suelo.js"></script>
+  <script src="js/suelo.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/terrain.js"></script>
+  <!-- Mundos de cristal (08-12-2026): el dibujo de los mapas y sus elementos con la estética glass (o pixel art: Ajustes) -->
+  <script src="js/cristal.js"></script>
+  <!-- Elementos de los mundos de cristal (08-12-2026, segunda versión): el catálogo de cada mapa y su dibujo -->
+  <script src="js/cristal-elementos.js"></script>
+  <!-- el Santuario Celestial, el terreno de la batalla final (dibujado por código, aparte de los demás) -->
+  <script src="js/cielo.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/attacks.js"></script>
+  <script src="js/tienda.js"></script>
+  <script src="js/logotext.js"></script>
+  <script src="js/perf.js"></script>
+  <script src="js/fondo.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>

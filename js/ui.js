@@ -1,0 +1,3098 @@
+/* Anime Survivor — interfaz: menú, pantallas, HUD, modales y arranque */
+(function () {
+  'use strict';
+  const SS = window.SS, PX = SS.PX, Save = SS.Save;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  // Pone el HTML (o el texto, o un atributo) de un elemento solo si cambia: rehacerlo igual obliga al navegador a volver
+  // a medir y pintar (y a las imágenes de dentro, a decodificarse otra vez). El menú y la barra superior se redibujan a
+  // menudo (cada pantalla que se abre, cada compra…) y casi nunca cambian
+  const setHTML = (el, html) => { if (el && el._html !== html) { el.innerHTML = html; el._html = html; } };
+  const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
+  const setAttr = (el, a, v) => { if (el && el.getAttribute(a) !== v) el.setAttribute(a, v); };
+  const fmt = (n) => Math.round(n).toLocaleString('es-ES');
+  // tiempo de partida (segundos) como mm:ss
+  const clock = (s) => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  const pct = (n) => n.toLocaleString('es-ES', { maximumFractionDigits: 2 });
+  const ic = (k, cls = '') => SS.Icons.img(k, 3, cls);
+  const RN = (r) => SS.RARITY[r];
+  const D = () => Save.data;
+  const UI = (SS.UI = {});
+  let game = null, curScreen = null, stack = [];
+
+  function toast(msg, ms = 2200) { const t = $('#toast'); t.innerHTML = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms); }
+  UI.toast = toast;
+  function click() { SS.Audio && SS.Audio.sfx('click'); }
+
+  // ---------- Tabla de tipos (js/data/tipos.js; 03-12-2026) ----------
+  // tipoHtml: la etiqueta de un tipo, su nombre sobre su color (letras oscuras en los claros: Eléctrico, Agua y Luz); cls
+  // 'xs', la estrecha. tiposHtml: las de una lista. tipoDotHtml: un cuadradito de su color (las tarjetas de técnicas del
+  // Entrenamiento, como los de la partida junto a la barra de vida de los enemigos)
+  // (al pasar el ratón, lo que representa: «Llamas, calor y explosiones»)
+  // Desde la noche del 08-12-2026, con el icono del tipo delante del nombre (los del usuario, en pixel art:
+  // assets/ui/tipos/<id>.png, de assets/ui/src/tipos/ con tools/pack-icons.ps1): en todas las etiquetas de tipo (ficha de
+  // la Colección, Entrenamiento, subida de nivel, pausa, barra del jefe y tabla de tipos)
+  // (alt: su texto alternativo; vacío junto a su nombre, que ya lo dice; con el icono solo, el nombre)
+  const tipoIcon = (t, alt = '') => `<img class="tp-ic" src="assets/ui/tipos/${t}.png" alt="${alt}" draggable="false">`;
+  const tipoHtml = (t, cls = '') => { const T = SS.TIPOS && SS.TIPOS[t]; return T ? `<span class="tpill${cls ? ' ' + cls : ''}" style="--tc:${T.color};--ti:${T.ink}" title="${T.desc}">${tipoIcon(t)}<span class="tp-nm">${T.name}</span></span>` : ''; };
+  const tiposHtml = (l, cls) => (l || []).map((t) => tipoHtml(t, cls)).join('');
+  // los tipos de una técnica (SS.JUTSU): el suyo o, si alguna tuviera varios, todos (J.tipos; hasta la tarde del
+  // 04-12-2026, las Invocaciones, con un tipo en cada criatura)
+  const jTipos = (J) => (J && (J.tipos || (J.tipo ? [J.tipo] : []))) || [];
+  const tipoDotHtml = (t) => (SS.TIPOS && SS.TIPOS[t] ? `<i class="tp-dot" style="--tc:${SS.TIPOS[t].dot}"></i>` : '');
+  const tipoX = (v) => '×' + v.toLocaleString('es-ES', { maximumFractionDigits: 3 });
+  // lo que le hace cada tipo de ataque a quien tiene los tipos defs (con dos, la media): de cuáles recibe más daño (del
+  // que más al que menos) y de cuáles menos (del que menos al que más), cada uno con su multiplicador
+  function tipoDefHtml(defs) {
+    if (!defs || !defs.length || !SS.TIPOS) return '';
+    const m = (a) => SS.tipoMulVs(a, defs);
+    const more = SS.TIPO_ORDER.filter((a) => m(a) > 1).sort((a, b) => m(b) - m(a)), less = SS.TIPO_ORDER.filter((a) => m(a) < 1).sort((a, b) => m(a) - m(b));
+    const row = (lbl, l, cls) => `<div class="tp-row"><small>${lbl}</small><span class="tp-l">${l.length ? l.map((a) => `<span class="nw">${tipoHtml(a, 'xs')}<b class="tp-x ${cls}">${tipoX(m(a))}</b></span>`).join('') : '<span class="muted">Ninguno</span>'}</span></div>`;
+    return row('Recibe más daño de', more, 'bad') + row('Recibe menos daño de', less, 'good');
+  }
+  // La tabla entera, como un cuadro de doble entrada (desde el 03-12-2026, con la tabla de tipos de Pokémon como
+  // referencia de cómo se ordena, no de cómo se ve; antes, unas horas, una tarjeta por tipo): en cada fila, el tipo del
+  // ataque; en cada columna, el del que recibe el golpe (sus nombres, en vertical); en cada casilla, su multiplicador
+  // (1,5 eficaz, 0,75 poco eficaz, 0,25 resistencia extrema; «·», neutro), con su leyenda debajo y cómo funciona.
+  // own: los tipos del personaje (en la pausa y en el Entrenamiento): arriba, de qué tipos recibe más y menos daño, y sus
+  // columnas, resaltadas (lo que le hace cada tipo de ataque)
+  // (Más aire y más estructura desde la noche del 03-12-2026, a petición: estaba demasiado comprimido y cargaba la vista.
+  // El cuadro va en su propio marco, con casillas más grandes, líneas finas entre ellas, filas alternas y una línea más
+  // marcada bajo las columnas y junto a las filas; cada multiplicador, un recuadro suave de su color, no un bloque macizo,
+  // y el neutro, un puntito. Debajo del cuadro, una barra con el detalle de la casilla señalada (con su fila y su columna
+  // resaltadas); luego la leyenda y «Cómo funciona», en puntos.)
+  const TIPO_CELL = { 1.5: 'eff', 0.75: 'weak', 0.25: 'ext' };
+  const TIPO_CELL_NAME = { eff: 'Eficaz', weak: 'Poco eficaz', ext: 'Resistencia extrema', neu: 'Neutro' };
+  const TIPO_READ0 = '<span class="tp-r0">Señala o toca una casilla para ver el detalle.</span>';
+  const tipoNum = (v) => v.toLocaleString('es-ES');
+  function tiposTableHtml(own) {
+    own = own || [];
+    const O = SS.TIPO_ORDER, mine = (d) => (own.includes(d) ? ' own' : '');
+    const cell = (a, d, c) => {
+      const v = SS.tipoMul(a, d), k = TIPO_CELL[v] || 'neu';
+      return `<td class="${k}${mine(d)}" data-a="${a}" data-d="${d}" data-c="${c}">${k === 'neu' ? '<i class="tp-dot0"></i>' : `<span class="tp-b ${k}">${tipoNum(v)}</span>`}</td>`;
+    };
+    // (la esquina: una casilla vacía sobre «Tipo del ataque», .tp-c0s, y «Eficacia» sobre la columna de los tipos de
+    // ataque, centrado con sus etiquetas; desde la noche del 08-12-2026: antes era una sola casilla sobre las dos)
+    const head = `<thead><tr><th class="tp-c0s" rowspan="2"></th><th class="tp-c0" rowspan="2"><span>Eficacia</span></th><th class="tp-top" colspan="${O.length}"><span>Tipo del que recibe el golpe</span></th></tr>`
+      // (las columnas, solo con el icono de su tipo, sin el nombre, desde la noche del 08-12-2026, a petición: el nombre,
+      // al pasar el ratón y en la barra del detalle de la casilla; hasta entonces, su etiqueta en vertical)
+      + `<tr>${O.map((d, c) => `<th class="tp-ch${mine(d)}" data-c="${c}" title="${SS.TIPOS[d].name}: ${SS.TIPOS[d].desc}">${tipoIcon(d, SS.TIPOS[d].name)}</th>`).join('')}</tr></thead>`;
+    const rows = O.map((a, i) => `<tr>${i ? '' : `<th class="tp-side" rowspan="${O.length}"><span>Tipo del ataque</span></th>`}<th class="tp-rh">${tipoHtml(a, 'xs')}</th>${O.map((d, c) => cell(a, d, c)).join('')}</tr>`).join('');
+    const badge = (k) => (k === 'neu' ? '<span class="tp-b neu"><i class="tp-dot0"></i></span>' : `<span class="tp-b ${k}">${tipoNum(+Object.keys(TIPO_CELL).find((v) => TIPO_CELL[v] === k))}</span>`);
+    const legend = `<div class="tp-leg">${['eff', 'weak', 'ext', 'neu'].map((k) => `<span class="tp-li">${badge(k)}${TIPO_CELL_NAME[k]}</span>`).join('')}${own.length ? '<span class="tp-li"><i class="tp-sw"></i>Tus tipos</span>' : ''}</div>`;
+    const how = ['Cada técnica tiene un tipo, y cada personaje y cada jefe, uno o dos.', 'Contra dos tipos, el daño es la media de los dos multiplicadores.',
+      'Los golpes de los enemigos y de los jefes son de su tipo principal (el primero): los tipos de tu personaje deciden cuánto daño te hacen.',
+      'En la partida, los números de daño naranjas son golpes eficaces y los grises, poco eficaces; los cuadraditos de color junto a la barra de vida de un enemigo son sus tipos.'];
+    return (own.length ? `<div class="tp-own"><div class="tp-h"><small>Tus tipos</small>${tiposHtml(own)}</div>${tipoDefHtml(own)}</div>` : '')
+      + `<div class="tp-tabla"><div class="tp-mx-wrap"><table class="tp-mx">${head}<tbody>${rows}</tbody></table></div><div class="tp-read">${TIPO_READ0}</div></div>`
+      + legend + `<div class="tp-howbox"><h4 class="tp-sub">Cómo funciona</h4><ul class="tp-how">${how.map((t) => `<li>${t}</li>`).join('')}</ul></div>`;
+  }
+  // La casilla señalada (con el ratón) o tocada: su fila y su columna, resaltadas, y debajo, en .tp-read, «[tipo] contra
+  // [tipo] = ×1,5 Eficaz». Al salir del cuadro con el ratón, se apaga (al tocar, se queda hasta tocar otra). Va para
+  // todas las tablas a la vez (ficha, pausa y Entrenamiento), escuchando en el documento
+  function tipoCellOff(tb) {
+    if (!tb || !tb._on) return; tb._on = null;
+    tb.querySelectorAll('.hl, .hlc, .on').forEach((x) => x.classList.remove('hl', 'hlc', 'on'));
+    const r = tb.closest('.tp-tabla') && tb.closest('.tp-tabla').querySelector('.tp-read'); if (r) r.innerHTML = TIPO_READ0;
+  }
+  function tipoCellOn(td) {
+    const tb = td.closest('.tp-mx'), box = tb && tb.closest('.tp-tabla'); if (!box || tb._on === td) return;
+    tipoCellOff(tb); tb._on = td;
+    td.classList.add('on'); td.parentElement.classList.add('hl');
+    tb.querySelectorAll(`[data-c="${td.dataset.c}"]`).forEach((x) => x.classList.add('hlc'));
+    const v = SS.tipoMul(td.dataset.a, td.dataset.d), k = TIPO_CELL[v] || 'neu', r = box.querySelector('.tp-read');
+    if (r) r.innerHTML = `${tipoHtml(td.dataset.a)}<span class="tp-vs">contra</span>${tipoHtml(td.dataset.d)}<span class="tp-vs">=</span><span class="tp-b ${k}">×${tipoNum(v)}</span><span class="tp-rn ${k}">${TIPO_CELL_NAME[k]}</span>`;
+  }
+  document.addEventListener('pointerover', (e) => { const td = e.target.closest && e.target.closest('.tp-mx td'); if (td) tipoCellOn(td); });
+  document.addEventListener('pointerout', (e) => {
+    if (e.pointerType === 'touch') return;
+    const tb = e.target.closest && e.target.closest('.tp-mx'); if (tb && !(e.relatedTarget && tb.contains(e.relatedTarget))) tipoCellOff(tb);
+  });
+  // la tabla en una ventana (desde la ficha de un personaje)
+  function tiposDialog() {
+    click();
+    const m = dialog(`<div class="panel mbox tp-box"><h2>Tabla de tipos</h2><div class="tp-scroll">${tiposTableHtml()}</div><div class="row tp-foot"><button class="btn" id="tp-ok">Cerrar</button></div></div>`);
+    $('#tp-ok', m).onclick = () => { click(); closeDialog(); };
+  }
+
+  // ---------- Imagen de un personaje ----------
+  // Retrato (ilustración de assets/portraits, ver tools/pack-portraits.ps1 y tools/pack-characters.ps1) o, si no tiene
+  // (los 60 lo tienen), un icono neutro: noArt (hasta el 02-12-2026, el emblema de su clan, quitado con los clanes).
+  const hasPortrait = (id) => !!(SS.PORTRAIT_IDS && SS.PORTRAIT_IDS.includes(id));
+  const portrait = (id, cls = '') => `<img class="portrait ${cls}" src="assets/portraits/${id}.png" alt="${SS.CHARS[id].short}" draggable="false">`;
+  const noArt = (cls = '') => `<span class="emblem ${cls}">${ic('i_user')}</span>`;
+  const art = (id, cls = '') => (hasPortrait(id) ? portrait(id, cls) : noArt(cls));
+  // ---------- Su cara (el retrato del HUD de la partida, desde el 20-11-2026; antes, el personaje entero) ----------
+  // Un cuadrado con su cabeza, recortado de su retrato (el personaje entero de pie, 288 × 288) en cuanto se descarga:
+  // lo que ocupa el dibujo (alfa > 40) va de y0 a y1 (alto H); la cabeza es el cuadrado de H × FACE_K de lado que empieza
+  // justo encima de y0, centrado de lado en lo que hay entre el 6 y el 34 % de su alto (el pelo y la cara, sin los
+  // brazos). FACE_FIX: los que no siguen esa proporción (cabeza más grande, gorro enorme…): [dx, dy, escala], en partes
+  // del lado del cuadrado (dy 0,3: un 30 % más abajo; escala 1,2: un 20 % más grande).
+  const FACE_K = 0.42;
+  // (revisadas las 40 el 20-11-2026: solo estas tres llevan el gorro o el pelo tan alto que la cara quedaba abajo)
+  const FACE_FIX = { brook: [0, 0.22, 1.05], chopper: [0, 0.78, 1.1], franky: [0, 0.18, 1] };
+  const faceRects = {};
+  // Ventanas que están creciendo al abrirse (winPopIn, ver «Animación al abrir las ventanas»). Lo que se mide dentro de
+  // una mientras crece, getBoundingClientRect lo da con su escala de ese momento (al 90 %, al 95 %…): trueRect da lo que
+  // mide de verdad, para que los lienzos de los personajes no se queden pequeños y borrosos ni la Colección mal colocada
+  const winPops = new Set();
+  // escala de la ventana que está creciendo en la que está el (1 si no está en ninguna)
+  function winK(el) {
+    if (!winPops.size) return 1;
+    for (const w of winPops) if (w.contains(el)) { const m = /matrix\(\s*([-\d.e]+)/.exec(getComputedStyle(w).transform), k = m ? +m[1] : 1; return k > 0 ? k : 1; }
+    return 1;
+  }
+  // ancho y alto de verdad (sin la escala de la ventana que crece)
+  function trueRect(el) { const r = el.getBoundingClientRect(), k = winK(el); return k === 1 ? r : { width: r.width / k, height: r.height / k }; }
+  function faceRect(id, im) {
+    if (faceRects[id]) return faceRects[id];
+    const W = im.naturalWidth, H0 = im.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H0;
+    // (lienzo de CPU, willReadFrequently: leer los píxeles de uno de la tarjeta gráfica obliga a esperarla, unos 7 ms al
+    // empezar cada partida)
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, W, H0).data;
+    let y0 = H0, y1 = -1;
+    for (let y = 0; y < H0; y++) for (let i = 0; i < W; i++) if (d[(y * W + i) * 4 + 3] > 40) { if (y < y0) y0 = y; y1 = y; break; }
+    if (y1 < 0) return (faceRects[id] = [0, 0, W]);
+    const H = y1 - y0 + 1; let sx = 0, sn = 0;
+    for (let y = Math.round(y0 + H * 0.06); y < y0 + H * 0.34; y++) for (let i = 0; i < W; i++) { const a = d[(y * W + i) * 4 + 3]; if (a > 40) { sx += i * a; sn += a; } }
+    const f = FACE_FIX[id] || [0, 0, 1], s = H * FACE_K * f[2], cx = (sn ? sx / sn : W / 2) + f[0] * s;
+    return (faceRects[id] = [cx - s / 2, y0 - H * 0.02 + f[1] * s, s]);
+  }
+  // dibuja la cara del personaje id en el lienzo cv (a su tamaño en pantalla); sin retrato, nada
+  function drawFace(cv, id) {
+    if (!hasPortrait(id)) return;
+    const im = SS.img('assets/portraits/' + id + '.png');
+    const go = () => {
+      const r = trueRect(cv), dpr = Math.min(3, window.devicePixelRatio || 1), Wc = Math.max(1, Math.round((r.width || 50) * dpr)), Hc = Math.max(1, Math.round((r.height || 50) * dpr));
+      cv.width = Wc; cv.height = Hc;
+      const [fx, fy, s] = faceRect(id, im), g = cv.getContext('2d');
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, Wc, Hc);
+      g.drawImage(im, fx, fy, s, s * (Hc / Wc), 0, 0, Wc, Hc);
+    };
+    if (SS.imgOk(im)) go(); else im.addEventListener('load', go, { once: true });
+  }
+  UI.drawFace = drawFace; // (para revisarlas todas de una vez)
+  // Personaje animado con su hoja (SS.Anim), dibujado a la resolución de la pantalla; cycle = animaciones que va mostrando
+  // (en ese orden o, con random, al azar sin repetir la misma dos veces seguidas; con random = 'idle', el reposo de base
+  // durante IDLE_REST segundos y, entre reposo y reposo, una de las demás al azar). Si no tiene hoja, su retrato (art).
+  // caption: rótulo con el nombre de la animación que se ve.
+  const IDLE_REST = [8, 12]; // lo que dura el reposo entre dos animaciones con random = 'idle' (al azar entre los dos)
+  const ANIM_NAMES = { idle: 'Reposo', walk: 'Caminar', run: 'Correr', punch: 'Ataque', hurt: 'Daño', dead: 'Derrota' };
+  const showArt = (id, cls = '', cycle = 'idle', caption, random) => (SS.Anim && SS.Anim.has(id)
+    ? `<canvas class="anim ${cls}" data-anim="${id}" data-cycle="${cycle}"${random ? ` data-random="${random === 'idle' ? 'idle' : 1}"` : ''}></canvas>${caption ? '<small class="anim-cap"></small>' : ''}`
+    : art(id, cls));
+  // Foto del personaje para las tarjetas de la Colección: su GIF de PixelLab, girando sobre sí mismo (SS.PHOTOS,
+  // assets/fotos/<id>.png, ver tools/pack-photos.ps1; lo dibuja drawPhoto). No se usa en la partida (ni en el marco del
+  // protagonista ni en el recuadro grande de la ficha, que muestran sus animaciones de la partida). Sin foto (aún), lo
+  // de antes: `fallback`
+  const hasPhoto = (id) => !!(SS.PHOTOS && SS.PHOTOS[id]);
+  const photo = (id, cls = '', fallback = () => art(id, cls)) => (hasPhoto(id) ? `<canvas class="anim photo ${cls}" data-photo="${id}"></canvas>` : fallback());
+  // todas las animaciones que tenga el personaje, en orden de juego (el puñetazo después de correr). Sale de su ficha,
+  // así que vale aunque su hoja aún no se haya descargado
+  const animCycle = (id) => {
+    const sh = SS.Anim && SS.Anim.has(id) && SS.CHARS[id].sheet; if (!sh) return 'idle';
+    const an = Object.assign({}, sh.anims, sh.dirAnims); // (también las de 8 direcciones)
+    return ['idle', 'walk', 'run', 'punch', 'hurt', 'dead'].filter((n) => an[n]).join(',');
+  };
+  const animName = (n) => ANIM_NAMES[n] || n;
+  // Encuadre del personaje en su recuadro: su alto llena ART_FILL del alto del lienzo. Pixel art, a máxima calidad: cada
+  // píxel de su hoja ocupa un número entero de píxeles de la pantalla (nítido y sin suavizar), el mayor con el que quepa
+  // en ART_MAX del alto; así llena entre ART_MIN y ART_MAX en el recuadro del protagonista (fitHero lo ajusta para eso a
+  // un personaje de altura normal). Si así quedara en menos del 60 % (recuadros pequeños), como en partida (crisp)
+  const ART_FILL = 0.9, ART_MIN = 0.84, ART_MAX = 0.95;
+  // Con todos igualados (SS.CHAR_SIZE, 03-12-2026): lo que llena de alto su figura de pie, en los recuadros animados
+  // (drawAnims) y en las fotos (drawPhoto), igual para todos; los pies, al 95 %
+  const ART_SAME = 0.8;
+  // Foto animada (ver photo): el personaje (su caja en la celda, P.box) con la misma regla que el pixel art de las hojas:
+  // un número entero de píxeles de la pantalla por píxel de la foto, el mayor con el que quepa en ART_MAX del alto, con
+  // los pies al 95 %; si así quedara en menos del 60 % (tarjetas pequeñas en pantallas de mucha densidad), reducido con
+  // suavizado a ART_FILL. Cada lienzo empieza en un fotograma al azar y solo se redibuja cuando cambia el fotograma o
+  // el tamaño. Los de clase `hov` (las tarjetas de la Colección) se quedan quietos en el primer fotograma (de frente) y
+  // solo giran mientras el ratón está sobre su tarjeta, empezando por ese fotograma; al salir, vuelven a él
+  // PHOTO_SPEED: lo rápido que giran, respecto al GIF (0,5: a la mitad, 400 ms por dirección y una vuelta en 3,2 s)
+  const photoImg = {}, PHOTO_SPEED = 0.5;
+  // un fotograma de la foto ampliado n veces sin suavizar (de ahí se reduce con suavizado a su tamaño). Solo los que se
+  // ven (las tarjetas quietas, el primero; al girar, los demás) y solo si hace falta ampliar (n > 1): con n = 1 vale la tira
+  const photoUps = {};
+  function photoUp(id, im, n, f, cell) {
+    if (n <= 1) return { cv: im, x: f * cell, s: cell };
+    const key = id + ':' + n + ':' + f, o = photoUps[key];
+    if (o && o.im === im) return o;
+    const cv = document.createElement('canvas'); cv.width = cv.height = cell * n;
+    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, f * cell, 0, cell, cell, 0, 0, cv.width, cv.height);
+    return (photoUps[key] = { im, cv, x: 0, s: cell * n });
+  }
+  // Rapidez (18-11-2026): una foto quieta no cuesta nada. Su tamaño se mide una vez y solo se vuelve a medir cuando
+  // puede haber cambiado (photoEpoch: al cambiar el tamaño de la ventana o la colocación de la Colección, fitCol), y la
+  // tarjeta bajo el ratón (o enfocada con el teclado) se sabe por eventos (photoHov, photoFoc), no preguntando a cada
+  // tarjeta en cada fotograma. Antes, las ~40 fotos de la Colección se medían y se miraban en cada fotograma (~2 ms)
+  let photoEpoch = 0, photoHov = null, photoFoc = null;
+  const PHOTO_SETUP = 6; // lienzos de fotos que se preparan como mucho en un fotograma (ver drawPhoto)
+  const bumpPhotos = () => { photoEpoch++; };
+  window.addEventListener('resize', bumpPhotos);
+  const cardOf = (el) => (el && el.closest ? el.closest('.ccard') : null);
+  // Rejilla de la Colección (04-12-2026): el navegador solo coloca y pinta las tarjetas que están a la vista o cerca
+  // (content-visibility en .cx-list.cv, ver css/style.css; antes, las 120 al abrirla) y avisa cada vez que una empieza o
+  // deja de saltarse (contentvisibilityautostatechange, también de todas al ponerlas). La foto de una tarjeta saltada no
+  // se mide ni se prepara: no se ve, y medirla obligaría a colocarla; en cuanto se acerca a la vista, sí. (Solo donde el
+  // navegador tiene ese aviso: CV; sin él, la rejilla entera, como antes)
+  const CV = typeof window.ContentVisibilityAutoStateChangeEvent === 'function';
+  document.addEventListener('contentvisibilityautostatechange', (e) => { e.target._cvSkip = e.skipped; }, true);
+  // ¿su tarjeta está saltada? (hasta el primer aviso, se cuenta como saltada)
+  const photoSkipped = (c) => {
+    if (c._cvl === undefined) c._cvl = !!c.closest('.cx-list.cv');
+    if (!c._cvl) return false;
+    const card = c._card || (c._card = cardOf(c) || c.parentElement || c);
+    return card._cvSkip !== false;
+  };
+  document.addEventListener('pointerover', (e) => { photoHov = cardOf(e.target); }, { passive: true });
+  document.addEventListener('pointerout', (e) => { if (!cardOf(e.relatedTarget)) photoHov = null; }, { passive: true });
+  document.addEventListener('focusin', (e) => { const c = cardOf(e.target); photoFoc = c && c.matches(':focus-visible') ? c : null; });
+  document.addEventListener('focusout', () => { photoFoc = null; });
+  function drawPhoto(c, now) {
+    const id = c.dataset.photo, P = SS.PHOTOS[id]; if (!P) return;
+    let f;
+    if (c.classList.contains('hov')) {
+      const card = c._card || (c._card = cardOf(c) || c.parentElement || c), on = card === photoHov || card === photoFoc; // ratón o teclado
+      if (!on) c._hovT = undefined; else if (c._hovT === undefined) c._hovT = now;
+      f = on ? Math.floor(((now - c._hovT) / 1000) * P.fps * PHOTO_SPEED) % P.n : 0;
+    } else {
+      if (c._ph0 === undefined) c._ph0 = Math.floor(Math.random() * P.n);
+      f = (Math.floor((now / 1000) * P.fps * PHOTO_SPEED) + c._ph0) % P.n;
+    }
+    if (c._pf === f && c._ep === photoEpoch) return; // quieta y a su tamaño: nada que hacer
+    const im = (photoImg[id] = SS.img('assets/fotos/' + id + '.png')); // (si falla la descarga, se vuelve a pedir al rato)
+    if (c._ep !== photoEpoch) {
+      // (preparar un lienzo nuevo, como mucho PHOTO_SETUP por fotograma: los 54 de la ruleta de una caja, o las tarjetas
+      // de la Colección, se reparten entre varios fotogramas en vez de dar un tirón en uno. Su tamaño, c._r, lo mide
+      // drawAnims antes de tocar ningún lienzo; sin él, le toca en otro fotograma)
+      const r = c._r; c._r = null; if (!r) return;
+      const dpr = Math.min(3, window.devicePixelRatio || 1), W0 = Math.round(r.width * dpr), H0 = Math.round(r.height * dpr);
+      if (c.width !== W0 || c.height !== H0) { c.width = W0; c.height = H0; }
+      c._ep = photoEpoch; c._pf = -1;
+    }
+    const W = c.width, H = c.height;
+    if (!im.complete || !im.naturalWidth) return;
+    // (04-12-2026) la primera vez, su imagen se descodifica fuera del hilo principal (img.decode) y se dibuja en cuanto
+    // está, uno o dos fotogramas después: dibujarla sin más la descodificaba aquí, y al abrir la Colección por primera
+    // vez, con 6 fotos por fotograma, daba fotogramas de 30 a 55 ms. (im._dec: 1 descodificándose, 2 lista)
+    if (im._dec !== 2 && im.decode) { if (!im._dec) { im._dec = 1; im.decode().then(() => { im._dec = 2; }, () => { im._dec = 2; }); } return; }
+    if (c._pf === f) return;
+    c._pf = f;
+    const [L, T, R, B] = P.box, bw = R - L + 1, bh = B - T + 1, x = c.getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
+    if (SS.CHAR_SIZE > 0 && P.front) {
+      // Mismo tamaño y calidad para todos (03-12-2026): su figura de frente (front, el primer fotograma) llena ART_SAME
+      // del alto, sea cual sea su altura en la foto (solo se reduce si la caja de todos sus fotogramas no cabe de ancho),
+      // con los pies al 95 %; ampliada sin suavizar al múltiplo entero siguiente y reducida con suavizado (photoUp), como
+      // los personajes en la partida
+      const fh = P.front[3] - P.front[1] + 1, s = Math.min((H * ART_SAME) / fh, (W * 0.98) / bw), up = photoUp(id, im, Math.ceil(s), f, P.cell);
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      // centrado en su figura de frente (la que se ve con la tarjeta quieta); al girar, los demás fotogramas giran sobre
+      // ese mismo sitio. (Centrarlo en la caja de todos sus fotogramas lo desplazaba hasta un 18 % de su ancho: Pitou,
+      // Law, Kite… cuando un lado de perfil abultaba más que el otro)
+      const dx = Math.round(W / 2 - ((P.front[0] + P.front[2] + 1) / 2) * s), dy = Math.round(H * 0.95 - (P.front[3] + 1) * s);
+      x.drawImage(up.cv, up.x, 0, up.s, up.s, dx, dy, P.cell * s, P.cell * s);
+      return;
+    }
+    let s = Math.min((H * ART_MAX) / bh, (W * 0.98) / bw);
+    const n = Math.floor(s);
+    if (n >= 1 && n * bh >= H * 0.6) { s = n; x.imageSmoothingEnabled = false; } else { s = Math.min((H * ART_FILL) / bh, (W * 0.96) / bw); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; }
+    const foot = Math.min(0.975, Math.max(0.95, (s * bh) / H + 0.012));
+    const dx = Math.round(W / 2 - (L + bw / 2) * s), dy = Math.round(H * foot - (B + 1) * s);
+    x.drawImage(im, f * P.cell, 0, P.cell, P.cell, dx, dy, P.cell * s, P.cell * s);
+  }
+  // Hojas ya descodificadas para los personajes animados de la interfaz (04-12-2026). Dibujar un fotograma nuevo desde su
+  // hoja (un <img> de ~700 × 3700 px) obliga al navegador a descodificarla entera en ese momento, en el hilo principal,
+  // si no la tiene ya: de 25 a 55 ms de golpe (al volver al menú, al ver la ficha de otro personaje en la Colección…).
+  // Ahora se descodifica fuera del hilo principal (createImageBitmap desde su archivo, como el fondo del menú: desde el
+  // <img> también bloquearía) y se dibuja desde ahí; mientras tanto, los fotogramas ya reducidos (su caché) se siguen
+  // viendo y, si toca uno que no lo está, se queda el último que se vio (o su retrato, si aún no había ninguno): son unas
+  // centésimas. Se sueltan (close) las que llevan 4 s sin usarse y, como mucho, se guardan ANIM_BMP_MAX.
+  const animBmp = new Map(), ANIM_BMP_MAX = 6; // id → { base (su set), set (el mismo con la hoja descodificada; null mientras), bmp, used }
+  function animSrc(id, set, now) {
+    let e = animBmp.get(id);
+    if (e && e.base !== set) { if (e.bmp) e.bmp.close(); animBmp.delete(id); e = null; }
+    if (!e) {
+      e = { base: set, set: null, bmp: null, used: now };
+      animBmp.set(id, e);
+      // (sin poder descodificarla aparte, desde la hoja, como antes)
+      const done = (b) => { if (animBmp.get(id) !== e) { if (b) b.close(); return; } if (b) { e.bmp = b; e.set = Object.assign({}, set, { img: b }); } else e.set = set; };
+      const file = SS.Anim.blob && SS.Anim.blob(id), S = SS.CHAR_SHEETS && SS.CHAR_SHEETS[id];
+      if (!window.createImageBitmap) done(null);
+      else if (file) createImageBitmap(file).then(done, () => done(null));
+      else if (window.fetch && S && location.protocol !== 'file:') fetch(S.src).then((r) => r.blob()).then((b) => createImageBitmap(b)).then(done, () => done(null));
+      else done(null);
+      if (animBmp.size > ANIM_BMP_MAX) {
+        let old = null; for (const [k, v] of animBmp) if (k !== id && (!old || v.used < old[1].used)) old = [k, v];
+        if (old) { if (old[1].bmp) old[1].bmp.close(); animBmp.delete(old[0]); }
+      }
+    }
+    e.used = now;
+    return e.set;
+  }
+  function animBmpGc(now) { for (const [id, e] of animBmp) if (now - e.used > 4000) { if (e.bmp) e.bmp.close(); animBmp.delete(id); } }
+  // su retrato, de pie al fondo del recuadro (mientras carga su hoja)
+  function drawStand(c, W, H) {
+    const im = SS.portraitImg(c.dataset.anim), x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
+    if (im && im.complete && im.naturalWidth) {
+      const s = Math.min(W / im.naturalWidth, (H * 0.95) / im.naturalHeight); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      x.drawImage(im, (W - im.naturalWidth * s) / 2, H * 0.98 - im.naturalHeight * s, im.naturalWidth * s, im.naturalHeight * s);
+    }
+  }
+  // (sel: cuáles; mientras se abre una caja, que tapa toda la pantalla, solo los suyos: ver uiLoop)
+  let warmX0 = null; // (lienzo de 1 px donde se dejan hechos los fotogramas reducidos)
+  const warmX = () => { if (!warmX0) { const c = document.createElement('canvas'); c.width = c.height = 1; warmX0 = c.getContext('2d'); } return warmX0; };
+  function drawAnims(now, sel = 'canvas.anim') {
+    const t0 = performance.now(), list = document.querySelectorAll(sel);
+    // 1) Medir, todo antes de cambiar el tamaño de ningún lienzo (04-12-2026): al cambiar uno, el navegador tiene que
+    //    volver a colocar la página para medir el siguiente (con la Colección abierta, unos 3 ms por lienzo: al abrirla,
+    //    las 6 fotos de cada fotograma costaban más de 20 ms); así, como mucho una vez por fotograma. De las fotos, solo
+    //    las que hay que preparar (hasta PHOTO_SETUP; las que no se ven, sin tamaño o saltadas, no gastan turno: si no,
+    //    se quedarían siempre con él)
+    let setup = PHOTO_SETUP;
+    for (const c of list) {
+      if (!c.dataset.photo) { c._r = trueRect(c); continue; }
+      if (setup <= 0 || c._ep === photoEpoch || !SS.PHOTOS[c.dataset.photo] || photoSkipped(c)) continue;
+      const r = trueRect(c); if (r.width && r.height) { c._r = r; setup--; }
+    }
+    // 2) dibujar
+    for (const c of list) {
+      if (c.dataset.photo) { drawPhoto(c, now); continue; }
+      const set = SS.Anim.get(c.dataset.anim); // si su hoja aún no ha cargado, empieza a descargarla
+      const r = c._r; if (!r || !r.width || !r.height) continue;
+      // a la resolución real de la pantalla (hasta 3 píxeles por px de CSS): un píxel del lienzo, uno de la pantalla
+      const dpr = Math.min(3, window.devicePixelRatio || 1), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+      const resized = c.width !== W || c.height !== H;
+      if (resized) { c.width = W; c.height = H; c._drew = null; } // (al cambiar de tamaño, el lienzo se vacía)
+      if (!set) { drawStand(c, W, H); c._drew = null; continue; } // mientras carga su hoja: su retrato
+      if (c._t0 === undefined) c._t0 = now;
+      // cada animación se ve un rato (las de una sola pasada, hasta el final y un poco más) y pasa a la siguiente: la
+      // siguiente del ciclo o, con data-random, una al azar distinta de la que acaba (con data-random="idle", el reposo
+      // un buen rato, IDLE_REST, y entre reposo y reposo una de las demás al azar)
+      const cyc = c.dataset.cycle.split(','), lenOf = (n) => { const a = SS.Anim.anim(set, n); return a.once ? a.dur + 0.8 : 2.6; };
+      let t, name;
+      if (c.dataset.random) {
+        const base = c.dataset.random === 'idle' && cyc.includes('idle');
+        const pick = () => {
+          if (base && c._rn !== 'idle') { c._rn = 'idle'; c._rlen = IDLE_REST[0] + Math.random() * (IDLE_REST[1] - IDLE_REST[0]); }
+          else {
+            // ni la de ahora ni la última que no fue el reposo de base (si no queda otra, la que se pueda)
+            const ok = cyc.filter((n) => n !== c._rn && !(base && n === 'idle')), l = ok.filter((n) => n !== c._rlast);
+            const o = l.length ? l : ok.length ? ok : cyc;
+            c._rn = c._rlast = o[Math.floor(Math.random() * o.length)]; c._rlen = lenOf(c._rn);
+          }
+          c._rt0 = now;
+        };
+        if (!c._rn || !cyc.includes(c._rn)) pick();
+        if ((now - c._rt0) / 1000 > c._rlen) pick();
+        name = c._rn; t = (now - c._rt0) / 1000;
+      } else {
+        const lens = cyc.map(lenOf); let i = 0;
+        t = ((now - c._t0) / 1000) % lens.reduce((s, v) => s + v, 0);
+        while (i < lens.length - 1 && t > lens[i]) { t -= lens[i]; i++; }
+        name = cyc[i];
+      }
+      // el mismo encuadre para todas las animaciones del ciclo (cabe el golpe más largo). Pixel art: a un
+      // número entero de píxeles del lienzo por píxel de la hoja (ver ART_FILL); si no, se amplía como en partida (ver
+      // crisp en js/sprites/anim.js)
+      if (c._extKey !== c.dataset.cycle) { c._ext = SS.Anim.extent(set, cyc); c._extKey = c.dataset.cycle; }
+      const E = c._ext;
+      const tall = Math.max(set.h, E.T);
+      let s = Math.min((H * ART_FILL) / tall, (W * 0.96) / (E.L + E.R));
+      if (SS.CHAR_SIZE > 0) {
+        // Mismo tamaño y calidad para todos (03-12-2026): la misma escala para cualquier personaje, la que hace que su
+        // altura de pie (SS.CHAR_SIZE) llene ART_SAME del recuadro (solo se reduce si su reposo no cabe de ancho), y
+        // siempre con el mismo dibujo: ampliado sin suavizar y reducido con suavizado (draw en js/sprites/anim.js). Antes,
+        // un número entero de píxeles de la pantalla por píxel de su hoja: unos salían más grandes que otros
+        const k0 = c.dataset.anim + '|' + c.dataset.cycle;
+        if (c._ext0Key !== k0) {
+          c._ext0 = SS.Anim.extent(set, ['idle']); c._ext0Key = k0;
+          // el centro de su figura de pie respecto a sus pies (px del juego): la media del centro de cada fotograma del
+          // reposo (cada uno, recortado a su dibujo)
+          const fs = SS.Anim.anim(set, 'idle').f; c._mid0 = fs.reduce((a, f) => a + (f.w / 2 - f.ax) / set.k, 0) / fs.length;
+        }
+        s = Math.min((H * ART_SAME) / SS.CHAR_SIZE, (W * 0.96) / (c._ext0.L + c._ext0.R));
+      } else {
+        const n = Math.floor(Math.min((H * ART_MAX) / (tall * set.k), (W * 0.98) / ((E.L + E.R) * set.k)));
+        if (n >= 1 && n * set.k * tall >= H * 0.6) s = n * set.k; else s *= Math.min(1, SS.Anim.crisp(set, s));
+      }
+      // centrado en su reposo (igualados, SS.CHAR_SIZE): centrar todas sus animaciones juntas lo desplazaba hacia el otro
+      // lado cuando su ataque se lanza hacia uno (Shikamaru, Vegetto, Choso, Maki… hasta un 41 % de su ancho)
+      const ox = SS.CHAR_SIZE > 0 ? W / s / 2 - c._mid0 : (W / s - (E.L + E.R)) / 2 + E.L;
+      // los pies, al 95 % del alto (algo más abajo si llena casi todo, lo justo para que la cabeza no toque arriba)
+      // (igualados, SS.CHAR_SIZE: los pies de todos a la misma altura, al 95 %)
+      const foot = SS.CHAR_SIZE > 0 ? 0.95 : Math.min(0.975, Math.max(0.95, (s * tall) / H + 0.012));
+      // desde su hoja ya descodificada (animSrc); mientras se descodifica, solo si ese fotograma ya está reducido en su
+      // caché: si no, se queda el que se ve (o su retrato)
+      const fr = SS.Anim.frame(set, name, t), src = animSrc(c.dataset.anim, set, now);
+      if (!src && !SS.Anim.cached(set, fr, { rs: s })) { if (c._drew !== c.dataset.anim) drawStand(c, W, H); continue; }
+      const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
+      x.setTransform(s, 0, 0, s, 0, 0);
+      SS.Anim.draw(x, src || set, fr, ox, (H / s) * foot, 1, { rs: s });
+      c._drew = c.dataset.anim;
+      // y, si sobra tiempo en este fotograma, deja reducido otro fotograma de su ciclo que aún no lo esté (uno por
+      // fotograma, de 0,3 a 3 ms): al pasar a otra animación, los suyos ya están hechos (si no, se hacían en ese momento)
+      if (src && performance.now() - t0 < 6) {
+        const wk = c.dataset.anim + '|' + c.dataset.cycle + '|' + s;
+        if (c._wqKey !== wk) { c._wqKey = wk; c._wq = [].concat(...cyc.map((n) => SS.Anim.anim(set, n).f)); }
+        while (c._wq.length) { const f2 = c._wq.pop(); if (!SS.Anim.cached(set, f2, { rs: s })) { SS.Anim.draw(warmX(), src, f2, 0, 0, 1, { rs: s }); break; } }
+      }
+      const cap = c.nextElementSibling;
+      if (cap && cap.classList.contains('anim-cap')) { const txt = animName(name); if (cap.textContent !== txt) cap.textContent = txt; }
+    }
+  }
+  UI.hasPortrait = hasPortrait;
+  const pimg = {};
+  // Imagen del retrato para dibujarla en un lienzo (se carga una vez, y otra si falló la descarga: SS.img; onload permite
+  // redibujar al terminar)
+  SS.portraitImg = (id, onload) => {
+    if (!hasPortrait(id)) return null;
+    const im = (pimg[id] = SS.img('assets/portraits/' + id + '.png'));
+    if (onload && !(im.complete && im.naturalWidth)) im.addEventListener('load', onload, { once: true });
+    return im;
+  };
+
+  // ---------- Barra superior ----------
+  // ICONOS DE LÍNEA DEL ESTILO GLASS (08-12-2026): los de la barra superior, el dock del menú y los récords, dibujados con
+  // trazos redondeados de 1,8 (24 × 24, del color del texto: .gi en css/glass.css), como los del vídeo de referencia.
+  // (Hasta entonces, pixel art de 7 × 7 y 8 × 8; los iconos del juego, SS.Icons, siguen en pixel art)
+  const GI_PATHS = {
+    play: '<path d="M8.5 5.6v12.8a1 1 0 0 0 1.53.85l10.1-6.4a1 1 0 0 0 0-1.7L10.03 4.75A1 1 0 0 0 8.5 5.6z"/>',
+    collection: '<rect x="3.5" y="7.5" width="12.5" height="13" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v10"/>',
+    train: '<rect x="5" y="6.5" width="3" height="11" rx="1.3"/><rect x="16" y="6.5" width="3" height="11" rx="1.3"/><path d="M2.5 10v4M21.5 10v4M8 12h8"/>',
+    shop: '<path d="M5.2 8.5h13.6l-1.1 10.7a2 2 0 0 1-2 1.8H8.3a2 2 0 0 1-2-1.8L5.2 8.5z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/>',
+    missions: '<rect x="5" y="4.5" width="14" height="16.5" rx="2.5"/><path d="M9.5 3h5v3h-5z"/><path d="m9 13.2 2.1 2.1 4-4.3"/>',
+    records: '<path d="M8 4h8v5.5a4 4 0 0 1-8 0V4z"/><path d="M8 6.2H5.6A1.6 1.6 0 0 0 4 7.8 3.6 3.6 0 0 0 7.6 11.4H8M16 6.2h2.4A1.6 1.6 0 0 1 20 7.8a3.6 3.6 0 0 1-3.6 3.6H16"/><path d="M12 13.5V17M8.5 20.5h7M9.8 17h4.4"/>',
+    settings: '<path d="M4 7h9.5M18.5 7H20M4 17h3.5M12.5 17H20"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/>',
+    heart: '<path d="M12 20s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
+    sound: '<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.5a7.8 7.8 0 0 1 0 11"/>',
+    mute: '<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>',
+    pause: '<path d="M9 6.5v11M15 6.5v11"/>',
+    resume: '<path d="M8.5 6.4v11.2a.9.9 0 0 0 1.37.77l8.9-5.6a.9.9 0 0 0 0-1.54l-8.9-5.6A.9.9 0 0 0 8.5 6.4z"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    skull: '<path d="M12 3.5a7.3 7.3 0 0 0-4.6 13V19a1.5 1.5 0 0 0 1.5 1.5h6.2a1.5 1.5 0 0 0 1.5-1.5v-2.5A7.3 7.3 0 0 0 12 3.5z"/><circle cx="9.2" cy="11.5" r="1.5"/><circle cx="14.8" cy="11.5" r="1.5"/><path d="M10.6 20.5v-2.2M13.4 20.5v-2.2"/>',
+    star: '<path d="m12 3.8 2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.6-5.1 2.6 1-5.6-4-3.9 5.6-.8L12 3.8z"/>',
+    trophy: '<path d="M8 4h8v5.5a4 4 0 0 1-8 0V4z"/><path d="M8 6.2H5.6A1.6 1.6 0 0 0 4 7.8 3.6 3.6 0 0 0 7.6 11.4H8M16 6.2h2.4A1.6 1.6 0 0 1 20 7.8a3.6 3.6 0 0 1-3.6 3.6H16"/><path d="M12 13.5V17M8.5 20.5h7M9.8 17h4.4"/>',
+    chevron: '<path d="m9.5 6 6 6-6 6"/>',
+  };
+  const gi = (k, cls = '') => `<svg class="gi ${cls}" viewBox="0 0 24 24" aria-hidden="true">${GI_PATHS[k] || ''}</svg>`;
+  UI.gi = gi;
+  // iconos del botón del fondo animado: pausa (dos barras) y reanudar (hasta el 08-12-2026, en pixel art de 7 × 7)
+  const BG_ICON_PAUSE = gi('pause');
+  const BG_ICON_PLAY = gi('resume');
+  // las llaves que tiene, para la barra superior: icono y cuántas de cada tipo que tenga (sin ninguna, la normal y un 0)
+  const keysPill = (d) => {
+    const own = SS.KEYS.filter((K) => Save.keyCount(K.id) > 0);
+    return (own.length ? own : [SS.KEYS[0]]).map((K) => `<span class="kp">${ic('k_' + K.id)}${fmt(Save.keyCount(K.id))}</span>`).join('');
+  };
+  function topbar() {
+    const d = D();
+    if (!d) { setHTML($('.screen-cur'), ''); return; }
+    // (con setHTML / setText / setAttr: solo se toca lo que cambia)
+    setHTML($('#tb-ryo'), ic('ryo') + fmt(d.ryo));
+    // llaves de la Tienda (desde el 01-12-2026; antes, los tickets): las que tiene de cada tipo, solo las que tiene (sin
+    // ninguna, la normal con un 0). Al tocarlo, abre la Tienda
+    setHTML($('#tb-keys'), keysPill(d));
+    setHTML($('#tb-profile'), ic('i_user') + d.name + ' <span class="dot"></span>');
+    // (el altavoz con sus ondas o tachado: desde el 08-12-2026, iconos de línea; antes, «♪» y «✕»)
+    const soundOn = !d.settings.muted && (d.settings.music > 0 || d.settings.sfx > 0);
+    setHTML($('#tb-sound'), gi(soundOn ? 'sound' : 'mute')); $('#tb-sound').classList.toggle('on', !soundOn);
+    // fondo animado: el botón muestra lo que hará al tocarlo (pausa ‖ o reanudar ▶); en pausa, con el borde dorado
+    const paused = !!d.settings.bgPaused, tbBg = $('#tb-bg'), tit = paused ? 'Reanudar el fondo animado' : 'Pausar el fondo animado';
+    setHTML(tbBg, paused ? BG_ICON_PLAY : BG_ICON_PAUSE);
+    setAttr(tbBg, 'title', tit); setAttr(tbBg, 'aria-label', tit); setAttr(tbBg, 'aria-pressed', String(paused)); tbBg.classList.toggle('on', paused);
+    setHTML($('.screen-cur'), '<div class="pill">' + ic('ryo') + fmt(d.ryo) + '</div><div class="pill keys">' + keysPill(d) + '</div>');
+    $('#tb-news').classList.toggle('unread', !newsSeen());
+  }
+  UI.topbar = topbar;
+
+  // ---------- Novedades ----------
+  // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
+  const NEWS = [
+    { ic: 'i_gear', t: 'Iconos nuevos en los menús', p: 'Los menús estrenan iconos pixel art: las pestañas de Ajustes y de la pausa (Sonido, Gráficos, Controles, Accesibilidad, Acerca de y Partida), el candado de los personajes y las técnicas que aún no tienes, el álbum de «Todos» en la Colección y en la Tienda, el pergamino de las misiones, el luchador de Grupo en Récords, el ojo de Puntos Vitales y el dado de Estrategia Nara en el Entrenamiento, y el rayo del resumen de la partida. Y en la partida, las flechas del borde de la pantalla estrenan diseño: blanca hacia la grieta dimensional, del color de cada llave hacia las llaves del suelo y roja hacia Shenron, cuando quedan fuera de la vista.' },
+    { img: 'assets/attacks/onigiri/icono.png', t: 'El Oni Giri vuelve como remolino de viento', p: 'El Oni Giri vuelve con un diseño nuevo, ahora como Ataque en círculo a distancia de tipo Viento: un remolino de viento verde se abre en el suelo, atrae a los enemigos cercanos hacia su centro y les hace daño cada segundo. Y el Destello Negro pasa a ser de tipo Oscuro: si lo habías comprado para un personaje que no es de Oscuro, recuperas lo que costó.' },
+    { img: 'assets/attacks/kirin/icono.png', t: 'Kirin vuelve con un diseño nuevo', p: 'El Kirin de los Meteoritos (Eléctrico) vuelve con un diseño nuevo: un anillo de rayos se abre a los pies de los enemigos de alrededor y de él sale un dragón de rayos que se lanza contra ellos. Y el Oni Giri se retira del juego: si lo habías comprado en el Entrenamiento, recuperas lo que costó.' },
+    { img: 'assets/attacks/rasengan/icono.png', t: 'Siete proyectiles rectos nuevos', p: 'Llegan siete nuevos Proyectiles rectos, que vuelan rectos hacia el enemigo más cercano atravesando a todos los que tocan y, con las mejoras, salen de tres en tres y de cinco en cinco, abiertos en cono: las Agujas de Manipulación (Psíquico), una aguja de Nen con cabeza dorada; Ice Block Partisan (Agua), una lanza de hielo; Karate Gyojin (Agua), una onda de agua; Memory Bomb (Psíquico), una esfera rosa que se estira como un cometa; Mero Mero Mellow (Psíquico), una ráfaga de corazones que acaba en piedra; el Rasengan (Viento), la esfera de chakra que gira, y Spirit of Zephyr (Viento), una media luna de viento verde. Cada uno solo les sale a los personajes de su tipo.' },
+    { img: 'assets/attacks/invocacionderika/icono.png', t: '¡Nueve meteoritos nuevos!', p: 'Llegan nueve nuevos ataques de tipo Meteoritos, que caen o brotan bajo los enemigos de alrededor: El Thor (Eléctrico), una lluvia de rayos; Icefall (Agua), un gran cristal de hielo; la Invocación de Rika (Fantasmal), su puño gigante; Mil Fleur (Natural), manos que brotan del suelo; la Multiplicidad de Almas (Fantasmal), almas que estallan; el Puño de Roca (Tierra), puños de roca que caen del cielo; las Raíces Malditas (Natural), raíces que atraviesan; Sables (Tierra), un tornado de arena, y la Telequinesis (Psíquico), una roca que cae envuelta en energía. Cada uno solo les sale a los personajes de su tipo.' },
+    { img: 'assets/attacks/manosdeserpientes/icono.png', t: 'Cuatro estallidos de proyectiles nuevos', p: 'Llegan cuatro nuevos Estallidos de proyectiles, que lanzan sus proyectiles en todas las direcciones a la vez: el Bosque de Árboles (Natural), estacas de madera que brotan del suelo; el Gran Tornado (Viento), remolinos de viento; las Manos de Serpientes Ocultas (Natural), serpientes que se lanzan contra los enemigos, y el Pop Green (Natural), semillas que brotan en plantas carnívoras. Cada uno solo les sale a los personajes de su tipo.' },
+    { img: 'assets/attacks/gomugomunogatling/icono.png', t: '¡Llega el Gomu Gomu no Gatling!', p: 'Un nuevo Ataque frontal con evolución radial, de tipo Físico: una ráfaga de puñetazos de goma que sale hacia el enemigo más cercano que se te acerca (tu personaje se gira hacia él sin dejar de moverse) y daña a todos los enemigos de su área de impacto. Al subir de nivel llega más lejos y pega más fuerte, y en su nivel máximo evoluciona: lanza 8 ráfagas a la vez, en todas las direcciones. Solo les sale a los personajes de tipo Físico.' },
+    { img: 'assets/attacks/tsukuyomi/icono.png', t: 'Cuatro ataques en círculo nuevos', p: 'Llegan cuatro nuevos Ataques en círculo bajo el jugador, que estallan a tus pies cada pocos segundos: el Ice Age (Agua), una placa de hielo con púas entre vapor helado; el Spiritual Message (Psíquico), una espiral de energía como una galaxia; el Tatsumaki (Viento), un tornado de viento verde, y el Tsukuyomi (Psíquico), un círculo carmesí con la luna roja y cuervos negros. Cada uno solo les sale a los personajes de su tipo.' },
+    { img: 'assets/attacks/room/icono.png', t: '¡Llegan los ataques en círculo a distancia!', p: 'Un nuevo tipo de habilidad activa: el Ataque en círculo a distancia. Abre un círculo lejos de ti, sobre el grupo de enemigos más numeroso, que arrastra a los que están cerca hacia su centro, los deja atrapados dentro y les hace daño cada segundo; al acabar, suelta a los que sigan vivos. Los jefes no se mueven, pero también reciben el daño. Al subir de nivel gana radio, velocidad de lanzamiento, fuerza de atracción, duración y potencia. Estrena seis, cada uno de su tipo: la Atadura Psíquica y los Lazos del Destino (Psíquico), el Ataúd de Arena (Tierra), la Danza de Decapitación Rápida (Viento), y Desmantelar y Room (Físico).' },
+    { img: 'assets/attacks/hiken/icono.png', t: '¡Cinco ataques en línea nuevos!', p: 'Llegan cinco nuevos Ataques distantes en línea, cada uno de un tipo: la Desert Spada (Tierra), una espada de arena que gira como un taladro; el Dragón de Madera (Natural), que brota del suelo envuelto en enredaderas; el Hiken (Fuego), un gran puño de llamas; el Spirit Storm (Viento), un torbellino de hojas, y la Transferencia Mental (Psíquico), un rayo rosa de energía mental. Como todos los ataques en línea, al subir de nivel ganan velocidad de lanzamiento, distancia, grosor y potencia, y en su nivel máximo rebotan entre enemigos. Cada uno solo les sale a los personajes de su tipo.' },
+    { img: 'assets/ui/menu/train.png', t: 'Cada personaje, con las técnicas de su tipo', p: 'Ahora cada personaje solo puede usar las técnicas de su tipo (o de sus dos tipos, si tiene dos): al subir de nivel en la partida solo te saldrán esas. Y el Entrenamiento se renueva con pestañas: en Habilidades verás todas las técnicas que puede usar tu personaje, con lo que hace cada una y lo que gana en cada nivel. Cómpralas para poder elegirlas como técnica inicial; la de serie de cada personaje, siempre de su tipo, es gratis. Si habías comprado técnicas que tu personaje ya no puede usar, te hemos devuelto sus ShuriKoins.' },
+    { img: 'assets/bosses/shenron-icono.png', t: 'Golpea a Shenron y un Santuario Celestial más nítido', p: 'Ahora tus técnicas también alcanzan a Shenron en la batalla final: sigue sin poder ser derrotado, pero todo el daño que le hagas se va sumando debajo de su barra, y al terminar la partida verás cuánto daño le hiciste mientras sobrevivías. Además, Shenron ya no aúlla: su llegada acaba con un alarido de dragón que hace temblar la pantalla. Y el Santuario Celestial está redibujado en pixel art nítido, como los demás terrenos: baldosas de mármol con vetas, su barandilla dorada, la rosa de los vientos, la fuente, el cristal, las columnas y los muros, y un cielo con bancos de nubes alrededor de la plataforma.' },
+    { img: 'assets/bosses/shenron-icono.png', t: '¡Nuevo jefe final: Shenron!', p: 'Al minuto 30 ya no llega Calamidad Inmortal: ahora baja del cielo Shenron, el dragón sagrado, enroscándose sobre el Santuario Celestial, y ruge antes de empezar la lucha. Y la batalla final cambia: al principio se queda lejos, rodeándote, y te ataca a distancia con orbes de energía y explosiones que caen a tu alrededor (fíjate en los avisos rojos del suelo). Poco a poco se acerca, va más deprisa, ataca más a menudo y más fuerte, y estrena ataques nuevos: su aliento en línea recta, anillos y espirales de orbes y embestidas. Sigue sin poder ser derrotado y su contacto es mortal, pero si esquivas bien aguantarás unos minutos más.' },
+    { img: 'assets/terrain/cielo/icono.png', t: 'Nuevo escenario para la batalla final: el Santuario Celestial', p: 'Al minuto 30, la batalla final ya no se libra en el Coliseo: ahora es en el Santuario Celestial, una plataforma de mármol blanco y oro que flota entre las nubes, con una gran rosa de los vientos en el centro, columnas cubiertas de enredaderas, una fuente, un cristal mágico y muros en ruinas que te cortan el paso. No puedes salir de su barandilla mientras el jefe final te persigue. Las grietas dimensionales siguen llevando al Coliseo Final.' },
+    { img: 'assets/attacks/hiraishin/icono.png', t: '¡Llegan los teletransportes encadenados!', p: 'Un nuevo tipo de habilidad activa para todos los personajes: el Ataque de teletransporte encadenado. Tu personaje desaparece y reaparece al instante junto a un enemigo cercano para golpearlo, dejando estelas e imágenes residuales a su paso. Al subir de nivel encadena hasta 5 teletransportes seguidos entre enemigos distintos. Mientras dura eres invulnerable y, al acabar, te quedas donde diste el último golpe: sirve para atacar, para atravesar grupos de enemigos y para escapar. Estrena tres: Botas de Rayo, Hiraishin Asalto Relámpago y Shishi Sonson.' },
+    { img: 'assets/bosses/calamidad-icono.png', t: '¡Nuevo jefe final: Calamidad Inmortal!', p: 'Al minuto 30 ya no llega Kurayami: ahora despierta Calamidad Inmortal. Su llegada es una cinemática: la partida se detiene, la cámara viaja hasta el lugar donde se abre una brecha dimensional y de ella sale lentamente el jefe, que termina con un aullido aterrador. Después aparece su nombre en pantalla y empieza la lucha por sobrevivir todo lo que puedas, con una música épica que suena hasta el final. Sigue sin poder ser derrotado: te persigue cada vez más deprisa, atraviesa los edificios y su contacto es mortal.' },
+    { img: 'assets/attacks/calidusbrachium/icono.png', t: '¡Llegan los ataques frontales!', p: 'Un nuevo tipo de habilidad activa para todos los personajes: el Ataque frontal, un gran golpe que se lanza solo hacia el enemigo más cercano que se te acerca (tu personaje se gira hacia él sin dejar de moverse) y daña a todos los enemigos de su área de impacto. Estrena Calidus Brachium, el puño de fuego con forma de garra de león de Mereoleona, que además quema a los enemigos durante unos segundos. Al subir de nivel llega más lejos y pega más fuerte, y en su nivel máximo evoluciona: lanza 8 golpes a la vez, en todas las direcciones.' },
+    { img: 'assets/attacks/thunderbolt/icono.png', t: '¡Llegan los barridos!', p: 'Un nuevo tipo de habilidad activa para todos los personajes: el Barrido horizontal, una onda alargada que aparece delante de ti y avanza en línea recta hacia el enemigo más cercano, dañando a todos los que atraviesa. Estrena seis: la Onda Cortante de Agua, el Tsunami de Arena, el Corte Dimensional de Yami, el Thunderbolt de Killua, Soul Parade de Brook y el Kiai de Ten Shin Han. Al subir de nivel la onda es más ancha, llega más lejos, pega más fuerte y lanzas hasta 3 seguidas.' },
+    { img: 'assets/attacks/magiccannonflower/icono.png', t: '¡Llegan las torretas y las minas!', p: 'Un nuevo tipo de habilidad activa para todos los personajes: las Torretas estáticas y las Minas en el terreno, que se despliegan a tu alrededor y se quedan donde están aunque te muevas. Estrena dos: la Magic Cannon Flower, una gran flor que dispara sola rayos de energía vegetal a los enemigos cercanos, y el Muro de Tierra, grietas en el suelo de las que emerge un muro de piedra cuando se acerca un enemigo, que le hace daño al aparecer y bloquea el paso a los demás. Al subir de nivel despliegas 3 y luego 5 a la vez, que duran más, detectan desde más lejos y pegan más fuerte.' },
+    { img: 'assets/attacks/punosrelampago/icono.png', t: '¡Llegan las armas orbitales!', p: 'Un nuevo tipo de habilidad activa para todos los personajes: las Armas orbitales, que giran sin parar a tu alrededor durante unos segundos y golpean a todos los enemigos que tocan; te acompañan vayas hacia donde vayas. Estrena los Puños Relámpago, dos puños envueltos en rayos. Al subir de nivel tienes 4 y luego 6, repartidos a tu alrededor, que giran más deprisa, son más grandes y pegan más fuerte.' },
+    { img: 'assets/attacks/amaterasu/icono.png', t: '¡Llegan las trampas malditas!', p: 'Un nuevo tipo de habilidad activa para todos los personajes: la Trampa sobre enemigo, que se pega a un enemigo al azar y le hace daño cada segundo, vaya donde vaya; si muere antes de que se acabe, salta al enemigo más cercano con el tiempo que le quedaba. Estrena cinco: el Amaterasu, llamas negras de bordes violetas; la Costura de Sombras, tentáculos que inmovilizan a su presa; el Enjambre de Insectos, que persigue a su enemigo y no deja de picar; los Brotes Malditos, semillas que se disparan y germinan, y la Ilusión Demoníaca: Atadura del Árbol, un árbol ilusorio que atrapa e inmoviliza. Al subir de nivel afectas a 3 y luego a 5 enemigos a la vez, durante más tiempo y saltando más lejos.' },
+    { img: 'assets/attacks/bancodeagua/icono.png', t: '¡Llegan las invocaciones!', p: 'Un nuevo tipo de habilidad activa para todos los personajes: las Invocaciones, criaturas aliadas que van solas a por los enemigos cercanos y los atacan durante unos segundos; si matan a uno, buscan otro, y si no hay nadie cerca, se quedan a tu lado. Estrena dos: el Death Swarm, peces y tiburones que saltan de un charco, y la Manipulación de Espíritus Malditos, un cuervo, un gusano y un espectro que salen de la oscuridad. No reciben daño ni te estorban. Al subir de nivel invocas 2 y luego 3 a la vez, que duran más, atacan más deprisa y se mueven más rápido.' },
+    { img: 'assets/attacks/tiburondeagua/icono.png', t: '¡Llegan los proyectiles teledirigidos!', p: 'Un nuevo tipo de habilidad activa para todos los personajes: el Proyectil teledirigido, que busca solo al enemigo más cercano y lo persigue, girando en el aire, hasta alcanzarlo; si muere antes, busca otro. Estrena tres: el Death Meteor, rocas que se arrancan del suelo envueltas en energía morada; el Misil de Tiburón de Agua, que salta entre olas y muerde en un chapoteo, y el Thunder Shark Tempo, que estalla en una descarga eléctrica. Al subir de nivel lanzas 3 y luego 5 a la vez, todos a por el mismo enemigo, más rápidos y desde más lejos.' },
+    { ic: 'i_bolt', t: '¡Llega la tabla de tipos!', p: 'Cada técnica tiene ahora un tipo (Fuego, Eléctrico, Agua, Tierra, Oscuro, Fantasmal, Natural, Luz, Físico, Viento o Psíquico), y cada personaje y cada jefe, uno o dos. Contra un tipo débil, tu técnica hace ×1,5 de daño; contra uno que la resiste, ×0,75, y contra uno que la resiste muchísimo, solo ×0,25. Y al revés: los tipos de tu personaje deciden cuánto daño te hacen los enemigos. Mira los tipos de cada personaje en su ficha de la Colección y la tabla entera en la pausa de la partida.' },
+    { ic: 'a_hxh', t: '¡Llega la Colección de Hunter x Hunter!', p: 'Se abre la Colección de Hunter x Hunter con veinte personajes en pixel art animado en las 8 direcciones: Leorio, Phinks y Kite (Comunes), Feitan, Pouf, Biscuit y Alluka (Raros), Illumi, Ging, Youpi, Silva y Zeno (Épicos), Killua, Kurapika, Hisoka, Chrollo y Pitou (Legendarios) y Gon, Meruem y Netero (Únicos). Salen en las cajas de Hunter x Hunter de la Tienda, y muchos traen su técnica favorita, que les sale más a menudo al subir de nivel: la Ráfaga de Ki de Gon, el Kanmuru de Killua, la Cadena de Juicio de Kurapika, el Bungee Gum de Hisoka, la Palma Radial de Netero, el Puño del Dragón de Zeno… Y también salen como enemigos.' },
+    { ic: 'a_blackclover', t: '¡Llega la Colección de Black Clover!', p: 'Se abre la Colección de Black Clover con veinte personajes en pixel art animado en las 8 direcciones: Charmy, Finral, Gordon y Grey (Comunes), Magna, Luck, Gauche, Vanessa y Henry (Raros), Noelle, Zora, Nero y Fuegoleon (Épicos), Yuno, Mereoleona, Nacht y William (Legendarios) y Asta, Yami y Julius (Únicos). Salen en las cajas de Black Clover de la Tienda, y muchos traen su técnica favorita, que les sale más a menudo al subir de nivel: el Tajo Antimagia de Asta, el Black Hole de Yami, las Cuchillas de Viento de Yuno, el Dragón del Mar de Noelle, el Aliento de Salamander de Fuegoleon, el Jardín de Sombras de Nacht… Y también salen como enemigos.' },
+    { ic: 'a_jjk', t: '¡Diez personajes más en la Colección de Jujutsu Kaisen!', p: 'La Colección de Jujutsu Kaisen llega a 20 personajes con diez nuevos en pixel art animado en las 8 direcciones: Toge Inumaki y Dagon (Comunes), Hanami, Jogo y Maki Zenin (Raros), Aoi Todo, Choso y Kinji Hakari (Épicos) y Mahito y Yuki Tsukumo (Legendarios). Salen en las cajas de Jujutsu Kaisen de la Tienda, y muchos traen su técnica favorita, que les sale más a menudo al subir de nivel: el Discurso Maldito de Toge, el Dragón del Mar de Dagon, las Zarzas de Hanami, el Meteorito devastador de Jogo, el Rayo de Ira de Choso y el Júpiter de Yuki. Y también salen como enemigos.' },
+    { ic: 'a_dragonball', t: '¡Diez guerreros más en la Colección de Dragon Ball!', p: 'La Colección de Dragon Ball llega a 20 personajes con diez nuevos en pixel art animado en las 8 direcciones: Mr. Satán, Videl y Dodoria (Comunes), Raditz, Nappa, Zarbon y Recoome (Raros), el Capitán Ginyu y Gotenks (Épicos) y Vegetto (Único). Salen en las cajas de Dragon Ball de la Tienda, y algunos traen su técnica favorita, que les sale más a menudo al subir de nivel: la Onda Explosiva de Nappa, los Fantasmas Kamikaze de Gotenks y el Kamehameha de Vegetto. Y también salen como enemigos.' },
+    { img: 'assets/ui/menu/shop.png', t: '¡Llega la Tienda de cajas!', p: 'La Invocación se despide: ahora los personajes salen de cajas. En la Tienda, cada anime tiene cuatro (común, rara, legendaria y única) y cada una se abre con su llave. Las llaves caen en las partidas (jefes, cofres y enemigos élite) y son el premio de las misiones y los logros; llegar al minuto 30 de una partida te da siempre una llave única. Al abrir una caja gira una ruleta de personajes hasta que uno se queda bajo la marca: ¡ese es el tuyo! Los tickets desaparecen del juego, y los que tenías se han convertido en llaves normales.' },
+    { ic: 'i_access', t: 'Anime Survivor en 7 idiomas', p: 'Ya puedes jugar en español, inglés, francés, portugués, japonés, coreano y chino. Elige el tuyo en Ajustes → Accesibilidad: todo el juego cambia de idioma, también la partida.' },
+    { ic: 'i_gear', t: 'Nuevos ajustes', p: 'Ajustes estrena pestañas: Sonido, Gráficos (calidad, límite de FPS, contador de FPS y ping, números de daño…), Controles (cambia tus teclas, juega con mando o ajusta el joystick del móvil), Accesibilidad (idioma y apuntar con el ratón) y Cuenta (comparte tu apodo con un QR, cierra sesión o borra tu cuenta).' },
+    { img: 'assets/ui/menu/play.png', t: 'Pantalla principal con la letra del logo', p: 'El menú, la placa de tu personaje y tus récords de la pantalla principal estrenan letra al estilo del logo de Anime Survivor: gruesa y compacta, con el degradado dorado de «ANIME» o el lavanda de «SURVIVOR», contorno y sombra, toda en pixel art nítido. El resto del juego sigue con su letra de siempre.' },
+    { ic: 'i_gear', t: 'Nueva letra pixel art en todo el juego', p: 'Toda la web cambia de letra: textos, títulos, botones, el HUD, la invocación y los textos de la partida usan ahora la misma letra pixel art, más legible y siempre nítida. Cada texto va a un tamaño en el que los píxeles de la letra encajan con los de tu pantalla, así no se ve borrosa, y el menú la ajusta también cuando la ventana es pequeña.' },
+    { img: 'assets/ui/menu/records.png', t: 'Récords renovados: rankings de partidas', p: 'Récords es ahora un ranking con dos columnas: tus partidas con más enemigos derrotados y las que más has aguantado, con el personaje que llevabas, su nivel y tu mejor puesto al pie. Fíltralo por día, semana, mes o de siempre, por personaje, y mira solo las tuyas o las de todas las cuentas de este dispositivo. Además, se acabaron los territorios: todas las partidas son iguales, con la dificultad de la primera, y los logros de los territorios pasan a contar las partidas en que aguantas hasta el minuto 30 (los que ya tenías siguen conseguidos).' },
+    { img: 'assets/attacks/kamehameha/icono.png', t: 'Tus técnicas ya no te tapan', p: 'Tus proyectiles y tus rayos salen ahora un poco apartados de tu personaje, justo fuera de su silueta, en vez de salir de su cuerpo. Los enemigos que tienes pegados siguen recibiendo el golpe al salir. Y si algo de tus técnicas cae a tu lado, como un meteorito o un impacto, tu personaje se ve por delante: tus propias técnicas no lo tapan nunca.' },
+    { img: 'assets/attacks/mokometeoro/icono.png', t: 'Técnicas al máximo, con borde blanco', p: 'Cuando una técnica llega a su nivel máximo, además de su hueco de la build, su propio dibujo en la partida lleva un borde blanco: sus proyectiles, rayos, círculos, meteoritos e impactos. Así distingues de un vistazo lo que ya tienes al máximo.' },
+    { img: 'assets/passives/casteo/icono.png', t: 'Partidas más fluidas', p: 'Las partidas van mucho más suaves cuando la pantalla se llena de enemigos y tus técnicas mejoradas lo inundan todo. Ahora cuesta menos dibujar a cada enemigo, a su sombra, la experiencia y los ShuriKoins del suelo y los números de daño. Si hay muchísimos orbes de experiencia, los que están juntos se unen en uno más grande que vale lo mismo que todos ellos. Y cuando cientos de impactos se amontonan, solo se ven los primeros 50 a la vez.' },
+    { img: 'assets/attacks/rasenshuriken/icono.png', t: 'Build de 4 ataques', p: 'Ahora llevas como mucho 4 ataques distintos en la partida, no 5: elige bien. Cuando un ataque de tu build llega a su nivel máximo, el 5, su hueco se rodea de un trazo blanco para que lo veas de un vistazo. Además, tus ataques ya no hacen retroceder a los enemigos: se quedan donde están mientras les golpeas.' },
+    { ic: 'i_trophy',t: 'Jefes más grandes y más duros', p: 'Los jefes de las grietas, que también salen en el mapa cada 3 minutos, ahora son la mitad más grandes: Kurama casi triplica a tu personaje. También son algo más difíciles: tienen más vida, golpean más fuerte y atacan más a menudo.' },
+    { ic: 'i_trophy',t: '¡19 jefes nuevos en las grietas!', p: 'Kurama ya no está solo: las grietas dimensionales y los jefes del mapa estrenan 19 jefes más en pixel art animado en las 8 direcciones. De Naruto, el resto de bijū: Shukaku, Matatabi, Isobu, Son Gokū, Kokuō, Saiken, Chōmei, Gyūki y el Diez Colas. De One Piece, las grandes bestias del mar: Laboon, el Señor de la Costa, Momoo, Megalo, Wadatsumi, Zunesha, el Devorador de Islas, Birdy, Mottled y el Pulpo Globo. Cada uno pelea a su manera: Matatabi y Chōmei aparecen a tu lado de un salto, Son Gokū y Zunesha hacen llover rocas, Saiken y el Pulpo Globo lanzan disparos que te persiguen… En cada grieta te espera uno al azar, y en una misma partida no se repite ninguno hasta que hayan salido todos.' },
+    { ic: 'a_onepiece', t: '¡Diez piratas más en la Colección de One Piece!', p: 'El banner de One Piece llega a 20 personajes con diez nuevos en pixel art animado en las 8 direcciones: Buggy (Épico), Crocodile, Kid, Law, Hancock, Mihawk, Sabo y Katakuri (Legendarios) y Roger y Shanks (Únicos). Cada uno trae su técnica favorita, que le sale más a menudo al subir de nivel: las Cartas de Póker de Buggy, el Tajo Antimagia de Mihawk, el Bungee Gum de Katakuri, el Destello Negro de Roger y Shanks… Y también salen como enemigos.' },
+    { ic: 'a_naruto', t: '¡Diez ninjas más en la Colección de Naruto!', p: 'El banner de Naruto llega a 20 personajes con diez nuevos en pixel art animado en las 8 direcciones: Shikamaru, Chōji, Ino, Kiba, Shino, Hinata y Sai (Raros), Yamato (Épico) y Hiruzen y Orochimaru (Legendarios). Casi todos traen técnicas favoritas que les salen más a menudo al subir de nivel: el Jardín de Sombras de Shikamaru, la Palma Radial de Hinata, el Katon de Hiruzen, las Zarzas de Yamato… Y, como los demás, también salen como enemigos.' },
+    { img: 'assets/attacks/meteoritodevastador/icono.png', t: 'Nuevo sonido de las técnicas', p: 'Todas tus técnicas suenan ahora igual al lanzarlas: un «pop» corto, suave y cremoso, discreto para que no moleste aunque suene a menudo. Y solo suenan al lanzarlas: sus impactos, sus choques contra edificios y cofres y el golpe del definitivo ya no hacen ruido, y los objetos caen sin sonido.' },
+    { ic: 'k_normal',t: 'Invocación pulida', p: 'La animación de invocación usa ahora la misma letra que el resto del juego, el botón de invocar ×10 pasa a ser rojo oscuro y el banner de One Piece tiene el mismo fondo que los demás: cielo estrellado y círculo de invocación, en el rojo de los Sombrero de Paja.' },
+    { img: 'assets/ui/menu/train.png', t: 'Entrenamiento renovado', p: 'Las habilidades pasivas del Entrenamiento se pueden mejorar ahora hasta 5 veces (la Bolsa imantada, hasta 2), y Puntos Vitales y Estrategia Nara pasan a estar con ellas. Además, la pantalla se ordena mejor: arriba las pasivas y debajo la técnica inicial.' },
+    { ic: 's_kageBunshin', t: 'Nueva habilidad especial: Kage Bunshin', p: 'Los jefes de las grietas ya pueden darte el Kage Bunshin: dos clones de sombra te acompañan a tu espalda, uno a cada lado, y cada uno lanza por su cuenta una técnica al azar de tu build, con el 20 % de tu daño y el 75 % de tu velocidad de casteo.' },
+    { ic: 'i_gear', t: 'Grietas sin riesgo de perder la partida', p: 'Si caes dentro de una grieta dimensional, la partida ya no se acaba: la grieta te expulsa al mapa con la mitad de la vida y sigues jugando (eso sí, sin la recompensa de su jefe). Y si lo derrotas, al elegir la habilidad especial vuelves a la partida al momento, sin tener que buscar el portal de vuelta.' },
+    { ic: 'i_skull', t: 'Enemigos y jefes con borde rojo', p: 'Los enemigos y los jefes llevan ahora un borde rojo alrededor: resaltan mucho más sobre cualquier terreno y se distinguen al momento de tu personaje, incluso en medio de una oleada.' },
+    { ic: 'a_jjk', t: 'Nuevo fondo de invocación: Jujutsu Kaisen', p: 'Las invocaciones de Jujutsu Kaisen ya tienen su propio escenario: un templo de noche bajo la luna llena, con arces rojos, farolillos de piedra y un remolino de energía maldita en el cielo.' },
+    { ic: 'k_normal',t: 'Lote de 10 tickets, a juego', p: 'El lote de 10 tickets también estrena dibujo: el mismo sobre del ticket, en morado y con los bordes dorados. Lo verás en el botón «Invocar ×10» y en los lotes que suelta el cofre maldito.' },
+    { ic: 'k_normal',t: 'Nuevo diseño del ticket de invocación', p: 'El ticket de invocación estrena dibujo: un sobre rosa con el símbolo de la Hoja. Lo verás en la barra de arriba, en la Invocación y en los tickets que caen en la partida.' },
+    { ic: 'k_normal',t: 'Menos tickets por partida', p: 'Los tickets de invocación salen con más cuentagotas: una partida entera de 30 minutos da unos 80-100. Cada jefe de grieta suelta 5 tickets, cada jefe del mapa 2, y los élites y los enemigos normales los sueltan menos a menudo. El cofre maldito no cambia: siempre uno y a veces un lote de 10.' },
+    { img: 'assets/specials/manto-kyubi/icono.png', t: 'Habilidad especial junto a tus técnicas', p: 'Tu habilidad especial ya no está arriba con las pasivas: ahora la ves abajo, a la izquierda de tus habilidades activas, con el brillo de su color.' },
+    { img: 'assets/passives/casteo/icono.png', t: 'Cada pasiva, con su tope', p: 'Las habilidades pasivas suben hasta el nivel en el que llegan a lo máximo que tiene sentido, y ahí dejan de salir: Manos ágiles hasta el 50 (+20 % por nivel: el Rasen Shuriken llega a lanzarse cada 0,11 s), Potencia, Vitalidad y Regeneración hasta el 50, Armadura hasta el 30, Agilidad (+5 % por nivel) y Sabelotodo hasta el 20, y la Bolsa imantada hasta el 10, como siempre.' },
+    { img: 'assets/passives/casteo/icono.png', t: 'Manos ágiles sin freno', p: 'La velocidad de casteo de Manos ágiles ya no rinde menos con cada nivel: cada uno suma siempre +10 %, sin tope. Cuanto más la subas, más se desbocan tus técnicas.' },
+    { ic: 'i_skull', t: 'Adiós al Pergamino secreto y a la Píldora de soldado', p: 'El Pergamino secreto y la Píldora de soldado desaparecen del juego: ya no los suelta nada, tampoco los enemigos élite.' },
+    { ic: 'k_normal',t: 'Grietas Dimensionales: 10 tickets por jefe', p: 'Las grietas ya no tienen nombres propios: todas son Grietas Dimensionales. Y cada jefe de grieta que derrotes suelta siempre un lote de 10 tickets de invocación, además de tu habilidad especial.' },
+    { ic: 'i_gear', t: 'Cámara aún más alejada', p: 'La cámara de la partida se aleja un 20 % más: ves bastante más terreno a tu alrededor y los enemigos que se acercan aparecen antes en pantalla.' },
+    { img: 'assets/ui/icons/i_skull.png', t: 'Terreno y derrotados en el HUD', p: 'Arriba en la partida, encima del reloj, ahora ves el nombre del terreno en el que estás y cuántos enemigos y jefes llevas derrotados.' },
+    { img: 'assets/passives/potencia/icono.png', t: 'Gran equilibrado de la partida', p: 'La partida empieza más tranquila y se endurece poco a poco: cada vez más enemigos, más duros, y tendrás que moverte sin parar. A cambio, todas las habilidades pasivas suben sin límite (menos la Bolsa imantada, que llega hasta recogerlo todo) y hacia el minuto 25 serás casi imparable. Además: oleadas de enemigos cada 6 minutos, un jefe en el mapa cada 3 (no da habilidad especial: esas, solo los de las grietas), arenas más grandes en las grietas y en la batalla final, y el Entrenamiento llega a 2 niveles por pasiva (te devolvemos los ShuriKoins de los niveles de más).' },
+    { ic: 'i_gear', t: 'Muchas más grietas', p: 'Las grietas dimensionales se abren ahora cada 1:30, 2:00 o 2:30 minutos, sin límite por partida, hasta el minuto 30. Más jefes que derrotar y más habilidades especiales que conseguir. Desde el minuto 30 ya no se abren más.' },
+    { img: 'assets/specials/manto-kyubi/icono.png', t: 'Habilidades especiales al azar', p: 'Cada jefe que derrotas te da una habilidad especial al azar, todas con la misma probabilidad y sin ningún orden; pueden repetirse en la misma partida. Si ya llevas una, el jefe te ofrece otra distinta y se te pregunta si quieres cambiarla por la nueva.' },
+    { ic: 'i_gear', t: 'Cámara un poco más alejada', p: 'La cámara de la partida se aleja un 10 %: ves un poco más de terreno a tu alrededor y los enemigos que se acercan llegan antes a la vista.' },
+    { ic: 'i_gear', t: 'Sin hojas que caen', p: 'En el Bosque de Konoha, el Planeta Namek y el Continente Oscuro ya no caen hojas por la pantalla: la vista de la partida queda más limpia.' },
+    { ic: 'i_gear', t: 'Cámara a la distancia normal', p: 'Los Ajustes ya no tienen zoom de cámara: se quitaron las opciones Lejos y Cerca, y la cámara va siempre a la distancia normal. Solo la Ayuda de Nero la aleja.' },
+    { img: 'assets/specials/nero/icono.png', t: 'Nueva habilidad especial: Ayuda de Nero', p: 'Los jefes ya pueden darte una tercera habilidad especial: la Ayuda de Nero. Nero, el pájaro de Secre, te acompaña volando y se lanza contra los enemigos cercanos, dañando a todos los que pilla a su paso. Además, la cámara se aleja un 75 % y ves mucho más campo.' },
+    { img: 'assets/specials/super-saiyan/icono.png', t: 'Nueva habilidad especial: Super Saiyan', p: 'Los jefes ya pueden darte una segunda habilidad especial: el Super Saiyan. +50 % de velocidad de movimiento y un dash que se recarga cada 10 s (Espacio o el botón «Dash» en el móvil), con un aura dorada que parpadea y lanza rayos al más puro estilo Dragon Ball.' },
+    { img: 'assets/specials/manto-kyubi/icono.png', t: 'Adiós a las reliquias', p: 'Al ganar una grieta ya no se elige una reliquia dimensional: la recompensa del jefe es ahora su experiencia y una habilidad especial al azar.' },
+    { img: 'assets/specials/manto-kyubi/icono.png', t: 'Habilidades especiales: Manto del Kyubi', p: 'Cada jefe que derrotes te da, además de su experiencia, una habilidad especial al azar. Solo puedes llevar una: los siguientes jefes te ofrecerán cambiarla por otra. La primera es el Manto del Kyubi: +50 % de potencia y +10 % de velocidad de casteo, y un manto de chakra rojo con burbujas te envuelve mientras lo llevas.' },
+    { img: 'assets/pickups/cofre-icono.png', t: 'Menos cofres normales', p: 'Los cofres normales escondidos en el mapa son ahora un 25 % menos frecuentes: encontrar uno vale más. Los cofres malditos siguen igual.' },
+    { img: 'assets/pickups/cofre-maldito-icono.png', t: 'Cofres malditos', p: 'Un nuevo cofre se esconde por el mapa, más raro y más grande que el normal: el cofre maldito, de madera roja con herrajes de hierro agrietados de luz roja. Las técnicas no lo abren: quédate a su lado 3 segundos mientras se llena su barra. Siempre trae un ticket de invocación, a veces un lote de 10 tickets, y además lo de un cofre normal.' },
+    { img: 'assets/ui/logo.png', t: 'Logo en la pantalla de carga', p: 'La pantalla de «Preparando Mundo...» que sale al abrir el juego ahora muestra también el logotipo de Anime Survivor.' },
+    { img: 'assets/pickups/cofre-icono.png', t: 'Cofres escondidos en el mapa', p: 'Los cofres estrenan diseño: madera roja con bordes y cerradura de oro. Y ya no aparecen junto a ti cada cierto tiempo: ahora forman parte del mapa, repartidos por todo el terreno. Explora para encontrarlos y rómpelos con cualquier técnica. Cada terreno nuevo trae los suyos.' },
+    { img: 'assets/pickups/iman-icono.png', t: 'Ramen, Imán y Sello con nuevo diseño', p: 'El Ramen Ichiraku, el Sello explosivo gigante y el antiguo Byakugan estrenan diseño en pixel art: un cuenco de ramen con palillos, un sello con el kanji de «explosión» y un imán de herradura rojo. El Byakugan pasa a llamarse Imán y, al cogerlo, toda la experiencia y los ShuriKoins del suelo vuelan hacia ti.' },
+    { img: 'assets/pickups/cofre-icono.png', t: 'Cofres con otro botín', p: 'Los cofres ya no sueltan la Píldora de soldado ni el Pergamino secreto. Siguen dando ShuriKoins, experiencia, Ramen Ichiraku, el Imán, el Sello explosivo gigante y, a veces, tickets de invocación.' },
+    { img: 'assets/pickups/xp-icono.png', t: 'Orbes de experiencia celestes', p: 'Los orbes de experiencia que sueltan los enemigos ahora son de color azul celeste, con un halo que late y un destello de vez en cuando, para que resalten sobre cualquier terreno.' },
+    { img: 'assets/ui/icons/shurikoin.png', t: 'ShuriKoins más brillantes', p: 'Los ShuriKoins que sueltan los enemigos en partida ahora son más pequeños y se ven mucho más nítidos, con un halo dorado que late y un destello de vez en cuando: imposible que se te escapen.' },
+    { img: 'assets/portraits/naruto.png', t: 'Tu build de 5 ataques', p: 'En partida ahora llevas como mucho 5 ataques distintos, de los tipos que quieras: tu build. Se ve abajo en el centro de la pantalla, pequeña para no estorbar, con los huecos que te quedan libres. Tus pasivas siguen arriba a la izquierda, debajo de tu vida, y el retrato de arriba muestra ahora la cara de tu personaje.' },
+    { ic: 'i_dice', t: 'Cuatro opciones al subir de nivel', p: 'Al subir de nivel en partida ahora eliges entre 4 mejoras en vez de 3. Con el teclado, pulsa del 1 al 4.' },
+    { ic: 'i_gear', t: 'Adiós al Kawarimi', p: 'Ya no hay dash en la partida: el Kawarimi desaparece, con su botón y sus teclas (Espacio y Shift). Ahora todo es moverse y aguantar. Contra Kurayami, el jefe final del minuto 30, solo queda huir para arañar unos segundos más.' },
+    { img: 'assets/passives/potencia/icono.png', t: 'Entrena tus habilidades pasivas', p: 'En el Entrenamiento ya puedes subir el nivel base de las 8 habilidades pasivas de la partida (Potencia, Agilidad, Bolsa imantada, Regeneración, Vitalidad, Sabelotodo, Armadura y Manos ágiles): tu personaje empezará cada partida con ellas ya a ese nivel, y al subir de nivel podrás seguir mejorándolas desde ahí. Hasta 10 niveles cada una (Agilidad y Bolsa imantada también llegan ahora a 10 en partida; la Bolsa imantada a 10 lo recoge todo); Puntos Vitales también llega a 10 y Estrategia Nara, a 5 rebarajados. Las mejoras que tenías pasan a su pasiva sin perder nada. Fortuna y Voluntad Inquebrantable desaparecen y te devolvemos los ShuriKoins que gastaste en ellas.' },
+    { img: 'assets/ui/menu/train.png', t: 'Técnica inicial en un desplegable', p: 'En el Entrenamiento, la técnica con la que empieza cada partida se elige ahora en un desplegable: cerrado, solo ocupa una fila con la elegida, y al abrirlo verás todos los ataques en pequeñas tarjetas agrupadas por tipo, igual que eliges a tus personajes en la Colección. Pasa el ratón (o toca) una tarjeta para elegirla o comprarla.' },
+    { img: 'assets/attacks/pheasantbeak/icono.png', t: 'Cuatro nuevos proyectiles', p: 'Nuevas habilidades activas para todos los personajes, del tipo Proyectil recto: el Aliento de Salamander, un chorro de fuego; la Doble Ametralladora, una bala dorada; la Flecha de Susanoo, una flecha morada entre llamas oscuras, y el Pheasant Beak, un ave de hielo azul.' },
+    { img: 'assets/attacks/supernova/icono.png', t: 'Cuatro Meteoritos más', p: 'Nuevas habilidades activas del tipo Meteoritos: Júpiter, una roca gigante que cae sobre un portal morado; la Lluvia de Hielo, carámbanos sobre el suelo congelado; la Supernova, una bola de fuego que estalla, y el Moko Meteoro, un meteorito en llamas que levanta un tornado.' },
+    { img: 'assets/attacks/palmaradial/icono.png', t: 'Seis estallidos nuevos', p: 'Nuevas habilidades activas del tipo Estallido: la Arcilla Explosiva, arañas de arcilla; el Discurso Maldito, esquirlas de un círculo de runas; los Fantasmas Kamikaze; la Magatama, gotas de luz dorada; la Palma Radial, golpes de palma, y la Refracción de Espejos, esquirlas de espejo. Todos salen en todas las direcciones a la vez.' },
+    { img: 'assets/attacks/zarzas/icono.png', t: 'Cinco círculos nuevos', p: 'Nuevas habilidades activas del tipo Ataque en círculo: la Barrera Androide, el Black Hole, el Bungee Gum, el Jardín de Sombras y las Zarzas. Aparecen a tus pies y dañan y apartan a los enemigos que están dentro.' },
+    { img: 'assets/attacks/canonderelampago/icono.png', t: 'Cinco rayos nuevos', p: 'Nuevas habilidades activas del tipo Ataque distante en línea: el Boro Breath, un torrente de fuego; el Cañón de Relámpago; el Makankōsappō, un rayo envuelto en una espiral; el Máximo Uzumaki, un torbellino morado, y el Rayo de Ira, un rayo carmesí.' },
+    { img: 'assets/attacks/vaciopurpura/icono.png', t: 'Tres nuevos Meteoritos', p: 'Nuevas habilidades activas para todos los personajes, del tipo Meteoritos: las Espadas de Luz, un halo dorado del que caen tres espadas sobre un círculo mágico; la Resonancia, tres clavos envueltos en llamas azules que se clavan en el suelo y estallan, y el Vacío Púrpura, una esfera de energía púrpura que se forma en el cielo y revienta en un anillo de vacío. Al subir de nivel caen hasta 8 a la vez, con más área y más potencia.' },
+    { img: 'assets/attacks/cartasdepoker/icono.png', t: '¡Llegan los estallidos!', p: 'Estrena tipo de habilidad activa para todos los personajes: el Estallido, que lanza a la vez una ráfaga de proyectiles en todas las direcciones. Llega con cuatro: las Cartas de Póker, un remolino de cartas moradas; las Cuchillas de Viento, cuchillas verdes en remolino; la Espada de Ki, hojas de energía azul, y el Pound Ho, tajos verdes en forma de media luna. Al subir de nivel lanzas 10 a la vez, más deprisa y con más potencia.' },
+    { img: 'assets/attacks/ondaexplosiva/icono.png', t: '¡Llegan los ataques en círculo!', p: 'Estrena tipo de habilidad activa para todos los personajes: el Ataque en círculo, que estalla a tus pies cada pocos segundos y daña y aparta a todos los enemigos que tienes alrededor. Llega con cinco: el Black Hurricane, un torbellino rojo y negro; el Destello Negro, un estallido entre rayos negros; el Diable Jambe, un anillo de fuego; la Flor de Cerezo, una explosión de pétalos y rocas, y la Onda Explosiva, una cúpula dorada. Al subir de nivel abarcan más área y golpean más fuerte.' },
+    { img: 'assets/attacks/punodeldragon/icono.png', t: '¡Cinco nuevos rayos!', p: 'Llegan cinco habilidades activas de Ataque distante en línea para todos los personajes: la Cadena de Juicio, una cadena dorada que sale de un sello y estalla en la punta; el Kanmuru, un rayo eléctrico azul; la Proporción, una mira que se cierra y dispara un haz dorado; el Dragón del Mar, un dragón de agua, y el Puño del Dragón, un dragón dorado de energía. Todos salen en línea recta hacia el enemigo más cercano y atraviesan a todos los que tocan. Al subir de nivel llegan más lejos, son más gruesos y acaban rebotando entre enemigos.' },
+    { img: 'assets/terrain/bosque/elementos/arbol1.png', t: 'Nuevos elementos en los mapas', p: 'Todos los mapas estrenan sus elementos, dibujados en pixel art: los árboles, las rocas y los troncos del Bosque de Konoha, el cañón y el ancla de Marineford, las casas y las mesetas de Namek, el taxi, las máquinas y la parada de Shibuya, la puerta y los cristales del Palacio de las Sombras, las setas gigantes y los huesos del Continente Oscuro, y las estatuas, los braseros y el emblema del Coliseo Final. Están donde siempre, miden lo mismo y chocas con ellos igual que antes.' },
+    { img: 'assets/terrain/suelo-icono.png', t: 'Terrenos en pixel art', p: 'El suelo de todos los terrenos estrena pixel art, píxel a píxel como los personajes: el césped con sus matas, la tierra con sus piedrecitas, las losas de Marineford, el turquesa de Namek, las calles de Shibuya con sus pasos de cebra y sus bordillos, las grietas de energía del Palacio de las Sombras, el musgo del Continente Oscuro y la arena del Coliseo Final con su anillo de piedra. Mismos colores y mismo mapa que antes, sin bordes difuminados, igual de fluido.' },
+    { img: 'assets/ui/logo.png', t: 'Interfaz translúcida', p: 'Paneles, ventanas, menús, barras, tarjetas y botones son ahora translúcidos: detrás se ve el fondo animado del inicio o la partida, sin perder el pixel art ni la fluidez. Las esquinas, antes rectas, tienen un escalón de un píxel. Y en la Colección, el botón verde dice solo «En uso».' },
+    { ic: 'k_normal',t: 'Invocación en pixel art', p: 'La animación de la Invocación estrena diseño en pixel art: el sobre que se agita, brilla y se rasga para soltar tres cartas, las placas de rareza (Común, Raro, Épico, Legendario y Único) y el altar con su pórtico y sus farolillos, donde una columna de chakra trae a tu nuevo personaje. Todo pasa igual que antes, ahora píxel a píxel.' },
+    { img: 'assets/attacks/kunaigigante/icono.png', t: 'Entrenamiento de cada personaje', p: 'Cada personaje tiene ahora su propio Entrenamiento: las mejoras que compras solo cuentan para ese personaje y se guardan en su ficha. Además, elige con qué técnica empieza la partida: cada una cuesta 1.000 ShuriKoins la primera vez y después puedes cambiar entre las que tengas gratis. No pierdes nada: lo que ya tenías entrenado lo conservan todos los personajes que ya tenías.' },
+    { img: 'assets/attacks/chidori/icono.png', t: '¡Cinco nuevas técnicas!', p: 'Llegan cinco habilidades activas de Proyectil recto para todos los personajes: el Chidori, un rayo eléctrico azul; la Flecha de Fuego, que deja una columna de fuego en cada enemigo que atraviesa; el Katon, una gran bola de fuego; la Ráfaga de Ki, una bola de energía amarilla, y el Tajo Antimagia, un tajo de energía negra y roja. Todas vuelan rectas hacia el enemigo más cercano y lo atraviesan. Al subir de nivel lanzas 3 y luego 5 a la vez, abiertas en abanico.' },
+    { img: 'assets/pickups/cofre-icono.png', t: 'Cofres del tesoro', p: 'Los cofres que aparecen en el mapa estrenan diseño en pixel art: un cofre del tesoro de madera, con la tapa abombada, flejes y remaches dorados y una cerradura de oro. Rómpelo con cualquier técnica: da un salto, desaparece en una nube de humo y suelta su botín. El más raro sigue brillando con un contorno dorado.' },
+    { img: 'assets/ui/logo.png', t: 'Toda la web en pixel art', p: 'El diseño de la Colección llega a todo el juego: el inicio, las pantallas, la Invocación, las misiones, los ajustes, las ventanas de la partida y el HUD estrenan esquinas rectas, colores lisos y bordes de píxel. Todo sigue en su sitio, y sin cristales desenfocados va más fluido.' },
+    { ic: 'i_album', t: 'Colección en pixel art', p: 'La Colección estrena aspecto en pixel art (esquinas rectas, colores lisos y rombos dibujados píxel a píxel) y va mucho más fluida: todo sigue en su sitio, pero ya no hay animaciones que no sean las de los personajes. Pasa el ratón por una tarjeta para que el personaje gire y elígelo para ver todas sus animaciones en la ficha.' },
+    { img: 'assets/attacks/meteoritodevastador/icono.png', t: 'Meteoritos desde más alto', p: 'Los meteoritos se ven venir: primero aparecen en lo alto del cielo y luego caen desde mucho más arriba, cada vez más deprisa, hasta estallar contra el suelo. Tardan un poco más en caer, así que fíjate en la marca del suelo para saber dónde van a golpear.' },
+    { img: 'assets/attacks/meteoritodevastador/icono.png', t: '¡Meteorito devastador!', p: 'Nueva habilidad activa para todos los personajes: se abre una nube de fuego en el cielo y de ella caen meteoritos en llamas sobre los enemigos de alrededor, que estallan en una gran explosión de fuego y humo. Al subir de nivel caen hasta 8 a la vez, con más área y más potencia.' },
+    { img: 'assets/attacks/rasenshuriken/icono.png', t: 'Todas las técnicas, para todos', p: 'Ya no hay técnicas exclusivas: cualquier personaje puede conseguir y mejorar al subir de nivel todas las habilidades activas, también el Rasen Shuriken, que hasta ahora solo usaba Naruto. Naruto sigue empezando cada partida con él.' },
+    { img: 'assets/attacks/kunaigigante/icono.png', t: '¡Kunai Gigante!', p: 'Nueva habilidad activa para todos los personajes: el Kunai Gigante, un kunai enorme cargado de energía morada que gira al salir de tu mano y vuela recto hacia el enemigo más cercano, atravesando a todos los que encuentra. Al subir de nivel lanzas 3 y luego 5 a la vez, abiertos en abanico.' },
+    { img: 'assets/passives/potencia/icono.png', t: 'Nuevos iconos de las habilidades pasivas', p: 'Las ocho habilidades pasivas estrenan icono en pixel art, en la subida de nivel, en el HUD y en la pausa: un puño vendado para Potencia, una zapatilla alada para Agilidad, un imán de herradura para la Bolsa imantada, un orbe verde para Regeneración, un corazón para Vitalidad, un cerebro para Sabelotodo, una armadura para Armadura y un reloj de arena para Manos ágiles.' },
+    { img: 'assets/ui/icons/shurikoin.png', t: 'Nueva moneda: los ShuriKoins', p: 'La moneda del juego cambia de nombre y de aspecto: los Ryō pasan a ser ShuriKoins, unos shuriken de oro. Los ganas en cada partida, en las misiones y en los logros, y los gastas en el Entrenamiento y en ascender a tus personajes. No pierdes nada: los que tenías ahora son ShuriKoins.' },
+    { ic: 'p_iman', t: 'Habilidades activas y pasivas', p: 'Al subir de nivel ya se ve de un vistazo qué eliges: las habilidades activas, las técnicas que lanzas (como el Rasen Shuriken o el Kamehameha), llevan «Activa» en naranja, y las pasivas, que mejoran a tu personaje, «Pasiva» en celeste. En la pausa salen en dos grupos. Y las pasivas estrenan nombre: Potencia, Agilidad, Bolsa imantada, Regeneración, Vitalidad, Sabelotodo, Armadura y Manos ágiles.' },
+    { ic: 'i_album', t: 'Colección renovada', p: 'La Colección estrena diseño. Los personajes van delante, agrupados por rareza, con su ficha al lado, y el buscador y los filtros siempre a mano. Pasa el ratón por encima de un personaje y pulsa «Seleccionar» para llevarlo al combate. Si aún no lo tienes, «Invocar» te lleva a su banner.' },
+    { img: 'assets/ui/logo.png', t: 'Nuevo logotipo', p: 'Anime Survivor estrena logotipo en pixel art: «ANIME» en llamas amarillas y naranjas y «SURVIVOR» en lavanda, envueltos en rayos magenta. Lo verás en la pantalla principal, encima de tu personaje.' },
+    { img: 'assets/fotos/src/naruto.gif', t: 'Nuevas fotos de los personajes', p: 'Las tarjetas de la Colección muestran ahora la foto de cada personaje: su figura en pixel art, que gira sobre sí misma al pasar el ratón por encima. Y en el recuadro de la pantalla principal y en el grande de la Colección, tu personaje va haciendo al azar sus animaciones de combate: correr, atacar, recibir un golpe… Luffy, Robin y Nami tendrán su foto muy pronto.' },
+    { ic: 'a_jjk', t: '¡Llegan los hechiceros de Jujutsu Kaisen!', p: '¡Expansión de Dominio! Se abre el banner de Jujutsu Kaisen con diez personajes en pixel art animado en las 8 direcciones: Panda (Común), Nobara (Rara), Megumi y Nanami (Épicos), Toji, Geto y Yuta (Legendarios) y Yuji, Sukuna y Gojo (Únicos). También salen como enemigos: Panda y Nobara desde el principio, los Épicos desde el minuto 1:30, los Legendarios desde el 4 y los Únicos desde el 8.' },
+    { img: 'assets/pickups/cofre-icono.png', t: 'Nuevos cofres', p: 'Los cofres que aparecen en el mapa tienen un diseño nuevo en pixel art: un cofre de escamas de dragón con vetas de lava, cuernos, garras y un ojo en la cerradura. Al romperlo se abre la tapa y suelta su botín. El más raro sigue brillando con un contorno dorado.' },
+    { img: 'assets/pickups/xp-icono.png', t: 'Nuevos orbes de experiencia', p: 'Los orbes de experiencia que sueltan los enemigos y los cofres tienen un diseño nuevo en pixel art: una esfera amarilla en remolino, con su anillo y destellos, que gira y flota hasta que la recoges. Cuanta más experiencia vale, más grande es.' },
+    { ic: 'i_gear', t: 'Las grietas cambian de aspecto', p: 'Las grietas dimensionales que se abren en el mapa tienen un diseño nuevo en pixel art: un desgarro morado que palpita entre rayos. Al aparecer se abre como un tajo en el aire y, si no entras a tiempo, vuelve a cerrarse hasta desaparecer. Además, la primera grieta de cada partida se abre siempre al minuto 1:30.' },
+    { ic: 'a_dragonball', t: '¡Llegan los guerreros Z!', p: 'Se abre el banner de Dragon Ball con su nuevo diseño en pixel art animado en las 8 direcciones: Yamcha y Chaoz (Comunes), Krilin y Ten Shin Han (Raros), el Maestro Roshi (Épico), Piccolo, Gohan y Trunks (Legendarios) y Goku y Vegeta (Únicos). También salen como enemigos: Yamcha, Chaoz, Krilin y Ten desde el principio, Roshi desde el minuto 1:30, los Legendarios desde el 4 y Goku y Vegeta desde el 8.' },
+    { ic: 'a_onepiece',t: '¡Vuelven los Sombrero de Paja!', p: 'Se abre el banner de One Piece con la tripulación al completo y su nuevo diseño en pixel art animado en las 8 direcciones: Usopp, Nami, Robin, Franky, Brook y Chopper (Épicos), Zoro, Sanji y Jimbei (Legendarios) y Luffy (Único). También salen como enemigos: los Épicos desde el minuto 1:30, los Legendarios desde el 4 y Luffy desde el 8.' },
+    { ic: 'a_naruto',t: '¡Vuelven nueve ninjas de Naruto!', p: 'Con su nuevo diseño en pixel art animado en las 8 direcciones regresan al banner de Naruto Sakura (Común), Sasuke, Jiraiya y Tsunade (Legendarios) y Pain, Itachi, Minato, Hashirama y Madara (Únicos). Cada uno mira hacia donde corre, se pone en guardia hacia donde lanza sus técnicas y cae a su manera. También vuelven a salir como enemigos: Sakura desde el principio, los Legendarios desde el minuto 4 y los Únicos desde el 8.' },
+    { ic: 'a_naruto', t: 'Los personajes vuelven a empezar', p: 'Rehacemos a todos los personajes con un estilo nuevo: pixel art animado en las 8 direcciones, que mira hacia donde corre y hacia donde lanza sus técnicas. El primero es Naruto, que ahora es el personaje con el que empieza toda cuenta; los demás se retiran de momento y volverán poco a poco con su nuevo diseño. Mientras tanto, los enemigos son clones de Naruto.' },
+    { ic: 'i_trophy',t: '¡Kurama, primer jefe de las grietas!', p: 'Las grietas dimensionales estrenan jefes: en cada grieta te espera uno al azar, y al entrar aparece su nombre en grande. El primero es Kurama, el Zorro de Nueve Colas, el doble de grande que tú: camina hacia ti, se agazapa antes de cada ataque y lanza ráfagas de chakra en abanico y en círculo, embiste, hace caer zarpazos donde estás, ruge para apartarte y dispara la Bijūdama en línea. Derrótalo para ganar una reliquia. Vendrán muchos más.' },
+    { img: 'assets/attacks/rasenshuriken/icono.png', t: '¡Rasen Shuriken!', p: 'Naruto estrena su técnica propia y la lleva desde el principio de cada partida: el Rasen Shuriken, un shuriken de viento que se forma en su mano y sale disparado en línea recta hacia el enemigo más cercano, girando y dejando su estela. Al subir de nivel lanza 3 y luego 5 a la vez, abiertos en abanico.' },
+    { ic: 'i_bolt', t: 'Primeras técnicas', p: 'Al subir de nivel ya puedes conseguir y mejorar hasta el nivel 5 cinco técnicas que sirven para cualquier personaje: Proyectil recto (de 1 a 5 proyectiles en cono), Ataque en línea (un rayo que atraviesa y, al máximo, rebota entre enemigos), Círculo bajo el jugador, Estallido de proyectiles en todas las direcciones y Meteoritos (de 4 a 8). Los enemigos Épicos o superiores también estrenan técnicas: tiradores que guardan las distancias, ondas, rayos y meteoritos. De momento se ven con formas provisionales, a la espera de sus diseños.' },
+    { img: 'assets/ui/icons/i_skull.png', t: '¡Llegan los enemigos!', p: 'Primera prueba del combate: los propios personajes de la Colección (todos menos el que llevas) aparecen sin parar e intentan acabar contigo. Cuanto más aguantes, más salen y más vida tienen, y la vida crece cada minuto. Todos te atacan cuerpo a cuerpo y los de rareza Épica o superior lanzan además su técnica a distancia: apártate del aviso rojo del suelo antes de que se llene. Los reconocerás por la mancha roja bajo sus pies (dorada si son élite).' },
+    { img: 'assets/ui/icons/i_trophy.png', t: 'Nuevos iconos de récords', p: 'El recuadro «Tus récords» del menú estrena iconos pixel art: un trofeo, un reloj para tu mayor tiempo, una calavera para los enemigos derrotados y una estrella para tu mejor nivel. El trofeo también luce en los logros y la calavera, en el contador de enemigos de la partida.' },
+    { ic: 'a_dragonball', t: '¡Abre el banner de Dragon Ball!', p: '¡Sal, Shenron! Llegan los primeros once guerreros: Goku y Vegeta (Únicos: el Kamehameha y el Big Bang Attack), Piccolo, Gohan y Trunks del Futuro (Legendarios: el Makankōsappō, el Masenko y su tajo de espada), Gotenks y Muten Roshi (Épicos), Krilin y Ten Shin Han (Raros) y Yamcha y Chaoz (Comunes: el Sōkidan y una telequinesis que deja a los enemigos paralizados). Se invocan en su propio banner, con el fondo de Capsule Corp. y la casa de la Tortuga.' },
+    { ic: 'a_naruto',t: '¡Diez ninjas más en el banner de Naruto!', p: 'Llegan Hashirama, Madara y Minato (Únicos: las raíces del Mokuton atrapan, el Susanoo estalla a su alrededor y el Hiraishin aparece lejos en un destello dorado), Kakashi, Orochimaru, Hiruzen y Tobirama (Legendarios: el Raikiri, las serpientes del Sen\'eijashu, la llamarada del Katon y la ola del Suiton), Neji (Épico: la cúpula del Kaiten) y Hinata y Sai (Raros: la onda de chakra del Hakke Kūshō y el pájaro de tinta). Minato es el más rápido de todos.' },
+    { ic: 'k_normal',t: 'Nueva animación de invocación', p: 'Cada invocación abre ahora un sobre: se agita, se rasga y sus cartas se deshacen en chispas. Después estalla la placa de la rareza (Común en verde, Raro en azul, Épico en morado, Legendario en dorado y Único en rojo ennegrecido) y, por último, el personaje aparece en una columna de luz sobre un altar de invocación y lo celebra. Todo pasa delante del escenario de su colección: Konoha, el puerto del Thousand Sunny, Capsule Corp., el castillo del Trébol o la Torre Celestial. Toca la pantalla para pasar antes a la siguiente parte.' },
+    { ic: 'a_naruto',t: '¡Nueve ninjas más en el banner de Naruto!', p: 'Llegan de golpe Itachi y Obito (Únicos: el Tsukuyomi paraliza y el Kamui absorbe a los enemigos), Jiraiya, Tsunade y Kisame (Legendarios: Ōdama Rasengan, un Ōkashō que parte el suelo y te cura, y el tiburón de agua), Rock Lee, Konan y Sasori (Épicos: la patada giratoria de las Puertas, la danza de papel y los hilos de chakra) y Zetsu (Raro: su Mokuton enreda a los enemigos). ¡La colección de Naruto ya tiene 20 personajes!' },
+    { ic: 'a_naruto',t: '¡Llega Ino!', p: 'La kunoichi del clan Yamanaka completa el trío Ino-Shika-Chō en el banner de Naruto como Rara: ágil y certera, cada puñetazo suelta un remolino de pétalos y su Shintenshin no Jutsu hace estallar una flor de chakra que se mete en la mente de los enemigos y los deja quietos un momento.' },
+    { ic: 'a_naruto',t: '¡Llega Hidan!', p: 'El inmortal de Akatsuki se une al banner de Naruto como su primer Épico: aguanta mucho y se recupera sin parar, y su Ritual de Jashin dibuja con sangre el símbolo de su dios bajo los enemigos y le devuelve vida cada vez que acierta.' },
+    { ic: 'a_naruto',t: '¡Llega Deidara!', p: '¡El arte es una explosión! El artista de Akatsuki se une al banner de Naruto como Legendario: frágil pero letal, cada puñetazo suelta un petardo de arcilla y su ¡Katsu! lanza arcilla explosiva que revienta lejos de su puño en una gran nube de humo. ¡Hm!' },
+    { ic: 'a_naruto',t: '¡Llega Chōji!', p: 'El ninja del clan Akimichi se une al banner de Naruto como Raro, junto a sus compañeros Shikamaru y Kiba: duro y algo lento, sus puñetazos pesan como rocas y su Chōdan Bakugeki hace estallar delante de su puño un remolino de mariposas de chakra azul que aparta a todo el que pilla.' },
+    { ic: 'a_onepiece',t: '¡Llega Yamato!', p: 'La hija de Kaido se une al banner de One Piece como Legendaria: fuerte y rápida, cada puñetazo suelta una ráfaga helada y su Narikabura Arrow revienta el suelo en tajos de hielo y relámpagos rojos que apartan y aturden a los enemigos. Celebra a saltos.' },
+    { ic: 'a_onepiece',t: '¡Llega Trafalgar Law!', p: 'El Cirujano de la Muerte se une al banner de One Piece como Legendario: certero y rápido, y su Room: Shambles despliega delante de él la cúpula azul de la Fruta Ope Ope, que arrastra a los enemigos al centro y los deja aturdidos.' },
+    { ic: 'a_onepiece',t: '¡Llega Chopper!', p: 'El médico de los Sombrero de Paja se une al banner de One Piece: pequeño y frágil, pero se recupera rapidísimo, y su Kokutei Cross golpea con sus pezuñas en cruz y le cura algo de vida cada vez que acierta. Celebra dando saltos de alegría.' },
+    { ic: 'a_onepiece',t: '¡Llega Akainu!', p: 'El almirante de flota de la Fruta Magu Magu se une al banner de One Piece como Legendario, el tercero de la Marina: duro y de golpes muy fuertes, cada puñetazo funde el suelo y su Dai Funka hace estallar delante de él una erupción de magma que lo arrasa todo.' },
+    { ic: 'a_onepiece',t: '¡Llega Sabo!', p: 'El Jefe del Estado Mayor del Ejército Revolucionario se une al banner de One Piece como Legendario: une la Fruta Mera Mera de Ace a su Garra de Dragón, cada golpe estalla en llamas y su Ryūsōken revienta lejos en una explosión de fuego.' },
+    { ic: 'a_onepiece',t: '¡Llega Aokiji!', p: 'El almirante de la Fruta Hie Hie se une al banner de One Piece como Legendario, el segundo de la Marina: cada puñetazo hace brotar cristales de hielo y su Ice Age levanta un campo de hielo delante de él que deja congelados a los enemigos unos segundos.' },
+    { ic: 'a_onepiece',t: '¡Llega Kaido!', p: 'La criatura más fuerte del mundo se une al banner de One Piece como Único: el más duro de todos (200 de vida), lento pero casi indestructible; cada puñetazo hace temblar el suelo y su Raimei Hakke revienta la tierra en una erupción de relámpagos morados.' },
+    { ic: 'a_onepiece',t: '¡Llega Gol D. Roger!', p: 'El Rey de los Piratas se une al banner de One Piece como Único: fuerte en todo, cada puñetazo descarga Haki y su Kamusari desata un tajo de relámpagos rojos que aplasta, aparta y deja aturdidos a los enemigos que tiene delante.' },
+    { ic: 'a_onepiece',t: '¡Llega Eustass Kid!', p: 'El capitán de la Fruta Jiki Jiki se une al banner de One Piece como Legendario: pelea con su brazo de metal, cada puñetazo estalla en chispas rojas y chatarra, y su Punk Gibson revienta lejos en una explosión magnética que lanza por los aires a todo el que pilla.' },
+    { ic: 'a_onepiece',t: '¡Llega Dracule Mihawk!', p: 'El mejor espadachín del mundo se une al banner de One Piece como Legendario: el más certero de todos, y sin desenvainar a Yoru lanza su Tajo, un arco que vuela lejos, revienta y levanta polvo del suelo.' },
+    { ic: 'a_onepiece',t: '¡Llega Doflamingo!', p: '¡Fufufu! El rey de Dressrosa se une al banner de One Piece como Legendario: rápido y certero, cada puñetazo lanza un latigazo de hilos y su Torikago tiende delante de él una red de hilos rosas que corta y arrastra a los enemigos hacia el centro.' },
+    { ic: 'a_onepiece',t: '¡Llega Crocodile!', p: 'El antiguo Shichibukai de la Fruta Suna Suna se une al banner de One Piece como Legendario: pelea con su garfio dorado, cada puñetazo levanta un remolino de arena y sus Sables hacen brotar delante de él un tornado de arena que arrasa y lanza lejos a los enemigos.' },
+    { ic: 'a_onepiece',t: '¡Llega Katakuri!', p: 'El Comandante Dulce de Big Mom se une al banner de One Piece como Legendario: duro, con muchos críticos gracias a su Haki de observación, y su Kaku Mochi hace brotar del suelo un anillo de mochi que deja pegados a los enemigos unos segundos.' },
+    { ic: 'a_onepiece',t: '¡Llega Buggy!', p: '¡El payaso pirata se une al banner de One Piece como Épico! Adora los tesoros y atrae el botín desde lejos, y su Bara Bara Hō separa el puño del brazo y lo lanza lejos, donde revienta en una explosión de confeti con su calavera de nariz roja. Al celebrar, lo festeja con confeti a sus pies.' },
+    { ic: 'a_onepiece',t: '¡Llega Kizaru!', p: 'El almirante de la Fruta Pika Pika se une al banner de One Piece como Legendario, el primero de la Marina: rapidísimo y con muchos críticos, cada puñetazo destella en el suelo y su rayo de luz se abre en anillos y dispara un haz que golpea lejos y aparta a todo el que pilla.' },
+    { ic: 'a_onepiece',t: '¡Llega Boa Hancock!', p: 'La Emperatriz Pirata de Amazon Lily se une al banner de One Piece como Legendaria: rápida y certera, cada puñetazo suelta un corazón rosa y su Mero Mero Mellow estalla en una nube de corazones que deja a los enemigos petrificados unos segundos.' },
+    { ic: 'i_gear', t: 'Partidas más fluidas', p: 'El personaje ya no se ve borroso ni tiembla al moverse: la cámara y el escenario se mueven con precisión de píxel de tu pantalla. Además, el juego dibuja cada fotograma varias veces más deprisa y prepara con antelación el terreno que viene, así que se acabaron los tirones al explorar y al cambiar de terreno.' },
+    { img: 'assets/terrain/coliseo/elementos/brasero1.png', t: 'Grietas con jefe y cambios de terreno fluidos', p: 'Las grietas dimensionales vuelven a abrirse durante la partida: entra y lucha en el Coliseo Final contra el Campeón del Coliseo, un gladiador espectral que sí se puede derrotar, para ganar una reliquia. Además, cada cambio de terreno es ahora un fundido suave y difuminado, y al llegar a cada terreno aparece su nombre.' },
+    { img: 'assets/terrain/coliseo/elementos/estatua1.png', t: 'El Coliseo Final', p: 'Al minuto 30 ya no hay escapatoria: el combate se traslada al Coliseo Final, una arena cerrada rodeada de estatuas de guerreros, braseros encendidos y estandartes, de la que no puedes salir mientras Kurayami te persigue. Las grietas dimensionales también llevan ahora a este coliseo.' },
+    { img: 'assets/terrain/continente/elementos/hongo2.png', t: 'Sexto terreno: el Continente Oscuro', p: 'A los 25 minutos de partida, justo antes de que despierte Kurayami, llegas al Continente Oscuro: tierra roja y manchas de musgo, setas gigantes que gotean, palmeras, plantas carnívoras, la enorme rafflesia, huesos de criaturas colosales, nidadas de huevos, setas que brillan, troncos huecos, termiteros y rocas que te cortan el paso. Las plantas pequeñas del suelo se pueden pisar.' },
+    { img: 'assets/terrain/palacio/elementos/cristal1.png', t: 'Quinto terreno: el Palacio de las Sombras', p: 'A los 20 minutos de partida el combate llega al Palacio de las Sombras: losas moradas agrietadas recorridas por grietas de energía que brillan, la gran puerta del palacio con su portal encendido, arcos y muros en ruinas, cristales morados, rocas con el trébol, pilares con estandartes, columnas caídas y cajas que te cortan el paso.' },
+    { img: 'assets/terrain/shibuya/elementos/taxi.png', t: 'Cuarto terreno: Shibuya Town', p: 'A los 15 minutos de partida apareces en pleno cruce de Shibuya, de noche y en ruinas: calles de asfalto agrietado con sus pasos de cebra, manzanas de aceras con franjas amarillas y, cortándote el paso, taxis destrozados, barreras de hormigón, vallas, bolardos, conos, farolas caídas, máquinas expendedoras, paradas de autobús, paneles rotos y montones de escombros. Las grietas de energía morada del suelo se pueden pisar.' },
+    { img: 'assets/terrain/namek/elementos/casa.png', t: 'Tercer terreno: el Planeta Namek', p: 'A los 10 minutos de partida llegas al Planeta Namek: césped turquesa y claros de tierra naranja, árboles y arbustos azules, mesetas de roca, casas de cúpulas namekianas, postes con orbes verdes, rocas y cajas metálicas que te cortan el paso. Las manchas de tierra y de hierba del suelo se pueden pisar.' },
+    { img: 'assets/terrain/marineford/elementos/canon.png', t: 'Segundo terreno: Marineford', p: 'A los 5 minutos de partida el combate se traslada a Marineford: un empedrado agrietado y lleno de cráteres, con cañones, cajas y barriles, postes con la bandera de la Marina, muros en ruinas con su emblema, anclas y pinchos de hielo que te cortan el paso. Las grietas de hielo del suelo, en cambio, se pueden pisar.' },
+    { img: 'assets/terrain/bosque/elementos/arbol2.png', t: 'Primer terreno: el Bosque de Konoha', p: 'Toda partida empieza ahora en el Bosque de Konoha: sales en un claro y, a medida que exploras, el bosque se va creando a tu alrededor con nuevos claros, árboles, rocas, muros, cajas, troncos y postes de entrenamiento que os cortan el paso a ti y a tus enemigos. Cada 5 minutos el terreno cambia (seis por partida y uno más para Kurayami y las grietas); los demás irán llegando uno a uno.' },
+    { img: 'assets/ui/menu/records.png', t: 'Partidas contrarreloj', p: 'Adiós a las rondas: ahora aguantas todo lo que puedas mientras el reloj de arriba cuenta tu tiempo. Jugar te lleva directo al combate. Al minuto 30 despierta Kurayami, un jefe al que nadie puede derrotar: solo esquivarlo con el Kawarimi para arañar unos segundos más. Bate tu récord de tiempo en cada territorio y míralo en Récords.' },
+    { img: 'assets/ui/menu/settings.png', t: 'Interfaz renovada', p: 'Tu ninja ahora es el protagonista: mucho más grande y en el centro del inicio. Toda la interfaz se viste con los colores cálidos de los iconos y paneles de cristal, también en partida, y el menú es más compacto. Nuevos iconos de Ryō y tickets, también en el botín de la partida. Y la aldea del fondo cobra vida: hasta cinco personajes al azar pasean, corren, entrenan sus golpes y celebran. Las novedades viven en este desplegable y hay un botón para apoyar el proyecto.' },
+    { img: 'assets/ui/menu/play.png', t: '¡Ahora somos Anime Survivor!', p: 'El juego estrena nombre, porque ya no es solo de ninjas, y nueva letra pixel art, fina y espaciada, mucho más fácil de leer en toda la web. Tus cuentas y tus códigos de transferencia siguen funcionando igual.' },
+    { img: 'assets/ui/menu/collection.png', t: 'Menú principal renovado', p: 'Nuevos iconos ilustrados para Jugar, Colección, Entrenamiento, Invocación, Misiones, Récords y Ajustes. ¡Y esto es solo el principio del lavado de cara de la interfaz!' },
+    { ic: 'i_gear', t: 'Imagen más limpia en partida', p: 'Adiós al desenfoque de movimiento: el Kawarimi y los tickets ya no dejan copias borrosas detrás. Y el temblor de pantalla es un 90 % más suave: los golpes fuertes y las caídas se notan sin marear.' },
+    { ic: 'a_naruto',t: '¡Llega Gaara!', p: 'El jinchūriki de la Arena se une al banner de Naruto como Legendario: su armadura de arena aguanta casi todo y su Sabaku Kyū levanta una ola de arena que deja atrapados a los enemigos.' },
+    { ic: 'a_naruto',t: '¡Llega Kiba!', p: 'El ninja del clan Inuzuka se une al banner de Naruto: rapidísimo y salvaje, golpea con zarpazos de viento y su Gatsūga embiste como un tornado con cabeza de lobo (Akamaru ladra cada vez que acierta).' },
+    { ic: 'a_naruto',t: '¡Llega Naruto!', p: '¡Dattebayo! El protagonista vuelve al banner de Naruto como Único, con animaciones nuevas: aguanta lo que le echen, se recupera rapidísimo con el chakra del Kyūbi y remata con su Rasengan.' },
+    { ic: 'a_naruto',t: '¡Llega Pain!', p: 'El líder de Akatsuki se une al banner de Naruto como su primer Único: cada golpe hace estallar el suelo y su Shinra Tensei repele de golpe a todos los enemigos que tiene alrededor.' },
+    { ic: 'a_naruto',t: '¡Llega Sasuke!', p: 'El último del clan Uchiha se une al banner de Naruto como primer Legendario: golpes rápidos cargados de electricidad y un Chidori que atraviesa todo lo que tiene delante y lo deja entumecido.' },
+    { ic: 'a_naruto',t: '¡Llega Shikamaru!', p: 'El estratega del clan Nara se une al banner de Naruto (el primer ninja que se consigue ahí, junto a Sakura): «qué fastidio...», pero su Kagemane no Jutsu atrapa en su sombra a los enemigos que tiene delante y los deja paralizados.' },
+    { ic: 'a_onepiece',t: '¡Llega Portgas D. Ace!', p: 'Puño de Fuego, el hermano de Luffy, se une al banner de One Piece: rápido y temerario, cada puñetazo prende el suelo y su Hiken levanta un anillo de llamas delante de él.' },
+    { ic: 'a_onepiece',t: '¡Llega Big Mom!', p: 'La Emperatriz Charlotte Linlin se une al banner de One Piece como quinto Único: la más dura de todos, con puñetazos que descargan relámpagos de Zeus y un Rayo de Zeus que revienta todo lo que tiene delante.' },
+    { ic: 'a_onepiece',t: '¡Llega Brook!', p: '¡Yohohoho! El músico esqueleto de los Sombrero de Paja se une al banner de One Piece: el más rápido de todos, con golpes que dejan un tajo azul helado y su Canción de despedida, que corta más lejos.' },
+    { ic: 'a_onepiece',t: '¡Llega Franky!', p: '¡SUPER! El carpintero cíborg de los Sombrero de Paja se une al banner de One Piece: brazos de acero que aguantan mucho y un Strong Right que dispara el puño y lo hace estallar lejos de su brazo.' },
+    { ic: 'a_onepiece',t: '¡Llega Jimbei!', p: 'El timonel de los Sombrero de Paja se une al banner de One Piece: sólido como una roca, con puñetazos que salpican agua y un kárate gyojin cuya ola golpea más allá del puño y aparta a todo el que pilla.' },
+    { ic: 'a_onepiece',t: '¡Llega Marshall D. Teach!', p: 'Barbanegra se une al banner de One Piece como cuarto Único: lento y durísimo, su Kurouzu abre un agujero negro que atrae a los enemigos hacia el centro, y su oscuridad arrastra el botín desde lejos.' },
+    { ic: 'a_onepiece',t: '¡Llega Luffy!', p: 'El capitán de los Sombrero de Paja llega al banner de One Piece como Único: sus puñetazos de goma golpean más lejos de lo que llega su brazo (Gomu Gomu no Pistol y Rifle), aguanta mucho y se recupera rápido.' },
+    { ic: 'a_onepiece',t: '¡Llega Nami!', p: 'La navegante de los Sombrero de Paja se une al banner de One Piece: ágil, con un golpe de tormenta de estela azul, y atrae el botín desde más lejos que nadie. Celebra a saltos entre estrellas y confeti.' },
+    { ic: 'a_onepiece',t: '¡Llega Nico Robin!', p: 'La arqueóloga de los Sombrero de Paja se une al banner de One Piece: golpes precisos con muchos críticos, algo más de alcance y un golpe certero que estalla en el puño.' },
+    { ic: 'a_onepiece',t: '¡Llega Sanji!', p: 'El cocinero de los Sombrero de Paja se une al banner de One Piece: rápido y elegante, encadena puñetazos y un golpe llameante con estela azul. Al celebrar se le ponen los ojos de corazón.' },
+    { ic: 'a_onepiece',t: '¡Llega Shanks!', p: 'El Pelirrojo se une al banner de One Piece como segundo Único: puñetazos rápidos y su Haki del Rey, una onda roja y negra que golpea y aparta todo a su alrededor. Celebra con un estallido de destellos y confeti.' },
+    { ic: 'a_onepiece',t: '¡Llega Shirohige!', p: 'El hombre más fuerte del mundo llega al banner de One Piece como primer personaje Único: cada puñetazo agrieta el suelo y su Terremoto sacude todo a su alrededor. Hasta su rugido hace temblar la pantalla.' },
+    { ic: 'a_onepiece',t: '¡Llega Usopp!', p: 'El francotirador de los Sombrero de Paja se une al banner de One Piece: puñetazos con chispazo y un puño de pólvora que estalla, camina al ir despacio y cae con su propia animación al ser derrotado.' },
+    { ic: 'a_onepiece',t: '¡Llega Zoro!', p: 'El primer pirata de la Colección de One Piece, ya en su banner de Invocación: puñetazos y un golpe cargado con tajo de viento, efectos animados fotograma a fotograma, camina al ir despacio y tiene su propia caída al ser derrotado.' },
+    { ic: 'a_naruto',t: '¡Llega Sakura!', p: 'La primera kunoichi del nuevo comienzo, dibujada en alta resolución: puñetazos y patadas automáticos con sus chispas, estela e impactos, polvo al correr, celebración con estrellas y caída de espaldas al ser derrotada. Todas las cuentas la tienen desde el principio.' },
+    { ic: 'i_album', t: 'Empezamos de cero', p: 'Los personajes, enemigos y jefes se están rehaciendo desde cero, con animaciones nuevas. Irán llegando poco a poco.' },
+    { img: 'assets/terrain/suelo-icono.png', t: 'Escenarios renovados', p: 'Los 6 territorios tienen nuevos edificios, suelos y detalles. Los edificios son sólidos y hay cofres con botín repartidos por el mapa.' },
+    { ic: 'k_normal',t: 'Invocación con tickets', p: 'Guarda tus tickets: cada anime tendrá su propio banner en la Invocación cuando lleguen sus personajes.' },
+    { ic: 'i_album', t: 'Tu Colección', p: 'Personajes de Común a Único, separados por anime y con filtros por rareza, favoritos y nombre.' },
+    { ic: 'i_mission', t: 'Mesa de misiones', p: 'Cada día Shizune te propone misiones de rango D a S basadas en tus territorios, ninjas y jutsus.' },
+  ];
+  // Desplegable de la barra superior con todas las novedades (la primera, marcada como nueva). El botón lleva un punto
+  // mientras haya una novedad que este dispositivo no ha visto (clave con el prefijo antiguo, como el resto del guardado).
+  const NEWS_SEEN = 'shinobiSurvivors.newsSeen';
+  const newsSeen = () => { try { return localStorage.getItem(NEWS_SEEN) === NEWS[0].t; } catch (e) { return true; } };
+  const newsIcon = (n) => (n.img ? `<img class="mic" src="${n.img}" alt="" draggable="false">` : ic(n.ic));
+  function toggleNews(open) {
+    const dd = $('#news-drop'), b = $('#tb-news'); if (!dd) return;
+    if (open === undefined) open = dd.classList.contains('hidden');
+    if (open) {
+      // (solo si cambia: con más de 160 novedades, rehacerla cada vez que se abre costaba lo suyo; la lista vuelve arriba,
+      // al final)
+      setHTML(dd, `<div class="nd-head">Novedades</div><div class="nd-list">${NEWS.map((n, i) => `<div class="nd-item">${newsIcon(n)}<div><div class="nd-t">${n.t}${i === 0 ? ' <span class="tag new">Nuevo</span>' : ''}</div><p>${n.p}</p></div></div>`).join('')}</div>`);
+      // fijo bajo el botón, sin salirse de la pantalla
+      const r = b.getBoundingClientRect(), w = Math.min(380, window.innerWidth - 20);
+      dd.style.width = w + 'px'; dd.style.top = Math.round(r.bottom + 8) + 'px';
+      dd.style.left = Math.round(Math.max(10, Math.min(window.innerWidth - w - 10, r.left + r.width / 2 - w / 2))) + 'px';
+      dd.style.maxHeight = Math.round(Math.max(200, Math.min(520, window.innerHeight - r.bottom - 24))) + 'px';
+      try { localStorage.setItem(NEWS_SEEN, NEWS[0].t); } catch (e) { /* sin almacenamiento */ }
+    }
+    dd.classList.toggle('hidden', !open);
+    if (open) { const ndl = $('.nd-list', dd); if (ndl && ndl.scrollTop) ndl.scrollTop = 0; }
+    b.classList.toggle('on', open); b.setAttribute('aria-expanded', String(open)); b.classList.toggle('unread', !newsSeen());
+  }
+
+  // ---------- Donaciones ----------
+  // Enlace de la página de donaciones. Vacío: el botón da las gracias y avisa de que llegarán pronto.
+  const DONATE_URL = '';
+  function donate() {
+    click();
+    if (DONATE_URL) window.open(DONATE_URL, '_blank', 'noopener');
+    else toast('¡Gracias por querer apoyar Anime Survivor! Las donaciones llegarán muy pronto.', 3200);
+  }
+
+  // ---------- Menú principal ----------
+  // Fondo animado de la caja del protagonista (01-12-2026; antes, un pulso del color de su rareza por dentro del borde),
+  // solo aquí (la Colección no lo lleva), del color de su rareza (estilos en «Fondo animado del protagonista», en
+  // css/style.css): un aura que respira detrás de él, un óvalo de luz a sus pies del que salen ondas y chispas de
+  // píxeles que suben. Más chispas cuanto más rara: 6 en Común y 2 más por rareza (14 en Único). Las chispas salen
+  // repartidas a lo ancho y cada una a su ritmo (posiciones fijas, sin azar: la caja se ve igual cada vez). (Ese mismo
+  // día llevó también rayos que giraban detrás; al usuario no le gustaron y se quitaron)
+  const heroFx = (r) => '<div class="hc-fx" aria-hidden="true"><i class="hc-aura"></i><i class="hc-floor"></i><i class="hc-ring"></i><i class="hc-ring r2"></i>'
+    + Array.from({ length: 6 + r * 2 }, (_, i) => {
+      const x = 10 + ((i * 0.618034) % 1) * 80, d = 3.4 + ((i * 7) % 5) * 0.45, dl = -((i * 1.37) % d), dx = ((i * 5) % 9) - 4;
+      return `<i class="hc-sp${i % 3 ? '' : ' b'}" style="--x:${x.toFixed(1)}%;--d:${d.toFixed(2)}s;--dl:${dl.toFixed(2)}s;--dx:${dx * 3}px"></i>`;
+    }).join('') + '</div>';
+  function renderMenu() {
+    const d = D(), ch = SS.CHARS[d.selected];
+    topbar();
+    // protagonista: marco grande con su animación y una placa de cristal con su nombre y rareza (solo se rehace si
+    // cambia: con una pantalla abierta el menú se redibuja a menudo, y así su animación no vuelve a empezar). (Sin
+    // personaje, vacío: la placa «Sin personajes · Próximamente» se quitó el 02-12-2026)
+    const hc = $('#hero-card'), hk = ch ? d.selected : '-';
+    if (hc.dataset.key !== hk) {
+      hc.dataset.key = hk;
+      hc.innerHTML = ch
+        ? `<div class="frame rar${ch.rarity}">${heroFx(ch.rarity)}${showArt(d.selected, '', animCycle(d.selected), false, 'idle')}</div><div class="plate glass"><div class="nm" data-txt="${ch.short}">${ch.short}</div><div class="el"><span class="rtext rar${ch.rarity}">${RN(ch.rarity).name}</span></div></div>`
+        : '';
+    }
+    hc.onclick = () => goScreen('collection');
+    // récords de la cuenta, bajo el protagonista: el mayor tiempo aguantado en una partida, los enemigos derrotados desde
+    // que empezó a jugar (los normales, los jefes y los jefes de las grietas) y el nivel más alto alcanzado en una
+    // partida. Salen de d.stats, que suma cada partida al terminar (también al abandonarla). Al tocarlo, abre Récords
+    const st = d.stats, played = st.runs > 0 || d.runs.length > 0;
+    const bestTime = st.bestTime || 0;
+    const bestLvl = Math.max(st.bestLevel || 0, ...d.runs.map((r) => r.lvl || 0));
+    const kills = (st.kills || 0) + (st.bossKills || 0) + (st.riftWins || 0);
+    // (estilo glass, 08-12-2026: el título arriba con una flecha y los tres récords en tres casillas, cada una con su icono
+    // de línea, la cifra y su nombre debajo; antes, una fila por récord con los iconos pixel art)
+    setHTML($('#hero-stats'), `<div class="st-h">${gi('trophy')}<span class="lg" data-txt="Tus récords">Tus récords</span><span class="sh" data-txt="Récords">Récords</span>${gi('chevron', 'st-go')}</div><div class="st-grid">` + [
+      ['clock', 'Mayor tiempo', played ? clock(bestTime) : '—'],
+      // (el nombre largo y, en recuadros estrechos, el corto: .s-short)
+      ['skull', '<span class="opt-l">Enemigos derrotados</span><span class="opt-s">Enemigos</span>', fmt(kills), 'Enemigos derrotados'],
+      ['star', 'Mejor nivel', played && bestLvl ? bestLvl : '—'],
+    ].map(([i, t, v, tip]) => `<div class="st" title="${tip || t}">${gi(i)}<b data-txt="${v}">${v}</b><span>${t}</span></div>`).join('') + '</div>');
+    $('#hero-stats').onclick = () => { click(); goScreen('records'); };
+    const col = Save.collection();
+    const pm = Save.pendingMissions() + Save.pendingAch();
+    const keysTotal = SS.KEYS.reduce((s, K) => s + Save.keyCount(K.id), 0);
+    // el menú: el dock de iconos de abajo (estilo glass, 08-12-2026; ver Dock, aquí debajo). Jugar en el centro; cada
+    // opción con su nombre y lo de siempre debajo (en la burbuja que sale al pasar el ratón) y, en Misiones, un aviso con
+    // lo que hay por cobrar. (La Tienda llevaba otro con las llaves que tienes: se quitó la noche del 08-12-2026, a
+    // petición; las llaves siguen en su burbuja y en la barra superior.) (Hasta el 08-12-2026, el menú de la izquierda, con
+    // los iconos ilustrados de assets/ui/menu/<clave>.png: la hoja de entonces, en _retirado/pixel-art-antes-de-glass/)
+    const items = [
+      ['collection', 'Colección', `${col.chars} / ${col.total} personajes · ${col.pct}% completada`],
+      ['train', 'Entrenamiento', 'Habilidades y mejoras de tu personaje'],
+      ['shop', 'Tienda', keysTotal === 1 ? '¡1 llave disponible!' : keysTotal ? '¡' + keysTotal + ' llaves disponibles!' : 'Cajas de personajes y llaves'],
+      ['play', 'Jugar', ch ? 'Entra en combate' : 'Necesitas un personaje para jugar'],
+      ['missions', 'Misiones', 'Mesa de misiones y logros', pm],
+      ['records', 'Récords', 'Rankings de partidas'],
+      ['settings', 'Ajustes', 'Sonido, gráficos, controles y cuenta'],
+    ];
+    // con una pantalla abierta en el panel (o a pantalla completa), su opción queda marcada (la de la primera, si se abrió
+    // otra desde ella; al volver a tocarla, se cierra: goScreen); sin ninguna, Jugar
+    Dock.set(items, dockKey());
+    toggleNews(false);
+    fitHero();
+  }
+  // la opción del dock que va marcada: la pantalla abierta (la primera, si desde ella se abrió otra) o, en el inicio, Jugar
+  const dockKey = () => (curScreen ? (stack.length ? stack[0][0] : curScreen) : 'play');
+
+  // ---------- Dock (estilo glass, 08-12-2026) ----------
+  // El menú principal, como el del vídeo de referencia: una barra de cristal (desenfoca lo de detrás) con los iconos de
+  // línea de cada opción y un círculo que flota sobre ella, metido en una muesca curva que la barra le abre en su
+  // borde de arriba, con el icono de su opción dentro y de su color (naranja en Jugar y verde azulado en las demás,
+  // desde la noche del 08-12-2026: orbSet).
+  //  - El círculo SIGUE AL RATÓN (a petición, la noche del 08-12-2026): al pasar por un icono, círculo y muesca se
+  //    deslizan hasta él; al salir del dock, vuelven a la opción marcada (la pantalla abierta o, en el inicio, Jugar).
+  //    Con el teclado, igual con el foco. En pantallas táctiles, solo al tocar.
+  //  - El movimiento es un muelle (tick, en cada fotograma mientras se mueve): el sitio va hacia el icono con algo de
+  //    inercia y, si en medio del camino cambia de icono (el ratón que pasa por varios), sigue desde donde está, sin
+  //    saltos. El tamaño del círculo depende de lo rápido que va: al arrancar encoge y se hunde en la barra (la muesca,
+  //    igual de honda), y al frenar vuelve a crecer con un pequeño rebote (su propio muelle, más blando), como una
+  //    gota, como en el vídeo. Su icono se apaga mientras viaja y sale el del nuevo al llegar, creciendo; el icono de la
+  //    barra que tiene el círculo encima baja y se va, y reaparece cuando el círculo se aleja.
+  //  - La forma (borde redondeado, muesca con sus hombros) es un trazado de SVG que se calcula en cada fotograma
+  //    (shape): la muesca es un círculo concéntrico con el del icono (así deja siempre el mismo hueco a su alrededor),
+  //    unido al borde por dos curvas de radio fijo. La misma forma recorta la capa desenfocada (clip-path).
+  //  - Sin opción marcada (una pantalla que no está en el dock), el círculo se hunde y la muesca se cierra.
+  //  - Con ratón, cada icono se tiñe al pasar y sale encima una burbuja con su nombre y lo que hay; en pantallas
+  //    táctiles, el nombre va siempre bajo cada icono.
+  // (Hasta esa noche, el círculo solo se movía al tocar, con una animación de duración fija)
+  // Las medidas (alto, círculo) las pone css/glass.css (--dock-h, --dock-orb); aquí se leen al cambiar de tamaño.
+  const Dock = (() => {
+    let el = null, items = [], built = false;
+    let G = null; // medidas: W, H, R (esquinas), r (radio del círculo), gap, s (curvas de los hombros), depth, iw (de icono a icono)
+    let sel = null, hov = null; // la opción marcada y la que tiene el ratón (o el foco) encima: el círculo va a esta, si hay
+    // x: dónde está (el centro de la muesca) y v, a qué velocidad; k: el tamaño del círculo (0, nada; 1, entero) y kv;
+    // d: lo honda que es la muesca (0, cerrada; 1, entera) y dv; op: lo que se ve el icono de dentro del círculo
+    const st = { x: 0, v: 0, k: 0, kv: 0, d: 0, dv: 0, op: 0 };
+    let raf = 0, last = 0, orbIcon = null, cx = {}; // cx: el centro de cada icono
+    const WX = 13, ZX = 0.8; // muelle del sitio: rigidez (rad/s) y amortiguación (algo menos de 1: se pasa un pelo y vuelve)
+    const WK = 17, ZK = 0.34; // muelle del tamaño: más blando, así al frenar rebota (crece algo más y vuelve)
+    const WD = 14, ZD = 1; // muelle de la muesca, al salir o esconderse: sin rebote
+    const target = () => hov || sel;
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const shape = (x, k, dk) => {
+      const { W, H, R, r, gap, s, depth } = G;
+      const rn = (r + gap) * (0.52 + 0.48 * Math.max(0, Math.min(1.15, k))), dep = depth * clamp01(dk);
+      const cy = dep - rn; // centro de la muesca (y del círculo); su fondo, a dep bajo el borde
+      const R2 = Math.min(R, H / 2);
+      let top = `M0 ${R2}A${R2} ${R2} 0 0 1 ${R2} 0`;
+      if (dep > 0.6) {
+        const d = Math.sqrt(Math.max(0, (rn + s) ** 2 - (s - cy) ** 2));
+        const fl = x - d, fr = x + d;
+        // (cerca de un extremo, la esquina de arriba se estrecha lo que haga falta para no pisar el hombro)
+        const rl = Math.max(4, Math.min(R2, fl)), rr = Math.max(4, Math.min(R2, W - fr));
+        top = `M0 ${R2}${rl < R2 ? `L0 ${rl}` : ''}A${rl} ${rl} 0 0 1 ${rl} 0`;
+        const k1 = rn / (rn + s);
+        const tl = [x + (fl - x) * k1, cy + (s - cy) * k1], tr = [x + (fr - x) * k1, cy + (s - cy) * k1];
+        top += `L${fl.toFixed(2)} 0A${s} ${s} 0 0 1 ${tl[0].toFixed(2)} ${tl[1].toFixed(2)}`
+          + `A${rn.toFixed(2)} ${rn.toFixed(2)} 0 0 0 ${tr[0].toFixed(2)} ${tr[1].toFixed(2)}`
+          + `A${s} ${s} 0 0 1 ${fr.toFixed(2)} 0`
+          + `L${(W - rr).toFixed(2)} 0A${rr} ${rr} 0 0 1 ${W} ${rr}${rr < R2 ? `L${W} ${R2}` : ''}`;
+      } else top += `L${W - R2} 0A${R2} ${R2} 0 0 1 ${W} ${R2}`;
+      return { d: top + `L${W} ${H - R2}A${R2} ${R2} 0 0 1 ${W - R2} ${H}L${R2} ${H}A${R2} ${R2} 0 0 1 0 ${H - R2}Z`, cy, rn };
+    };
+    function paint() {
+      if (!G) return;
+      const p = shape(st.x, st.k, st.d);
+      el._fill.setAttribute('d', p.d); el._rim.setAttribute('d', p.d);
+      el._blur.style.clipPath = `path("${p.d}")`;
+      const sc = Math.max(0, p.rn - G.gap) / G.r;
+      el._orb.style.transform = `translate(${(st.x - G.r).toFixed(2)}px, ${(p.cy - G.r).toFixed(2)}px) scale(${sc.toFixed(4)})`;
+      el._orb.style.opacity = clamp01((Math.min(st.k, st.d) - 0.12) / 0.3).toFixed(3);
+      el._orbIc.style.opacity = clamp01(st.op).toFixed(3);
+      el._orbIc.style.transform = `scale(${(0.55 + 0.45 * clamp01(st.op)).toFixed(3)})`;
+      // los iconos de la barra: el que tiene el círculo encima baja, encoge y se va; reaparece al alejarse el círculo
+      const pres = clamp01(Math.min(st.k, st.d));
+      for (const b of el._its || []) {
+        const dd = Math.abs((cx[b.dataset.k] ?? -1e4) - st.x);
+        const vis = 1 - (1 - clamp01((dd - G.r * 0.45) / (G.r * 1.25))) * pres;
+        const v = vis.toFixed(3);
+        if (b._vis !== v) { b._vis = v; b._ic.style.opacity = v; b._ic.style.transform = vis > 0.999 ? '' : `translateY(${((1 - vis) * 14).toFixed(2)}px) scale(${(0.45 + 0.55 * vis).toFixed(3)})`; }
+      }
+    }
+    function tick(now) {
+      raf = 0;
+      if (!G) { last = 0; return; }
+      const dt = last ? Math.min(0.034, (now - last) / 1000) : 1 / 60; last = now;
+      const tk = target(), tx = tk != null ? cx[tk] : undefined, has = tx != null;
+      // el sitio, hacia el icono (si sale de donde estaba escondido, aparece ya en él, sin viajar)
+      if (has) {
+        if (st.k < 0.04 && st.d < 0.04) { st.x = tx; st.v = 0; }
+        st.v += (WX * WX * (tx - st.x) - 2 * ZX * WX * st.v) * dt; st.x += st.v * dt;
+      } else st.v = 0;
+      // el tamaño, según lo rápido que va (encoge al correr y crece al frenar); la muesca, entera si hay círculo
+      const kT = has ? 1 - 0.55 * Math.pow(Math.min(1, Math.abs(st.v) / 650), 0.8) : 0, dT = has ? 1 : 0;
+      st.kv += (WK * WK * (kT - st.k) - 2 * ZK * WK * st.kv) * dt; st.k += st.kv * dt;
+      st.dv += (WD * WD * (dT - st.d) - 2 * ZD * WD * st.dv) * dt; st.d += st.dv * dt;
+      if (st.k < 0) { st.k = 0; st.kv = 0; }
+      if (st.d < 0) { st.d = 0; st.dv = 0; }
+      // el icono de dentro: se apaga mientras va de camino y, si cambia, se pone el nuevo ya apagado; al llegar, sale
+      const want = has ? tk : orbIcon;
+      const opT = orbIcon === want && has ? 1 - Math.min(1, Math.abs(tx - st.x) / (G.iw * 0.5)) : 0;
+      st.op += (opT - st.op) * Math.min(1, dt * 14);
+      if (orbIcon !== want && st.op < 0.05) orbSet(want);
+      paint();
+      const busy = Math.abs(st.v) > 1 || (has && Math.abs(tx - st.x) > 0.25) || Math.abs(st.k - kT) > 0.003 || Math.abs(st.kv) > 0.02
+        || Math.abs(st.d - dT) > 0.003 || Math.abs(st.dv) > 0.02 || Math.abs(st.op - opT) > 0.01 || orbIcon !== want;
+      if (busy) raf = requestAnimationFrame(tick);
+      else { if (has) st.x = tx; st.v = st.kv = st.dv = 0; st.k = kT; st.d = dT; st.op = opT; last = 0; paint(); }
+    }
+    const kick = () => { if (!raf && G) raf = requestAnimationFrame(tick); };
+    // el icono de dentro del círculo y su color: el de su opción (desde la noche del 08-12-2026, a petición: Jugar,
+    // naranja, .k-play; las demás, verde azulado, .k-menu; en css/glass.css, que lo funde en .4 s). Cambian a la vez,
+    // a medio camino, cuando el icono de antes ya se ha apagado
+    function orbSet(k) {
+      orbIcon = k; el._orbIc.innerHTML = gi(k);
+      el._orb.classList.toggle('k-play', k === 'play'); el._orb.classList.toggle('k-menu', k !== 'play');
+    }
+    // en su sitio, sin animar (al aparecer el dock o cambiar de tamaño, si no se está moviendo)
+    function place() {
+      const tk = target(), tx = tk != null ? cx[tk] : undefined;
+      if (tx == null) return;
+      st.x = tx; st.v = st.kv = st.dv = 0; st.k = st.d = st.op = 1;
+      if (orbIcon !== tk) orbSet(tk);
+    }
+    function measure() {
+      if (!el || !el.offsetWidth) { G = null; return; }
+      const cs = getComputedStyle(el), W = el.offsetWidth, H = el.offsetHeight;
+      const r = (parseFloat(cs.getPropertyValue('--dock-orb')) || 48) / 2;
+      cx = {}; for (const b of el._its || []) cx[b.dataset.k] = b.offsetLeft + b.offsetWidth / 2;
+      const its = el._its || [], iw = its.length > 1 ? cx[its[1].dataset.k] - cx[its[0].dataset.k] : 60;
+      G = { W, H, R: parseFloat(cs.getPropertyValue('--dock-r')) || H * 0.42, r, gap: Math.round(r * 0.2), s: Math.round(r * 0.5), depth: r * 1.2 + Math.round(r * 0.2), iw };
+      el._svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      if (!raf) place();
+      for (const b of its) b._vis = null; // (los iconos, otra vez)
+      paint();
+    }
+    // la opción marcada (la del círculo cuando el ratón no está encima)
+    function mark(k) {
+      sel = k;
+      for (const b of el._its || []) { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); }
+      kick();
+    }
+    const hover = (k) => { if (hov !== k) { hov = k; kick(); } };
+    // burbuja con el nombre y lo que hay, sobre el círculo (con ratón o teclado)
+    function tip(b) {
+      const t = el._tip;
+      if (!b) { t.classList.remove('show'); return; }
+      const it = items.find((i) => i[0] === b.dataset.k); if (!it) return;
+      setHTML(t, `<b>${it[1]}</b><small>${it[2]}</small>`);
+      t.style.setProperty('--tx', (b.offsetLeft + b.offsetWidth / 2) + 'px');
+      t.classList.add('show');
+    }
+    function build() {
+      el = $('#mainnav'); if (!el) return false;
+      el.innerHTML = `<div class="dk-blur"></div><svg class="dk-shape" aria-hidden="true" preserveAspectRatio="none"><defs>`
+        + `<linearGradient id="dk-g-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(52,48,50,.62)"/><stop offset="1" stop-color="rgba(92,82,76,.5)"/></linearGradient>`
+        + `<linearGradient id="dk-g-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,244,232,.62)"/><stop offset=".55" stop-color="rgba(255,244,232,.22)"/><stop offset="1" stop-color="rgba(255,244,232,.42)"/></linearGradient>`
+        + `</defs><path class="dk-fill"/><path class="dk-rim"/></svg>`
+        + `<div class="dk-items"></div><div class="dk-orb k-play" aria-hidden="true"><span class="dk-orb-ic"></span></div><i class="dk-home" aria-hidden="true"></i><div class="dk-tip" role="tooltip"></div>`;
+      el._blur = el.querySelector('.dk-blur'); el._svg = el.querySelector('.dk-shape');
+      el._fill = el.querySelector('.dk-fill'); el._rim = el.querySelector('.dk-rim');
+      el._orb = el.querySelector('.dk-orb'); el._orbIc = el.querySelector('.dk-orb-ic'); el._tip = el.querySelector('.dk-tip');
+      if (window.ResizeObserver) new ResizeObserver(() => measure()).observe(el);
+      window.addEventListener('resize', () => measure());
+      // (la letra, al llegar, cambia lo que miden los nombres en táctil)
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => measure());
+      // al salir del dock, el círculo vuelve a la opción marcada
+      el.addEventListener('pointerleave', () => { tip(null); hover(null); });
+      // (el círculo, que sobresale por encima de la barra, también se toca: es la opción que tiene debajo)
+      el._orb.addEventListener('click', () => { const k = target(); if (k && cx[k] != null) press(k); });
+      built = true;
+      return true;
+    }
+    function set(list, k) {
+      if (!built && !build()) return;
+      const sig = list.map((i) => i[0]).join(',');
+      const box = el.querySelector('.dk-items');
+      items = list;
+      if (box._sig !== sig) {
+        box._sig = sig;
+        box.innerHTML = list.map(([id, t]) => `<button class="dk-it" type="button" data-k="${id}" aria-label="${t}"><span class="dk-ic">${gi(id)}<b class="dk-badge"></b></span><span class="dk-lb">${t}</span></button>`).join('');
+        el._its = [...box.querySelectorAll('.dk-it')];
+        for (const b of el._its) {
+          b._ic = b.querySelector('.dk-ic');
+          b.onclick = () => press(b.dataset.k);
+          b.onpointerenter = (e) => { if (e.pointerType !== 'mouse') return; hover(b.dataset.k); tip(b); };
+          b.onfocus = () => { if (b.matches(':focus-visible')) { hover(b.dataset.k); tip(b); } };
+          b.onblur = () => { if (hov === b.dataset.k && !el.matches(':hover')) hover(null); tip(null); };
+        }
+        measure();
+      }
+      // avisos con un número (llaves, misiones por cobrar)
+      for (const [id, , , n] of list) { const bd = box.querySelector(`.dk-it[data-k="${id}"] .dk-badge`); if (bd) { const v = n ? String(n > 99 ? '99+' : n) : ''; setText(bd, v); bd.classList.toggle('show', !!n); } }
+      const first = sel === null;
+      mark(k);
+      if (first && G) { place(); paint(); }
+      // (la burbuja abierta, al día)
+      if (el._tip.classList.contains('show')) { const h = box.querySelector('.dk-it:hover'); if (h) tip(h); }
+    }
+    // al tocar una opción: se abre su pantalla (el círculo ya está en ella si se ha llegado con el ratón; si no, va);
+    // Jugar empieza la partida cuando el círculo ha llegado (o enseguida, con una onda, si ya estaba en él)
+    function press(k) {
+      click(); tip(null);
+      if (k === 'play') {
+        const at = G && cx.play != null && Math.abs(cx.play - st.x) < 4 && st.k > 0.85;
+        mark('play');
+        el._orb.classList.remove('beat'); void el._orb.offsetWidth; el._orb.classList.add('beat');
+        // (si no empieza, p. ej. sin personaje, y había una pantalla abierta, el círculo vuelve a ella)
+        setTimeout(() => { playNow(); if (!game && curScreen) mark(dockKey()); }, at ? 170 : 400);
+        return;
+      }
+      goScreen(k);
+    }
+    return { set, go: (k) => built && mark(k), measure };
+  })();
+  UI.Dock = Dock;
+  // COLOCACIÓN DE LA PANTALLA DE INICIO (estilo glass, 08-12-2026). En escritorio: la barra superior arriba, a lo ancho;
+  // a la izquierda, una columna (#side) con el protagonista (un marco de cristal cuadrado; 4:5, más alto que ancho, hasta
+  // la noche del 08-12-2026) y sus
+  // récords, centrada a lo alto entre la barra y el dock (que va abajo en el centro, fijo); y a su derecha, el fondo
+  // animado o el panel de las pantallas. Aquí se ajusta (fitHeroNow) el alto del marco (--hero-h; su ancho, el de la
+  // columna, es --hero-ar veces el alto, en css/glass.css) para que la columna entera quepa en su hueco: lo más alto posible, entre HERO_H_MIN y
+  // HERO_H_MAX. (Hasta la tarde del 08-12-2026 la columna empezaba con el logotipo, que se quitaba si no cabía: .no-logo;
+  // se quitó a petición: _retirado/logo-en-el-inicio/) Luego,
+  // a máxima calidad: el marco encoge lo justo para que un personaje de altura normal (HERO_REF), dibujado a un número
+  // entero de píxeles de la pantalla por píxel de su hoja, llene al menos ART_MIN de su alto (ver drawAnims).
+  //  - --dock-l y --dock-t (en #screen): dónde empieza el panel de las pantallas, a la derecha de la columna (fitDock).
+  // En móvil no se toca nada (va todo en una columna que se desliza, con el dock fijo abajo).
+  // (Hasta el 08-12-2026, el menú de la izquierda con la escala --k, el marco cuadrado y el logo encima de los tres
+  // recuadros: _retirado/pixel-art-antes-de-glass/ui.js)
+  const DESK = window.matchMedia('(min-width: 721px)');
+  const GAP_Y = 20; // de la barra superior al panel de las pantallas
+  const HERO_H_MIN = 230, HERO_H_MAX = 560; // alto del marco del protagonista, mínimo y máximo
+  const DOCK_GAP = 20, DOCK_Y = 50; // panel de las pantallas: hueco con los recuadros y distancia a los bordes de arriba y abajo
+  // y su ancho mínimo: en ventanas de escritorio altas y estrechas (una tableta en vertical, 768 × 1024) el menú, que se
+  // escala por el alto, se come casi todo el ancho y el panel se quedaba en nada (37 px, con todos los botones fuera,
+  // hasta el 02-12-2026); si no le quedan DOCK_MIN px, las pantallas se abren a pantalla completa, como en móvil
+  // (dockFits, que mide fitHero; a 1024 × 768 le quedan 335 y sigue siendo panel)
+  const DOCK_R = 20, DOCK_MIN = 300;
+  let dockFits = true;
+  const HERO_REF = 92; // px de la hoja que mide de alto un personaje de PixelLab de altura normal (56 px del juego × PL_K)
+  // Letra del menú principal: desde el 08-12-2026 (estilo glass), el texto tal cual, en la letra de la web (Nunito); los
+  // títulos ya no se dibujan al estilo del logo en pixel art (js/logotext.js, SS.LogoText, que se queda para otros usos):
+  // LT vacío deja sin efecto menuText y fitName. (Del 30-11 al 08-12-2026, Galmuri11 negrita con degradado, contorno y
+  // sombra, a 1, 2 o 3 px por píxel de la letra)
+  const LT = null;
+  let statScale = 2; // (sin uso desde el 08-12-2026: la escala del título de los récords dibujado al estilo del logo)
+  let refitQ = false; // (volver a medir el menú una vez, aunque lleguen a la vez los dibujos de varios títulos)
+  const refit = () => { if (refitQ) return; refitQ = true; requestAnimationFrame(() => { refitQ = false; fitHero(true); }); };
+  function menuText() {
+    if (!LT) return;
+    for (const s of $$('#hero-stats .st-h .lg, #hero-stats .st-h .sh')) LT.put(s, s.dataset.txt || s.textContent, 'gold', statScale, refit);
+    for (const b of $$('#hero-stats .st b')) LT.put(b, b.dataset.txt || b.textContent, 'lav', 1, refit);
+  }
+  // los récords, en su recuadro: si el título no cabe, «Récords» en vez de «Tus récords» (.s-head); y si el nombre de
+  // algún récord no cabe en su casilla, «Enemigos» sin «derrotados» (.s-short) y, si ni así, solo el icono y la cifra
+  // (.s-nolbl: el nombre, al pasar el ratón)
+  function fitStats(stats) {
+    const one = (el) => el.scrollWidth <= el.clientWidth + 1;
+    const headFits = () => [...stats.querySelectorAll('.st-h')].every(one);
+    const rowsFit = () => [...stats.querySelectorAll('.st > span')].every((sp) => getComputedStyle(sp).fontSize === '0px' || one(sp));
+    stats.classList.remove('s-head', 's-short', 's-nolbl');
+    if (!headFits()) stats.classList.add('s-head');
+    if (!rowsFit()) stats.classList.add('s-short');
+    if (!rowsFit()) stats.classList.add('s-nolbl');
+  }
+  function fitName(fr) {
+    const nm = $('#hero-card .nm'); if (!nm || !LT) return;
+    const text = nm.dataset.txt || nm.textContent, max = fr.getBoundingClientRect().width * 0.8;
+    let sc = 3; while (sc > 1 && LT.width(text, sc) > max) sc--;
+    LT.put(nm, text, 'lav', sc, refit);
+  }
+  // Rapidez (04-12-2026): colocar el menú cuesta unos 100 ms (unas 60 mediciones seguidas de la página entera), y
+  // renderMenu lo pedía al abrir y al cerrar cada pantalla aunque no hubiera cambiado nada: un tirón cada vez. Ahora se
+  // apunta de qué depende (fitKey: la ventana, la densidad de la pantalla, el protagonista y lo que pone en el menú, los
+  // récords, la barra superior y el pie) y, si es lo mismo que la última vez, se deja como está (lo que mide queda
+  // puesto en sus variables y clases). Lo que cambia sin que se note en eso pide colocarlo con force: la letra del logo
+  // que llega tarde (refit) y los recuadros que cambian de tamaño (el observador de boot: la letra que acaba de cargar,
+  // una traducción, un icono…). (La letra no va en fitKey: al terminar de cargar después del arranque, la primera
+  // pantalla que se abría lo volvía a colocar entero sin hacer falta, 120 ms)
+  let fitDone = '', fitSizes = '';
+  const fitKey = () => {
+    const hc = $('#hero-card'), nav = $('#mainnav'), st = $('#hero-stats'), bar = $('#topbar'), legal = $('#legal');
+    return [window.innerWidth, window.innerHeight, window.devicePixelRatio, DESK.matches,
+      hc ? hc.dataset.key : '', nav ? nav._html : '', st ? st._html : '', bar ? bar.textContent : '', legal ? legal.textContent : ''].join('\u0001');
+  };
+  // tamaño de los recuadros que vigila el observador de boot, tal como quedaron al colocar el menú la última vez
+  const fitSizesNow = () => ['#mainnav', '#hero-stats', '#topbar'].map((q) => { const e = $(q), r = e ? e.getBoundingClientRect() : null; return r ? r.width + 'x' + r.height : '-'; }).join(',');
+  UI._fitSizesChanged = () => fitSizesNow() !== fitSizes;
+  // Rapidez (04-12-2026, 2): de fitKey, lo que cambia la colocación (la ventana, la densidad, escritorio o móvil y el
+  // protagonista); el resto es lo que pone (las ShuriKoins y las llaves de la barra, el contador de la Colección y el aviso
+  // de Misiones del menú, los récords). Si solo cambia eso (al comprar una mejora, abrir cajas, cobrar una misión…), no
+  // hace falta colocarlo entero (de 50 a 60 ms, con unas 60 mediciones): se redibujan los títulos y los récords
+  // (fitStats), el panel de las pantallas se pone en su sitio respecto a la barra (fitDock) y, solo si alguno de los
+  // recuadros ha cambiado de tamaño (lo que vigila el observador de boot: otra línea en el menú, en la barra…), se
+  // coloca entero
+  let fitGeo = '';
+  const fitGeoKey = () => { const hc = $('#hero-card'); return [window.innerWidth, window.innerHeight, window.devicePixelRatio, DESK.matches, hc ? hc.dataset.key : ''].join('\u0001'); };
+  function fitHero(force) {
+    const menu = $('#menu');
+    if (!menu || menu.classList.contains('hidden')) return;
+    const key = fitKey();
+    if (!force && key === fitDone) return;
+    const geo = fitGeoKey();
+    if (!force && fitDone && geo === fitGeo && DESK.matches && $('#hero-card .frame')) {
+      fitDone = key;
+      const stats = $('#hero-stats'); if (stats) fitStats(stats); else menuText();
+      fitDock();
+      if (fitSizesNow() === fitSizes) return;
+    }
+    fitDone = key; fitGeo = geo; // (antes de colocarlo: si al colocarlo se vuelve a pedir, con lo mismo, no se repite)
+    fitHeroNow();
+    fitSizes = fitSizesNow();
+  }
+  // el panel de las pantallas (#screen.docked): 20 px a la derecha de los tres recuadros (--dock-l); a la derecha y
+  // abajo, a 20 y 50 px de los bordes (CSS); arriba, a 50 px, salvo que choque con la barra superior (sus botones llegan
+  // más a la derecha de donde empieza el panel): entonces, 20 px bajo ella (--dock-t). Devuelve dónde empieza
+  // (desde el 08-12-2026, la columna del protagonista va centrada sobre el dock mientras no hay ninguna pantalla abierta
+  // y se desliza a la izquierda al abrirse una: el sitio del panel se mide donde queda la columna a la izquierda, su
+  // sitio en la rejilla sin el desplazamiento, con offsetLeft, que no cuenta los transform)
+  function fitDock() {
+    const side = $('#side'), bar = $('#topbar'), scr = $('#screen'), left = side.offsetLeft + side.offsetWidth + DOCK_GAP;
+    const barR = Math.max(...[...bar.children].map((c) => c.getBoundingClientRect().right));
+    const put = (p, v) => { if (scr.style.getPropertyValue(p) !== v) scr.style.setProperty(p, v); };
+    put('--dock-l', left.toFixed(2) + 'px');
+    put('--dock-t', (barR > left ? Math.max(DOCK_Y, bar.getBoundingClientRect().bottom + GAP_Y) : DOCK_Y).toFixed(2) + 'px');
+    return left;
+  }
+  function fitHeroNow() {
+    const menu = $('#menu'), side = $('#side'), stats = $('#hero-stats'), fr = $('#hero-card .frame'), plate = $('#hero-card .plate'), bar = $('#topbar');
+    if (!DESK.matches || !fr || !plate || !side) { menu.style.removeProperty('--hero-h'); if (stats) fitStats(stats); fitCol(); return; }
+    const setVar = (p, v, unit, eps) => { if (Math.abs((parseFloat(menu.style.getPropertyValue(p)) || 0) - v) <= eps) return false; menu.style.setProperty(p, v.toFixed(4) + unit); return true; };
+    // 1) el hueco de la columna: de la barra superior (y el hueco entre filas) al relleno de abajo de #menu, que deja
+    //    sitio al dock (--dock-space, en css/glass.css)
+    const cs = getComputedStyle(menu);
+    const avail = window.innerHeight - (parseFloat(cs.paddingBottom) || 0) - (bar.getBoundingClientRect().bottom + (parseFloat(cs.rowGap) || 0));
+    // 2) el alto del marco: la columna crece casi en línea recta con él (el marco y los récords, que casi no cambian),
+    //    así que se mide a los dos extremos y se despeja; luego se afina por si algún texto pasa a otra línea
+    const colH = () => side.getBoundingClientRect().height;
+    const put = (h) => setVar('--hero-h', h, 'px', 0.05);
+    const solve = () => {
+      fitStats(stats);
+      put(HERO_H_MAX); const c1 = colH();
+      put(HERO_H_MIN); const c0 = colH();
+      const a = Math.max(0.5, (c1 - c0) / (HERO_H_MAX - HERO_H_MIN));
+      let h = Math.max(HERO_H_MIN, Math.min(HERO_H_MAX, HERO_H_MIN + (avail - c0) / a));
+      put(h);
+      for (let i = 0; i < 4; i++) { const over = colH() - avail; if (over <= 0.5 || h <= HERO_H_MIN) break; h = Math.max(HERO_H_MIN, h - over / a - 0.5); put(h); }
+      return h;
+    };
+    const h = solve();
+    // 3) a máxima calidad: el personaje de referencia (HERO_REF) se dibuja a n píxeles de la pantalla por píxel de su
+    //    hoja, el mayor con el que quepa en ART_MAX del interior del marco (ver drawAnims); si así llena menos de ART_MIN,
+    //    el marco encoge hasta que lo llene, si para eso no tiene que perder más de un 8 % (si no, se queda: el personaje,
+    //    algo más pequeño dentro, con más aura alrededor). Su interior, un número entero de píxeles de la pantalla
+    const dpr = Math.min(3, window.devicePixelRatio || 1), bw = parseFloat(getComputedStyle(fr).borderTopWidth) || 0;
+    let H1 = (h - 2 * bw) * dpr;
+    const n = Math.floor((H1 * ART_MAX) / HERO_REF), down = (n * HERO_REF) / ART_MIN;
+    if (n >= 1 && H1 > down && down >= H1 * 0.92) H1 = down;
+    put(Math.max(HERO_H_MIN, Math.ceil(H1 - 0.001) / dpr + 2 * bw));
+    fitStats(stats); // (con el ancho definitivo, los nombres de los récords, a lo que quepa)
+    // 4) el panel de las pantallas, junto a la columna (fitDock)
+    const left = fitDock();
+    fitCol(); // la Colección, si está abierta, al alto nuevo del panel
+    //    si al panel no le queda su ancho mínimo, la pantalla abierta pasa a pantalla completa (y el menú se esconde:
+    //    al volver a él se mide otra vez; si la ventana crece con la pantalla abierta, ver redock en init)
+    const fits = document.documentElement.clientWidth - DOCK_R - left >= DOCK_MIN;
+    if (fits !== dockFits) { dockFits = fits; if (curScreen) applyDock(); }
+  }
+  UI._fitHero = fitHero;
+
+  // ---------- Animación al abrir las ventanas (04-12-2026, a petición: primero «una animación fluida y suave», que las
+  // subía unos 20 px mientras aparecían; ese mismo día, «un pequeño pop up ultra fluido desde el centro de la ventana») ----------
+  // Con la Web Animations API (el.animate), solo opacidad y transform, que el navegador mueve en su propio hilo sin
+  // volver a colocar nada: va fluida aunque la ventana sea grande (la Colección) y aunque la página esté ocupada
+  // montándola. Al cerrarse, se quitan sin animación, como antes.
+  //  - Al abrirse, cada ventana crece desde su propio centro, del 90 % a su tamaño, mientras aparece (winPopIn): el
+  //    panel de las pantallas (#screen: Colección, Entrenamiento, Tienda…; y a pantalla completa, en móvil y Cuenta), las
+  //    de dialog() (la tabla de tipos, el contenido de una caja, el QR, borrar la cuenta…) y las de la partida, modal()
+  //    (subir de nivel, habilidad especial, pausa y resultados), cuyo fondo oscuro solo aparece. Solo al abrirse: si se
+  //    redibuja abierta (la de una caja, tras abrir cajas; la de subir de nivel, al rebarajar), no se repite.
+  //  - Si el panel ya estaba abierto y se cambia de pantalla (desde el menú, con «Volver» o desde otra pantalla), el
+  //    título nuevo aparece subiendo un poco y el contenido, solo apareciendo (winAnim).
+  // Lo que mide su tamaño en pantalla dentro de una ventana que crece (los lienzos de los personajes, que se dibujan a
+  // su resolución, y la Colección, fitCol) lo mide sin esa escala: trueRect y winK, junto a drawFace.
+  // (No sigue prefers-reduced-motion, como el resto del juego: ver css/style.css)
+  const WIN_EASE = 'cubic-bezier(.16, 1, .3, 1)'; // (arranca rápido y frena suave al final)
+  // (las animaciones de cada ventana se guardan en ella, el._win, para cortarlas si se abre otra seguida: preguntárselas
+  // al navegador, getAnimations, le obliga a calcular ya el estilo de toda la pantalla recién montada, de 13 a 29 ms)
+  const winStop = (el) => { if (el._win) for (const a of el._win) a.cancel(); el._win = []; winPops.delete(el); };
+  function winAnim(el, from, ms) {
+    if (!el || !el.animate) return;
+    winStop(el); // (al abrir otra seguida, empieza de nuevo)
+    el._win.push(el.animate([from, { opacity: 1, transform: 'none' }], { duration: ms, easing: WIN_EASE }));
+  }
+  // El crecimiento, con un muelle: casi entero en el primer 40 % del tiempo y, al final, se pasa un pelo (un 4 % de lo
+  // que crece: un 0,4 % de su tamaño) y vuelve, que es lo que lo hace «pop» sin rebotar. Con linear() de CSS, que sigue
+  // la curva del muelle punto a punto; donde no lo hay, una curva que se le parece
+  const WIN_FROM = 0.9, WIN_POP_MS = 460, WIN_FADE_MS = 170;
+  const WIN_SPRING = (() => {
+    const z = 0.72, w = 8.6, wd = w * Math.sqrt(1 - z * z), N = 40, p = []; // (amortiguación y rigidez del muelle)
+    for (let i = 0; i < N; i++) { const t = i / N; p.push(+(1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + ((z * w) / wd) * Math.sin(wd * t))).toFixed(4)); }
+    const lin = 'linear(' + p.concat(1).join(', ') + ')';
+    return window.CSS && CSS.supports && CSS.supports('animation-timing-function', lin) ? lin : 'cubic-bezier(.2, 1.12, .4, 1)';
+  })();
+  function winPopIn(el) {
+    if (!el || !el.animate) return;
+    winStop(el); // (al abrir otra seguida, empieza de nuevo)
+    const list = el._win;
+    list.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: WIN_FADE_MS, easing: 'ease-out' }));
+    const a = el.animate([{ transform: `scale(${WIN_FROM})` }, { transform: 'scale(1)' }], { duration: WIN_POP_MS, easing: WIN_SPRING });
+    list.push(a);
+    winPops.add(el);
+    // (al acabar, o al cortarla otra que empieza, deja de contar como que crece si no le queda ninguna en marcha)
+    const done = () => { if (el._win === list) winPops.delete(el); };
+    a.finished.then(done, done);
+  }
+  // una ventana que se abre (box) sobre su fondo oscuro (bg, que aparece)
+  function winPop(bg, box) {
+    winAnim(bg, { opacity: 0, transform: 'none' }, 200);
+    if (box && box.classList.contains('panel')) winPopIn(box);
+  }
+
+  // ---------- Pantallas ----------
+  // En escritorio, con una cuenta abierta, las pantallas se abren en la propia pantalla principal: en un panel a la
+  // derecha de los tres recuadros (#screen.docked, que coloca fitHero), con el menú, la barra superior y el logo a la
+  // vista y en uso. En móvil, y en la de Cuenta (sin sesión), ocupan toda la pantalla en lugar del menú, como antes.
+  const SCREENS = {};
+  const docked = () => !!(curScreen && curScreen !== 'login' && D() && DESK.matches && dockFits);
+  // con el panel abierto, la columna del protagonista se aparta a la izquierda; sin él, va centrada sobre el dock
+  // (css/glass.css). Al cambiar, se desliza (.glide, solo mientras dura: así no se mueve al arrancar ni al cambiar la
+  // ventana)
+  let glideT = 0;
+  function sideAside(on) {
+    const m = $('#menu'); if (m.classList.contains('with-screen') === on) return;
+    m.classList.add('glide'); m.classList.toggle('with-screen', on);
+    clearTimeout(glideT); glideT = setTimeout(() => m.classList.remove('glide'), 900);
+  }
+  function applyDock() {
+    const dock = docked();
+    $('#screen').classList.toggle('docked', dock);
+    $('#menu').classList.toggle('hidden', !!curScreen && !dock);
+    sideAside(dock);
+    if (dock) renderMenu(); // el menú al día (marca la opción abierta) y el panel en su sitio (fitHero)
+  }
+  // Con la Colección abierta (18-11-2026), para que vaya fluida: el fondo animado del menú se queda quieto (bgHold, ver
+  // uiLoop) y no hay más animaciones que las de los personajes (las fotos que giran al pasar el ratón y la ficha:
+  // #screen.scr-col y body.col-open, en css/style.css). Su diseño en pixel art es ya el de toda la web (ver «PIXEL ART EN
+  // TODA LA WEB» en css/style.css)
+  let bgHold = false, caseHold = false;
+  function colMode(on) {
+    bgHold = on;
+    $('#screen').classList.toggle('scr-col', on);
+    document.body.classList.toggle('col-open', on);
+  }
+  function openScreen(name, arg, noPush) {
+    if (!noPush && curScreen) stack.push([curScreen, UI._arg]);
+    curScreen = name; UI._arg = arg;
+    colMode(name === 'collection');
+    // lo de la pantalla anterior se quita ya: si no, el navegador lo volvería a medir entero al colocar el menú y el
+    // panel (applyDock → fitHero) y al subir el panel arriba, para tirarlo justo después (abrir la Colección costaba el
+    // doble). Ninguna pantalla usa lo que había antes (la Colección apunta aparte por dónde iba: colPos)
+    colSave();
+    $('#scr-body').textContent = '';
+    const was = !$('#screen').classList.contains('hidden'); // (ya abierto: se cambia de pantalla)
+    $('#screen').classList.remove('hidden');
+    // (en Cuenta, sin sesión, no hay dock: ver css/glass.css)
+    $('#screen').classList.toggle('scr-login', name === 'login');
+    applyDock();
+    // el dock marca la pantalla abierta (en el panel ya lo hace renderMenu; a pantalla completa, aquí)
+    if (D() && name !== 'login') Dock.go(dockKey());
+    $('#screen').scrollTop = 0;
+    SCREENS[name](arg);
+    topbar();
+    // al abrirse, el panel entero crece desde su centro (winPopIn); si ya estaba abierto, el título y el contenido nuevos
+    // aparecen (winAnim)
+    if (!was) winPopIn($('#screen'));
+    else { winAnim($('#scr-title'), { opacity: 0, transform: 'translateY(8px)' }, 320); winAnim($('#scr-body'), { opacity: 0, transform: 'none' }, 280); }
+  }
+  // pantalla del panel que marca el menú: la abierta o, si desde ella se abrió otra, la primera
+  const dockRoot = () => (docked() ? (stack.length ? stack[0][0] : curScreen) : null);
+  // desde el menú principal (sus opciones, el protagonista, los récords o la cuenta): abre la pantalla en lugar de la
+  // que haya abierta (y «Volver» cierra el panel) o, si es la que ya está abierta (la marcada), cierra el panel
+  const goScreen = (name, arg) => {
+    if (dockRoot() === name) { UI.home(); return; }
+    stack = []; openScreen(name, arg, true);
+  };
+  function closeScreen() {
+    click();
+    const prev = stack.pop();
+    if (prev) { curScreen = null; openScreen(prev[0], prev[1], true); return; }
+    UI.home();
+  }
+  UI.home = () => { colSave(); colMode(false); stack = []; curScreen = null; $('#screen').classList.add('hidden'); $('#screen').classList.remove('docked'); $('#menu').classList.remove('hidden'); sideAside(false); renderMenu(); };
+  function setScreen(title, html, noBack) {
+    $('#scr-title').textContent = title;
+    $('#scr-back').style.visibility = noBack ? 'hidden' : 'visible';
+    $('#scr-body').innerHTML = html;
+  }
+  const refresh = () => { SCREENS[curScreen](UI._arg); topbar(); if (docked()) renderMenu(); };
+
+  // ===== Cuenta =====
+  SCREENS.login = () => {
+    const list = Save.profiles();
+    setScreen('Cuenta ninja', `<div class="panel login">
+      <h3>Bienvenido a la aldea</h3>
+      <p class="muted">Crea tu cuenta ninja o entra con una existente. El progreso (colección de ninjas, ShuriKoins, llaves y misiones) se guarda en este dispositivo.</p>
+      <input id="lg-name" type="text" maxlength="16" placeholder="Nombre ninja" autocomplete="off">
+      <input id="lg-pin" type="password" maxlength="8" placeholder="PIN (opcional, para proteger tu cuenta)" inputmode="numeric">
+      <div class="row" style="justify-content:center;margin-top:8px"><button class="btn big" id="lg-go">Entrar</button></div>
+      <p id="lg-msg" class="yellow"></p>
+      ${list.length ? '<div class="muted">Cuentas en este dispositivo:</div><div class="plist">' + list.map((p) => `<button class="btn ghost small" data-n="${p.name}">${p.name}${p.pin ? ' 🔒' : ''}</button>`).join('') + '</div>' : ''}
+      <hr style="border-color:rgba(240,190,255,.25)">
+      <h3>¿Vienes de otro dispositivo?</h3>
+      <p class="muted">Pega el código de transferencia que generaste en Ajustes → Cuenta.</p>
+      <textarea id="lg-code" placeholder="SS1-…"></textarea>
+      <button class="btn blue" id="lg-imp">Importar progreso</button>
+    </div>`, true);
+    $('#lg-go').onclick = () => { const r = Save.login($('#lg-name').value, $('#lg-pin').value); if (!r.ok) { $('#lg-msg').textContent = r.msg; return; } SS.Audio.unlock(); applyVolume(); SS.Perf && SS.Perf.apply(D().settings); UI.home(); toast('¡Hola, ' + D().name + '!'); };
+    $('#lg-name').onkeydown = (e) => { if (e.key === 'Enter') $('#lg-go').click(); };
+    $$('.plist button').forEach((b) => (b.onclick = () => { $('#lg-name').value = b.dataset.n; $('#lg-pin').focus(); }));
+    $('#lg-imp').onclick = () => { const r = Save.importCode($('#lg-code').value); toast(r.msg); if (r.ok) UI.home(); };
+  };
+
+  // ===== Jugar: entra directamente en partida =====
+  // Con el personaje elegido y la técnica inicial que tiene elegida en su Entrenamiento (Save.startTech: la gratis de su
+  // ficha o una comprada; las demás se consiguen al subir de nivel). El mapa de territorios y la pantalla de jutsus
+  // iniciales se retiraron: están en _retirado/antes-de-partida-por-tiempo/. (Antes empezaba con las primeras de su
+  // `pool`; y hasta el 29-11-2026, en el último territorio desbloqueado: ver _retirado/territorios/.)
+  function playNow() {
+    const d = D(), id = d.selected, ch = SS.CHARS[id];
+    if (!ch || !d.chars[id] || !d.chars[id].owned) { toast('Necesitas un personaje para jugar.'); return; }
+    const pick = [Save.startTech(id)];
+    d.chars[id].loadout = pick.slice(); Save.persist();
+    startGame(pick);
+  }
+
+  // ===== Colección =====
+  // Rediseñada el 17-11-2026. Arriba, las secciones por anime y una barra con el buscador, los filtros, el orden y el
+  // progreso. Debajo, lo principal: la rejilla de personajes (agrupada por rareza, con la cabecera de cada grupo fija al
+  // deslizar) y, a su derecha, la ficha del que se está viendo. En el panel de escritorio, si hay sitio (fitCol), la
+  // barra se queda arriba y la rejilla y la ficha se deslizan cada una por su lado; si no (o en móvil), todo seguido,
+  // con la ficha encima de la rejilla. Clic en una tarjeta: su ficha, sin redibujar la rejilla. Al pasar el ratón por
+  // una tarjeta aparece encima de ella el botón «Seleccionar» (la pone en uso para combatir); en las que faltan,
+  // «Conseguir» (lleva a las cajas de su anime en la Tienda; hasta el 01-12-2026, «Invocar», a su banner), y en la que
+  // está en uso, «En uso». En pantallas táctiles, en la tocada.
+  // Desde el 18-11-2026, en pixel art y sin más animaciones que las de los personajes (colMode, #screen.scr-col)
+  let colSel = null;
+  // Sección (anime) y filtros de la Colección; se recuerdan mientras el juego está abierto
+  const colF = { anime: 'all', rar: new Set(), fav: false, own: 'all', sort: 'rarity', dir: 1, q: '' };
+  const ALL_ANIME = { id: 'all', name: 'Todos', icon: 'i_album', color: '#ffd84a' };
+  const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const isOwned = (id) => !!(D().chars[id] && D().chars[id].owned);
+  const colActive = () => !!(colF.rar.size || colF.fav || colF.own !== 'all' || colF.q.trim());
+  const inAnime = (id) => colF.anime === 'all' || (!!SS.CHARS[id] && SS.CHARS[id].anime === colF.anime);
+  function colIds() {
+    const q = norm(colF.q.trim());
+    return SS.CHAR_ORDER.filter((id) => {
+      const c = SS.CHARS[id];
+      return inAnime(id) && (!colF.rar.size || colF.rar.has(c.rarity)) && (!colF.fav || Save.isFav(id)) && (colF.own === 'all' || (colF.own === 'owned') === isOwned(id)) && (!q || norm(c.name).includes(q) || norm(c.short).includes(q));
+    });
+  }
+  const animeOf = (id) => SS.ANIMES.find((a) => a.id === SS.CHARS[id].anime) || ALL_ANIME;
+  const colArrow = (k) => (colF.sort !== k ? '' : k === 'name' ? (colF.dir > 0 ? ' A-Z' : ' Z-A') : colF.dir > 0 ? ' ↑' : ' ↓');
+  // lupa en pixel art (9 × 9) del buscador
+  const SVG_FIND = '<svg viewBox="0 0 9 9" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0H5V1H6V2H7V5H6V6H5V7H2V6H1V5H0V2H1V1H2ZM2 1V2H1V5H2V6H5V5H6V2H5V1Z" fill="currentColor" fill-rule="evenodd"/><path d="M6 6H7V7H8V8H9V9H7V8H6V7H5V6H6Z" fill="currentColor"/></svg>';
+  const setFav = (b, on) => { b.classList.toggle('on', on); b.textContent = on ? '★' : '☆'; b.title = on ? 'Quitar de favoritos' : 'Añadir a favoritos'; };
+  // botón que aparece sobre la tarjeta al pasar el ratón: Seleccionar (ponerlo en uso), En uso o Conseguir (si falta: lleva a
+  // las cajas de su anime en la Tienda; hasta el 01-12-2026, «Invocar», a su banner de la Invocación). «Seleccionar» lleva
+  // también «Elegir», que es lo que se ve en las tarjetas estrechas (móvil), donde la palabra larga no cabe: ver .cc-act .sh
+  // (y «Conseguir», «Obtener», desde el 03-12-2026: en las estrechas se salía de la foto y tocaba sus bordes)
+  const colAct = (id, o, use) => (!o ? `<button class="cc-act get" data-get="${id}" aria-label="Conseguir"><span class="lg">Conseguir</span><span class="sh">Obtener</span></button>` : use ? '<span class="cc-act on">En uso</span>' : `<button class="cc-act" data-use="${id}" aria-label="Seleccionar"><span class="lg">Seleccionar</span><span class="sh">Elegir</span></button>`);
+  function colCard(id) {
+    const d = D(), c = SS.CHARS[id], s = d.chars[id], o = !!(s && s.owned), fav = Save.isFav(id), use = d.selected === id;
+    return `<div class="ccard rar${c.rarity}${o ? '' : ' locked'}${id === colSel ? ' sel' : ''}${use ? ' inuse' : ''}" data-id="${id}" tabindex="0" aria-label="${c.name}">`
+      + `<div class="cc-art">${photo(id, 'hov')}${colAct(id, o, use)}</div><div class="cc-nm">${c.short}</div>`
+      + (o && s.rank ? `<div class="rk-stars">${'★'.repeat(s.rank)}</div>` : '')
+      + (use ? '<span class="cur">EN USO</span>' : '') + (o ? '' : `<img class="lock mic" src="${SS.Icons.url('i_lock', 2)}" alt="Bloqueado" draggable="false">`)
+      + `<button class="fav ${fav ? 'on' : ''}" data-fav="${id}" title="${fav ? 'Quitar de favoritos' : 'Añadir a favoritos'}">${fav ? '★' : '☆'}</button></div>`;
+  }
+  // Rejilla filtrada: agrupada por rareza (con lo conseguido de cada grupo) u ordenada por nombre
+  function colListHtml() {
+    const ids = colIds();
+    if (!ids.length) return `<div class="col-none"><p class="muted">Ningún personaje coincide con los filtros.</p>${colActive() ? '<button class="btn small ghost" data-clear>Quitar filtros</button>' : ''}</div>`;
+    if (colF.sort === 'name') { ids.sort((a, b) => SS.CHARS[a].short.localeCompare(SS.CHARS[b].short, 'es') * colF.dir); return `<div class="col-cards">${ids.map(colCard).join('')}</div>`; }
+    const rs = colF.dir > 0 ? SS.RARITY : SS.RARITY.slice().reverse();
+    return rs.map((R) => {
+      const g = ids.filter((id) => SS.CHARS[id].rarity === R.id);
+      return g.length ? `<section class="col-group"><div class="col-gh rar${R.id}"><span class="rtext">${R.name}</span><span class="muted">${g.filter(isOwned).length}/${g.length}</span></div><div class="col-cards">${g.map(colCard).join('')}</div></section>` : '';
+    }).join('');
+  }
+  // Ficha del personaje que se está viendo
+  function colDetailHtml(id) {
+    const d = D(), ch = SS.CHARS[id], st = Save.charState(id), owned = st.owned, A = animeOf(id), use = d.selected === id, fav = Save.isFav(id);
+    const S = ch.stats, rk = 1 + st.rank * SS.RANK_BONUS;
+    const stats = [['Vida', Math.round(S.hp * rk)], ['Velocidad', Math.round(S.spd * 100) + '%'], ['Daño', Math.round((S.dmg || 1) * rk * 100) + '%'], ['Armadura', S.armor || 0], ['Regeneración', (S.regen || 0) + '/s'], ['Crítico', Math.round((S.crit || 0.05) * 100) + '%']];
+    // (hasta el 04-12-2026, al final, «Técnicas»: su técnica inicial y sus favoritas, con su tipo; quitado a petición. La
+    // técnica inicial se ve y se cambia en el Entrenamiento)
+    // sus tipos (tabla de tipos), con el botón de la tabla al lado (desde el 04-12-2026, a petición, solo eso: sin «Recibe
+    // más/menos daño de», que sigue en la tabla de la pausa y del Entrenamiento)
+    const nt = (ch.tipos || []).length;
+    const tipos = nt ? `<div class="cd-tipos"><div class="cd-tp"><small>${nt > 1 ? 'Tipos' : 'Tipo'}</small>${tiposHtml(ch.tipos)}<button class="btn small ghost" id="ch-tipos">Tabla de tipos</button></div></div>` : '';
+    // (desde el 04-12-2026, a petición, sin «Cuerpo a cuerpo» / «A distancia» junto a la rareza y sin la descripción del
+    // personaje; role y desc siguen en js/data/characters.js, pero ya no se enseñan)
+    return `<div class="cd-art frame rar${ch.rarity}">${showArt(id, 'big' + (owned ? '' : ' silhouette'), animCycle(id), true, true)}</div>
+      <div class="cd-name"><h3>${ch.name}</h3><button class="fav big ${fav ? 'on' : ''}" id="ch-fav" title="${fav ? 'Quitar de favoritos' : 'Añadir a favoritos'}">${fav ? '★' : '☆'}</button></div>
+      <div class="cd-tags"><span class="rtag rar${ch.rarity}">${RN(ch.rarity).name}</span><span class="cd-anime" data-ctx="serie">${ic(A.icon)}${A.name}</span></div>
+      ${tipos}
+      ${owned ? `<div class="cd-act">${use ? '<span class="cd-inuse">En uso</span>' : '<button class="btn" id="ch-sel">Seleccionar</button>'}</div>
+        <div class="cd-stats">${stats.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+        <div class="cd-rank"><span>Rango <b>${SS.RANKS[st.rank]}</b></span><span class="cd-pips" title="Rango ${st.rank} de 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= st.rank ? 'on' : ''}"></i>`).join('')}</span>${st.rank < 5 ? `<button class="btn small blue" id="ch-rank">Ascender · ${fmt(SS.rankCost(ch.rarity, st.rank))} ShuriKoins</button>` : '<span class="yellow">MÁX</span>'}</div>
+        <div class="cd-note muted">Cada rango: +7% vida y daño</div>`
+      // (sin él: de qué cajas sale y su probabilidad en cada una; hasta el 01-12-2026, la de la Invocación)
+      : `<div class="cd-get"><div>${ic('k_' + SS.BOXES.reduce((a, B) => (SS.boxOdds(ch.anime, B.id).per[ch.rarity] > SS.boxOdds(ch.anime, a.id).per[ch.rarity] ? B : a)).key)} Consíguelo en las cajas de <b data-ctx="serie">${A.name}</b> en la Tienda</div><div class="muted cd-odds">Probabilidad en cada caja: ${SS.BOXES.map((B) => `<span class="nw"><span class="rtext rar${B.rar}">${B.cat}</span> <b class="yellow">${pct(SS.boxOdds(ch.anime, B.id).per[ch.rarity])}%</b></span>`).join(' · ')}</div><button class="btn blue" id="ch-shop">Ir a la Tienda</button></div>`}`;
+  }
+  SCREENS.collection = (selId) => {
+    const d = D();
+    const anime = SS.ANIMES.find((a) => a.id === colF.anime) || ALL_ANIME, col = Save.collection(colF.anime);
+    const tabs = `<div class="col-tabs">${[ALL_ANIME].concat(SS.ANIMES).map((A) => { const p = Save.collection(A.id); return `<button class="atab ${colF.anime === A.id ? 'on' : ''}" data-anime="${A.id}" data-ctx="serie" style="--ac:${A.color}" title="${A.name}">${ic(A.icon)}<span class="at-t"><span class="an">${A.name}</span><small>${p.total ? p.chars + '/' + p.total : 'Próximamente'}</small></span></button>`; }).join('')}</div>`;
+    // Sección sin personajes todavía (o ningún personaje en el juego)
+    if (!col.total) {
+      const txt = colF.anime === 'all' ? 'Todavía no hay personajes: los nuevos llegarán en una próxima actualización.' : 'Próximamente: los personajes de ' + anime.name + ' llegarán en una próxima actualización.';
+      setScreen('Colección', `<div class="colx"><div class="cx-top">${tabs}</div><div class="panel box col-empty" data-ctx="serie">${SS.Icons.img(anime.icon, 4)}<h3>${anime.name}</h3><p class="muted">${txt}</p></div></div>`);
+      bindColTop();
+      return;
+    }
+    selId = selId || colSel || d.selected;
+    if (!SS.CHARS[selId]) selId = SS.CHAR_ORDER.find(inAnime) || SS.CHAR_ORDER[0];
+    colSel = selId; UI._arg = selId;
+    // al volver a la misma sección (al redibujarla, p. ej. tras ascender, o al abrirla otra vez) cada columna sigue por
+    // donde iba: colPos, que se apunta al salir de la Colección (colSave), así no hace falta conservar la pantalla anterior
+    colSave();
+    const keepL = colPos.sec === colF.anime ? colPos.top : null, keepD = colPos.id === selId ? colPos.dtop : 0;
+    const chip = (attr, label, on, cls = '') => `<button class="chip ${cls} ${on ? 'on' : ''}" ${attr}>${label}</button>`;
+    const bar = `<div class="cx-bar panel">
+      <div class="cx-row">
+        <label class="cx-search">${SVG_FIND}<input type="text" id="col-q" placeholder="Buscar personaje…" value="${esc(colF.q)}" autocomplete="off" spellcheck="false" aria-label="Buscar personaje"><button class="cx-x" type="button" title="Borrar la búsqueda" ${colF.q ? '' : 'hidden'}>✕</button></label>
+        <div class="cx-sort"><span class="lbl">Ordenar</span>${chip('data-sort="rarity"', 'Rareza<i>' + colArrow('rarity') + '</i>', colF.sort === 'rarity')}${chip('data-sort="name"', 'Nombre<i>' + colArrow('name') + '</i>', colF.sort === 'name')}</div>
+        <div class="cx-prog" title="${col.chars} de ${col.total} personajes conseguidos"><div class="cx-pt"><b class="yellow">${col.chars}</b>/${col.total} <span class="muted">· ${col.pct}%</span></div><div class="col-bar"><div style="width:${col.pct}%"></div></div></div>
+      </div>
+      <div class="cx-row">
+        <div class="cx-chips">${SS.RARITY.map((R) => chip(`data-rar="${R.id}"`, `<span class="cx-dot"></span>${R.name}`, colF.rar.has(R.id), 'rar' + R.id)).join('')}</div>
+        <span class="cx-sep"></span>
+        <div class="cx-chips">${chip('data-f="fav"', '★ Favoritos', colF.fav)}${chip('data-own="owned"', 'Conseguidos', colF.own === 'owned')}${chip('data-own="missing"', 'Faltan', colF.own === 'missing')}</div>
+        <span class="sp"></span><span class="cx-count muted" id="col-count">${colCountText()}</span><button class="chip clear" data-clear ${colActive() ? '' : 'hidden'}>✕ Quitar filtros</button>
+      </div>
+    </div>`;
+    // Rapidez: el navegador mide la pantalla una sola vez (antes, tres). Sale ya con la colocación de la última vez
+    // (colFit: .fit o .stick y sus medidas, que casi nunca cambian), fitCol mide primero y solo la corrige si ha cambiado
+    // la ventana, y lo que viene después (eventos, barra, deslizar) no cambia nada que haya que volver a medir
+    setScreen('Colección', `<div class="colx${colFit.cls}" style="${colFit.style}"><div class="cx-top">${tabs}${bar}</div>
+      <div class="cx-main"><div class="cx-list panel${CV ? ' cv' : ''}" data-sec="${colF.anime}"${colCardH ? ` style="--cc-h:${colCardH.toFixed(2)}px"` : ''}>${colListHtml()}</div><aside class="cx-detail panel" data-id="${selId}">${colDetailHtml(selId)}</aside></div></div>`);
+    fitCol();
+    bindColTop(); bindColList(); bindColDetail(selId); colSyncBar();
+    // al entrar, la rejilla muestra centrada la tarjeta del que se ve (si se desliza por su cuenta)
+    const l = $('.cx-list'), dt = $('.cx-detail');
+    if (keepL !== null) l.scrollTop = keepL;
+    else if ($('.colx').classList.contains('fit')) { const c = $(`.ccard[data-id="${selId}"]`); if (c) l.scrollTop = Math.max(0, c.offsetTop - (l.clientHeight - c.offsetHeight) / 2); }
+    dt.scrollTop = keepD;
+    colSave();
+    if (colRO) { colRO.disconnect(); colRO.observe($('#screen')); colRO.observe($('.cx-top')); }
+  };
+  // por dónde iba cada columna (sección y deslizamiento de la rejilla, personaje y deslizamiento de la ficha) y la
+  // última colocación de la Colección (clases y medidas que pone fitCol)
+  const colPos = { sec: null, top: 0, id: null, dtop: 0 }, colFit = { cls: '', style: '' };
+  let colCardH = 0; // alto (de contenido) de una tarjeta de la rejilla, que mide fitCol (ver CV)
+  // apunta por dónde va cada columna de la Colección, si está a la vista (con el panel cerrado no se puede medir)
+  function colSave() {
+    const l = $('.cx-list'), dt = $('.cx-detail');
+    if (!l || $('#screen').classList.contains('hidden')) return;
+    colPos.sec = l.dataset.sec; colPos.top = l.scrollTop;
+    if (dt) { colPos.id = dt.dataset.id; colPos.dtop = dt.scrollTop; }
+  }
+  const colCountText = () => { const k = colIds().length, t = Save.collection(colF.anime).total; return k === t ? t + ' personajes' : k + ' / ' + t; }; // (antes «5 de 60»: sin palabras, no hay que traducirlo)
+  // En el panel de escritorio, si es ancho (--cx-wide, que pone el CSS) y las dos columnas tienen al menos 260 px de
+  // alto (una fila de tarjetas entera), la Colección mide justo lo que le queda al panel: la barra se queda arriba y la
+  // rejilla y la ficha se deslizan cada una por su lado (.fit). Ancho pero más bajo (.stick): se desliza el panel entero
+  // y la ficha se queda a la vista a la derecha, bajo la cabecera. Estrecho o en móvil, todo seguido en una columna
+  function fitCol() {
+    const x = $('.colx'), scr = $('#screen'), top = $('.cx-top'); if (!x || !top || !$('.cx-main')) return;
+    if (scr.classList.contains('hidden')) return; // con el panel cerrado no hay nada que colocar (y se borraría colFit)
+    const wide = scr.classList.contains('docked') && getComputedStyle(x).getPropertyValue('--cx-wide').trim() === '1';
+    let h = 0, fit = false;
+    if (wide) {
+      // (con el panel creciendo al abrirse, la distancia que se mide sale con su escala: winK)
+      const y = (x.getBoundingClientRect().top - scr.getBoundingClientRect().top) / winK(scr) - scr.clientTop + scr.scrollTop;
+      h = Math.floor(scr.clientHeight - y - (parseFloat(getComputedStyle(scr).paddingBottom) || 0)) - 1;
+      fit = h - top.offsetHeight - 12 >= 260;
+    }
+    // (solo se escribe lo que cambia: escribir lo mismo obligaría a volver a medir)
+    const sv = (p, v) => { if (v === null) { if (x.style.getPropertyValue(p)) x.style.removeProperty(p); } else if (x.style.getPropertyValue(p) !== v) x.style.setProperty(p, v); };
+    x.classList.toggle('fit', fit);
+    x.classList.toggle('stick', wide && !fit);
+    sv('--cx-h', fit ? h + 'px' : null);
+    let st = 0;
+    if (wide && !fit) { const head = $('#screen .screen-head'); st = (head ? head.offsetHeight : 0) + 12; }
+    sv('--cx-st', st ? st + 'px' : null);
+    sv('--cx-dh', st ? Math.max(200, scr.clientHeight - st - 12) + 'px' : null);
+    colFit.cls = fit ? ' fit' : wide ? ' stick' : ''; colFit.style = x.getAttribute('style') || '';
+    // alto de las tarjetas que el navegador se salta (ver CV): el de una de verdad (todas miden lo mismo), para que la
+    // rejilla mida lo mismo que entera y no salte al deslizarla. Se guarda (colCardH) y la rejilla nueva sale ya con él
+    const l = x.querySelector('.cx-list.cv'), cc = l && l.querySelector('.ccard');
+    if (cc) {
+      cc.style.contentVisibility = 'visible';
+      const b = trueRect(cc), s = getComputedStyle(cc);
+      cc.style.contentVisibility = '';
+      const h = b.height - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom) - parseFloat(s.borderTopWidth) - parseFloat(s.borderBottomWidth);
+      if (h > 0 && Math.abs(h - colCardH) > 0.01) colCardH = h;
+      if (colCardH && l.style.getPropertyValue('--cc-h') !== colCardH.toFixed(2) + 'px') l.style.setProperty('--cc-h', colCardH.toFixed(2) + 'px');
+    }
+    // las tarjetas pueden haber cambiado de tamaño: las fotos se vuelven a medir una vez. Solo si ha cambiado algo de lo
+    // que depende (04-12-2026: el observador avisa siempre al empezar a vigilar, y cada vez que se abría la Colección se
+    // volvían a preparar todas las fotos a la vista sin hacer falta, otra vez su trabajo y su subida a la tarjeta
+    // gráfica). Las de una rejilla recién montada se preparan igual: son lienzos nuevos
+    const sig = [x.className, x.getAttribute('style'), colCardH.toFixed(2), x.clientWidth].join('|');
+    if (sig !== colSig) { colSig = sig; bumpPhotos(); }
+  }
+  let colSig = '';
+  const colRO = window.ResizeObserver ? new ResizeObserver(() => fitCol()) : null;
+  // Ver la ficha de un personaje (sin redibujar la rejilla); en una sola columna, la ficha sube a la vista
+  function colInspect(id, scroll) {
+    const dt = $('.cx-detail'); if (!dt || !SS.CHARS[id]) return;
+    colSel = id; UI._arg = id;
+    $$('.ccard.sel').forEach((c) => c.classList.remove('sel'));
+    const c = $(`.ccard[data-id="${id}"]`); if (c) c.classList.add('sel');
+    dt.dataset.id = id; dt.innerHTML = colDetailHtml(id); dt.scrollTop = 0; bindColDetail(id);
+    // (sin animación de entrada: la ficha nueva sale ya en su sitio, y se va a ella de golpe, sin deslizar despacio)
+    if (scroll && !$('.colx').classList.contains('fit')) dt.scrollIntoView({ block: 'start' });
+  }
+  // Ponerlo en uso: su tarjeta y la del que estaba pasan a «En uso» / «Seleccionar», su ficha, y el protagonista
+  function colEquip(id) {
+    const d = D(); if (!isOwned(id) || d.selected === id) return;
+    click(); d.selected = id; Save.persist(); toast(SS.CHARS[id].short + ' listo para el combate');
+    $$('.ccard').forEach((c) => { if (c.dataset.id === id || c.classList.contains('inuse')) colSyncCard(c); });
+    colInspect(id);
+    if (docked()) renderMenu();
+  }
+  function colSyncCard(c) {
+    const id = c.dataset.id, use = D().selected === id, o = isOwned(id);
+    c.classList.toggle('inuse', use);
+    const cur = c.querySelector('.cur'); if (use && !cur) c.insertAdjacentHTML('beforeend', '<span class="cur">EN USO</span>'); else if (!use && cur) cur.remove();
+    const a = c.querySelector('.cc-act'); if (a) { a.insertAdjacentHTML('afterend', colAct(id, o, use)); const n = a.nextElementSibling; a.remove(); bindAct(n); }
+  }
+  function colFavSync(id, on) {
+    if (colF.fav) colUpdateList(true);
+    else { const b = $(`.ccard[data-id="${id}"] .fav`); if (b) setFav(b, on); }
+    const f = $('#ch-fav'); if (f && colSel === id) setFav(f, on);
+  }
+  function colUpdateList(keep) {
+    const l = $('.cx-list'); if (!l) return;
+    const y = l.scrollTop;
+    l.innerHTML = colListHtml(); bindColList();
+    l.scrollTop = keep ? y : 0;
+    colSyncBar();
+  }
+  // estado de la barra (chips encendidos, flechas del orden, borrar, cuántos se ven) sin redibujarla (el buscador
+  // no pierde lo que se está escribiendo)
+  function colSyncBar() {
+    $$('.cx-bar [data-rar]').forEach((b) => b.classList.toggle('on', colF.rar.has(+b.dataset.rar)));
+    $$('.cx-bar [data-f="fav"]').forEach((b) => b.classList.toggle('on', colF.fav));
+    $$('.cx-bar [data-own]').forEach((b) => b.classList.toggle('on', colF.own === b.dataset.own));
+    $$('.cx-bar [data-sort]').forEach((b) => { b.classList.toggle('on', colF.sort === b.dataset.sort); const i = b.querySelector('i'); if (i && i.textContent !== colArrow(b.dataset.sort)) i.textContent = colArrow(b.dataset.sort); });
+    // (como en fitCol, solo lo que cambia)
+    const cb = $('.cx-bar [data-clear]'); if (cb && cb.hidden !== !colActive()) cb.hidden = !colActive();
+    const qx = $('.cx-x'); if (qx && qx.hidden !== !colF.q) qx.hidden = !colF.q;
+    const n = $('#col-count'); if (n && n.textContent !== colCountText()) n.textContent = colCountText();
+  }
+  const colClear = () => { click(); colF.rar.clear(); colF.fav = false; colF.own = 'all'; colF.q = ''; const q = $('#col-q'); if (q) q.value = ''; colUpdateList(); };
+  function bindAct(b) {
+    if (!b || b.tagName !== 'BUTTON') return;
+    b.onclick = (e) => { e.stopPropagation(); if (b.dataset.use) colEquip(b.dataset.use); else if (b.dataset.get) { click(); openScreen('shop', SS.CHARS[b.dataset.get].anime); } };
+  }
+  function bindColList() {
+    $$('.ccard').forEach((c) => {
+      c.onclick = () => { if (colSel === c.dataset.id) return; click(); colInspect(c.dataset.id, true); };
+      c.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); c.click(); } };
+      bindAct(c.querySelector('.cc-act'));
+    });
+    $$('.ccard .fav').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); click(); colFavSync(b.dataset.fav, Save.toggleFav(b.dataset.fav)); }));
+    $$('.cx-list [data-clear]').forEach((b) => (b.onclick = colClear));
+  }
+  function bindColTop() {
+    const d = D();
+    // pestañas que no caben: la rueda del ratón las desliza de lado, y la abierta se ve siempre
+    const tabs = $('.cx-top .col-tabs');
+    if (tabs) {
+      tabs.onwheel = (e) => { if (tabs.scrollWidth > tabs.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); tabs.scrollLeft += e.deltaY; } };
+      const on = tabs.querySelector('.atab.on');
+      if (on && tabs.scrollWidth > tabs.clientWidth) { const x = on.getBoundingClientRect().left - tabs.getBoundingClientRect().left + tabs.scrollLeft; tabs.scrollLeft = Math.max(0, x + on.offsetWidth / 2 - tabs.clientWidth / 2); }
+    }
+    $$('.col-tabs [data-anime]').forEach((b) => (b.onclick = () => {
+      if (colF.anime === b.dataset.anime) return;
+      click(); colF.anime = b.dataset.anime;
+      // al cambiar de sección se muestra un personaje de ese anime (el que está en uso si pertenece a él)
+      if (!inAnime(colSel)) { const ids = SS.CHAR_ORDER.filter(inAnime); colSel = ids.includes(d.selected) ? d.selected : ids[0] || colSel; }
+      SCREENS.collection(colSel);
+    }));
+    $$('.cx-bar [data-rar]').forEach((b) => (b.onclick = () => { click(); const r = +b.dataset.rar; if (colF.rar.has(r)) colF.rar.delete(r); else colF.rar.add(r); colUpdateList(); }));
+    $$('.cx-bar [data-f="fav"]').forEach((b) => (b.onclick = () => { click(); colF.fav = !colF.fav; colUpdateList(); }));
+    $$('.cx-bar [data-own]').forEach((b) => (b.onclick = () => { click(); colF.own = colF.own === b.dataset.own ? 'all' : b.dataset.own; colUpdateList(); }));
+    $$('.cx-bar [data-sort]').forEach((b) => (b.onclick = () => { click(); if (colF.sort === b.dataset.sort) colF.dir = -colF.dir; else { colF.sort = b.dataset.sort; colF.dir = 1; } colUpdateList(); }));
+    $$('.cx-bar [data-clear]').forEach((b) => (b.onclick = colClear));
+    const q = $('#col-q'); if (!q) return;
+    q.oninput = () => { colF.q = q.value; colUpdateList(); };
+    q.onkeydown = (e) => { if (e.key === 'Escape' && q.value) { e.stopPropagation(); q.value = ''; colF.q = ''; colUpdateList(); } };
+    const qx = $('.cx-x'); if (qx) qx.onclick = (e) => { e.preventDefault(); click(); q.value = ''; colF.q = ''; colUpdateList(); q.focus(); };
+  }
+  function bindColDetail(id) {
+    const ch = SS.CHARS[id], st = Save.charState(id);
+    const sb = $('#ch-sel'); if (sb) sb.onclick = () => colEquip(id);
+    const gb = $('#ch-shop'); if (gb) gb.onclick = () => { click(); openScreen('shop', ch.anime); };
+    const rb = $('#ch-rank'); if (rb) rb.onclick = () => { if (!Save.spend(SS.rankCost(ch.rarity, st.rank))) { toast('No tienes suficientes ShuriKoins.'); return; } st.rank++; Save.persist(); SS.Audio.sfx('levelup'); toast(ch.short + ' asciende a ' + SS.RANKS[st.rank]); refresh(); };
+    const fb = $('#ch-fav'); if (fb) fb.onclick = () => { click(); const on = Save.toggleFav(id); toast(on ? ch.short + ' añadido a favoritos' : ch.short + ' quitado de favoritos'); colFavSync(id, on); };
+    const tb = $('#ch-tipos'); if (tb) tb.onclick = tiposDialog;
+  }
+
+  // ===== Entrenamiento (de cada personaje) =====
+  // Es el del personaje elegido (el de la caja de la pantalla de inicio, que se ve a su lado): todo lo que se compra se
+  // guarda en su ficha (d.chars[id]) y solo cuenta en sus partidas (desde el 18-11-2026; antes era de toda la cuenta).
+  // Desde el 05-12-2026 (a petición del usuario) va en tres pestañas (trTab, las de Ajustes: .set-tabs .atab), y se
+  // recuerda la abierta mientras el juego está abierto:
+  // - Habilidades (la primera): las técnicas que puede usar el personaje, solo las de su tipo (SS.charJutsus, en
+  //   js/data/tipos.js: son también las únicas que le salen al subir de nivel en la partida). Arriba, sus tipos, cuántas
+  //   tiene y qué significa; debajo, las técnicas como pequeñas tarjetas (las de la Colección en pequeño, .ccard.tk: su
+  //   icono y su nombre), agrupadas por tipo (dos grupos si tiene dos tipos; dentro, por clase, TECH_ORDER), con «EN USO»
+  //   en la elegida y un candado en las que aún no tiene; y a su lado (encima, si el panel es estrecho), la ficha de la que
+  //   se está viendo (trSel): su icono, nombre, tipo y clase, qué hace, su botón y qué da cada nivel en la partida. Tocar
+  //   una tarjeta muestra su ficha; su botón (al pasar el ratón o, en pantallas táctiles, en la tocada) y el de la ficha
+  //   la eligen o la compran.
+  //   Técnica inicial: la habilidad activa con la que empieza cada partida. Para elegirla hay que comprarla una vez
+  //   (SS.START_COST ShuriKoins) y queda elegida; luego se cambia entre las que tiene sin pagar. La gratis
+  //   (Save.freeStart, siempre de su tipo) ya es suya.
+  //   (Del 20-11 al 05-12-2026 se elegía en un desplegable bajo las pasivas, con todas las técnicas del juego agrupadas
+  //   por clase, porque todas valían para todos; antes, una tarjeta grande por técnica.)
+  // - Pasivas: las mejoras (SS.TRAINING, con su precio creciente, SS.trainCost): los niveles base de las pasivas de la
+  //   partida (con los que ya empieza cada partida; desde el 20-11-2026) y, detrás, las dos que no son pasivas de la
+  //   partida (crítico y rebarajados; hasta el 23-11-2026 iban aparte, en «Otras mejoras»). (Hasta el 05-12-2026, arriba
+  //   del todo, con «Habilidades pasivas» de título.)
+  // - Tabla de tipos: la tabla entera, con los tipos del personaje (tiposTableHtml; hasta el 05-12-2026, al final).
+  const TECH_ORDER = ['recto', 'linea', 'circulo', 'estallido', 'meteoritos', 'teledirigido', 'invocacion', 'trampa', 'orbital', 'desplegable', 'barrido', 'frontal', 'teletransporte', 'zona'];
+  const TR_TABS = [['hab', 'Habilidades'], ['pas', 'Pasivas'], ['tipos', 'Tabla de tipos']];
+  let trTab = 'hab', trSel = null; // la pestaña abierta y la técnica que se ve en la ficha (se recuerdan al volver)
+  // su clase (su perfil o, si se llama igual que él, como una técnica genérica, su etiqueta: «Invocación»…)
+  const tkKind = (J) => { const n = ((SS.ATTACKS && SS.ATTACKS[J.prof]) || {}).name || J.el; return n === J.name ? J.el : n; };
+  const tkRank = (j) => { const i = TECH_ORDER.indexOf(SS.JUTSU[j].prof); return i < 0 ? 99 : i; };
+  // lo del personaje id: las técnicas de su tipo (list), las que tiene (own: la gratis y las compradas), con la que
+  // empieza (cur) y la gratis (free)
+  const trState = (id) => ({ list: SS.charJutsus(id), own: Save.startTechs(id), cur: Save.startTech(id), free: Save.freeStart(id) });
+  const trOwned = (S) => S.list.filter((j) => S.own.includes(j)).length;
+  // una técnica, como la tarjeta de un personaje: su botón (En uso / Elegir / su precio), «EN USO» y el candado
+  function tkCard(j, S) {
+    const J = SS.JUTSU[j], o = S.own.includes(j), use = j === S.cur;
+    const btn = use ? '<span class="cc-act on">En uso</span>' : o ? `<button class="cc-act" data-pick="${j}">Elegir</button>` : `<button class="cc-act" data-buy="${j}">${fmt(SS.START_COST)}${ic('ryo')}</button>`;
+    return `<div class="ccard tk${o ? '' : ' locked'}${use ? ' inuse' : ''}${j === trSel ? ' sel' : ''}" data-tk="${j}" tabindex="0" title="${J.name} · ${tkKind(J)}${j === S.free ? ' · gratis' : ''}${o ? '' : ' · ' + fmt(SS.START_COST) + ' ShuriKoins'}" aria-label="${J.name}">`
+      + `<div class="cc-art">${ic('j_' + j)}${btn}</div><div class="cc-nm">${J.name}</div>`
+      + (use ? '<span class="cur">EN USO</span>' : '') + (o ? '' : `<img class="lock mic" src="${SS.Icons.url('i_lock', 2)}" alt="Por comprar" draggable="false">`) + '</div>';
+  }
+  // la ficha de una técnica: su icono (en el color de su clase, el de la subida de nivel), nombre, tipo y clase; qué
+  // hace; su botón con lo que es para el personaje, y qué da cada nivel en la partida (J.t: el 1, al conseguirla)
+  function tkDetail(j, S, ch) {
+    const J = SS.JUTSU[j]; if (!J) return '';
+    const o = S.own.includes(j), use = j === S.cur, cat = ((SS.ATTACKS && SS.ATTACKS[J.prof]) || {}).color || '#9a9aa6';
+    const act = use ? '<span class="cd-inuse">En uso</span>' : o ? `<button class="btn" data-pick="${j}">Elegir</button>` : `<button class="btn" data-buy="${j}">Comprar · ${fmt(SS.START_COST)}${ic('ryo')}</button>`;
+    const note = use ? 'Es su técnica inicial: empieza cada partida con ella.' : j === S.free ? 'Gratis: es su técnica de serie.' : o ? 'Comprada: elígela para empezar la partida con ella.' : 'Cómprala para poder elegirla como técnica inicial.';
+    return `<div class="hd-head"><div class="hd-ic" style="--cat:${cat}">${ic('j_' + j)}</div><div class="hd-nm"><h3>${J.name}</h3><div class="hd-tags">${tiposHtml(jTipos(J))}<span class="lvt k-act" style="--cat:${cat}"><b>Activa</b> · ${tkKind(J)}</span></div></div></div>`
+      + `<p class="hd-desc">${J.desc || ''}</p>`
+      + `<div class="hd-act">${act}<small>${note}</small></div>`
+      + `<h4 class="hd-sub">En la partida, por nivel</h4><ol class="hd-lv">${(J.t || []).map((t, i) => `<li><b>${i + 1}</b><span>${t}</span></li>`).join('')}</ol>`;
+  }
+  // la pestaña Habilidades
+  function trHabHtml(id) {
+    const ch = SS.CHARS[id], S = trState(id), ts = ch.tipos || [];
+    if (!S.list.includes(trSel)) trSel = S.cur;
+    const groups = (ts.length ? ts : [null]).map((t) => [t, S.list.filter((j) => !t || SS.JUTSU[j].tipo === t).sort((a, b) => tkRank(a) - tkRank(b))]).filter(([, l]) => l.length);
+    const intro = ts.length > 1 ? ch.short + ' solo puede usar las técnicas de sus dos tipos: son las únicas que le saldrán al subir de nivel en la partida.' : ch.short + ' solo puede usar las técnicas de su tipo: son las únicas que le saldrán al subir de nivel en la partida.';
+    return `<div class="panel hb-top"><div class="hb-tp"><small>${ts.length > 1 ? 'Tipos' : 'Tipo'}</small>${tiposHtml(ts)}<span class="hb-n">Tienes ${trOwned(S)} de ${S.list.length}</span></div>`
+      + `<p class="muted">${intro}</p><p class="muted">Compra las que quieras para poder elegirlas como técnica inicial, la que llevas al empezar cada partida.</p></div>`
+      + `<div class="hb-main"><div class="panel hb-list">${groups.map(([t, l]) => `<section class="tk-group"><div class="tk-gh" style="--rc:${t ? SS.TIPOS[t].color : '#b07aff'}">${t ? tipoHtml(t) : ''}<span class="muted">${l.filter((j) => S.own.includes(j)).length}/${l.length}</span></div>`
+        + `<div class="tk-cards">${l.map((j) => tkCard(j, S)).join('')}</div></section>`).join('')}</div>`
+      + `<aside class="panel hb-detail" data-tk="${trSel}">${tkDetail(trSel, S, ch)}</aside></div>`;
+  }
+  // una mejora de la pestaña Pasivas
+  function upCard(id, t) {
+    const l = Save.trainLevel(id, t.id), max = l >= t.max, cost = SS.trainCost(t, l);
+    return `<div class="panel tcard">${ic(t.icon)}<div style="flex:1"><b>${t.name}</b><div class="muted t12">${t.desc}</div><div class="pips">${Array.from({ length: t.max }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div></div>${max ? '<span class="yellow">MÁX</span>' : `<button class="btn small" data-t="${t.id}">${fmt(cost)} ${ic('ryo')}</button>`}</div>`;
+  }
+  // las pestañas: Habilidades (con cuántas tiene), Pasivas y Tabla de tipos. Sus iconos, siempre los mismos: desde la
+  // noche del 08-12-2026, los del usuario para cada pestaña, i_habilidades (la estrella) e i_pasivas (el escudo), y el
+  // de la tabla de tipos (i_tipos, también suyo). (Del 05-12 al 08-12-2026, el Rasen Shuriken y el de Regeneración; unas
+  // horas del 05-12-2026: el de su técnica gratis, el de Potencia y el rayo, i_bolt)
+  const TR_ICON = { hab: 'i_habilidades', pas: 'i_pasivas', tipos: 'i_tipos' };
+  function trTabsHtml(id) {
+    const S = trState(id), icon = TR_ICON;
+    return TR_TABS.map(([k, t]) => `<button class="atab ${k === trTab ? 'on' : ''}" data-tab="${k}">${ic(icon[k])}<span class="an">${t}</span>${k === 'hab' ? `<small>${trOwned(S)}/${S.list.length}</small>` : ''}</button>`).join('');
+  }
+  SCREENS.train = () => {
+    const d = D(), id = d.selected, ch = SS.CHARS[id];
+    if (!ch || !d.chars[id] || !d.chars[id].owned) { setScreen('Entrenamiento', '<p class="muted">Necesitas un personaje para entrenar.</p>'); return; }
+    if (!TR_TABS.some(([k]) => k === trTab)) trTab = 'hab';
+    setScreen('Entrenamiento', `<div class="set-tabs tr-tabs" id="tr-tabs">${trTabsHtml(id)}</div><div id="tr-body" class="tr-body"></div>`);
+    for (const b of $$('#tr-tabs .atab')) b.onclick = () => {
+      if (trTab === b.dataset.tab) return;
+      click(); trTab = b.dataset.tab;
+      $$('#tr-tabs .atab').forEach((x) => x.classList.toggle('on', x === b));
+      trRender(id);
+      winAnim($('#tr-body'), { opacity: 0, transform: 'none' }, 200);
+    };
+    trRender(id);
+  };
+  // dibuja la pestaña abierta (solo su contenido: las pestañas no cambian)
+  function trRender(id) {
+    const body = $('#tr-body'); if (!body) return;
+    const ch = SS.CHARS[id];
+    if (trTab === 'pas') {
+      body.innerHTML = `<p class="muted tr-intro">Sube su nivel base: ${ch.short} empezará cada partida con ellas ya a ese nivel, y al subir de nivel podrás seguir mejorándolas desde ahí.</p><div class="grid train">${SS.TRAINING.map((t) => upCard(id, t)).join('')}</div>`;
+      trBindUp(id, body);
+    } else if (trTab === 'tipos') body.innerHTML = `<div class="panel tr-tipos">${tiposTableHtml(ch.tipos)}</div>`;
+    else {
+      body.innerHTML = trHabHtml(id);
+      // (la ficha, a la derecha, se queda a la vista al deslizar: bajo la cabecera del panel)
+      const head = $('#screen .screen-head'); body.style.setProperty('--hb-st', ((head ? head.offsetHeight : 60) + 12) + 'px');
+      trBindHab(id);
+    }
+  }
+  // comprar un nivel: solo se rehace su tarjeta, no la pantalla entera (04-12-2026: rehacerla, con el menú, costaba de 40
+  // a 60 ms en cada compra), y la barra superior y el menú, con las ShuriKoins que quedan
+  function trBindUp(id, root) {
+    const st = Save.charState(id);
+    $$('[data-t]', root).forEach((b) => (b.onclick = () => {
+      const t = SS.TRAINING.find((x) => x.id === b.dataset.t), l = Save.trainLevel(id, t.id);
+      if (!Save.spend(SS.trainCost(t, l))) return toast('No tienes suficientes ShuriKoins.');
+      st.training[t.id] = l + 1; Save.persist(); SS.Audio.sfx('levelup');
+      const card = b.closest('.tcard'), tmp = document.createElement('div'); tmp.innerHTML = upCard(id, t);
+      const nc = tmp.firstElementChild; card.replaceWith(nc); trBindUp(id, nc);
+      topbar(); if (docked()) renderMenu();
+    }));
+  }
+  // la pestaña Habilidades: tocar una tarjeta muestra su ficha (sin redibujar las tarjetas; en una columna, la ficha
+  // sube a la vista); elegir o comprar rehace solo las tarjetas que cambian (la que estaba en uso y la nueva), la ficha y
+  // los contadores
+  function trBindHab(id) {
+    const list = $('.hb-list'), dt = $('.hb-detail'); if (!list || !dt) return;
+    const ch = SS.CHARS[id], st = Save.charState(id);
+    const show = (j, scroll) => {
+      trSel = j;
+      $$('.ccard.tk.sel', list).forEach((x) => x.classList.remove('sel'));
+      const c = $(`.ccard.tk[data-tk="${j}"]`, list); if (c) c.classList.add('sel');
+      dt.dataset.tk = j; dt.innerHTML = tkDetail(j, trState(id), ch); bindBtns(dt);
+      if (scroll && getComputedStyle(dt).position !== 'sticky') dt.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    };
+    const sync = (prev) => {
+      const S = trState(id);
+      for (const j of new Set([prev, S.cur, trSel])) {
+        const c = $(`.ccard.tk[data-tk="${j}"]`, list); if (!c) continue;
+        const tmp = document.createElement('div'); tmp.innerHTML = tkCard(j, S);
+        const n = tmp.firstElementChild; c.replaceWith(n); bindCard(n);
+      }
+      dt.innerHTML = tkDetail(trSel, S, ch); bindBtns(dt);
+      $$('.tk-group', list).forEach((g) => { const ids = $$('.ccard.tk', g).map((c) => c.dataset.tk); setText($('.tk-gh .muted', g), ids.filter((j) => S.own.includes(j)).length + '/' + ids.length); });
+      setText($('.hb-n'), 'Tienes ' + trOwned(S) + ' de ' + S.list.length);
+      setText($('#tr-tabs [data-tab="hab"] small'), trOwned(S) + '/' + S.list.length);
+    };
+    const act = (j, buy) => {
+      const prev = Save.startTech(id);
+      if (buy) {
+        if (!Save.spend(SS.START_COST)) { toast('No tienes suficientes ShuriKoins.'); return; }
+        st.techs = (st.techs || []).concat(j); SS.Audio.sfx('levelup');
+      } else click();
+      st.loadout = [j]; trSel = j; Save.persist();
+      toast(ch.short + ' empezará con ' + SS.JUTSU[j].name);
+      sync(prev);
+      if (buy) { topbar(); if (docked()) renderMenu(); }
+    };
+    function bindBtns(root) {
+      $$('[data-pick]', root).forEach((b) => (b.onclick = (e) => { e.stopPropagation(); act(b.dataset.pick, false); }));
+      $$('[data-buy]', root).forEach((b) => (b.onclick = (e) => { e.stopPropagation(); act(b.dataset.buy, true); }));
+    }
+    function bindCard(c) {
+      c.onclick = () => { if (trSel === c.dataset.tk) return; click(); show(c.dataset.tk, true); };
+      c.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); c.click(); } };
+      bindBtns(c);
+    }
+    $$('.ccard.tk', list).forEach(bindCard);
+    bindBtns(dt);
+  }
+
+  // ===== Tienda (desde el 01-12-2026: sustituye a la Invocación, que está en _retirado/invocacion/) =====
+  // Los personajes salen de cajas (ver js/data/shop.js). Arriba, «Tus llaves»: las cuatro y cuántas tienes (no se venden:
+  // caen en las partidas y son el premio de misiones y logros; unas horas del 01-12-2026 se compraban aquí con
+  // ShuriKoins y la única decía «Llega al minuto 30 de una partida»). Debajo, los filtros (anime, con las
+  // pestañas de la Colección, y categoría, con sus chips) y las cajas, ordenadas por anime y, dentro de cada anime, por
+  // categoría: común, rara, legendaria y única. Cada caja, una tarjeta con el marco y la luz del color de su categoría:
+  // su dibujo (que flota), su nombre, una barra con la probabilidad de cada rareza (la de verdad en ese anime:
+  // SS.boxOdds) con sus cifras debajo, la llave que la abre con cuántas tienes y dos botones: «Contenido» (ventana con los
+  // personajes que pueden salir y su probabilidad; también al tocar la caja) y «Abrir» (gasta la llave y empieza la
+  // apertura, js/tienda.js; con 10 llaves o más, desde el 02-12-2026, «x1», «x10» y, con 100, «x100»: abre tantas de
+  // golpe). Sin la llave, «Sin llave», apagado (al tocarlo, avisa de cuál falta). Las cajas están
+  // siempre: se abren mientras se tenga su llave. Los animes sin personajes todavía (Black Clover, Hunter x Hunter)
+  // enseñan sus cajas en gris, «Próximamente».
+  const shopF = { anime: 'all', cat: 'all' }; // filtros (se recuerdan mientras el juego está abierto)
+  const SHOP_ALL = { id: 'all', name: 'Todos', icon: 'i_album', color: '#ffd84a' };
+  // «¡Nuevo ninja!», «¡Nuevo pirata!»… (frases enteras, para poder traducirlas: js/i18n.js)
+  const NEW_TXT = { naruto: '¡Nuevo ninja!', onepiece: '¡Nuevo pirata!', dragonball: '¡Nuevo guerrero!', jjk: '¡Nuevo hechicero!' };
+  UI.newTxt = (id) => NEW_TXT[SS.CHARS[id].anime] || '¡Nuevo personaje!';
+  // botones para abrir la caja B de un anime: «Abrir» (una, con su llave) o, sin ella, «Sin llave», apagado. Desde el
+  // 02-12-2026, con llaves para abrir varias de golpe (OPEN_N: 10 y 100), en su propia fila (.bx-multi), una opción
+  // por cada cantidad que se pueda pagar: «x1», «x10» y «x100» (data-n: cuántas)
+  const OPEN_N = [1, 10, 100];
+  function shopOpenBtn(anime, B, cls = '') {
+    const K = SS.KEY[B.key], n = Save.keyCount(K.id), data = `data-open="${anime}:${B.id}"`;
+    if (!n) return `<button class="btn bx-open off ${cls}" ${data}><span>Sin llave</span></button>`;
+    if (n < OPEN_N[1]) return `<button class="btn green bx-open ${cls}" ${data} data-n="1">${ic('k_' + K.id)}<span>Abrir</span></button>`;
+    // (en las tarjetas, que son estrechas, solo «x10»; en la ventana de contenido, «Abrir x10», del tamaño de «Cerrar»:
+    // hasta la noche del 02-12-2026, grandes como el «Abrir» suelto, y los tres juntos se veían enormes; en ventanas
+    // estrechas, sin «Abrir», que la llave ya lo dice: ver .si-btns .ab)
+    const dlg = cls.includes('big'), mc = cls.replace(/\bbig\b/, '').trim();
+    // (.n1: su texto acaba en «1», ver .btn.n1 en css/style.css)
+    return `<div class="bx-multi">${OPEN_N.filter((m) => n >= m).map((m) => `<button class="btn green bx-open ${mc}${m === 1 ? ' n1' : ''}" ${data} data-n="${m}" title="Abrir ${m}">${ic('k_' + K.id)}<span>${dlg ? '<span class="ab">Abrir </span>' : ''}x${m}</span></button>`).join('')}</div>`;
+  }
+  // probabilidades de una caja en un anime: la barra (un tramo por rareza) y las cifras
+  function shopOddsHtml(o) {
+    const on = o.tier.map((p, r) => [p, r]).filter(([p]) => p > 0);
+    return `<div class="bx-bar">${on.map(([p, r]) => `<i class="rar${r}" style="flex:${p}"></i>`).join('')}</div>`
+      + `<div class="bx-odds">${on.map(([p, r]) => `<span class="rtext rar${r}">${pct(p)}%</span>`).join('')}</div>`;
+  }
+  function shopBox(A, B, soon) {
+    const K = SS.KEY[B.key], n = Save.keyCount(K.id);
+    return `<div class="bx rar${B.rar}${soon ? ' soon' : ''}" data-box="${A.id}:${B.id}"${soon ? '' : ' tabindex="0"'}>`
+      + `<div class="bx-art"><img src="${SS.boxImg(A.id, B.id, true)}" alt="${B.name}" draggable="false" loading="lazy"></div>`
+      + `<div class="bx-name">${B.name}</div>`
+      + (soon ? '<div class="bx-soon">Próximamente</div>' : shopOddsHtml(SS.boxOdds(A.id, B.id))
+        + `<div class="bx-key${n ? '' : ' none'}" title="${K.name}">${ic('k_' + K.id)}<span>${K.name}</span><b>${fmt(n)}</b></div>`
+        + `<div class="bx-btns"><button class="btn ghost small" data-info="${A.id}:${B.id}">Contenido</button>${shopOpenBtn(A.id, B)}</div>`)
+      + '</div>';
+  }
+  SCREENS.shop = (anime) => {
+    // desde la ficha de un personaje que falta (o su botón «Conseguir»): las cajas de su anime
+    if (anime && SS.ANIMES.some((A) => A.id === anime)) { shopF.anime = anime; UI._arg = null; }
+    const tabs = [SHOP_ALL].concat(SS.ANIMES);
+    const keys = `<section class="panel shop-keys"><div class="sk-h"><h3>Tus llaves</h3><span class="muted">Cada caja se abre con su llave, que se gasta al abrirla.</span></div><div class="sk-list">${SS.KEYS.map((K) => {
+      const n = Save.keyCount(K.id), B = SS.BOXES.find((b) => b.key === K.id);
+      return `<div class="sk rar${B.rar}${n ? '' : ' none'}"><img class="sk-img" src="assets/tienda/llaves/${K.id}.png" alt="" draggable="false">`
+        + `<div class="sk-b"><b class="sk-n">${K.name}</b><span class="sk-c">Tienes <b>${fmt(n)}</b></span></div></div>`;
+    }).join('')}</div></section>`;
+    const bar = `<div class="shop-bar"><div class="col-tabs">${tabs.map((A) => {
+      const ids = A.id === 'all' ? SS.CHAR_ORDER : SS.boxPool(A.id), n = ids.length;
+      return `<button class="atab ${shopF.anime === A.id ? 'on' : ''}" data-anime="${A.id}" style="--ac:${A.color}">${ic(A.icon)}<span class="an">${A.name}</span><small>${n ? ids.filter(isOwned).length + '/' + n : 'Próximamente'}</small></button>`;
+    }).join('')}</div><div class="cx-chips shop-cats">${[{ id: 'all', cat: 'Todas', rar: null }].concat(SS.BOXES).map((B) => `<button class="chip ${B.rar === null ? '' : 'rar' + B.rar} ${shopF.cat === B.id ? 'on' : ''}" data-cat="${B.id}">${B.cat}</button>`).join('')}</div></div>`;
+    const boxes = SS.BOXES.filter((B) => shopF.cat === 'all' || shopF.cat === B.id);
+    const secs = SS.ANIMES.filter((A) => shopF.anime === 'all' || shopF.anime === A.id).map((A) => {
+      const ids = SS.boxPool(A.id), soon = !ids.length;
+      return `<section class="shop-sec${soon ? ' soon' : ''}" style="--ac:${A.color}"><div class="shop-sh">${ic(A.icon)}<b>${A.name}</b><span class="muted">${soon ? 'Próximamente' : `Tienes ${ids.filter(isOwned).length} de ${ids.length}`}</span></div>`
+        + `<div class="shop-boxes">${boxes.map((B) => shopBox(A, B, soon)).join('')}</div></section>`;
+    }).join('');
+    setScreen('Tienda', `<div class="shop">${keys}${bar}${secs}</div>`);
+    $$('[data-anime]').forEach((b) => (b.onclick = () => { if (shopF.anime === b.dataset.anime) return; click(); shopF.anime = b.dataset.anime; refresh(); }));
+    $$('[data-cat]').forEach((b) => (b.onclick = () => { if (shopF.cat === b.dataset.cat) return; click(); shopF.cat = b.dataset.cat; refresh(); }));
+    $$('.shop [data-open]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const [a, x] = b.dataset.open.split(':'); shopOpen(a, x, +b.dataset.n || 1); }));
+    $$('.shop [data-info]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const [a, x] = b.dataset.info.split(':'); click(); shopInfo(a, x); }));
+    $$('.shop .bx:not(.soon)').forEach((c) => {
+      c.onclick = () => { const [a, x] = c.dataset.box.split(':'); click(); shopInfo(a, x); };
+      c.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); c.click(); } };
+    });
+  };
+  // tras abrir: la Tienda (si está abierta), la ventana de contenido (si lo está) y la barra superior
+  function refreshShop() {
+    if (curScreen === 'shop') refresh(); else { topbar(); if (docked()) renderMenu(); }
+    const m = $('#dialog .shop-info'); if (m) shopInfo(m.dataset.anime, m.dataset.box);
+  }
+  // Abre n cajas boxId de un anime (1, 10 o 100; sin llaves bastantes, solo avisa de cuál le falta): gasta las llaves,
+  // sortea los personajes (Save.openBoxes) y empieza la apertura (SS.Cajas.play: con una, su premio; con varias, la
+  // ruleta frena en el mejor y luego salen todos). Al terminar, la Tienda se pone al día; las opciones de abrir más (en
+  // el final de la apertura) vuelven a llamar aquí con la misma caja
+  function shopOpen(anime, boxId, n = 1) {
+    const B = SS.BOX[boxId], K = SS.KEY[B.key];
+    if (Save.keyCount(K.id) < n) { toast('<span>Necesitas ' + (n > 1 ? fmt(n) : 'una') + '</span> ' + ic('k_' + K.id) + '<b>' + K.name + '</b>'); return false; }
+    const res = Save.openBoxes(anime, boxId, n);
+    if (!res.length) { toast('Esta caja aún no tiene personajes.'); refreshShop(); return false; }
+    closeDialog(); click();
+    SS.Cajas.play(res, {
+      // las opciones del final: abrir 1, 10 o 100 más, las que se puedan pagar con las llaves que quedan
+      again: () => { const k = Save.keyCount(K.id); return k ? { n: k, k: K.id, opts: OPEN_N.filter((m) => k >= m) } : null; },
+      run: (m) => shopOpen(anime, boxId, m || 1),
+      // (la Tienda, que queda tapada, se pone al día al cerrar; hasta el 02-12-2026 también al empezar, y rehacerla
+      // entera con la apertura ya puesta daba un tirón de más de 100 ms justo al abrir)
+      done: () => refreshShop(),
+    });
+    return true;
+  }
+  // Ventana con el contenido de una caja: cada rareza que puede salir (su probabilidad y la de cada uno de sus
+  // personajes) y sus personajes, con los que ya tienes marcados; lo que dan los repetidos y el botón de abrir
+  function shopInfo(anime, boxId) {
+    const A = SS.ANIMES.find((a) => a.id === anime), B = SS.BOX[boxId], K = SS.KEY[B.key], o = SS.boxOdds(anime, boxId);
+    const tiers = SS.RARITY.slice().reverse().filter((R) => o.tier[R.id] > 0);
+    const moved = B.odds.some((p, r) => p > 0 && !o.n[r]); // rarezas sin personajes en este anime (su parte pasa a otra)
+    const m = dialog(`<div class="panel mbox shop-info rar${B.rar}" data-anime="${anime}" data-box="${boxId}">
+      <div class="si-h"><img class="si-box" src="${SS.boxImg(anime, boxId, true)}" alt="" draggable="false"><div class="si-t"><small>${A.name}</small><h2>${B.name}</h2><div class="si-k"><span class="muted">Se abre con:</span>${ic('k_' + K.id)}<b>${K.name}</b><span class="muted">·</span><span>Tienes <b>${fmt(Save.keyCount(K.id))}</b></span></div></div></div>
+      <div class="si-list">${tiers.map((R) => {
+        const ids = o.ids.filter((id) => SS.CHARS[id].rarity === R.id);
+        return `<div class="si-tier rar${R.id}"><div class="si-th"><span class="rtext">${R.name}</span><b>${pct(o.tier[R.id])}%</b><small>${ids.length > 1 ? pct(o.per[R.id]) + '% cada uno' : ''}</small></div>`
+          + `<div class="si-chars">${ids.map((id) => `<div class="si-c${isOwned(id) ? ' own' : ''}" title="${SS.CHARS[id].name}">${photo(id, 'hov')}<span>${SS.CHARS[id].short}</span>${isOwned(id) ? '<i class="si-own">✓</i>' : ''}</div>`).join('')}</div></div>`;
+      }).join('')}</div>
+      <ul class="si-notes">${moved ? '<li>Este anime no tiene personajes de todas las rarezas: la probabilidad de las que faltan pasa a la más cercana que sí tiene.</li>' : ''}
+        <li>Si te sale uno que ya tienes, se convierte en ShuriKoins: ${tiers.slice().reverse().map((R) => `<span class="nw"><span class="rtext rar${R.id}">${R.name}</span> ${fmt(SS.DUPE_RYO[R.id])}</span>`).join(' · ')}.</li></ul>
+      <div class="row si-btns"><button class="btn ghost" id="si-close">Cerrar</button>${shopOpenBtn(anime, B, 'big')}</div></div>`);
+    $('#si-close', m).onclick = () => { click(); closeDialog(); };
+    $$('[data-open]', m).forEach((ob) => (ob.onclick = () => shopOpen(anime, boxId, +ob.dataset.n || 1)));
+  }
+  // (para js/tienda.js: los dibujos de los personajes, los mismos que en la Colección)
+  UI.charPhoto = (id, cls) => photo(id, cls);
+  UI.charArt = (id, cls, cycle) => showArt(id, cls, cycle);
+  UI.holdBg = (on) => { caseHold = on; };
+
+  // ===== Misiones y logros =====
+  // premio en llaves de una misión o un logro ({ llave: cuántas }): « + 1 [icono de la llave]» por cada tipo
+  const keysHtml = (l) => Object.keys(l || {}).filter((k) => l[k] > 0 && SS.KEY[k]).map((k) => ' + ' + l[k] + ' ' + ic('k_' + k)).join('');
+  let misTab = 'daily';
+  SCREENS.missions = () => {
+    const d = D(); Save.ensureDaily();
+    const dl = d.daily;
+    let body;
+    if (misTab === 'daily') {
+      const rank = (id) => SS.MISSION_RANKS.find((r) => r.id === id);
+      body = `<div class="assistant panel"><span class="emblem">${ic('i_mission')}</span><div class="bubble"><b>Shizune:</b> Tsunade-sama ha preparado las misiones de hoy basándose en tus ninjas y tus jutsus. Puedes aceptar hasta <b>3</b>. ${dl.active.length ? 'Tienes ' + dl.active.length + '/3 activas.' : ''}</div></div>
+        <div class="col">${dl.offers.map((o) => { const R = rank(o.rank), act = dl.active.includes(o.id), pr = dl.progress[o.id] || 0, done = pr >= o.goal, cl = dl.claimed[o.id];
+          return `<div class="panel mission"><div class="rk" style="background:${R.color}">${o.rank}</div><div class="txt"><div>${o.text}</div><div class="muted t12">Recompensa: ${fmt(o.ryo)} ${ic('ryo')}${keysHtml(o.llaves)}</div>${act ? `<div class="pb"><div style="width:${Math.min(100, (pr / o.goal) * 100)}%"></div></div><div class="muted t12">${fmt(Math.min(pr, o.goal))} / ${fmt(o.goal)}</div>` : ''}</div>
+            ${cl ? '<span class="yellow">✓ Completada</span>' : act ? (done ? `<button class="btn green" data-claim="${o.id}">Reclamar</button>` : '<span class="muted">En curso</span>') : `<button class="btn ${dl.active.length >= 3 ? 'off' : ''}" data-acc="${o.id}">Aceptar</button>`}</div>`; }).join('')}</div>
+        <div class="row" style="margin-top:12px"><span class="muted">Las misiones se renuevan cada día.</span><div class="sp"></div><button class="btn blue" id="m-new">Pedir nuevas propuestas ${dl.rerolls ? '(' + 300 * dl.rerolls + ' ShuriKoins)' : '(gratis)'}</button></div>`;
+    } else {
+      body = `<div class="col">${SS.ACHIEVEMENTS.map((a) => { const p = Save.achProgress(a), done = p >= a.n, cl = d.ach[a.id]; return `<div class="panel mission"><div class="rk" style="background:${cl ? '#5adf6a' : done ? '#ffd84a' : '#7a5240'}">${ic('i_trophy')}</div><div class="txt"><b>${a.name}</b><div class="muted t12">${a.desc} · ${fmt(a.ryo)} ${ic('ryo')}${keysHtml(a.llaves)}</div><div class="pb"><div style="width:${Math.min(100, (p / a.n) * 100)}%"></div></div></div>${cl ? '<span class="yellow">✓</span>' : done ? `<button class="btn green" data-ach="${a.id}">Reclamar</button>` : `<span class="muted">${fmt(Math.min(p, a.n))}/${fmt(a.n)}</span>`}</div>`; }).join('')}</div>`;
+    }
+    setScreen('Misiones', `<div class="tabs"><button class="btn ghost ${misTab === 'daily' ? 'on' : ''}" data-mt="daily">Mesa de misiones${Save.pendingMissions() ? ' <span class="badge">' + Save.pendingMissions() + '</span>' : ''}</button><button class="btn ghost ${misTab === 'ach' ? 'on' : ''}" data-mt="ach">Logros${Save.pendingAch() ? ' <span class="badge">' + Save.pendingAch() + '</span>' : ''}</button></div>${body}`);
+    $$('[data-mt]').forEach((b) => (b.onclick = () => { misTab = b.dataset.mt; refresh(); }));
+    $$('[data-acc]').forEach((b) => (b.onclick = () => { if (!Save.acceptMission(b.dataset.acc)) return toast('Ya tienes 3 misiones activas.'); toast('Misión aceptada'); refresh(); }));
+    $$('[data-claim]').forEach((b) => (b.onclick = () => { const o = Save.claimMission(b.dataset.claim); if (o) { SS.Audio.sfx('keyGet'); toast('+' + fmt(o.ryo) + ' ShuriKoins' + keysHtml(o.llaves)); } refresh(); }));
+    $$('[data-ach]').forEach((b) => (b.onclick = () => { const a = Save.claimAch(b.dataset.ach); if (a) { SS.Audio.sfx('keyGet'); toast('Logro: ' + a.name); } refresh(); }));
+    const nb = $('#m-new'); if (nb) nb.onclick = () => { const r = Save.rerollOffers(); if (!r.ok) toast(r.msg); refresh(); };
+  };
+
+  // ===== Récords: rankings de partidas (29-11-2026) =====
+  // Organizada como un ranking (la referencia que trajo el usuario: modo, periodo, de quién, filtro por personaje y dos
+  // columnas, cada una con tu puesto al pie); el diseño es el de la Colección (pestañas .atab, .chip y su buscador).
+  // (Antes: mejor tiempo por territorio, estadísticas y últimas partidas; en _retirado/territorios/territorios.js)
+  //  - Modo: Solo, el único que hay; Grupo, apagado (Próximamente).
+  //  - Periodo: Diario (desde las 0:00 de hoy), Semanal (desde el lunes), Mensual (desde el día 1) e Histórico;
+  //    Desafío semanal, apagado (Próximamente).
+  //  - De quién: Todos (las cuentas de este dispositivo: no hay servidor, ver Save.deviceRuns) o Solo yo (esta cuenta).
+  //  - Filtro por personaje: por su nombre, sin tildes ni mayúsculas.
+  //  - Columnas (RK_COLS): Enemigos derrotados y Tiempo aguantado en una partida, con sus RK_TOP mejores partidas (en
+  //    empate, la de más de lo otro y luego la más antigua). Cada fila: puesto (trofeo de oro, plata y bronce los tres
+  //    primeros), la cara del personaje en el color de su rareza, la cuenta y el personaje, debajo su nivel y lo otro
+  //    (los enemigos derrotados o el tiempo) y la cifra. Al pie, tu mejor puesto.
+  //  - Debajo, las estadísticas de la cuenta, las de siempre, en una franja.
+  const RK_TOP = 50;
+  const rkF = { period: 'all', who: 'all', q: '' }; // (se recuerdan mientras no se recargue la página)
+  const RK_PERIODS = [['day', 'Diario'], ['week', 'Semanal'], ['month', 'Mensual'], ['all', 'Histórico']];
+  // sin partidas, por periodo: [nadie, tú, nadie con ese personaje, tú con ese personaje] (frases enteras, para poder
+  // traducirlas: js/i18n.js)
+  const RK_EMPTY = {
+    day: ['No hay partidas hoy.', 'Aún no tienes partidas hoy.', 'No hay partidas hoy con ese personaje.', 'Aún no tienes partidas hoy con ese personaje.'],
+    week: ['No hay partidas esta semana.', 'Aún no tienes partidas esta semana.', 'No hay partidas esta semana con ese personaje.', 'Aún no tienes partidas esta semana con ese personaje.'],
+    month: ['No hay partidas este mes.', 'Aún no tienes partidas este mes.', 'No hay partidas este mes con ese personaje.', 'Aún no tienes partidas este mes con ese personaje.'],
+    all: ['No hay partidas.', 'Aún no tienes partidas.', 'No hay partidas con ese personaje.', 'Aún no tienes partidas con ese personaje.'],
+  };
+  const RK_COLS = [
+    { k: 'kills', other: 'time', title: 'Enemigos derrotados', icon: 'i_skull', val: (r) => fmt(r.kills), sub: (r) => 'Nv. ' + r.lvl + ' · ' + clock(r.time), of: 'de enemigos derrotados' },
+    { k: 'time', other: 'kills', title: 'Tiempo aguantado', icon: 'i_clock', val: (r) => clock(r.time), sub: (r) => 'Nv. ' + r.lvl + ' · ' + fmt(r.kills) + ' derrotados', of: 'de tiempo aguantado' },
+  ];
+  // desde cuándo cuenta el periodo p (hora local)
+  function rkSince(p) {
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    if (p === 'week') t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); // (el lunes)
+    else if (p === 'month') t.setDate(1);
+    else if (p !== 'day') return 0;
+    return t.getTime();
+  }
+  // las dos columnas con los filtros de ahora (runs: Save.deviceRuns(), leídas una vez al abrir la pantalla)
+  function rkColsHtml(runs) {
+    const me = D().name, since = rkSince(rkF.period), q = norm(rkF.q.trim());
+    const E = RK_EMPTY[rkF.period] || RK_EMPTY.all;
+    const pool = runs.filter((r) => r.at >= since && (rkF.who === 'all' || r.player === me) && (!q || norm(SS.CHARS[r.char].name).includes(q) || norm(SS.CHARS[r.char].short).includes(q)));
+    const multi = new Set(pool.map((r) => r.player)).size > 1; // (resaltar las tuyas solo tiene sentido si hay de otros)
+    return RK_COLS.map((C) => {
+      const list = pool.filter((r) => r[C.k] > 0).sort((a, b) => b[C.k] - a[C.k] || b[C.other] - a[C.other] || a.at - b.at);
+      const rows = list.slice(0, RK_TOP).map((r, i) => {
+        const ch = SS.CHARS[r.char], pos = i + 1, mine = multi && r.player === me;
+        const tip = `${r.player} · ${ch.name} · ${new Date(r.at).toLocaleDateString('es-ES')}${r.win ? ' · llegó al minuto 30' : ''}`;
+        return `<li class="rk-row${pos <= 3 ? ' p' + pos : ''}${mine ? ' me' : ''}" title="${esc(tip)}">
+          <span class="rk-pos">${pos <= 3 ? ic('i_trophy') : ''}<b>${pos}</b></span>
+          <span class="rk-av rar${ch.rarity}">${hasPortrait(r.char) ? `<canvas class="rk-face" data-face="${r.char}"></canvas>` : noArt()}</span>
+          <span class="rk-who"><span class="rk-l1"><b class="rk-nm">${esc(r.player)}</b><span class="rk-ch">${ch.short}</span></span><small>${C.sub(r)}</small></span>
+          <span class="rk-val">${C.val(r)}</span></li>`;
+      }).join('');
+      const at = list.findIndex((r) => r.player === me);
+      const foot = at < 0 ? E[q ? 3 : 1]
+        : at < RK_TOP ? `Tu mejor puesto: <b class="yellow">${at + 1}.º</b> de ${fmt(list.length)} · ${C.val(list[at])}`
+        : `Aún no estás en el top ${RK_TOP} ${C.of}. Tu mejor puesto: ${at + 1}.º`;
+      return `<section class="rk-col panel"><h3>${ic(C.icon)}${C.title}</h3>
+        ${rows ? `<ol class="rk-list">${rows}</ol>` : `<div class="rk-empty">${E[q ? 2 : 0]}</div>`}
+        <div class="rk-foot">${foot}</div></section>`;
+    }).join('');
+  }
+  // pone las columnas y dibuja la cara de cada fila (recortada de su retrato, como la del HUD: drawFace)
+  function rkFill(runs) {
+    const box = $('#rk-cols'); if (!box) return;
+    box.innerHTML = rkColsHtml(runs);
+    $$('canvas[data-face]', box).forEach((cv) => drawFace(cv, cv.dataset.face));
+  }
+  SCREENS.records = () => {
+    const s = D().stats, runs = Save.deviceRuns();
+    const chip = (attr, label, on) => `<button class="chip ${on ? 'on' : ''}" ${attr}>${label}</button>`;
+    const stats = [
+      ['Partidas', fmt(s.runs)], ['Mejor tiempo', s.bestTime ? clock(s.bestTime) : '—'], ['Hasta el minuto 30', fmt(s.cleared || 0)],
+      ['Enemigos derrotados', fmt(s.kills)], ['Jefes derrotados', fmt(s.bossKills)], ['Grietas superadas', fmt(s.riftWins)],
+      ['Ramen comidos', fmt(s.ramen)], ['Cajas abiertas', fmt(s.pulls)],
+      ['Nivel máximo', s.bestLevel || '—'], ['Tiempo de juego', fmt(Math.round(s.playTime / 60)) + ' min'],
+    ];
+    setScreen('Récords', `<div class="rkx">
+      <div class="rk-bar panel">
+        <div class="rk-modes"><button class="atab on" data-mode="solo">${ic('i_user')}<span class="an">Solo</span></button><button class="atab" disabled title="Próximamente">${ic('i_ninja')}<span class="at-t"><span class="an">Grupo</span><small>Próximamente</small></span></button></div>
+        <div class="cx-chips">${RK_PERIODS.map(([k, t]) => chip(`data-per="${k}"`, t, rkF.period === k)).join('')}<button class="chip" disabled title="Próximamente">Desafío semanal <small class="rk-soon">Próximamente</small></button></div>
+        <div class="cx-row"><div class="cx-chips">${chip('data-who="all"', 'Todos', rkF.who === 'all')}${chip('data-who="me"', 'Solo yo', rkF.who === 'me')}</div>
+          <label class="cx-search">${SVG_FIND}<input type="text" id="rk-q" placeholder="Filtrar por personaje…" value="${esc(rkF.q)}" autocomplete="off" spellcheck="false" aria-label="Filtrar por personaje"><button class="cx-x" type="button" title="Borrar el filtro" ${rkF.q ? '' : 'hidden'}>✕</button></label></div>
+      </div>
+      <div class="rk-cols" id="rk-cols"></div>
+      <div class="panel box rk-stats"><h3>Estadísticas</h3><div class="rk-sl">${stats.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div></div>
+    </div>`);
+    rkFill(runs);
+    const set = (sel, key) => $$(sel).forEach((b) => (b.onclick = () => {
+      click(); rkF[key] = b.dataset[key === 'period' ? 'per' : 'who'];
+      $$(sel).forEach((x) => x.classList.toggle('on', x === b));
+      rkFill(runs);
+    }));
+    set('[data-per]', 'period'); set('[data-who]', 'who');
+    const inp = $('#rk-q'), x = $('.rk-bar .cx-x');
+    inp.oninput = () => { rkF.q = inp.value; x.hidden = !inp.value; rkFill(runs); };
+    x.onclick = (e) => { e.preventDefault(); inp.value = ''; inp.oninput(); inp.focus(); };
+  };
+
+  // ===== Ajustes (desde el 30-11-2026, en pestañas) =====
+  // Seis pestañas: Sonido, Gráficos, Controles, Accesibilidad, Cuenta y Acerca de. Cada una pinta sus filas en #set-body
+  // (setRender) y engancha sus controles (setBind). Las filas: nombre y, debajo, qué hace; a la derecha, su control:
+  // deslizador, botones de opciones (seg: el elegido, .on) o botones. Todo se guarda al cambiarlo (Save.persist). Los
+  // ajustes, en d.settings (ver fresh en js/save.js). (Hasta entonces, dos recuadros: «Sonido y gráficos», con Música,
+  // Efectos, Números de daño y Modo fácil, que se quitó, y la cuenta.)
+  const SET_TABS = [['sound', 'Sonido', 'i_sound'], ['gfx', 'Gráficos', 'i_screen'], ['ctrl', 'Controles', 'i_pad'], ['access', 'Accesibilidad', 'i_access'], ['account', 'Cuenta', 'i_user'], ['about', 'Acerca de', 'i_info']];
+  let setTab = 'sound';
+  // En la pausa de la partida (desde el 30-11-2026), las de Sonido, Controles y Accesibilidad (esta, sin el idioma), detrás
+  // de «Partida» (lo que llevas: habilidades activas, pasivas y especial). Las mismas filas (setRender, setBind), en #pz-body; la pausa abre
+  // siempre en «Partida». (Hasta entonces, solo Música y Efectos, debajo de las habilidades.)
+  // (y desde el 03-12-2026, «Tipos», detrás de «Partida»: la tabla de tipos, con los tipos del personaje arriba; su
+  // icono, desde el 05-12-2026, el de la tabla de tipos, i_tipos, como en el Entrenamiento: antes, el rayo, i_bolt)
+  const PZ_TABS = [['game', 'Partida', 'i_scroll'], ['tipos', 'Tipos', 'i_tipos'], ['sound', 'Sonido', 'i_sound'], ['ctrl', 'Controles', 'i_pad'], ['access', 'Accesibilidad', 'i_access']];
+  let pzTab = 'game';
+  const QNAME = { high: 'Alta', medium: 'Media', low: 'Baja' };
+  // idiomas, cada uno con su nombre en su idioma (no se traducen)
+  const LANGS = [['es', 'Español'], ['en', 'English'], ['fr', 'Français'], ['pt', 'Português'], ['ja', '日本語'], ['ko', '한국어'], ['zh', '中文']];
+  // el volumen que suena: el de los ajustes o, con «Silenciar todo», nada (sin perder los de los ajustes)
+  function applyVolume() { const s = D().settings; SS.Audio.setVolume(s.muted ? 0 : s.music, s.muted ? 0 : s.sfx); }
+  UI.applyVolume = applyVolume;
+  function setFullscreen(on) { try { if (on && !document.fullscreenElement) document.documentElement.requestFullscreen(); else if (!on && document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* sin pantalla completa */ } }
+  const setRow = (title, sub, ctrl, cls = '') => `<div class="set-row ${cls}"><div class="set-l"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</div><div class="set-c">${ctrl}</div></div>`;
+  const setSeg = (key, opts, cur) => `<div class="seg" data-key="${key}">${opts.map(([v, t]) => `<button class="chip ${String(cur) === String(v) ? 'on' : ''}" data-v="${v}">${t}</button>`).join('')}</div>`;
+  const setYN = (key, cur) => setSeg(key, [[1, 'Sí'], [0, 'No']], cur ? 1 : 0);
+  const setSlider = (id, v) => `<input type="range" min="0" max="1" step="0.05" value="${v}" id="${id}"><span class="set-v" id="${id}-v">${Math.round(v * 100)}%</span>`;
+  const setRender = {
+    sound: (s) => setRow('Música', 'Volumen de la música del menú y de la partida.', setSlider('s-mus', s.music))
+      + setRow('Efectos', 'Golpes, técnicas, botín, avisos y botones.', setSlider('s-sfx', s.sfx))
+      + setRow('Silenciar todo', s.muted ? 'Ahora no suena nada. Los volúmenes de arriba se guardan para cuando lo vuelvas a activar.' : 'Quita todo el sonido sin perder los volúmenes de arriba.', `<button class="btn ${s.muted ? '' : 'red'}" id="s-mute">${s.muted ? 'Activar el sonido' : 'Silenciar todo'}</button>`),
+    gfx: (s) => setRow('Calidad', s.quality === 'auto' || !QNAME[s.quality] ? 'Auto: la que mejor va en tu dispositivo (ahora, ' + QNAME[SS.qualityAuto()] + '); en la partida baja sola si va lenta.' : 'Resolución y efectos de ambiente de la partida. Más baja, más fluida.', setSeg('quality', [['auto', 'Auto'], ['high', 'Alta'], ['medium', 'Media'], ['low', 'Baja']], QNAME[s.quality] ? s.quality : 'auto'))
+      + setRow('Números de daño', 'El daño de cada golpe, sobre los enemigos.', setYN('dmgNums', s.dmgNums !== false))
+      + setRow('Menos sacudidas y destellos', 'Sin temblor de la cámara ni fogonazos de luz en la pantalla.', setYN('lowFx', s.lowFx))
+      + setRow('Mostrar barras de vida', 'Las de los enemigos heridos, sobre su cabeza.', setYN('hpBars', s.hpBars !== false))
+      + setRow('Mostrar FPS', 'Fotogramas por segundo, en la esquina de arriba a la derecha.', setYN('showFps', s.showFps))
+      + setRow('Mostrar ping', 'Lo que tarda en responder el servidor, en la esquina de arriba a la derecha.', setYN('showPing', s.showPing))
+      + setRow('Limitar FPS', 'Fotogramas por segundo como mucho en la partida (gasta menos batería).', setSeg('fpsCap', [[0, 'Sin límite'], [240, '240'], [144, '144'], [120, '120'], [60, '60'], [30, '30']], +s.fpsCap || 0))
+      + setRow('Pantalla completa', 'El juego ocupa toda la pantalla (Esc para salir).', setYN('fullscreen', !!document.fullscreenElement))
+      // (08-12-2026: el fondo nuevo, de prueba, y el de antes)
+      + setRow('Fondo del inicio', s.menuBg === 'mundo' ? 'El mapa del escenario, con personajes de la Colección paseando.' : 'Aurora: luces de colores, un sello que gira detrás de tu personaje y chispas, vistas a través del cristal.', setSeg('menuBg', [['aurora', 'Aurora'], ['mundo', 'Mundo']], s.menuBg === 'mundo' ? 'mundo' : 'aurora'))
+      // (08-12-2026: los mapas de cristal, js/cristal.js, y el pixel art de antes)
+      + setRow('Estilo de los mapas', s.worldStyle === 'pixel' ? 'Pixel art: el suelo y los elementos dibujados píxel a píxel.' : 'Cristal: escenarios nocturnos de luz y cristal, con charcos que brillan y elementos facetados.', setSeg('worldStyle', [['cristal', 'Cristal'], ['pixel', 'Pixel art']], s.worldStyle === 'pixel' ? 'pixel' : 'cristal'))
+      // (08-12-2026, noche: el final de abrir varias cajas, todos uno a uno o agrupados; ver multiCards en js/tienda.js)
+      + setRow('Agrupar repetidos en la invocación', s.groupDupes ? 'Al abrir varias cajas a la vez, cada personaje sale una sola vez, con las veces que ha tocado.' : 'Al abrir varias cajas a la vez, salen todos los personajes que han tocado, uno a uno, aunque se repitan.', setYN('groupDupes', s.groupDupes)),
+    // Controles: teclas (dos por acción; se cambian tocándolas y pulsando la nueva), mando y joystick táctil
+    ctrl: (s) => {
+      const I = SS.Input, g = I.pad();
+      const kb = (a, i) => { const k = I.keysOf(s, a)[i]; return `<button class="key ${k ? '' : 'empty'}" data-a="${a}" data-i="${i}" title="Cambiar">${escHtml(I.keyName(k))}</button>`; };
+      return '<h3 class="set-h">Teclado</h3><p class="muted t12 set-p">Toca una tecla para cambiarla y pulsa la nueva (Retroceso la deja vacía). Si ya era de otra acción, pasa a esta. Las teclas 1 a 4 eligen mejora al subir de nivel.</p>'
+        + I.ACTIONS.map(([a, t]) => setRow(t, '', kb(a, 0) + kb(a, 1))).join('')
+        + '<div class="set-big"><button class="btn small ghost" id="k-reset">Restablecer las teclas</button></div>'
+        + '<h3 class="set-h">Mando</h3>'
+        + setRow('Mando', g ? 'Conectado: ' + escHtml(g.id) : 'Conecta un mando (por cable o Bluetooth) y pulsa cualquier botón.', `<span class="set-tag ${g ? 'on' : ''}">${g ? 'Conectado' : 'Sin mando'}</span>`)
+        + I.PAD_MAP.map(([a, b]) => setRow(a, '', `<span class="set-pad">${b}</span>`)).join('')
+        + setRow('Vibración', 'Al recibir daño y con los golpes fuertes, si tu mando vibra.', setYN('padVib', s.padVib !== false) + '<button class="btn small ghost" id="pad-test">Probar</button>')
+        + '<h3 class="set-h">Joystick (móviles y tablets)</h3>'
+        + setRow('Tamaño', 'El joystick para moverte con el dedo.', setSeg('joySize', [['l', 'Grande'], ['m', 'Mediano'], ['s', 'Pequeño']], JOY_SIZE[s.joySize] ? s.joySize : 'm'))
+        + setRow('Posición', s.joyMode === 'fixed' ? 'Siempre en el mismo sitio. Toca «Colocar» para elegirlo.' : 'Aparece donde pongas el dedo, en la parte izquierda de la pantalla.', setSeg('joyMode', [['float', 'Donde pulses'], ['fixed', 'Fijo']], s.joyMode === 'fixed' ? 'fixed' : 'float') + (s.joyMode === 'fixed' ? '<button class="btn small blue" id="joy-place">Colocar</button>' : ''));
+    },
+    // Accesibilidad: idioma (cambiarlo vuelve a cargar la página en el nuevo: ver js/i18n.js; por eso no sale en la pausa
+    // de la partida, inGame: solo en Ajustes) y apuntar con el ratón (solo con ratón: en pantallas táctiles sin ratón,
+    // desactivado)
+    access: (s, d, inGame) => {
+      const fine = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
+      return (inGame ? '' : setRow('Idioma', 'El idioma de todo el juego.', setSeg('lang', LANGS, SS.I18N ? SS.I18N.lang : 'es')))
+        + setRow('Apuntar con el ratón', fine ? 'Solo en ordenador. Tus técnicas dirigidas (el proyectil recto y el rayo en línea) salen hacia donde apunta el ratón.' : 'Solo en ordenador, con ratón.', fine ? setYN('mouseAim', s.mouseAim) : '<span class="set-tag">Sin ratón</span>');
+    },
+    account: (s, d) => setRow('Apodo', 'Tu nombre en el juego.', `<b class="set-name">${d.name}</b>`)
+      + setRow('Tipo de cuenta', 'Por ahora, tu cuenta se guarda solo en este dispositivo. Más adelante podrás vincularla a Google o a tu correo.', '<span class="set-tag">Local · este dispositivo</span>')
+      + setRow('Compartir tu nombre', 'Para que tus amigos te encuentren: cópialo o enséñales tu código QR.', '<button class="btn small blue" id="s-copyname">Copiar</button><button class="btn small ghost" id="s-qr">Código QR</button>')
+      + `<div class="set-big"><button class="btn big" id="s-out">Cerrar sesión</button><button class="btn big red" id="s-del">Borrar cuenta</button></div>`
+      + `<div class="set-sub"><h3>Llevar tu progreso a otro dispositivo</h3><p class="muted t12">Tu progreso se guarda en este dispositivo. Para seguir jugando en otro (móvil, otro ordenador o navegador), genera un código de transferencia y pégalo allí al iniciar sesión.</p>
+        <button class="btn blue" id="s-exp">Generar código de transferencia</button><textarea id="s-code" readonly placeholder="Tu código aparecerá aquí"></textarea><button class="btn ghost small" id="s-copy">Copiar</button>
+        <h3>Importar progreso</h3><textarea id="s-imp" placeholder="Pega aquí un código SS1-…"></textarea><button class="btn ghost" id="s-impb">Importar</button></div>`,
+    about: () => '<div class="set-soon">' + ic('i_info') + '<b>Próximamente</b><span class="muted">Aquí irá la información del juego.</span></div>',
+  };
+  // qué hace cada botón de opciones (seg) al elegirlo
+  const setOn = {
+    quality: (v, s) => { s.quality = v; },
+    dmgNums: (v, s) => { s.dmgNums = !!+v; },
+    lowFx: (v, s) => { s.lowFx = !!+v; },
+    hpBars: (v, s) => { s.hpBars = !!+v; },
+    showFps: (v, s) => { s.showFps = !!+v; SS.Perf && SS.Perf.apply(s); },
+    showPing: (v, s) => { s.showPing = !!+v; SS.Perf && SS.Perf.apply(s); },
+    fpsCap: (v, s) => { s.fpsCap = +v; },
+    menuBg: (v, s) => { s.menuBg = v === 'mundo' ? 'mundo' : 'aurora'; }, // (lo aplica el siguiente fotograma: applyMenuBg)
+    // (el fondo «Mundo» del inicio se vuelve a pintar con el nuevo; los sectores ya pintados se repintan solos: js/world.js)
+    worldStyle: (v, s) => { s.worldStyle = v === 'pixel' ? 'pixel' : 'cristal'; bg.drawn = false; bgDirty = true; },
+    groupDupes: (v, s) => { s.groupDupes = !!+v; },
+    fullscreen: (v) => setFullscreen(!!+v),
+    padVib: (v, s) => { s.padVib = !!+v; },
+    mouseAim: (v, s) => { s.mouseAim = !!+v; },
+    lang: (v, s) => { if (SS.I18N && v !== SS.I18N.lang) { s.lang = v; Save.persist(); SS.I18N.setLang(v); } },
+    joySize: (v, s) => { s.joySize = v; },
+    joyMode: (v, s) => { s.joyMode = v; if (v === 'fixed' && s.joyX == null) { s.joyX = 0.18; s.joyY = 0.72; } setTimeout(renderSetTab); }, // (cambia su explicación y el botón «Colocar»)
+  };
+  const escHtml = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  // Cambiar una tecla: el botón espera la siguiente que se pulse (en captura, antes que nada más; Retroceso o Supr la dejan
+  // vacía; 1-4 no valen: eligen mejora). Tocar fuera lo cancela
+  let keyWait = null;
+  function waitKey(btn, s) {
+    if (keyWait) keyWait.cancel();
+    btn.classList.add('wait'); btn.textContent = 'Pulsa una tecla…';
+    const I = SS.Input, a = btn.dataset.a, i = +btn.dataset.i;
+    const done = () => { window.removeEventListener('keydown', onKey, true); document.removeEventListener('pointerdown', onDown, true); keyWait = null; };
+    const onKey = (e) => {
+      e.preventDefault(); e.stopImmediatePropagation();
+      const k = I.keyOf(e); if (!k) return;
+      if (I.RESERVED.includes(k)) { toast('Las teclas 1 a 4 son para elegir mejora'); return; }
+      done(); I.bindKey(s, a, i, k === 'backspace' || k === 'delete' ? null : k); Save.persist(); click(); renderSetTab();
+    };
+    const onDown = (e) => { if (e.target !== btn) { done(); renderSetTab(); } };
+    keyWait = { cancel: () => { done(); renderSetTab(); } };
+    window.addEventListener('keydown', onKey, true);
+    setTimeout(() => document.addEventListener('pointerdown', onDown, true));
+  }
+  // Colocar el joystick fijo: a pantalla completa, se arrastra a donde se quiera (con el dedo o el ratón) y «Listo»
+  function placeJoy(s) {
+    const d = joyDiam(), m = dialog(`<div id="joy-edit"><div class="je-joy" style="width:${d}px;height:${d}px"><i></i></div><div class="je-bar"><span>Arrastra el joystick a donde quieras</span><button class="btn ghost small" id="je-no">Cancelar</button><button class="btn small" id="je-ok">Listo</button></div></div>`);
+    const J = $('.je-joy', m); let x = (s.joyX ?? 0.18) * window.innerWidth, y = (s.joyY ?? 0.72) * window.innerHeight, drag = null;
+    const put = () => { x = Math.max(d / 2, Math.min(window.innerWidth - d / 2, x)); y = Math.max(d / 2, Math.min(window.innerHeight - d / 2, y)); J.style.left = x - d / 2 + 'px'; J.style.top = y - d / 2 + 'px'; };
+    put();
+    J.onpointerdown = (e) => { drag = { dx: e.clientX - x, dy: e.clientY - y }; J.setPointerCapture(e.pointerId); };
+    J.onpointermove = (e) => { if (drag) { x = e.clientX - drag.dx; y = e.clientY - drag.dy; put(); } };
+    J.onpointerup = () => { drag = null; };
+    $('#je-no', m).onclick = () => { click(); closeDialog(); };
+    $('#je-ok', m).onclick = () => { click(); s.joyX = +(x / window.innerWidth).toFixed(4); s.joyY = +(y / window.innerHeight).toFixed(4); Save.persist(); closeDialog(); gameSettingsApply(); toast('Joystick colocado'); };
+  }
+  const copyText = (v, done) => { const ok = () => toast(done || 'Copiado'); try { navigator.clipboard.writeText(v).then(ok, () => toast('No se pudo copiar')); } catch (e) { toast('No se pudo copiar'); } };
+  function setBind(body, s, d) {
+    for (const g of body.querySelectorAll('.seg')) g.onclick = (e) => {
+      const b = e.target.closest('.chip'); if (!b || b.disabled) return;
+      click(); for (const x of g.querySelectorAll('.chip')) x.classList.toggle('on', x === b);
+      const f = setOn[g.dataset.key]; if (f) f(b.dataset.v, s);
+      Save.persist(); gameSettingsApply();
+      if (g.dataset.key === 'quality' || g.dataset.key === 'menuBg' || g.dataset.key === 'worldStyle' || g.dataset.key === 'groupDupes') renderSetTab(); // (su explicación cambia)
+    };
+    const vol = (id, k) => { const r = $('#' + id, body); if (!r) return; r.oninput = () => { s[k] = +r.value; $('#' + id + '-v', body).textContent = Math.round(s[k] * 100) + '%'; applyVolume(); Save.persist(); topbar(); }; };
+    vol('s-mus', 'music'); vol('s-sfx', 'sfx');
+    const mute = $('#s-mute', body); if (mute) mute.onclick = () => { click(); s.muted = !s.muted; applyVolume(); Save.persist(); topbar(); renderSetTab(); };
+    const cn = $('#s-copyname', body); if (cn) cn.onclick = () => { click(); copyText(d.name, 'Nombre copiado: ' + d.name); };
+    const qr = $('#s-qr', body); if (qr) qr.onclick = () => { click(); showNameQR(d.name); };
+    const out = $('#s-out', body); if (out) out.onclick = () => { click(); Save.logout(); stack = []; openScreen('login', null, true); };
+    const del = $('#s-del', body); if (del) del.onclick = () => { click(); confirmDelete(d.name); };
+    const exp = $('#s-exp', body); if (exp) exp.onclick = () => { $('#s-code').value = Save.exportCode(); toast('Código generado. Guárdalo en un lugar seguro.'); };
+    const cp = $('#s-copy', body); if (cp) cp.onclick = () => { const v = $('#s-code').value; if (v) copyText(v); };
+    const imp = $('#s-impb', body); if (imp) imp.onclick = () => { const r = Save.importCode($('#s-imp').value); toast(r.msg); if (r.ok) UI.home(); };
+    for (const k of body.querySelectorAll('.key')) k.onclick = () => { click(); waitKey(k, s); };
+    const kr = $('#k-reset', body); if (kr) kr.onclick = () => { click(); SS.Input.resetKeys(s); Save.persist(); renderSetTab(); toast('Teclas restablecidas'); };
+    const pt = $('#pad-test', body); if (pt) pt.onclick = () => { click(); if (!SS.Input.pad()) toast('No hay ningún mando conectado'); else if (!SS.Input.canVibrate()) toast('Este mando no vibra en el navegador'); else if (s.padVib === false) toast('La vibración está desactivada'); else SS.Input.vibrate(s, 0.8, 0.6, 400); };
+    const jp = $('#joy-place', body); if (jp) jp.onclick = () => { click(); placeJoy(s); };
+  }
+  // al conectar o desconectar un mando, la pestaña Controles lo cuenta (en Ajustes o en la pausa)
+  const padChange = () => { if ($('#pz-body') ? pzTab === 'ctrl' : curScreen === 'settings' && setTab === 'ctrl') renderSetTab(); };
+  window.addEventListener('gamepadconnected', padChange);
+  window.addEventListener('gamepaddisconnected', padChange);
+  // pinta la pestaña elegida: en la pausa de la partida, si está abierta (#pz-body: Partida, Sonido, Controles o
+  // Accesibilidad), y si no, en la pantalla de Ajustes (#set-body)
+  function renderSetTab() {
+    const pz = $('#pz-body'), body = pz || $('#set-body'); if (!body) return;
+    const d = D(), s = d.settings, tab = pz ? pzTab : setTab;
+    for (const b of $$((pz ? '#pz-tabs' : '#set-tabs') + ' .atab')) b.classList.toggle('on', b.dataset.tab === tab);
+    if (pz) body.scrollTop = 0;
+    // (las clases, de una en una: juntas en una cadena, el extractor de textos las tomaba por una frase)
+    body.className = '';
+    if (pz && tab === 'game') { body.classList.add('pz-body', 'pz-game'); body.innerHTML = pauseGameHtml(game); return; }
+    if (pz && tab === 'tipos') { body.classList.add('pz-body', 'pz-tipos'); body.innerHTML = tiposTableHtml(game && game.P ? game.P.tipos : null); return; }
+    if (pz) body.classList.add('pz-body'); else body.classList.add('panel', 'box');
+    body.classList.add('set-body', 'set-' + tab);
+    body.innerHTML = setRender[tab](s, d, !!pz);
+    setBind(body, s, d);
+    gameSettingsApply();
+  }
+  // lo de la partida en marcha que sale de los ajustes, al cambiarlos en la pausa: el joystick táctil (tamaño y sitio),
+  // el puntero en cruz al apuntar con el ratón y la tecla que se ve en el botón del dash
+  function gameSettingsApply() {
+    if (!game || !D()) return;
+    const s = D().settings, I = SS.Input;
+    joyLayout();
+    $('#game-wrap').classList.toggle('aim', !!s.mouseAim);
+    if (I) $('#btn-dash small').textContent = I.keyName(I.keysOf(s, 'dash')[0] || I.keysOf(s, 'dash')[1]);
+  }
+  SCREENS.settings = () => {
+    setScreen('Ajustes', `<div class="set-tabs" id="set-tabs">${SET_TABS.map(([k, t, i]) => `<button class="atab ${k === setTab ? 'on' : ''}" data-tab="${k}">${ic(i)}<span class="an">${t}</span></button>`).join('')}</div><div class="panel box set-body" id="set-body"></div>`);
+    for (const b of $$('#set-tabs .atab')) b.onclick = () => { if (setTab === b.dataset.tab) return; click(); setTab = b.dataset.tab; renderSetTab(); };
+    renderSetTab();
+  };
+  // la pantalla completa también se quita con Esc: el Sí / No de Gráficos lo sigue
+  document.addEventListener('fullscreenchange', () => { const g = $('#set-body .seg[data-key="fullscreen"]'); if (g) for (const x of g.querySelectorAll('.chip')) x.classList.toggle('on', x.dataset.v === (document.fullscreenElement ? '1' : '0')); });
+  // ventanas del menú (las de la partida, modal(), van dentro de su capa, oculta fuera de ella): #dialog, encima de todo,
+  // con el fondo oscurecido; se cierra con su botón o tocando fuera
+  // (al abrirse, con su animación, winPop; si ya estaba abierta y se redibuja, sin ella)
+  function dialog(html) {
+    let m = $('#dialog'); if (!m) { m = document.createElement('div'); m.id = 'dialog'; m.className = 'hidden'; document.body.append(m); m.addEventListener('pointerdown', (e) => { if (e.target === m) closeDialog(); }); }
+    const was = !m.classList.contains('hidden');
+    m.innerHTML = html; m.classList.remove('hidden');
+    if (!was) winPop(m, m.firstElementChild);
+    return m;
+  }
+  function closeDialog() { const m = $('#dialog'); if (m) { m.classList.add('hidden'); m.innerHTML = ''; } }
+  // Borrar la cuenta: hay que confirmarlo escribiendo su nombre (no se puede deshacer)
+  function confirmDelete(name) {
+    const m = dialog(`<div class="panel mbox set-confirm"><h2>Borrar cuenta</h2><p>Se borrará <b>${name}</b> de este dispositivo con todo su progreso: personajes, ShuriKoins, llaves, récords y misiones. <b>No se puede deshacer.</b></p><p class="muted t12">Para confirmarlo, escribe tu apodo:</p><input type="text" id="del-name" autocomplete="off" placeholder="${name}"><div class="row" style="justify-content:center"><button class="btn ghost" id="del-no">Cancelar</button><button class="btn red" id="del-yes" disabled>Borrar para siempre</button></div></div>`);
+    const inp = $('#del-name', m), yes = $('#del-yes', m);
+    inp.oninput = () => { yes.disabled = inp.value.trim().toLowerCase() !== name.toLowerCase(); };
+    $('#del-no', m).onclick = () => { click(); closeDialog(); };
+    yes.onclick = () => { if (yes.disabled) return; click(); closeDialog(); Save.deleteAccount(); stack = []; openScreen('login', null, true); toast('Cuenta borrada'); };
+    inp.focus();
+  }
+  // Código QR con el nombre (para compartirlo): se dibuja en pixel art, un módulo del QR = un número entero de píxeles.
+  // El generador (qrcode-generator, de Kazuhiko Arase, MIT) se pide a jsDelivr la primera vez que hace falta
+  let qrLib = null;
+  function loadQR() {
+    if (window.qrcode) return Promise.resolve(window.qrcode);
+    if (qrLib) return qrLib;
+    qrLib = new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'; sc.onload = () => ok(window.qrcode); sc.onerror = () => { qrLib = null; ko(); }; document.head.append(sc); });
+    return qrLib;
+  }
+  function showNameQR(name) {
+    const m = dialog(`<div class="panel mbox set-qr"><h2>Tu código QR</h2><div class="qr-box" id="qr-box"><span class="muted">Generando…</span></div><p class="set-name">${name}</p><p class="muted t12">Que tus amigos lo escaneen con la cámara del móvil para ver tu nombre.</p><button class="btn" id="qr-ok">Cerrar</button></div>`);
+    $('#qr-ok', m).onclick = () => { click(); closeDialog(); };
+    loadQR().then((qrcode) => {
+      const q = qrcode(0, 'M'); q.addData(unescape(encodeURIComponent(name)), 'Byte'); q.make();
+      const n = q.getModuleCount(), quiet = 4, dpr = window.devicePixelRatio || 1, u = Math.max(2, Math.round((200 / (n + quiet * 2)) * dpr));
+      const cv = document.createElement('canvas'); cv.width = cv.height = (n + quiet * 2) * u;
+      const g = cv.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#1c0634';
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + quiet) * u, (y + quiet) * u, u, u);
+      cv.style.width = cv.style.height = cv.width / dpr + 'px'; cv.className = 'px';
+      const box = $('#qr-box', m); if (box) { box.innerHTML = ''; box.append(cv); }
+    }).catch(() => { const box = $('#qr-box', m); if (box) box.innerHTML = '<span class="muted">No se pudo generar el código (sin conexión).</span>'; });
+  }
+
+  // ================= PARTIDA =================
+  function startGame(loadout) {
+    const d = D(), st = d.chars[d.selected];
+    // su hoja de animación tiene que estar descargada (la partida la usa desde el primer fotograma): si aún no, se espera
+    if (SS.Anim && SS.Anim.has(d.selected) && !SS.Anim.ready(d.selected)) {
+      if (startGame.waiting) return;
+      startGame.waiting = true; toast('Cargando a ' + SS.CHARS[d.selected].short + '…', 8000);
+      SS.Anim.need(d.selected).then(() => { startGame.waiting = false; $('#toast').classList.remove('show'); startGame(loadout); });
+      return;
+    }
+    // y el terreno de todos los escenarios (la partida cambia de terreno y abre grietas): se descarga justo después del
+    // arranque, así que casi siempre ya está; si no, se espera igual que con la hoja
+    if (SS.Terrain && SS.Terrain.loaded && !SS.Terrain.loaded()) {
+      if (startGame.waiting) return;
+      startGame.waiting = true; toast('Preparando el mundo…', 8000);
+      SS.Terrain.load().then(() => { startGame.waiting = false; $('#toast').classList.remove('show'); startGame(loadout); });
+      return;
+    }
+    $('#screen').classList.add('hidden'); $('#menu').classList.add('hidden'); $('#menu-bg').classList.add('hidden'); $('#menu-fondo').classList.add('hidden');
+    $('#game-wrap').classList.remove('hidden');
+    $('#modal').classList.add('hidden');
+    slotSig = '';
+    UI.bossBar(null); // por si la partida anterior terminó con un jefe en pantalla
+    if (game) game.destroy();
+    game = new SS.Game({ canvas: $('#game'), save: d, charId: d.selected, loadout, ui: UI, onEnd: (res) => showResults(res, loadout) });
+    // joystick táctil (tamaño y sitio de Ajustes → Controles) y, en el botón del dash, su tecla; apuntando con el ratón
+    // (Ajustes → Accesibilidad), el puntero en cruz
+    gameSettingsApply();
+    // su cara (sin retrato, el icono neutro: noArt)
+    $('#hud-portrait').innerHTML = hasPortrait(d.selected) ? '<canvas class="face"></canvas>' : noArt();
+    if (hasPortrait(d.selected)) drawFace($('#hud-portrait canvas'), d.selected);
+  }
+  function exitGame() {
+    if (game) { game.destroy(); game = null; }
+    $('#game-wrap').classList.add('hidden'); $('#menu-bg').classList.remove('hidden'); $('#menu-fondo').classList.remove('hidden');
+    SS.Audio.music('menu');
+    UI.home();
+    prepNext(); // (el mundo de la siguiente)
+  }
+  let slotSig = '', hudT = 0;
+  // Barras del HUD en cada fotograma: los elementos se buscan una sola vez y su ancho o alto solo se escribe cuando cambia
+  // (en décimas de %): cada escritura obliga al navegador a recalcular la página (28-11-2026, para que no baje la fluidez)
+  const hudEl = {}, hudQ = (s) => hudEl[s] || (hudEl[s] = $(s));
+  const hudSet = (s, prop, pct) => { const el = hudQ(s), v = Math.round(pct * 10) / 10 + '%'; if (el && el['_' + prop] !== v) { el['_' + prop] = v; el.style[prop] = v; } };
+  const hudTxt = (s, v) => { const el = hudQ(s); if (el && el._t !== v) { el._t = v; el.textContent = v; } }; // (el texto, igual: solo si cambia)
+  UI.hud = (G, dt) => {
+    const P = G.P;
+    hudT -= dt;
+    hudSet('#hud-xp .fill', 'width', Math.min(100, (P.xp / P.xpNext) * 100));
+    hudSet('#hud-hp .fill', 'width', Math.max(0, (P.hp / P.hpMax) * 100));
+    hudQ('#hud-hp').classList.toggle('low', P.hp < P.hpMax * 0.3);
+    // botón del dash: solo con una habilidad especial que lo trae (el Super Saiyan); se llena mientras se recarga
+    const sp = P.special && SS.SPECIALS[P.special], DS = sp && sp.dash, dsh = hudQ('#btn-dash');
+    dsh.classList.toggle('hidden', !DS);
+    if (DS) { hudSet('#btn-dash .charge', 'height', (1 - P.dashCd / DS.cd) * 100); dsh.classList.toggle('cd', P.dashCd > 0); }
+    if (G.boss && !G.finalBoss) hudSet('#bossbar .fill', 'width', Math.max(0, (G.boss.hp / G.boss.hpMax) * 100));
+    if (hudT > 0) return;
+    hudT = 0.12;
+    // (el jefe final no cae nunca: debajo de su barra, siempre llena, el daño que le llevas hecho)
+    if (G.finalBoss) hudTxt('#bossbar .bdmg', 'Daño causado: ' + fmt(G.stats.finalDmg || 0));
+    hudTxt('#hud-xp span', 'Nv ' + P.lvl);
+    hudTxt('#hud-hp span', Math.ceil(P.hp) + ' / ' + P.hpMax);
+    // reloj: tiempo sobrevivido. Amarillo en el último minuto antes del jefe final y rojo (latiendo) cuando ya ha llegado.
+    // Debajo, lo más urgente: la grieta abierta, la cuenta atrás del jefe final o el aviso de esquivarlo.
+    const FT = SS.FINAL_T, t = G.time, tm = hudQ('#hud-timer'), FB = SS.FINAL_BOSS.name;
+    hudTxt('#hud-timer b', clock(t));
+    tm.classList.toggle('near', t >= FT - 60 && t < FT); tm.classList.toggle('final', t >= FT);
+    // encima del reloj: el terreno en el que estás (con su color; dentro de una grieta, la grieta) y los enemigos y jefes
+    // (del mapa y de las grietas) derrotados en la partida
+    const zone = G.inRift ? G.inRift.def : G.terrainDef || {}, bosses = G.stats.bossKills.length + G.stats.riftWins.length;
+    // (se monta solo al cambiar de terreno; después solo cambian los dos números: con muchos derrotados, rehacer sus
+    // iconos varias veces por segundo también costaba; 28-11-2026)
+    const infoEl = hudQ('#hud-timer .info'), shell = (zone.color || '') + '|' + (zone.name || '');
+    if (infoEl.dataset.v !== shell) {
+      infoEl.dataset.v = shell;
+      infoEl.innerHTML = `<span class="ter" style="color:${zone.color || 'var(--cream)'}">${zone.name || ''}</span><span title="Enemigos derrotados">${ic('i_skull')}<span class="n-k"></span></span><span title="Jefes derrotados">${ic('i_kurama')}<span class="n-b"></span></span>`;
+      infoEl._k = $('.n-k', infoEl); infoEl._b = $('.n-b', infoEl); infoEl._kv = infoEl._bv = null;
+    }
+    const kv = fmt(G.stats.kills); if (infoEl._kv !== kv) { infoEl._kv = kv; infoEl._k.textContent = kv; }
+    if (infoEl._bv !== bosses) { infoEl._bv = bosses; infoEl._b.textContent = bosses; }
+    let sub = '';
+    if (G.portal && !G.inRift) sub = '<span style="color:' + G.portal.def.color + '">Grieta ' + Math.ceil(G.portal.t) + 's</span>';
+    else if (t >= FT) sub = '<span style="color:#ff8a8a">¡Esquiva a ' + FB + '!</span>';
+    else if (t >= FT - 60) sub = FB + ' llega en ' + Math.ceil(FT - t) + 's';
+    const subEl = hudQ('#hud-timer small'); if (subEl._v !== sub) { subEl._v = sub; subEl.innerHTML = sub; }
+    // (los enemigos derrotados, que iban aquí, están ahora encima del reloj)
+    // botín: los ShuriKoins y las llaves de la Tienda ganadas en la partida (las que caen y la única del minuto 30), cada
+    // tipo con cuántas. (Hasta el 01-12-2026, también los tickets.) Las llaves, .lk: hasta el 04-12-2026 eran .key, la
+    // clase de las teclas de Ajustes → Controles, y tomaban su aspecto de botón (borde, fondo, 64 px de ancho): en el
+    // recuadro, de alto fijo, se montaban unas encima de otras
+    const gk = G.stats.keys || {};
+    const loot = ic('ryo') + fmt(G.stats.ryo) + SS.KEYS.filter((K) => gk[K.id] > 0).map((K) => ' <span class="lk">' + ic('k_' + K.id) + gk[K.id] + '</span>').join(''), lootEl = hudQ('#hud-loot');
+    if (lootEl._v !== loot) { lootEl._v = loot; lootEl.innerHTML = loot; } // (solo si ha cambiado)
+    const sig = P.attacks.map((a) => a.id + a.lvl).join() + '|' + Object.entries(P.passives).join() + '|' + (P.special || '');
+    if (sig !== slotSig) {
+      slotSig = sig;
+      // abajo en el centro: la habilidad especial (si se lleva; a la izquierda, con el borde y el brillo de su color y un
+      // poco apartada) y la build de ataques, sus SS.MAX_SLOTS huecos (4), los que aún están libres apenas marcados. Las
+      // técnicas en su nivel máximo (el 5; desde el 28-11-2026), con un trazo blanco alrededor (.hs.max)
+      const empty = Math.max(0, (SS.MAX_SLOTS || 4) - P.attacks.length), sp = P.special && SS.SPECIALS[P.special];
+      const bb = $('#hud-build'); bb.classList.toggle('has-spec', !!sp);
+      bb.innerHTML = (sp ? `<div class="hs spec" style="--sc:${sp.color}" title="${sp.name}">${SS.Icons.img('s_' + P.special, 2)}</div>` : '')
+        + P.attacks.map((a) => `<div class="hs${a.lvl >= SS.JUTSU_MAX_LVL ? ' max' : ''}" title="${SS.JUTSU[a.id].name}">${SS.Icons.img('j_' + a.id, 2)}<b>${a.lvl}</b></div>`).join('')
+        + '<div class="hs free"></div>'.repeat(empty);
+      // las pasivas, arriba a la izquierda, debajo de la vida (la habilidad especial iba aquí, delante, hasta el 21-11-2026)
+      $('#hud-slots').innerHTML = Object.keys(P.passives).map((p) => `<div class="hs pas" title="${SS.PASSIVES[p].name}">${SS.Icons.img('p_' + p, 2)}<b>${P.passives[p]}</b></div>`).join('');
+    }
+  };
+  UI.banner = (text, color, dur = 1.6, big) => { const b = $('#banner'); b.textContent = text; b.style.color = color || '#fff'; b.style.setProperty('--dur', dur + 's'); b.classList.remove('show', 'big'); void b.offsetWidth; b.classList.add('show'); if (big) b.classList.add('big'); };
+  UI.bossIntro = () => {};
+  // e.final: el jefe final, sin vida que quitarle: barra llena con otro color (.inv)
+  UI.bossBar = (e) => {
+    const bb = $('#bossbar'); if (!e) { bb.classList.add('hidden'); return; }
+    bb.classList.remove('hidden'); bb.classList.toggle('inv', !!e.final);
+    // (los jefes del mapa no dan habilidad especial: de su título, solo la primera parte, sin «derrótalo para ganar…»)
+    // (junto al nombre, sus tipos: tabla de tipos; el jefe final no tiene)
+    $('.bname', bb).innerHTML = e.B.name + (e.tipos && e.tipos.length ? '<span class="bb-tp">' + tiposHtml(e.tipos, 'xs') + '</span>' : '') + '<small>' + (e.rift || e.final ? e.B.title : String(e.B.title || '').split(' · ')[0]) + '</small>';
+    if (e.final) { const f = $('.fill', bb); f.style.width = '100%'; f._width = '100%'; } // (_width: lo último escrito, ver hudSet)
+  };
+  // Aviso con el nombre del terreno al llegar a él (al empezar, cada 5 minutos, al minuto 30 y en las grietas)
+  UI.terrainPop = (name, sub, color) => {
+    const p = $('#terrain-pop'); if (!p) return;
+    $('b', p).textContent = name; $('small', p).textContent = sub; p.style.setProperty('--tp', color || '#ffd84a');
+    p.classList.remove('show'); void p.offsetWidth; p.classList.add('show');
+  };
+  // Al entrar en una grieta: el nombre de su jefe (B, de SS.BOSSES) en grande, con su color, y encima, la grieta. Sin
+  // jefe, el aviso del terreno (el Coliseo Final, SS.RIFT_TERRAIN) con el nombre de la grieta
+  UI.riftIntro = (def, B) => {
+    const p = $('#boss-pop');
+    if (!p || !B) { UI.terrainPop(SS.RIFT_TERRAIN.name, def.name, def.color); return; }
+    $('small', p).textContent = def.name; $('b', p).textContent = B.name; // (encima, «Grieta Dimensional»)
+    p.style.setProperty('--bp', B.color || def.color || '#ff7a1a');
+    const tp = $('#terrain-pop'); if (tp) tp.classList.remove('show'); // (si aún se veía el del terreno, se va)
+    p.classList.remove('show'); void p.offsetWidth; p.classList.add('show');
+  };
+  // La cinemática del jefe final (05-12-2026): mientras dura, el HUD (barras, reloj, técnicas, botones) se aparta
+  // difuminándose; los avisos (terreno, nombre del jefe) siguen viéndose
+  UI.cine = (on) => { const h = $('#hud'); if (h) h.classList.toggle('cine', !!on); };
+  // Al acabar la cinemática, el nombre del jefe final en grande (B: SS.FINAL_BOSS), como el de los jefes de las grietas
+  // pero en carmesí, más lento y con «Jefe final» encima y «Sobrevive todo lo que puedas» debajo
+  UI.finalIntro = (B) => {
+    const p = $('#boss-pop'); if (!p || !B) return;
+    $('small', p).textContent = 'Jefe final'; $('b', p).textContent = B.name;
+    let em = $('em', p); if (!em) { em = document.createElement('em'); p.appendChild(em); }
+    em.textContent = 'Sobrevive todo lo que puedas';
+    p.style.setProperty('--bp', '#ff2a5a');
+    const tp = $('#terrain-pop'); if (tp) tp.classList.remove('show');
+    p.classList.remove('show', 'final'); void p.offsetWidth; p.classList.add('show', 'final');
+    // (al acabar su animación, el aviso vuelve a ser el de las grietas: sin esa línea ni el estilo del jefe final; se
+    // quita también show, ya invisible: si no, al cambiar de animación volvía a salir con la de las grietas)
+    clearTimeout(UI.finalIntro.t); UI.finalIntro.t = setTimeout(() => { p.classList.remove('show', 'final'); if (em.parentNode) em.remove(); }, 5200);
+  };
+  // Llave ganada en partida (la única, al llegar al minuto 30): su dibujo y «+1 Llave única» a la derecha, como salía
+  // cada ticket hasta el 01-12-2026. El HUD lleva desde entonces la llave junto a los ShuriKoins (#hud-loot .lk)
+  UI.keyFlash = (k) => {
+    const K = SS.KEY[k]; if (!K) return;
+    const f = $('#key-flash'); f.style.setProperty('--kc', K.color);
+    f.innerHTML = `<img src="assets/tienda/llaves/${k}.png" alt="" draggable="false"><span>+1 <span>${K.name}</span></span>`;
+    f.classList.remove('show'); void f.offsetWidth; f.classList.add('show');
+  };
+  // (desde el 04-12-2026, a petición, todas las de la partida, subir de nivel, habilidad especial, pausa y resultados, se
+  // abren con la misma animación que las del menú, winPop; solo al abrirse: al rebarajar, que redibuja la de subir de
+  // nivel abierta, no se repite)
+  function modal(html) {
+    const m = $('#modal'), was = !m.classList.contains('hidden');
+    m.innerHTML = html; m.classList.remove('hidden');
+    if (!was) winPop(m, m.firstElementChild);
+    return m;
+  }
+  function closeModal() { $('#modal').classList.add('hidden'); $('#modal').innerHTML = ''; }
+  // Mando en las ventanas de la partida (subir de nivel, habilidad especial, pausa y resultados; 30-11-2026): la cruceta o
+  // el joystick mueven el foco (.pad-focus) a la carta o el botón más cercano en esa dirección (en un deslizador de
+  // volumen, izquierda y derecha lo mueven), A lo pulsa y B o Start, en la pausa, sigue jugando. Lo llama la partida en
+  // cada fotograma (padTick en js/game.js); devuelve si había una ventana abierta (entonces el mando no hace nada más)
+  let padFocus = null;
+  const setPadFocus = (el) => { if (padFocus) padFocus.classList.remove('pad-focus'); padFocus = el; if (el) { el.classList.add('pad-focus'); if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); } };
+  UI.padModal = (G, ps) => {
+    const m = $('#modal');
+    if (!m || m.classList.contains('hidden') || !m.firstElementChild) { if (padFocus) setPadFocus(null); return false; }
+    const items = [...m.querySelectorAll('.lvc, button:not([disabled]), input[type=range]')].filter((el) => el.getClientRects().length && (!el.classList.contains('lvc') || el.onclick)); // (las cartas, solo las que se eligen)
+    if (!items.length) return true;
+    // (al abrirse, la primera carta o, en la pausa, «Continuar»)
+    if (!padFocus || !items.includes(padFocus)) setPadFocus(items.find((x) => x.classList.contains('lvc')) || items.find((x) => x.id === 'p-go') || items[0]);
+    const range = padFocus.matches('input[type=range]');
+    if (ps.nav && range && (ps.nav === 'left' || ps.nav === 'right')) {
+      padFocus.value = Math.max(0, Math.min(1, +padFocus.value + (ps.nav === 'right' ? 0.05 : -0.05))); padFocus.dispatchEvent(new Event('input'));
+    } else if (ps.nav) {
+      const r = padFocus.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const D = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[ps.nav];
+      let best = null, bd = Infinity;
+      for (const el of items) {
+        if (el === padFocus) continue;
+        const q = el.getBoundingClientRect(), dx = q.left + q.width / 2 - cx, dy = q.top + q.height / 2 - cy;
+        const along = dx * D[0] + dy * D[1]; if (along <= 4) continue;
+        const d = along + Math.abs(dx * D[1] + dy * D[0]) * 2.5; // (lo que se desvía de la dirección cuenta más)
+        if (d < bd) { bd = d; best = el; }
+      }
+      if (best) setPadFocus(best);
+    }
+    if (ps.pressed.has('a') && !range) { const el = padFocus; setPadFocus(null); el.click(); }
+    else if ((ps.pressed.has('b') || ps.pressed.has('start')) && $('#pause-box', m)) UI.togglePause(G);
+    return true;
+  };
+  // Una opción de la subida de nivel, en una fila (desde el 30-11-2026; antes, cartas en columnas): a la izquierda, su
+  // icono en un recuadro; a la derecha, arriba, su nombre con sus etiquetas (NUEVA o el nivel al que sube, y si es activa
+  // o pasiva y de qué tipo) y, al final de esa línea, su nivel en rayitas o barra; debajo, lo que hace. cat: su
+  // categoría (desde el 02-12-2026 cada una de un color, para distinguirlas de un vistazo; ver .lvo.cat-* en
+  // css/style.css): 'pas', las pasivas; las técnicas, el id de su perfil de ataque (recto, linea, circulo, estallido,
+  // meteoritos, teledirigido, invocacion, trampa, orbital, desplegable, barrido, frontal, teletransporte, zona); el ramen y los
+  // ShuriKoins, ninguna
+  const lvOpt = (i, icon, name, tags, desc, lv = '', cat = '') =>
+    `<div class="panel lvc lvo${cat ? ' cat-' + cat : ''}" data-i="${i}"><div class="lvo-ic">${icon}</div><div class="lvo-b"><div class="lvo-h"><span class="n">${name}</span>${tags}${lv}</div><p>${desc}</p></div></div>`;
+  const lvTag = (cls, html) => `<span class="lvt${cls ? ' ' + cls : ''}">${html}</span>`;
+  // NUEVA, o el nivel al que sube («Nv 4 → MÁX» si es el último). («Nueva», en mayúsculas por CSS: escrita «NUEVA» no se
+  // traducía, el extractor la toma por una constante del código)
+  const lvStep = (l, top) => l ? lvTag('lv', 'Nv ' + l + ' → ' + (top ? '<b class="yellow">MÁX</b>' : l + 1)) : lvTag('new', 'Nueva');
+  const lvPips = (n, on) => `<div class="pips">${Array.from({ length: n }, (_, k) => `<i class="${k < on ? 'on' : ''}"></i>`).join('')}</div>`;
+  function cardHtml(c, G, i) {
+    if (c.kind === 'ramen') return lvOpt(i, ic('ramen'), 'Ramen Ichiraku', lvTag('', 'Cura 40%'), 'Un cuenco de ramen de cerdo. ¡Dattebayo!');
+    if (c.kind === 'ryo') return lvOpt(i, ic('ryo'), 'Bolsa de ShuriKoins', lvTag('', '+50 ShuriKoins'), 'Para gastar en la aldea.');
+    if (c.kind === 'pnew' || c.kind === 'pup') {
+      const p = SS.PASSIVES[c.id], l = G.P.passives[c.id] || 0, mx = p.max || 5, top = l + 1 >= mx;
+      // su nivel: rayitas si sube hasta 10 veces; barra con «13/40» si son más
+      const lv = mx <= 10 ? lvPips(mx, l + 1)
+        : `<div class="lvbar"><span><i style="width:${((l + 1) / mx) * 100}%"></i></span><b>${l + 1}/${mx}</b></div>`;
+      // habilidad pasiva: «Pasiva · <mecánica>» (solo «Pasiva» si se llama igual que su mecánica, como Potencia)
+      const kind = lvTag('k-pas', '<b>Pasiva</b>' + (p.tag && p.tag !== p.name ? ' · ' + p.tag : ''));
+      return lvOpt(i, ic('p_' + c.id), p.name, lvStep(l, top) + kind, p.text ? p.text(l + 1) : p.desc, lv, 'pas');
+    }
+    const J = SS.JUTSU[c.id], a = G.P.attacks.find((x) => x.id === c.id), l = a ? a.lvl : 0;
+    // habilidad activa (técnica): «Activa · <tipo>» (el `tag` de su perfil de ataque: Proyectil, Línea…) y la etiqueta de
+    // su tipo de la tabla de tipos (Fuego, Viento…)
+    const kind = lvTag('k-act', '<b>Activa</b>' + (J.el ? ' · ' + J.el : ''));
+    return lvOpt(i, ic('j_' + c.id), J.name, lvStep(l) + kind + tiposHtml(jTipos(J)), J.t[l], lvPips(5, l + 1), J.prof);
+  }
+  UI.levelUp = (G, choices, cb) => {
+    const render = (ch) => {
+      const m = modal(`<div class="panel mbox lvbox"><h2>¡Subes al nivel ${G.P.lvl}!</h2><div class="muted">Elige una mejora</div><div class="lvcards lvup">${ch.map((c, i) => cardHtml(c, G, i)).join('')}</div>${G.P.rerolls > 0 ? `<button class="btn ghost small" id="lv-rr">Rebarajar (${G.P.rerolls})</button>` : ''}</div>`);
+      const pick = (i) => { document.removeEventListener('keydown', key); closeModal(); cb(ch[i]); };
+      const key = (e) => { const n = +e.key; if (n >= 1 && n <= ch.length) pick(n - 1); };
+      document.addEventListener('keydown', key);
+      $$('.lvc', m).forEach((c) => (c.onclick = () => { click(); pick(+c.dataset.i); }));
+      const rr = $('#lv-rr', m); if (rr) rr.onclick = () => { G.P.rerolls--; document.removeEventListener('keydown', key); render(G.choices()); };
+    };
+    render(choices);
+  };
+  // (UI.relicChoice, la ventana para elegir una reliquia al ganar una grieta, se quitó el 21-11-2026 con las reliquias:
+  // está en _retirado/reliquias-dimensionales/)
+  // Habilidad especial de un jefe derrotado (Game.grantSpecial; SS.SPECIALS). Sin ninguna (cur vacío), la que te llevas, ya
+  // puesta. Con una, la tuya y la nueva: cb(true) si la cambias, cb(false) si te quedas con la tuya. 1 / 2 o Intro también
+  // eligen (Intro: la de la izquierda del todo, quedarse o continuar)
+  UI.specialGain = (G, id, cur, cb) => {
+    G.paused = true;
+    const card = (k, tag) => { const X = SS.SPECIALS[k]; return `<div class="panel lvc spc" style="border-color:${X.color}"><div class="h">${ic('s_' + k)}<div><div class="n" style="color:${X.color}">${X.name}</div><div class="k">${tag}</div></div></div><p>${X.desc}</p></div>`; };
+    const S = SS.SPECIALS[id], C = cur && SS.SPECIALS[cur];
+    const m = modal(C
+      ? `<div class="panel mbox"><h2 style="color:${S.color}">Nueva habilidad especial</h2><div class="muted">Solo puedes llevar una. ¿Te quedas con la tuya o la cambias?</div><div class="lvcards">${card(cur, 'La tuya')}${card(id, 'Nueva')}</div><div class="row" style="justify-content:center"><button class="btn" id="sp-keep">Quedarme con ${C.name}</button><button class="btn big" id="sp-swap">Cambiar por ${S.name}</button></div></div>`
+      : `<div class="panel mbox"><h2 style="color:${S.color}">¡Habilidad especial!</h2><div class="muted">Su poder se queda contigo durante esta partida. Solo puedes llevar una: los próximos jefes te ofrecerán cambiarla por otra.</div><div class="lvcards">${card(id, 'Habilidad especial')}</div><div class="row" style="justify-content:center"><button class="btn big" id="sp-ok">¡Genial!</button></div></div>`);
+    SS.Audio.sfx('epic');
+    const done = (swap) => { document.removeEventListener('keydown', key); closeModal(); G.paused = false; click(); cb(swap); };
+    const key = (e) => { if (C && e.key === '1') done(false); else if (C && e.key === '2') done(true); else if (e.key === 'Enter') done(false); };
+    document.addEventListener('keydown', key);
+    if (C) { $('#sp-keep', m).onclick = () => done(false); $('#sp-swap', m).onclick = () => done(true); }
+    else $('#sp-ok', m).onclick = () => done(false);
+  };
+  UI.togglePause = (G) => {
+    if (!$('#modal').classList.contains('hidden')) { if (G.paused && $('#pause-box')) { closeModal(); G.paused = false; } return; }
+    G.paused = true;
+    const P = G.P;
+    // arriba, dónde y cuánto llevas; debajo, las pestañas (Partida, Sonido, Controles, Accesibilidad: ver PZ_TABS) y su
+    // contenido (#pz-body, de alto fijo, se desplaza si no cabe: renderSetTab); abajo, Continuar y Abandonar
+    pzTab = 'game';
+    const m = modal(`<div class="panel mbox" id="pause-box"><h2>Pausa</h2><div class="muted">${G.inRift ? G.inRift.def.name : G.terrainDef.name} · ${clock(G.time)} · Nivel ${P.lvl}</div>
+      <div class="set-tabs pz-tabs" id="pz-tabs">${PZ_TABS.map(([k, t, i]) => `<button class="atab ${k === pzTab ? 'on' : ''}" data-tab="${k}">${ic(i)}<span class="an">${t}</span></button>`).join('')}</div>
+      <div class="pz-body" id="pz-body"></div>
+      <div class="row pz-foot"><button class="btn big" id="p-go">Continuar</button><button class="btn red" id="p-quit">Abandonar</button></div></div>`);
+    for (const b of $$('#pz-tabs .atab', m)) b.onclick = () => { if (pzTab === b.dataset.tab) return; click(); pzTab = b.dataset.tab; renderSetTab(); };
+    renderSetTab();
+    $('#p-go', m).onclick = () => { closeModal(); G.paused = false; };
+    $('#p-quit', m).onclick = () => { closeModal(); G.paused = false; G.P.hp = 0; G.endRun(); };
+  };
+  // la pestaña «Partida» de la pausa: tus habilidades activas, pasivas y la especial
+  function pauseGameHtml(G) {
+    const P = G.P;
+    // (con el tipo de cada técnica: tabla de tipos; la tabla entera, en su pestaña)
+    return `<div class="pz-sum"><div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${P.attacks.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}${tiposHtml(jTipos(SS.JUTSU[a.id]), 'xs')}</div>`).join('') || '<span class="muted">Ninguna</span>'}</div>
+      <div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${Object.keys(P.passives).map((p) => `<div class="jchip">${ic('p_' + p)}${SS.PASSIVES[p].name} ${P.passives[p]}</div>`).join('') || '<span class="muted">Ninguna todavía</span>'}</div>
+      <div class="pz-kind k-spec">Habilidad especial</div><div class="jlist">${P.special && SS.SPECIALS[P.special] ? `<div class="jchip" title="${SS.SPECIALS[P.special].desc}">${ic('s_' + P.special)}${SS.SPECIALS[P.special].name}</div>` : '<span class="muted">Derrota a un jefe para conseguir una</span>'}</div></div>`;
+  }
+  function showResults(res, loadout) {
+    const rec = Save.applyRun(res); // { record, prev, best }: récord de tiempo de la cuenta
+    const best = Object.entries(res.stats.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const nm = (k) => (SS.JUTSU[k] ? SS.JUTSU[k].name : k === 'bomba' ? 'Sello explosivo gigante' : k === 'nero' ? 'Ayuda de Nero' : k === 'bunshin' ? 'Kage Bunshin' : k);
+    const m = modal(`<div class="panel mbox"><h2 style="color:${res.win ? '#ffd84a' : '#ff8a8a'}">${res.win ? '¡Has aguantado hasta el final!' : 'Has caído en combate'}</h2><div class="muted">${SS.CHARS[res.charId].short} · Has sobrevivido ${clock(res.time)}</div>
+      <div class="res-time ${rec.record ? 'rec' : ''}"><b>${clock(res.time)}</b><span>${rec.record ? '¡Nuevo récord de tiempo!' + (rec.prev ? ' Antes: ' + clock(rec.prev) : '') : 'Récord: ' + clock(rec.best)}</span></div>
+      ${res.stats.finalDmg !== undefined ? `<div class="res-fin"><b>${fmt(res.stats.finalDmg)}</b>de daño a ${SS.FINAL_BOSS.name} mientras sobrevivías</div>` : ''}
+      <div class="res-stats"><div><b>${fmt(res.kills)}</b>Enemigos</div><div><b>${res.lvl}</b>Nivel</div><div><b>${res.stats.bossKills.length}</b>Jefes</div><div><b>${res.stats.riftWins.length}</b>Grietas</div><div><b>${res.stats.ramen}</b>Ramen</div></div>
+      <div class="row" style="justify-content:center;gap:24px"><div class="pill t24">${ic('ryo')} +${fmt(res.ryo)}</div>${Object.keys(res.keys || {}).filter((k) => res.keys[k] > 0 && SS.KEY[k]).map((k) => `<div class="pill t24 res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${res.keys[k]}</div>`).join('')}</div>
+      <div class="muted t12" style="margin-top:6px">Botín ${fmt(res.ryoParts.botin)} · Tiempo ${fmt(res.ryoParts.tiempo)} · Bajas ${fmt(res.ryoParts.bajas)}${res.ryoParts.victoria ? '<span> · Llegar al final ' + fmt(res.ryoParts.victoria) + '</span>' : ''}</div>
+      ${best.length ? `<div class="jlist" style="justify-content:center;margin-top:10px">${best.map(([k, v]) => `<div class="jchip">${SS.JUTSU[k] ? ic('j_' + k) : k === 'bunshin' ? ic('s_kageBunshin') : k === 'nero' ? ic('s_nero') : ic('i_bolt')}${nm(k)}: <b class="yellow">${fmt(v)}</b></div>`).join('')}</div>` : ''}
+      <p class="muted t12">${res.win ? '¡Llegar al minuto 30 te da una llave única! Úsala para abrir una caja única en la Tienda.' : 'Abre cajas en la Tienda para ampliar tu Colección y usa los ShuriKoins en Entrenamiento.'}</p>
+      <div class="row r-btns" style="margin-top:12px"><button class="btn big" id="r-menu">Volver al menú</button><button class="btn big blue" id="r-again">Jugar de nuevo</button></div></div>`);
+    $('#r-menu', m).onclick = () => { closeModal(); exitGame(); };
+    $('#r-again', m).onclick = () => { closeModal(); startGame(loadout); };
+    prepNext(); // (el mundo de la siguiente, mientras se miran los resultados: ver prepNext)
+  }
+
+  // ---------- Controles táctiles ----------
+  // Joystick (Ajustes → Controles, 30-11-2026): de tres tamaños (JOY_SIZE: su diámetro; antes, siempre 120 px) y, según
+  // joyMode, aparece donde se pone el dedo (en el 60 % izquierdo de la pantalla, como siempre) o está fijo donde se colocó
+  // (joyX, joyY: su centro, en fracción del ancho y del alto de la pantalla; se mueve tocando cerca de él). El mando
+  // recorre hasta el 42 % de su diámetro (con 120 px, 50, como antes)
+  const JOY_SIZE = { l: 150, m: 120, s: 90 };
+  const touchDevice = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
+  const joyDiam = () => JOY_SIZE[D() && D().settings.joySize] || 120;
+  const joyCenter = () => { const s = D().settings; return { x: (s.joyX ?? 0.18) * window.innerWidth, y: (s.joyY ?? 0.72) * window.innerHeight }; };
+  function joyLayout() {
+    if (!D()) return;
+    const s = D().settings, d = joyDiam(), joy = $('#joy'), knob = $('#joy-knob'), kd = Math.round(d * 0.42);
+    joy.style.width = joy.style.height = d + 'px';
+    knob.style.width = knob.style.height = kd + 'px'; knob.style.margin = `${-kd / 2}px 0 0 ${-kd / 2}px`; knob.style.transform = 'translate(0,0)';
+    const fixed = s.joyMode === 'fixed';
+    joy.classList.toggle('fixed', fixed);
+    if (fixed) { const c = joyCenter(); joy.style.left = c.x - d / 2 + 'px'; joy.style.top = c.y - d / 2 + 'px'; joy.style.display = touchDevice() ? 'block' : 'none'; }
+    else joy.style.display = 'none';
+  }
+  UI.joyLayout = joyLayout;
+  window.addEventListener('resize', () => { if (game) joyLayout(); });
+  function setupTouch() {
+    const wrap = $('#game-wrap'), joy = $('#joy'), knob = $('#joy-knob');
+    let id = null, ox = 0, oy = 0;
+    wrap.addEventListener('touchstart', (e) => {
+      SS.Audio.unlock();
+      const fixed = D() && D().settings.joyMode === 'fixed', d = joyDiam();
+      for (const t of e.changedTouches) {
+        if (id !== null || t.target.closest('button,.lvc,.mbox')) continue;
+        if (fixed) {
+          const c = joyCenter(); if (Math.hypot(t.clientX - c.x, t.clientY - c.y) > d * 0.9) continue;
+          id = t.identifier; ox = c.x; oy = c.y;
+        } else {
+          if (t.clientX >= window.innerWidth * 0.6) continue;
+          id = t.identifier; ox = t.clientX; oy = t.clientY;
+          joy.style.display = 'block'; joy.style.left = ox - d / 2 + 'px'; joy.style.top = oy - d / 2 + 'px';
+        }
+        knob.style.transform = 'translate(0,0)';
+        if (game) game.joy.on = true;
+      }
+    }, { passive: true });
+    wrap.addEventListener('touchmove', (e) => {
+      for (const t of e.changedTouches) if (t.identifier === id && game) {
+        let dx = t.clientX - ox, dy = t.clientY - oy; const L = Math.hypot(dx, dy), max = joyDiam() * 0.42;
+        if (L > max) { dx = (dx / L) * max; dy = (dy / L) * max; }
+        knob.style.transform = `translate(${dx}px,${dy}px)`;
+        game.joy.x = dx / max; game.joy.y = dy / max;
+      }
+    }, { passive: true });
+    const end = (e) => { for (const t of e.changedTouches) if (t.identifier === id) { id = null; knob.style.transform = 'translate(0,0)'; if (!(D() && D().settings.joyMode === 'fixed')) joy.style.display = 'none'; if (game) { game.joy.on = false; game.joy.x = game.joy.y = 0; } } };
+    wrap.addEventListener('touchend', end); wrap.addEventListener('touchcancel', end);
+    $('#btn-dash').onclick = () => game && game.dash();
+    $('#hud-pause').onclick = () => game && !game.over && UI.togglePause(game);
+  }
+
+  // ---------- Fondo animado del menú: un terreno de la partida recorrido por la cámara, con personajes paseando ----------
+  // Uno de los terrenos ilustrados del juego (los 6 de la partida y el Coliseo Final), elegido al azar; cada 5 minutos
+  // (BG_SWAP) cambia a otro distinto, también al azar, con un fundido (BG_FADE): el anterior (suelo y objetos) se desvanece
+  // encima del nuevo. En los 30 s antes del cambio se dejan preparados los dibujos y texturas del siguiente, como en la
+  // partida, para que no haya tirones. Se dibuja a la resolución de la pantalla (rs px del lienzo por px del juego) y los
+  // personajes se ven con todo su detalle, ordenados por profundidad entre los objetos del terreno.
+  // (Antes era la aldea de Konoha en pixel art, el bioma «konoha» de js/world.js: quitada el 02-12-2026.)
+  const BG_SWAP = 300, BG_FADE = 2;
+  const bg = { world: null, terrain: null, next: null, old: null, fadeT: 0, swapLeft: BG_SWAP, drawn: false, t: 0, actors: [], swapT: 22, prep: new Map(), recent: new Set() };
+  // BG_SCALE: tamaño de los personajes del fondo respecto a la partida (0,85 × 0,85: reducidos un 15 % dos veces), con su
+  // sombra. BG_H: altura de pie (px del juego, antes de BG_SCALE) a la que se igualan todos: cada uno se amplía o
+  // reduce lo justo para que su reposo mida eso (ver bgK), así ninguno sale más grande que otro aunque su ficha diga otra cosa.
+  const BG_MAX = 5, BG_SPD = { walk: 28, run: 72 }, BG_SCALE = 0.85 * 0.85, BG_H = 56;
+  // Escala de un personaje en el fondo: BG_SCALE por lo que le falta o le sobra para medir BG_H de pie (mediana de la
+  // altura de sus fotogramas de reposo, para no fiarse de uno solo; el pelo o la respiración cambian algo de uno a otro)
+  function bgK(set) {
+    if (set._bgK) return set._bgK;
+    const pad = (SS.CHAR_SHEETS[set.id] || {}).pad || 2;
+    const hs = set.anims.idle.f.map((f) => (f.ay - pad) / set.k).sort((p, q) => p - q), mid = hs[Math.floor(hs.length / 2)];
+    return (set._bgK = BG_SCALE * (mid > 0 ? BG_H / mid : 1));
+  }
+  const BG_TALL = BG_H * BG_SCALE; // altura de pie de todos en el fondo (px del juego)
+  // terrenos que pueden salir de fondo: los de la partida, el del jefe final y el de las grietas (los que tienen escenario)
+  const bgTerrains = () => [...(SS.TERRAINS || []), SS.FINAL_TERRAIN, SS.RIFT_TERRAIN].filter((T) => T && T.biome && SS.BIOMES && SS.BIOMES[T.biome]);
+  // uno al azar distinto del actual
+  function bgPick(cur) { const all = bgTerrains(), l = all.filter((T) => T !== cur); return (l.length ? l : all)[Math.floor(Math.random() * (l.length || all.length))]; }
+  // cada vez, un terreno generado con otra semilla; su zona de aparición (un claro) queda donde mira la cámara
+  const bgWorld = (T) => new SS.World(T.biome, Math.floor(Math.random() * 1e9), { origin: { x: 0, y: 0 } });
+  function initBg() { if (!bg.terrain) bg.terrain = bgPick(null); bg.world = bgWorld(bg.terrain); } // (boot ya lo eligió)
+  // ¿ya están descargadas las imágenes de ese terreno? (ver SS.Terrain.load: se piden después del arranque)
+  const terrReady = (T) => !T || !SS.Terrain || !SS.Terrain.ready || SS.Terrain.ready(T.biome);
+  // para depurar desde la consola: UI._bg.swapLeft = 1 fuerza el cambio de terreno; UI._bgStep(dt) avanza el fondo dt s
+  UI._bg = bg; UI._bgStep = (dt) => drawBg(dt);
+  // cambio de terreno: el anterior se queda para el fundido. Con él se va todo el reparto (se desvanece en 1 s, sin dejar
+  // de moverse) y llega uno nuevo de personajes distintos (bg.recent: los que se van, que no vuelven hasta el siguiente
+  // cambio), ya preparado en los 30 s anteriores (ver bgUpdate)
+  function bgSwap() {
+    // el terreno nuevo, solo con sus imágenes ya descargadas (si aún no, se espera unos segundos)
+    const T = bg.next || bgPick(bg.terrain);
+    if (!terrReady(T)) { bg.next = T; bg.swapLeft = 3; return; }
+    bg.old = bg.world; bg.fadeT = 0;
+    bg.terrain = T; bg.next = null;
+    // (el que se dejó generado en los 30 s de antes, bgPrebuild; si no llegó a crearse, uno nuevo)
+    bg.world = bg.nextWorld && bg.nextWorld._T === T ? bg.nextWorld : bgWorld(bg.terrain); bg.drawn = false;
+    bg.nextWorld = null;
+    bg.recent = new Set(bg.actors.map((a) => a.id));
+    for (const a of bg.actors) { bg.world.collide(a); a.fade = -0.5; }
+    bg.swapLeft = BG_SWAP; bg.swapT = 16 + Math.random() * 14;
+  }
+  // prepara (reducidos a esta resolución) los dibujos del siguiente terreno en los 30 s antes del cambio y, el resto del
+  // tiempo, los del actual que aún no hayan salido, uno por fotograma
+  function bgWarmTerrain(rs, vw, vh) {
+    if (bg.swapLeft < 30 && !bg.next) bg.next = bgPick(bg.terrain);
+    const T = bg.next || bg.terrain; if (!T || !terrReady(T)) return; // (sin sus imágenes, sus dibujos saldrían vacíos)
+    if (SS.World.warmSprites) SS.World.warmSprites(T.biome, 1);
+    // y, uno por fotograma, sus sectores: los del siguiente o, mientras no toca, los que le falten al de ahora
+    if (bg.next) { if (!bg.nextWorld || bg.nextWorld._T !== T) { bg.nextWorld = bgWorld(T); bg.nextWorld._T = T; } else bgPrebuild(bg.nextWorld, vw, vh); }
+    else if (bg.world) bgPrebuild(bg.world, vw, vh);
+  }
+  // Rapidez (04-12-2026): un terreno se genera por sectores (CP px del juego) y cada uno cuesta de 1 a 7 ms en generarse
+  // (sus objetos, sus mesetas y charcos) y de 2 a 8 ms en pintarse (su suelo). Se hacía cuando la cámara llegaba a él y,
+  // al cambiar de terreno, todos los de la vista en el mismo fotograma: un tirón de 40-60 ms cada 5 minutos y otros más
+  // pequeños por el camino. Ahora se dejan hechos antes, uno por fotograma, todos los que puede llegar a mirar: la cámara
+  // va y viene siempre dentro del mismo recuadro (ver drawBg), con el margen con el que se buscan sus objetos (propsIn,
+  // en js/world.js) y el de los personajes que chocan con ellos; el suelo, solo el que se ve. (w._pb: lo que queda)
+  function bgPrebuild(w, vw, vh) {
+    const CP = SS.World.CP; if (!CP) return;
+    const key = vw + 'x' + vh;
+    if (w._pbKey !== key) {
+      w._pbKey = key; w._pb = [];
+      const sx0 = -120 - vw / 2, sx1 = 120 + vw / 2 + 1, sy0 = -80 - vh / 2, sy1 = 40 + vh / 2 + 1; // lo que se ve, de punta a punta
+      const c = (v) => Math.floor(v / CP);
+      for (let cy = c(sy0 - 40); cy <= c(sy1 + 170); cy++) for (let cx = c(sx0 - 130); cx <= c(sx1 + 130); cx++) {
+        w._pb.push(() => !w.hasChunk(cx, cy) && !!w.chunk(cx, cy));
+        if (cx >= c(sx0) && cx <= c(sx1) && cy >= c(sy0) && cy <= c(sy1)) w._pb.push(() => !w.hasGround(cx, cy) && !!w.groundCv(cx, cy));
+      }
+      w._pb.reverse();
+    }
+    // (lo que ya estaba hecho no gasta el turno)
+    while (w._pb.length) if (w._pb.pop()()) break;
+  }
+  // personajes que pueden salir: los existentes que tienen hoja de animación
+  const bgPool = () => (SS.CHAR_ORDER || []).filter((id) => SS.CHARS[id] && SS.Anim && SS.Anim.has(id));
+  // animaciones que usa en el fondo: reposo, caminar, correr y el puñetazo
+  const bgAnims = (id) => { const s = SS.Anim.get(id); return ['idle', 'walk', 'run', 'punch'].filter((n) => s.anims[n]); };
+  // Preparación antes de salir, para que su llegada no dé tirones: su hoja (≈3000 × 3700 px) se decodifica fuera del
+  // hilo principal (createImageBitmap desde el archivo; desde el <img> bloquearía ~130 ms) y después se dejan hechos,
+  // unos pocos por fotograma, los dibujos reducidos de sus animaciones (quedan guardados en sus fotogramas).
+  // Primero se descarga su hoja (SS.Anim.need: solo la de los que van a salir, de una en una); si no se puede, no sale.
+  function bgPrepare(id) {
+    if (bg.prep.has(id)) return;
+    const p = { state: 'loading', jobs: [], rs: 0, bmp: null };
+    bg.prep.set(id, p);
+    const go = (bmp) => { p.bmp = bmp || null; p.state = 'warming'; };
+    SS.Anim.need(id).then((set) => {
+      if (bg.prep.get(id) !== p) return; // se olvidó mientras cargaba
+      if (!set) { bg.prep.delete(id); return; }
+      p.state = 'decoding';
+      // desde el archivo que acaba de descargar SS.Anim (sin volver a pedirlo); si ya no lo guarda, se pide otra vez
+      const b = SS.Anim.blob && SS.Anim.blob(id);
+      if (window.createImageBitmap && b) createImageBitmap(b).then(go, () => go());
+      else if (window.createImageBitmap && window.fetch && location.protocol !== 'file:') fetch(SS.CHAR_SHEETS[id].src).then((r) => r.blob()).then((b2) => createImageBitmap(b2)).then(go, () => go());
+      else go();
+    });
+  }
+  // Un fotograma de la hoja ya decodificada (p.bmp), recortado en un lienzo de CPU: así solo ese trozo pasa a la GPU al
+  // reducirlo (dibujar desde la hoja entera la subiría completa, decenas de ms). Devuelve el conjunto y el fotograma con
+  // los que dibujar; lo reducido se guarda en el fotograma real (misma caché _hd), listo para el fondo y la partida.
+  function bgCrop(p, set, f) {
+    if (!p.bmp) return [set, f];
+    const c = bg.cropCv || (bg.cropCv = document.createElement('canvas')), x = bg.cropX || (bg.cropX = c.getContext('2d', { willReadFrequently: true }));
+    if (c.width < f.w || c.height < f.h) { c.width = Math.max(c.width, f.w); c.height = Math.max(c.height, f.h); }
+    x.clearRect(0, 0, f.w, f.h); x.drawImage(p.bmp, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+    return [Object.assign({}, set, { img: c }), Object.assign({}, f, { x: 0, y: 0, _hd: f._hd || (f._hd = new Map()) })];
+  }
+  // rs0: px del lienzo por px del juego; cada personaje se prepara a la resolución con la que se dibuja (rs0 × bgK)
+  function bgWarm(rs0, budgetMs) {
+    const t0 = performance.now(), c = bg.warmCv || (bg.warmCv = document.createElement('canvas')), x = c.getContext('2d');
+    for (const [id, p] of bg.prep) {
+      if (p.state !== 'warming') continue;
+      const set = SS.Anim.get(id), rs = rs0 * bgK(set);
+      if (p.rs !== rs) { // lista de dibujos que va a necesitar a esta resolución
+        p.rs = rs; p.jobs = [];
+        for (const n of bgAnims(id)) {
+          const a = set.anims[n];
+          // (con la misma escala con la que se dibujan, crisp: ver bgDrawActor)
+          for (let i = 0; i < a.f.length; i++) p.jobs.push(() => { const [s2, f2] = bgCrop(p, set, a.f[i]); SS.Anim.draw(x, s2, f2, 0, 0, 1, { rs, scale: SS.Anim.crisp(set, rs) }); });
+        }
+      }
+      while (p.jobs.length && performance.now() - t0 < budgetMs) p.jobs.pop()();
+      if (!p.jobs.length) { p.state = 'ready'; if (p.bmp) { p.bmp.close(); p.bmp = null; } } // libera la hoja decodificada
+      if (performance.now() - t0 >= budgetMs) return;
+    }
+  }
+  // zonas de la interfaz (en px del fondo) donde un personaje recién llegado quedaría tapado
+  function uiZones(s, cx, cy) {
+    if ($('#menu').classList.contains('hidden')) return [];
+    return ['#hero-card .frame', '#hero-card .plate', '#hero-stats', '#mainnav'].map((q) => { const e = $(q); if (!e) return null; const r = e.getBoundingClientRect(); return [cx + r.left / s, cy + r.top / s, cx + r.right / s, cy + r.bottom / s]; }).filter(Boolean);
+  }
+  function bgSpot(set, vw, vh, cx, cy, s) {
+    const zones = uiZones(s, cx, cy), top = BG_TALL + 4; let any = null;
+    for (let i = 0; i < 60; i++) {
+      const x = cx + 14 + Math.random() * (vw - 28), y = cy + top + Math.random() * Math.max(1, vh - top - 6), my = y - BG_TALL * 0.5;
+      if (bg.world.blocked(x, y, 6) || bg.actors.some((a) => Math.hypot(a.x - x, a.y - y) < 30)) continue;
+      any = any || { x, y };
+      if (!zones.some((z) => x > z[0] - 8 && x < z[2] + 8 && my > z[1] - 8 && my < z[3] + 8)) return { x, y };
+    }
+    return any || { x: cx + vw * 0.15, y: cy + vh * 0.75 };
+  }
+  // Siguiente acción al azar: caminar, correr, su puñetazo o un respiro. El puñetazo (de una sola pasada) se repite unas
+  // veces con una pausa corta; si se ha salido de la vista, vuelve caminando o corriendo.
+  function bgAct(a, vw, vh, cx, cy) {
+    const set = a.set, A = (n) => !!set.anims[n];
+    const sx = a.x - cx, sy = a.y - cy, away = sx < 0 || sx > vw || sy < BG_TALL * 0.5 || sy > vh;
+    const opts = [];
+    if (A('walk')) opts.push(['walk', 30]);
+    if (A('run')) opts.push(['run', 25]);
+    if (!away || !opts.length) { if (A('punch')) opts.push(['punch', 25]); opts.push(['idle', 8]); }
+    let r = Math.random() * opts.reduce((n, o) => n + o[1], 0), name = opts[0][0];
+    for (const [n, w] of opts) if ((r -= w) < 0) { name = n; break; }
+    const an = SS.Anim.anim(set, name);
+    a.anim = name; a.t = 0;
+    if (name === 'walk' || name === 'run') {
+      const ang = away ? Math.atan2(cy + vh * 0.65 - a.y, cx + vw / 2 - a.x) : (Math.random() - 0.5) * 1.1 + (Math.random() < 0.5 ? Math.PI : 0);
+      a.vx = Math.cos(ang) * BG_SPD[name]; a.vy = Math.sin(ang) * BG_SPD[name] * 0.6; a.face = a.vx >= 0 ? 1 : -1;
+      a.left = 2.5 + Math.random() * 3;
+    } else {
+      a.vx = a.vy = 0; a.cyc = an.once ? an.dur + 0.35 : 0;
+      a.left = name === 'idle' || !an.once ? 1.2 + Math.random() * 1.5 : a.cyc * (2 + Math.floor(Math.random() * 3));
+      if (Math.random() < 0.5) a.face = -a.face;
+    }
+  }
+  // Un personaje que se ha ido del fondo: se olvida su preparación y se sueltan sus dibujos reducidos (cientos de lienzos
+  // por personaje); si vuelve a salir, se prepara otra vez. Así solo ocupan memoria los que están en pantalla y los de
+  // reserva. (Los del protagonista elegido se dejan: los usa su marco del menú.)
+  function bgRelease(id) {
+    bg.prep.delete(id);
+    if (id === (D() || {}).selected) return;
+    const set = SS.Anim.get(id); if (!set) return;
+    // (_lc: el último fotograma reducido que pidió SS.Anim, guardado aparte desde el 28-11-2026: también se suelta)
+    const free = (f) => { if (f && f._hd) { f._hd.clear(); f._lc = null; } };
+    for (const n in set.anims) for (const f of set.anims[n].f || []) free(f);
+  }
+  function bgUpdate(dt, vw, vh, cx, cy, s, rs) {
+    const pool = bgPool(); if (!pool.length) return;
+    const shown = (id) => bg.actors.some((a) => a.id === id), ready = (id) => (bg.prep.get(id) || {}).state === 'ready';
+    const live = () => bg.actors.filter((a) => a.fade > 0).length; // los que se están yendo ya no cuentan
+    // candidatos: los que no están en pantalla ni se acaban de ir con el terreno anterior (si con eso no llega para un
+    // reparto entero, también estos)
+    const fresh = pool.filter((id) => !shown(id) && !bg.recent.has(id)), free = fresh.length >= BG_MAX ? fresh : pool.filter((id) => !shown(id));
+    // se preparan al azar, de uno en uno: los que faltan para llegar a 5 y dos de reserva para los relevos; en los 30 s
+    // antes de cambiar de terreno, un reparto entero de reserva (el que llegará con el terreno nuevo)
+    const want = Math.min(free.length, BG_MAX - live() + (bg.swapLeft < 30 ? BG_MAX : 2));
+    if (![...bg.prep.values()].some((p) => p.state !== 'ready') && free.filter(ready).length < want) {
+      const c = free.filter((id) => !bg.prep.has(id)); if (c.length) bgPrepare(c[Math.floor(Math.random() * c.length)]);
+    }
+    bgWarm(rs, 4); // a la resolución con la que se dibujan (ver bgDrawActor)
+    // hasta 5 personajes distintos, en cuanto están listos (aparecen poco a poco). Llegan mientras los que se van se
+    // desvanecen (no esperan a que desaparezcan)
+    while (live() < Math.min(BG_MAX, pool.length)) {
+      const ok = free.filter((id) => !shown(id) && ready(id)); if (!ok.length) break;
+      const id = ok[Math.floor(Math.random() * ok.length)], set = SS.Anim.get(id), p = bgSpot(set, vw, vh, cx, cy, s);
+      const a = { id, set, x: p.x, y: p.y, r: 5, face: Math.random() < 0.5 ? 1 : -1, alpha: 0, fade: 1 };
+      bgAct(a, vw, vh, cx, cy); bg.actors.push(a);
+    }
+    // de vez en cuando uno se desvanece y llega otro distinto (solo si el relevo ya está listo)
+    bg.swapT -= dt;
+    if (bg.swapT <= 0) {
+      bg.swapT = 16 + Math.random() * 14;
+      const stay = bg.actors.filter((a) => a.fade > 0);
+      if (stay.length && free.some((id) => !shown(id) && ready(id))) stay[Math.floor(Math.random() * stay.length)].fade = -1;
+    }
+    for (const a of bg.actors) {
+      a.alpha = Math.max(0, Math.min(1, a.alpha + a.fade * dt * 2));
+      a.t += dt; a.left -= dt;
+      if (a.vx || a.vy) {
+        // vuelve hacia dentro en los bordes de la vista (la cámara también se mueve) y se da la vuelta al chocar con
+        // casas, árboles o vallas
+        const sx = a.x - cx, sy = a.y - cy;
+        if (sx < 14) a.vx = Math.abs(a.vx); else if (sx > vw - 14) a.vx = -Math.abs(a.vx);
+        if (sy < BG_TALL * 0.9) a.vy = Math.max(Math.abs(a.vy), 8); else if (sy > vh - 4) a.vy = -Math.max(Math.abs(a.vy), 8);
+        if (bg.world.move(a, a.vx * dt, a.vy * dt)) { a.vx = -a.vx; a.vy = (Math.random() - 0.5) * Math.abs(a.vx) * 0.8; }
+        a.face = a.vx >= 0 ? 1 : -1;
+      }
+      if (a.left <= 0) bgAct(a, vw, vh, cx, cy);
+    }
+    for (const a of bg.actors) if (a.fade < 0 && a.alpha <= 0 && !bg.actors.some((b) => b !== a && b.id === a.id)) bgRelease(a.id);
+    bg.actors = bg.actors.filter((a) => !(a.fade < 0 && a.alpha <= 0));
+  }
+  // rs: px del lienzo por px del juego. El personaje se dibuja reducido a su escala del fondo (bgK) alrededor de sus pies,
+  // y se le pasa la resolución que tendrá de verdad (rs × bgK) para que use dibujos de su tamaño (los mismos que deja bgWarm).
+  function bgDrawActor(ctx, a, cx, cy, rs) {
+    const set = a.set, an = SS.Anim.anim(set, a.anim), t = an.once ? a.t % a.cyc : a.t, K = bgK(set), rk = rs * K;
+    const f = SS.Anim.frame(set, a.anim, t), scale = SS.Anim.crisp(set, rk);
+    ctx.save();
+    ctx.translate(Math.round((a.x - cx) * rs) / rs, Math.round((a.y - cy) * rs) / rs); ctx.scale(K, K); // a píxeles del lienzo
+    ctx.globalAlpha = 0.28 * a.alpha; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(0, 0, 11, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = a.alpha;
+    SS.Anim.draw(ctx, set, f, 0, 0, a.face, { rs: rk, scale });
+    ctx.restore();
+  }
+  function drawBg(dt) {
+    const cv = $('#menu-bg');
+    if (cv.classList.contains('hidden')) return;
+    const s = Math.max(2, Math.round(Math.min(window.innerWidth, window.innerHeight * 1.6) / 320));
+    const vw = Math.ceil(window.innerWidth / s), vh = Math.ceil(window.innerHeight / s);
+    // el lienzo mide 1 px del juego más que la vista por cada lado de abajo y de la derecha: deja sitio para el último
+    // desplazamiento de menos de un píxel, que se hace con CSS (ver el final)
+    const W = vw + 1, H = vh + 1;
+    // px del lienzo por px del juego: entero (pixel art nítido), con tope de tamaño como en la partida
+    const dpr = Math.min(2, window.devicePixelRatio || 1); let rs = Math.max(s, Math.round(s * dpr));
+    while (rs > s && W * H * rs * rs > 5e6) rs--;
+    if (cv.width !== W * rs || cv.height !== H * rs) { cv.width = W * rs; cv.height = H * rs; }
+    const ctx = cv.getContext('2d'); ctx.setTransform(rs, 0, 0, rs, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1;
+    bg.t += dt;
+    bg.swapLeft -= dt;
+    if (bg.swapLeft <= 0) bgSwap();
+    bgWarmTerrain(rs, vw, vh);
+    // Cámara a 60 fps sin ir más rápida: su recorrido es el mismo de siempre (depende solo del tiempo), pero antes se
+    // redondeaba a píxeles del juego (4-5 px de pantalla), así que con lo despacio que va daba saltos unas pocas veces por
+    // segundo. Ahora se dibuja redondeada a píxeles del lienzo (nítido) y el resto, menos de un píxel, lo desplaza la
+    // tarjeta gráfica con CSS (transform, con will-change en #menu-bg): se mueve un poco en cada fotograma
+    const camX = Math.sin(bg.t * 0.05) * 120 - vw / 2, camY = Math.cos(bg.t * 0.04) * 60 - vh / 2 - 20;
+    const cx = Math.floor(camX * rs) / rs, cy = Math.floor(camY * rs) / rs;
+    const subX = (camX - cx) * s, subY = (camY - cy) * s; // lo que falta, en px CSS (menos de un píxel del lienzo)
+    bg.world.subRs = rs; if (bg.old) bg.old.subRs = rs; // el terreno, sus objetos y las nubes, a píxeles del lienzo
+    bgUpdate(dt, vw, vh, cx, cy, s, rs);
+    // fundido entre terrenos: k va de 0 a 1 (suavizado); el anterior se pinta encima con opacidad 1 - k
+    const old = bg.old, k0 = old ? Math.min(1, bg.fadeT / BG_FADE) : 1, k = k0 * k0 * (3 - 2 * k0);
+    // suelo: si hay que pintar sectores nuevos, pocos por fotograma (4 ms) para que no haya tirones; el primero, todos.
+    // (Sin pintar de antemano los de alrededor, prefetch: los que la cámara puede llegar a ver ya los deja hechos
+    // bgPrebuild, uno por fotograma; los demás no se ven nunca y pintarlos costaba de 2 a 10 ms de vez en cuando)
+    bg.world.drawGround(ctx, cx, cy, W, H, { budget: bg.drawn ? 4 : Infinity, prefetch: false }); bg.drawn = true;
+    if (old) { ctx.globalAlpha = 1 - k; old.drawGround(ctx, cx, cy, W, H, { budget: 0, prefetch: false }); ctx.globalAlpha = 1; }
+    const props = bg.world.propsIn(cx, cy, cx + W, cy + H, []), oldProps = old ? old.propsIn(cx, cy, cx + W, cy + H, []) : [];
+    const list = [];
+    for (const [w, ps, al] of [[bg.world, props, k], [old, oldProps, 1 - k]]) {
+      if (!w || al <= 0) continue;
+      ctx.globalAlpha = al;
+      for (const p of ps) if (p.def.flat) w.drawProp(ctx, p, cx, cy);
+      w.drawShadows(ctx, ps, cx, cy, al);
+      for (const p of ps) if (!p.def.flat) list.push({ y: p.y, p, w, al });
+    }
+    ctx.globalAlpha = 1;
+    for (const a of bg.actors) list.push({ y: a.y, a });
+    list.sort((p, q) => p.y - q.y);
+    for (const it of list) {
+      if (it.a) bgDrawActor(ctx, it.a, cx, cy, rs);
+      else { ctx.globalAlpha = it.al; it.w.drawProp(ctx, it.p, cx, cy); ctx.globalAlpha = 1; }
+    }
+    bg.world.drawClouds(ctx, cx, cy, W, H, bg.t);
+    ctx.globalAlpha = 1;
+    if (old) { bg.fadeT += dt; if (bg.fadeT >= BG_FADE) bg.old = null; }
+    // velo morado oscuro (el contorno del logo) para que la interfaz destaque sobre el terreno
+    // (con los mapas de cristal, 08-12-2026, el velo es negro azulado, el del resto de la interfaz glass)
+    const vc = SS.Cristal && SS.Cristal.on() ? '8,10,14' : '22,4,42';
+    const g = ctx.createLinearGradient(0, 0, 0, vh); g.addColorStop(0, `rgba(${vc},0.5)`); g.addColorStop(0.5, `rgba(${vc},0.12)`); g.addColorStop(1, `rgba(${vc},0.55)`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px';
+    cv.style.transform = 'translate3d(' + (-subX).toFixed(3) + 'px,' + (-subY).toFixed(3) + 'px,0)'; // el resto de la cámara (ver arriba)
+  }
+  // Fondo animado en pausa (botón de la barra superior, settings.bgPaused): se queda quieto en el último fotograma, sin
+  // avanzar el tiempo (ni la cámara, ni los personajes, ni el cambio de terreno de cada 5 minutos). Solo se vuelve a
+  // pintar quieto (dt = 0, con todo el suelo de golpe) al cambiar el tamaño de la ventana y, por si aún cargaban sus
+  // texturas o personajes, cada medio segundo: así no gasta casi nada. El protagonista del menú sigue animado.
+  let lastT = performance.now(), bgDirty = true, bgStill = 0;
+  window.addEventListener('resize', () => { bgDirty = true; });
+  // Fondo del inicio (08-12-2026): «Aurora» (js/fondo.js, el de serie) o «Mundo» (el mapa pixel art de aquí arriba),
+  // según Ajustes → Gráficos (settings.menuBg; sin cuenta, Aurora). body.bg-mundo enseña uno u otro (css/glass.css);
+  // al cambiar, el elegido se pinta entero
+  const menuBg = () => { const d = D(); return d && d.settings.menuBg === 'mundo' ? 'mundo' : 'aurora'; };
+  let bgMode = '';
+  function applyMenuBg() {
+    const m = menuBg(); if (m === bgMode) return;
+    bgMode = m; document.body.classList.toggle('bg-mundo', m === 'mundo'); bgDirty = true; bg.drawn = false;
+  }
+  function uiLoop(now) { uiFrame(now); requestAnimationFrame(uiLoop); }
+  // para medir desde la consola: UI._frame(performance.now()) hace un fotograma del menú (con el panel del navegador
+  // oculto no hay ninguno)
+  UI._frame = (now) => uiFrame(now);
+  function uiFrame(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    animBmpGc(now); // (las hojas descodificadas que ya no se usan, también durante la partida)
+    if (!game) {
+      const d = D();
+      applyMenuBg();
+      // con la Colección abierta, el fondo no se mueve: se queda el último fotograma (solo se repinta al cambiar el tamaño
+      // de la ventana)
+      // (y mientras se abre una caja de la Tienda, que tapa toda la pantalla: caseHold, ver js/tienda.js)
+      // Aurora: lo mismo (quieto con la Colección, una caja abriéndose o el fondo en pausa; se repinta si hace falta)
+      if (bgMode === 'aurora') { if (SS.Fondo) SS.Fondo.frame(dt, bgHold || caseHold || !!(d && d.settings.bgPaused), bgDirty); bgDirty = false; }
+      else if (bgHold || caseHold) { if (bgDirty) { bg.drawn = false; drawBg(0); bgDirty = false; } }
+      else if (d && d.settings.bgPaused) {
+        bgStill -= dt;
+        if (bgDirty || bgStill <= 0) { bg.drawn = false; drawBg(0); bgDirty = false; bgStill = 0.5; }
+      } else drawBg(dt);
+      // (mientras se abre una caja, solo los dibujos de la apertura: los de debajo, tapados, no se ven)
+      if (SS.Anim) drawAnims(now, caseHold ? '#case-anim canvas.anim' : 'canvas.anim');
+    }
+  }
+
+  // Rapidez (04-12-2026): lo que las pantallas del menú necesitan la primera vez que se abren se deja hecho al arrancar,
+  // poco a poco y cuando el navegador está desocupado (requestIdleCallback; como mucho cada 1,5 s, aunque no lo esté):
+  //  - los iconos pixelados (SS.Icons, los que no tienen ilustración): se dibujan y se guardan como imagen la primera vez
+  //    que salen, de 8 a 10 ms cada uno; Ajustes, con varios nuevos, tardaba 90 ms en abrirse;
+  //  - las ilustraciones de los iconos (mejoras, técnicas, llaves, emblemas…) y de las cajas de la Tienda: se descargaban
+  //    y se descodificaban al abrir la pantalla, mientras se pintaba (62 en Entrenamiento, 38 en la Tienda), de una en una.
+  function warmMenus() {
+    const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 1500 }) : (f) => setTimeout(() => f({ timeRemaining: () => 0 }), 120);
+    const keys = Object.keys(SS.Icons.list || {});
+    const files = [...new Set([...(SS.Icons.arts ? SS.Icons.arts() : []),
+      ...(SS.KEYS || []).map((K) => 'assets/tienda/llaves/' + K.id + '.png'),
+      ...(SS.boxImg ? [].concat(...(SS.ANIMES || []).map((A) => (SS.BOXES || []).map((B) => SS.boxImg(A.id, B.id, true)))) : [])])];
+    const iconStep = (dl) => {
+      do { const k = keys.shift(); if (k) SS.Icons.url(k, 3); } while (keys.length && dl.timeRemaining() > 12);
+      idle(keys.length ? iconStep : fileStep);
+    };
+    const fileStep = () => {
+      const u = files.shift(); if (!u) return;
+      const im = new Image(), next = () => idle(fileStep); im.decoding = 'async'; im.src = u;
+      if (im.decode) im.decode().then(next, next); else { im.onload = im.onerror = next; }
+    };
+    idle(iconStep);
+  }
+  // El mundo de la próxima partida (04-12-2026): se va preparando en ratos libres mientras se está en el menú (desde que
+  // arranca y otra vez al salir de cada partida), con lo que le quede al navegador del rato (como mucho 6 ms; al menos un
+  // sector, de 0,2 a 9 ms). Ver Game.prepareNext en js/game.js. Durante la partida, nada; con la partida acabada (la
+  // ventana de resultados, con su «Jugar de nuevo»), sí
+  let prepQ = false;
+  function prepNext() {
+    if (prepQ || !SS.Game || !SS.Game.prepareNext) return;
+    prepQ = true;
+    const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 400 }) : (f) => setTimeout(() => f({ timeRemaining: () => 6 }), 50);
+    const step = (dl) => {
+      if (game && !game.over) { prepQ = false; return; }
+      if (SS.Game.prepareNext(Math.max(0, Math.min(6, dl.timeRemaining())))) prepQ = false; else idle(step);
+    };
+    idle(step);
+  }
+
+  // ---------- Arranque ----------
+  async function boot() {
+    try { localStorage.removeItem('shinobiSurvivors.customSprites'); } catch (e) { /* sin almacenamiento */ }
+    // (las hojas de animación de los personajes ya no se descargan aquí: cada una cuando hace falta, ver js/sprites/anim.js)
+    // Terreno ilustrado (js/terrain.js): se elige ya el del fondo del menú y se esperan solo sus imágenes; las de los
+    // demás escenarios se piden justo después, mientras se usa el menú (antes se esperaban todas, unos 13 MB)
+    bg.terrain = bgPick(null);
+    if (SS.Terrain) { if (bg.terrain) await SS.Terrain.load([bg.terrain.biome]); SS.Terrain.load(); }
+    $('#scr-back').onclick = closeScreen;
+    $('#tb-profile').onclick = () => goScreen('settings');
+    $('#tb-keys').onclick = () => { click(); goScreen('shop'); };
+    $('#tb-news').onclick = () => { click(); toggleNews(); };
+    // el desplegable de Novedades sale de #menu (que queda debajo del panel de las pantallas) para verse por encima
+    // de él; se cierra al tocar fuera, con Esc o al cambiar el tamaño de la ventana
+    document.body.appendChild($('#news-drop'));
+    document.addEventListener('pointerdown', (e) => { if (!(e.target.closest && e.target.closest('.tb-drop, #news-drop'))) toggleNews(false); });
+    // Esc cierra lo que esté encima, una cosa cada vez (desde la noche del 08-12-2026, a petición, también las pantallas):
+    // el desplegable de Novedades; si no, la ventana abierta (#dialog: la tabla de tipos, el contenido de una caja, el
+    // QR, borrar la cuenta, colocar el joystick); y si no, la pantalla abierta, como «Volver» (closeScreen: a la anterior
+    // si se abrió desde otra o, si no, al inicio). Nada en la partida (Esc es su pausa), en Cuenta sin sesión ni con la
+    // apertura de una caja (#case-anim, js/tienda.js, que usa Esc antes y lo para). Lo que use Esc antes (cambiar una tecla
+    // en Ajustes, vaciar la búsqueda de la Colección) lo detiene ahí. Dejar Esc pulsado no cierra varias cosas seguidas
+    const shown = (q) => { const el = $(q); return !!el && !el.classList.contains('hidden'); };
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.repeat || e.defaultPrevented) return;
+      if (shown('#news-drop')) { toggleNews(false); return; }
+      if (shown('#dialog')) { e.preventDefault(); click(); closeDialog(); return; }
+      if (shown('#game-wrap') || shown('#case-anim') || !shown('#screen')) return;
+      if (!curScreen || curScreen === 'login' || $('#scr-back').style.visibility === 'hidden') return;
+      e.preventDefault(); closeScreen();
+    });
+    window.addEventListener('resize', () => toggleNews(false));
+    // la columna del protagonista se vuelve a ajustar al alto del menú si este cambia (ventana, fuentes cargadas) o si
+    // cambia el de los récords; en el siguiente fotograma, para no encadenar avisos del observador
+    let fitQ = 0, redock = false;
+    // (redock: si la ventana cambia con una pantalla abierta a pantalla completa porque no cabía el panel, se prueba
+    // otra vez como panel; fitHero la devuelve a pantalla completa si sigue sin caber, en el mismo fotograma. Solo al
+    // cambiar la ventana: el observador salta también al esconderse el menú, y volvería a probar sin fin)
+    const fitSoon = () => { if (!fitQ) fitQ = requestAnimationFrame(() => {
+      fitQ = 0;
+      if (redock) { redock = false; if (curScreen && !dockFits && DESK.matches) { dockFits = true; applyDock(); } }
+      // (se vuelve a colocar si ha cambiado algo de lo que depende o el tamaño de los recuadros: al esconderse y volver a
+      // verse el menú, con todo igual, no hace falta)
+      fitHero(UI._fitSizesChanged());
+    }); };
+    if (window.ResizeObserver) { const ro = new ResizeObserver(fitSoon); ro.observe($('#mainnav')); ro.observe($('#hero-stats')); ro.observe($('#topbar')); }
+    window.addEventListener('resize', () => { redock = true; fitSoon(); }); // al crecer la ventana, la escala puede volver a subir
+    // al pasar de escritorio a móvil (o al revés) con una pantalla abierta, cambia de panel a pantalla completa
+    const onDesk = () => { if (curScreen) applyDock(); fitSoon(); };
+    DESK.addEventListener ? DESK.addEventListener('change', onDesk) : DESK.addListener(onDesk);
+    $('#tb-donate').innerHTML = gi('heart') + '<span class="tb-t">Donaciones</span>';
+    $('#tb-donate').onclick = donate;
+    // (desde el 30-11-2026, silencia o vuelve a activar el sonido como «Silenciar todo» de Ajustes → Sonido, sin tocar los
+    // volúmenes; antes los ponía a 0 o a los de siempre)
+    $('#tb-sound').onclick = () => { const s = D().settings; if (s.muted || (s.music === 0 && s.sfx === 0)) { s.muted = false; if (s.music === 0 && s.sfx === 0) { s.music = 0.45; s.sfx = 0.7; } } else s.muted = true; applyVolume(); Save.persist(); topbar(); if (curScreen === 'settings' && setTab === 'sound') renderSetTab(); };
+    // guardar partida: de momento inactivo (el progreso ya se guarda solo en este dispositivo); solo avisa
+    $('#tb-save').onclick = () => { click(); toast('El guardado de partida llegará muy pronto.', 2600); };
+    $('#tb-bg').onclick = () => { click(); const s = D().settings; s.bgPaused = !s.bgPaused; bgDirty = true; Save.persist(); topbar(); };
+    $('#tb-full').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* sin pantalla completa */ } };
+    $('#tb-exit').onclick = () => { Save.logout(); stack = []; openScreen('login', null, true); };
+    document.addEventListener('pointerdown', () => { SS.Audio.unlock(); if (!game) SS.Audio.music('menu'); }, { once: true });
+    setInterval(() => { if (!game && Save.data) Save.persist(); }, 15000);
+    setupTouch();
+    initBg();
+    // el primer fotograma del fondo pinta de golpe todo el suelo a la vista (de 40 a 90 ms): se hace aún con la pantalla
+    // de carga puesta, para que el menú no dé un tirón nada más salir
+    drawBg(0);
+    // y el sonido (04-12-2026): crear el AudioContext cuesta de 20 a 70 ms (abre el dispositivo de sonido) y se hacía en
+    // el primer toque o clic, o al empezar la primera partida: un tirón justo al hacer algo. Se crea ya, aún con la
+    // pantalla de carga; el navegador lo deja en pausa hasta el primer toque, que solo lo reanuda (SS.Audio.unlock)
+    SS.Audio.init();
+    $('#boot').remove();
+    if (SS.FX && SS.FX.preload) SS.FX.preload(); // lo que solo usa la partida, ya con el menú a la vista
+    const cur = Save.current();
+    if (cur && Save.profiles().some((p) => p.name === cur)) {
+      Save.load(cur);
+      applyVolume();
+      SS.Perf && SS.Perf.apply(D().settings); // (contador de FPS y ping, si están activados en Ajustes → Gráficos)
+      UI.home();
+    } else openScreen('login', null, true);
+    requestAnimationFrame(uiLoop);
+    warmMenus();
+    prepNext();
+  }
+  UI.startGame = startGame;
+  UI.exitGame = exitGame;
+  UI.game = () => game;
+  window.addEventListener('load', boot);
+})();
