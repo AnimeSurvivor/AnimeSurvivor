@@ -506,6 +506,28 @@ canvas.big { width: 140px; height: 168px; }
 .cd-note { font-size: 12px; font-family: var(--galmuri11); margin-top: -4px; }
 .cd-get { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px; font-size: 12px; font-family: var(--galmuri11); background: var(--well); border: 2px solid var(--line2); border-radius: 10px; }
 .cd-get img { width: 20px; height: 20px; vertical-align: middle; } .cd-get .btn { margin-top: 4px; }
+/* Habilidades disponibles (08-12-2026, js/ui.js → colSkillsHtml): «Empieza con:» y la técnica inicial en amarillo, y
+   debajo los iconos de todas sus técnicas en una cuadrícula de casillas iguales (la inicial, con borde dorado) */
+.cd-skills { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 4px; }
+.sk-h { display: flex; align-items: center; gap: 6px; font-size: 12px; font-family: var(--galmuri11); }
+.sk-h small { font-size: 12px; font-weight: 700; color: var(--cream); } .sk-h .muted { font-size: 12px; }
+.sk-start { font-size: 13px; font-family: var(--galmuri11); color: var(--muted); } .sk-start b { font-weight: 800; }
+.sk-grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, 44px); justify-content: center; gap: 6px; }
+.sk-ic { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; cursor: help; background: var(--well); border: 2px solid var(--line2); border-radius: 10px; transition: transform .12s, border-color .12s; }
+.sk-ic img { width: 34px; height: 34px; image-rendering: pixelated; pointer-events: none; }
+.sk-ic:hover, .sk-ic:focus-visible { transform: translateY(-2px); border-color: var(--line); outline: none; }
+.sk-ic.start { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 10px rgba(242,207,106,.45); }
+/* su ficha flotante, en <body> (js/ui.js → skTipShow la coloca junto al icono, sin salirse de la pantalla) */
+#sk-tip { position: fixed; z-index: 9000; left: 0; top: 0; width: min(330px, calc(100vw - 16px)); overflow-y: auto; display: none; flex-direction: column; gap: 8px; padding: 12px 14px; text-align: left; pointer-events: none; }
+#sk-tip.show { display: flex; }
+#sk-tip .hd-ic { width: 48px; height: 48px; } #sk-tip .hd-ic img { width: 36px; height: 36px; image-rendering: pixelated; }
+#sk-tip .hd-nm h3 { font-size: 17px; margin-bottom: 4px; }
+.sk-sec { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.sk-sec > small { font-size: 11px; font-family: var(--galmuri11); font-weight: 700; color: var(--yellow); text-transform: uppercase; letter-spacing: .04em; }
+.sk-st { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.sk-st > div { display: flex; flex-direction: column; align-items: center; padding: 3px 2px; background: var(--well); border: 1px solid var(--line2); border-radius: 8px; }
+.sk-st small { font-size: 10px; font-family: var(--galmuri11); color: var(--muted); } .sk-st b { font-size: 12px; font-family: var(--galmuri11); color: var(--yellow); }
+#sk-tip .hd-lv li { font-size: 11.5px; }
 /* (la entrada de la ficha nueva de abajo arriba, .cx-detail.pop con cdIn, se quitó el 02-12-2026: la ficha ya sale sin
    animación, ver colInspect en js/ui.js) */
 /* dos columnas: rejilla y, a la derecha, la ficha */

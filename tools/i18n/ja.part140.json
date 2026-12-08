@@ -1,0 +1,17 @@
+{
+ "Habilidades disponibles": "使用可能なスキル",
+ "Empieza con:": "初期スキル：",
+ "Mecánica": "メカニクス",
+ "Estadísticas base (nivel 1)": "基本ステータス（Lv1）",
+ "Mejoras por nivel": "レベルごとの強化",
+ "Recarga": "クールダウン",
+ "Cantidad": "数",
+ "Alcance": "射程",
+ "Radio": "半径",
+ "Anchura": "幅",
+ "Detección": "索敵範囲",
+ "Duración": "持続時間",
+ "Ataca cada": "攻撃間隔",
+ "Propagación": "伝播範囲",
+ "Rebotes": "跳ね返り"
+}

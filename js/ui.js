@@ -1385,13 +1385,101 @@
       return g.length ? `<section class="col-group"><div class="col-gh rar${R.id}"><span class="rtext">${R.name}</span><span class="muted">${g.filter(isOwned).length}/${g.length}</span></div><div class="col-cards">${g.map(colCard).join('')}</div></section>` : '';
     }).join('');
   }
+  // ---- Habilidades disponibles (al final de la ficha; desde el 08-12-2026, a petición) ----
+  // Arriba, «Empieza con:» y el nombre de su técnica inicial en amarillo (la elegida en el Entrenamiento, Save.startTech;
+  // si aún no lo tiene, la de serie de su ficha, Save.freeStart: el `start` de js/data/characters.js). Debajo, en una
+  // cuadrícula de iconos iguales, todas las técnicas que puede usar en la partida (SS.charJutsus: las de su tipo que
+  // tienen diseño), la inicial la primera y con borde dorado; las demás, por clase (TECH_ORDER). Todo sale de los datos
+  // de las técnicas (SS.JUTSU y su perfil, SS.ATTACKS): un personaje o una técnica nuevos salen solos.
+  // Al pasar el ratón por un icono (o al enfocarlo, o al tocarlo en pantallas táctiles), su ficha flotante (skTip): icono,
+  // nombre, tipo, qué hace, su mecánica (el perfil), sus estadísticas en el nivel 1 y lo que da cada uno de sus 5 niveles.
+  function colSkillsHtml(id) {
+    const list = SS.charJutsus ? SS.charJutsus(id) : []; if (!list.length) return '';
+    const owned = isOwned(id), cur0 = owned ? Save.startTech(id) : Save.freeStart(id), cur = list.includes(cur0) ? cur0 : null;
+    const order = list.slice().sort((a, b) => (b === cur) - (a === cur) || tkRank(a) - tkRank(b));
+    return `<section class="cd-skills"><div class="sk-h"><small>Habilidades disponibles</small><span class="muted">${list.length}</span></div>`
+      + (cur ? `<div class="sk-start"><span>Empieza con:</span> <b class="yellow">${SS.JUTSU[cur].name}</b></div>` : '')
+      + `<div class="sk-grid">${order.map((j) => `<button type="button" class="sk-ic${j === cur ? ' start' : ''}" data-sk="${j}" aria-label="${SS.JUTSU[j].name}">${ic('j_' + j)}</button>`).join('')}</div></section>`;
+  }
+  // Estadísticas de una técnica en su nivel 1 (las de su perfil con los números propios del ataque y la mejora del nivel
+  // 1, SS.Weapons.stats; sin las del personaje): solo las que tiene su perfil
+  const SK_STATS = [
+    ['dmg', 'Daño', (v) => Math.round(v)],
+    ['cd', 'Recarga', (v) => sec(v)],
+    ['n', 'Cantidad', (v) => v, (b) => b.n != null],
+    ['len', 'Alcance', (v) => Math.round(v)],
+    ['range', 'Alcance', (v) => Math.round(v), (b) => b.range != null && b.len == null],
+    ['r', 'Radio', (v) => Math.round(v)],
+    ['w', 'Anchura', (v) => Math.round(v)],
+    ['spd', 'Velocidad', (v) => Math.round(v)],
+    ['seek', 'Detección', (v) => Math.round(v)],
+    ['dur', 'Duración', (v) => sec(v)],
+    ['rate', 'Ataca cada', (v) => sec(v)],
+    ['jump', 'Propagación', (v) => Math.round(v)],
+    ['pull', 'Atracción', (v) => Math.round(v)],
+    ['bounce', 'Rebotes', (v) => v, (b, s) => s.bounce > 0],
+  ];
+  const sec = (v) => (+v.toFixed(2)).toLocaleString('es-ES') + ' s';
+  function skStats(J) {
+    const pr = SS.ATTACKS && SS.ATTACKS[J.prof]; if (!pr || !SS.Weapons || !SS.Weapons.stats) return [];
+    const b = Object.assign({}, pr.base, J.base || {}), s = SS.Weapons.stats(pr, 1, {}, J.base);
+    return SK_STATS.filter(([k, , , has]) => (has ? has(b, s) : b[k] != null) && s[k] != null).map(([k, l, f]) => [l, f(s[k])]);
+  }
+  function skTipHtml(j) {
+    const J = SS.JUTSU[j]; if (!J) return '';
+    const pr = (SS.ATTACKS && SS.ATTACKS[J.prof]) || {}, cat = pr.color || '#9a9aa6', st = skStats(J);
+    return `<div class="hd-head"><div class="hd-ic" style="--cat:${cat}">${ic('j_' + j)}</div><div class="hd-nm"><h3>${J.name}</h3><div class="hd-tags">${tiposHtml(jTipos(J), 'xs')}</div></div></div>`
+      + `<p class="hd-desc">${J.desc || ''}</p>`
+      + `<div class="sk-sec"><small>Mecánica</small><span class="lvt k-act" style="--cat:${cat}"><b>Activa</b> · ${tkKind(J)}</span>${pr.desc && pr.desc !== J.desc ? `<p class="hd-desc">${pr.desc}</p>` : ''}</div>`
+      + (st.length ? `<div class="sk-sec"><small>Estadísticas base (nivel 1)</small><div class="sk-st">${st.map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div></div>` : '')
+      + `<div class="sk-sec"><small>Mejoras por nivel</small><ol class="hd-lv">${(J.t || []).map((t, i) => `<li><b>${i + 1}</b><span>${t}</span></li>`).join('')}</ol></div>`;
+  }
+  // la ficha flotante: una sola, en <body>, junto al icono (encima o debajo, donde quepa, y sin salirse de la pantalla)
+  let skTipEl = null, skAnchor = null;
+  function skTipHide() { skAnchor = null; if (skTipEl) skTipEl.classList.remove('show'); }
+  function skTipShow(el) {
+    if (!skTipEl) { skTipEl = document.createElement('div'); skTipEl.id = 'sk-tip'; skTipEl.className = 'panel'; skTipEl.setAttribute('role', 'tooltip'); document.body.appendChild(skTipEl); }
+    skAnchor = el;
+    skTipEl.innerHTML = skTipHtml(el.dataset.sk);
+    skTipEl.classList.add('show');
+    const M = 8, r = el.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
+    skTipEl.style.maxHeight = (vh - 2 * M) + 'px';
+    const tr = skTipEl.getBoundingClientRect(), w = tr.width, h = tr.height;
+    // a un lado del icono (derecha o izquierda) si cabe; si no, encima o debajo
+    let x, y;
+    if (r.right + M + w <= vw - M || r.left - M - w >= M) {
+      x = r.right + M + w <= vw - M ? r.right + M : r.left - M - w;
+      y = r.top + r.height / 2 - h / 2;
+    } else {
+      x = r.left + r.width / 2 - w / 2;
+      y = r.top - M - h >= M ? r.top - M - h : r.bottom + M;
+    }
+    x = Math.max(M, Math.min(x, vw - M - w)); y = Math.max(M, Math.min(y, vh - M - h));
+    skTipEl.style.left = Math.round(x) + 'px'; skTipEl.style.top = Math.round(y) + 'px';
+  }
+  function bindColSkills(root) {
+    skTipHide();
+    for (const b of $$('.sk-ic', root)) {
+      // con el ratón, al pasar por encima; con el teclado, al enfocarlo; al tocarlo (pantallas táctiles), se abre o se
+      // cierra (los toques no cuentan como pasar por encima: si no, se abriría y se cerraría en el mismo toque)
+      b.onpointerenter = (e) => { if (e.pointerType === 'mouse') skTipShow(b); };
+      b.onpointerleave = (e) => { if (e.pointerType === 'mouse') skTipHide(); };
+      b.onfocus = () => { if (b.matches(':focus-visible')) skTipShow(b); };
+      b.onblur = skTipHide;
+      b.onclick = (e) => { e.stopPropagation(); if (skAnchor === b && !matchMedia('(hover: hover)').matches) skTipHide(); else skTipShow(b); };
+    }
+  }
+  addEventListener('scroll', () => { if (skAnchor) skTipHide(); }, true);
+  addEventListener('resize', () => { if (skAnchor) skTipHide(); });
+  document.addEventListener('pointerdown', (e) => { if (skAnchor && !e.target.closest('.sk-ic')) skTipHide(); }, true);
   // Ficha del personaje que se está viendo
   function colDetailHtml(id) {
     const d = D(), ch = SS.CHARS[id], st = Save.charState(id), owned = st.owned, A = animeOf(id), use = d.selected === id, fav = Save.isFav(id);
     const S = ch.stats, rk = 1 + st.rank * SS.RANK_BONUS;
     const stats = [['Vida', Math.round(S.hp * rk)], ['Velocidad', Math.round(S.spd * 100) + '%'], ['Daño', Math.round((S.dmg || 1) * rk * 100) + '%'], ['Armadura', S.armor || 0], ['Regeneración', (S.regen || 0) + '/s'], ['Crítico', Math.round((S.crit || 0.05) * 100) + '%']];
     // (hasta el 04-12-2026, al final, «Técnicas»: su técnica inicial y sus favoritas, con su tipo; quitado a petición. La
-    // técnica inicial se ve y se cambia en el Entrenamiento)
+    // técnica inicial se ve y se cambia en el Entrenamiento. Desde el 08-12-2026, al final, «Habilidades disponibles»:
+    // colSkillsHtml, abajo)
     // sus tipos (tabla de tipos), con el botón de la tabla al lado (desde el 04-12-2026, a petición, solo eso: sin «Recibe
     // más/menos daño de», que sigue en la tabla de la pausa y del Entrenamiento)
     const nt = (ch.tipos || []).length;
@@ -1407,7 +1495,8 @@
         <div class="cd-rank"><span>Rango <b>${SS.RANKS[st.rank]}</b></span><span class="cd-pips" title="Rango ${st.rank} de 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= st.rank ? 'on' : ''}"></i>`).join('')}</span>${st.rank < 5 ? `<button class="btn small blue" id="ch-rank">Ascender · ${fmt(SS.rankCost(ch.rarity, st.rank))} ShuriKoins</button>` : '<span class="yellow">MÁX</span>'}</div>
         <div class="cd-note muted">Cada rango: +7% vida y daño</div>`
       // (sin él: de qué cajas sale y su probabilidad en cada una; hasta el 01-12-2026, la de la Invocación)
-      : `<div class="cd-get"><div>${ic('k_' + SS.BOXES.reduce((a, B) => (SS.boxOdds(ch.anime, B.id).per[ch.rarity] > SS.boxOdds(ch.anime, a.id).per[ch.rarity] ? B : a)).key)} Consíguelo en las cajas de <b data-ctx="serie">${A.name}</b> en la Tienda</div><div class="muted cd-odds">Probabilidad en cada caja: ${SS.BOXES.map((B) => `<span class="nw"><span class="rtext rar${B.rar}">${B.cat}</span> <b class="yellow">${pct(SS.boxOdds(ch.anime, B.id).per[ch.rarity])}%</b></span>`).join(' · ')}</div><button class="btn blue" id="ch-shop">Ir a la Tienda</button></div>`}`;
+      : `<div class="cd-get"><div>${ic('k_' + SS.BOXES.reduce((a, B) => (SS.boxOdds(ch.anime, B.id).per[ch.rarity] > SS.boxOdds(ch.anime, a.id).per[ch.rarity] ? B : a)).key)} Consíguelo en las cajas de <b data-ctx="serie">${A.name}</b> en la Tienda</div><div class="muted cd-odds">Probabilidad en cada caja: ${SS.BOXES.map((B) => `<span class="nw"><span class="rtext rar${B.rar}">${B.cat}</span> <b class="yellow">${pct(SS.boxOdds(ch.anime, B.id).per[ch.rarity])}%</b></span>`).join(' · ')}</div><button class="btn blue" id="ch-shop">Ir a la Tienda</button></div>`}
+      ${colSkillsHtml(id)}`;
   }
   SCREENS.collection = (selId) => {
     const d = D();
@@ -1608,6 +1697,7 @@
     const rb = $('#ch-rank'); if (rb) rb.onclick = () => { if (!Save.spend(SS.rankCost(ch.rarity, st.rank))) { toast('No tienes suficientes ShuriKoins.'); return; } st.rank++; Save.persist(); SS.Audio.sfx('levelup'); toast(ch.short + ' asciende a ' + SS.RANKS[st.rank]); refresh(); };
     const fb = $('#ch-fav'); if (fb) fb.onclick = () => { click(); const on = Save.toggleFav(id); toast(on ? ch.short + ' añadido a favoritos' : ch.short + ' quitado de favoritos'); colFavSync(id, on); };
     const tb = $('#ch-tipos'); if (tb) tb.onclick = tiposDialog;
+    bindColSkills(document);
   }
 
   // ===== Entrenamiento (de cada personaje) =====
