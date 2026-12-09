@@ -3275,6 +3275,9 @@ todo el 02-12-2026). El empujón de la onda de los jefes, que usaba lo mismo, si
 >   Continente Oscuro. **Baldosas de curación**: en los seis mapas de la partida; encima, cada segundo se recupera un 4 %
 >   de la vida máxima (`ZONES.heal` en `js/game.js`); brillan con un halo verde que late y chispas que suben
 >   (`drawHealGlow`).
+> - **Luz del personaje**: en los mapas oscuros (`dark` en `MAPS`: el Palacio Negro y la Grieta Dimensional) el
+>   personaje ilumina su alrededor con una luz cálida y lo lejano queda en penumbra (`drawPlayerLight` y `LIGHT` en
+>   `js/game.js`).
 > - Del 09-12-2026 por la mañana a este cambio no hubo mapas (solo el bioma vacío `vacio`, ya quitado). Lo que sigue
 >   describe los mapas de antes del 09-12-2026: está en el historial de git.
 

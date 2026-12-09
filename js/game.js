@@ -112,6 +112,9 @@
   // después, cada burn.every s pierde burn.pct de su vida máxima (al menos burn.min), sin que le valga la armadura
   // Baldosas de curación (09-12-2026, js/terrain.js): mientras el personaje está encima, cada heal.every s recupera
   // heal.pct de su vida máxima (al menos heal.min)
+  // Luz del personaje en los mapas oscuros (drawPlayerLight): radio en px del juego, cuánto aclara su centro (glow),
+  // cuánto se oscurece lo lejano (dark) y en cuántos s aparece o se va (fade)
+  const LIGHT = { r: 150, glow: 0.35, dark: 0.45, fade: 0.8 };
   const ZONES = { spd: 1.4, burn: { dur: 3, every: 0.5, pct: 0.03, min: 2 }, heal: { every: 1, pct: 0.04, min: 2 } };
   // Elementos pequeños y medianos del mapa (js/terrain.js, def.brk; 02-12-2026; los medianos, desde esa noche): las
   // técnicas los rompen de un golpe y, al romperse, con probabilidad chance sueltan un objeto (drops: sus pesos). Se
@@ -886,6 +889,27 @@
         const k = Math.floor(t * 14) + i * 7, x = P.x - 10 + h2(k, i, 9) * 20, y = P.y - 2 - h2(i, k, 9) * 10;
         ctx.fillStyle = i ? '#5ad8ff' : '#fff27a'; ctx.fillRect(snap(x - cx), snap(y - cy), u, 1.5); ctx.fillRect(snap(x - cx) + u, snap(y - cy) + 1.5, u, 1);
       }
+    }
+    // Luz del personaje en los mapas oscuros (09-12-2026, a petición: el Palacio Negro y la Grieta Dimensional, dark en
+    // js/terrain.js): ilumina su alrededor con una luz cálida (LIGHT.r px de radio, con un leve parpadeo) y lo de más
+    // lejos queda en penumbra. Aparece y se va poco a poco al entrar o salir de esos mapas (this.lightK)
+    drawPlayerLight(ctx, cx, cy, vw, vh) {
+      const L = LIGHT, P = this.P, on = !!this.world.b.dark && !this.over;
+      const now = this.realTime || 0, dt = clamp(now - (this.lightT === undefined ? now : this.lightT), 0, 0.1); this.lightT = now;
+      this.lightK = clamp((this.lightK || 0) + ((on ? 1 : -1) * dt) / L.fade, 0, 1);
+      const k = this.lightK; if (k <= 0) return;
+      const t = this.realTime || 0, fl = 1 + Math.sin(t * 7.3) * 0.015 + Math.sin(t * 3.1) * 0.02;
+      const x = P.x - cx, y = P.y - 18 - cy, R = L.r * fl, far = Math.hypot(vw, vh);
+      // penumbra: transparente cerca del personaje y oscura lejos
+      let g = ctx.createRadialGradient(x, y, R * 0.35, x, y, R * 1.6);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(4,2,10,' + L.dark * k + ')');
+      ctx.fillStyle = g; ctx.fillRect(x - far, y - far, far * 2, far * 2);
+      // la luz: un círculo cálido que aclara (screen)
+      const op = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'screen';
+      g = ctx.createRadialGradient(x, y, 0, x, y, R);
+      g.addColorStop(0, 'rgba(255,226,170,' + L.glow * k + ')'); g.addColorStop(0.5, 'rgba(255,200,140,' + L.glow * 0.45 * k + ')'); g.addColorStop(1, 'rgba(255,190,120,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - R, y - R, R * 2, R * 2);
+      ctx.globalCompositeOperation = op;
     }
     // Resplandor de las baldosas de curación (09-12-2026, a petición): un halo verde que late sobre cada una y unas
     // chispas que suben de ella (las baldosas, js/terrain.js: terrain.heals)
@@ -2366,6 +2390,7 @@
       for (const q of this.eproj) this.drawEProj(ctx, q, cx, cy);
       for (const f of this.fx) if (!f.under && !f.ysort && !mine(f)) this.drawFx(ctx, f, cx, cy);
       this.world.drawClouds(ctx, cx, cy, vw, vh, this.realTime);
+      this.drawPlayerLight(ctx, cx, cy, vw, vh);
       // capas de pantalla completa (la viñeta): no tiemblan
       ctx.setTransform(rs, 0, 0, rs, 0, 0);
       if (this.Q.fx) { const vg = this.vignette(); if (vg.width && vg.height) ctx.drawImage(vg, 0, 0); } // (en calidad baja, sin viñeta)
