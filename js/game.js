@@ -417,7 +417,7 @@
       // con la cinemática del jefe final, y sin los enemigos normales, para probar la batalla contra él
       // Desde el 09-12-2026 también con ?jefefinal en la dirección (p. ej. en la vista previa de Vercel), para probarla
       // sin jugar 30 minutos. Una partida de prueba no da nada ni cuenta para nada (ver showResults en js/ui.js)
-      this.prueba = !!(window.SS_PRUEBA && window.SS_PRUEBA.jefeFinal) || /[?&]jefefinal\b/i.test(location.search);
+      this.prueba = !!(window.SS_PRUEBA && window.SS_PRUEBA.jefeFinal) || SS.pruebaJefeFinal();
       if (this.prueba) {
         this.time = FINAL_T; this.finalWarn = true; this.mark = Math.floor(FINAL_T / 300);
         this.waveMark = Math.floor(FINAL_T / WAVES.every); this.mapBossMark = Math.floor(FINAL_T / MAP_BOSS.every);
@@ -2907,6 +2907,24 @@
   }
   SS.segDist = segDist;
   SS.FINAL_T = FINAL_T; SS.FINAL_BOSS = FINAL_BOSS;
+  // ¿Partida de prueba de la batalla final? (09-12-2026) Con «jefefinal» en la dirección, tras ? o tras # (la # no se
+  // pierde en las redirecciones, p. ej. el inicio de sesión de las vistas previas de Vercel); se recuerda en la pestaña
+  // (sessionStorage) aunque la página se recargue sin ella (p. ej. al cambiar de idioma). ?jefefinal=0 lo quita
+  SS.pruebaJefeFinal = () => {
+    const K = 'ss.pruebaJefeFinal', u = location.search + ' ' + location.hash;
+    try {
+      if (/jefefinal=0/i.test(u)) sessionStorage.removeItem(K);
+      else if (/jefefinal/i.test(u)) sessionStorage.setItem(K, '1');
+      return sessionStorage.getItem(K) === '1';
+    } catch (e) { return /jefefinal(?!=0)/i.test(u); }
+  };
+  // aviso fijo en la esquina mientras está activa, para saber que la próxima partida empieza en el minuto 30
+  if (SS.pruebaJefeFinal() && document.body) {
+    const b = document.createElement('div');
+    b.textContent = 'PRUEBA: la partida empieza en el minuto 30 (Shenron)';
+    b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;padding:4px 10px;border-radius:8px;background:rgba(200,30,40,.85);color:#fff;font:600 12px Nunito,sans-serif;pointer-events:none';
+    document.body.appendChild(b);
+  }
   // ---------- El mundo de la próxima partida, preparado de antemano (04-12-2026) ----------
   // Toda partida empieza en el primer terreno (SS.TERRAINS[0]), con el personaje en (0, 30) (initPlayer) y una semilla al
   // azar. En sus dos primeros fotogramas se generaban los sectores de alrededor y se pintaba el suelo de todos los que se
