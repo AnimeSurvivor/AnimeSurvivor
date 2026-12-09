@@ -933,8 +933,9 @@
       const mk = Math.floor(t / 300);
       if (mk > this.mark && t < FINAL_T) {
         this.mark = mk;
-        this.setTerrain(Math.min(mk, SS.TERRAINS.length - 1));
-        SS.Audio && SS.Audio.sfx('round');
+        // (si es el mismo terreno, no cambia: desde el 09-12-2026 solo hay uno, sin mapa)
+        const n = Math.min(mk, SS.TERRAINS.length - 1);
+        if (SS.TERRAINS[n] !== this.terrainDef) { this.setTerrain(n); SS.Audio && SS.Audio.sfx('round'); }
       }
       // el jefe final: aviso un minuto antes (su hoja empieza a descargarse) y llegada al minuto 30
       if (!this.finalWarn && t >= FINAL_T - 60) { this.finalWarn = true; SS.Anim.need(FINAL_SET); this.banner('Algo se acerca…', '#ff8a8a', 2.6); SS.Audio && SS.Audio.sfx('warn'); }
@@ -1001,7 +1002,7 @@
     }
     // Aviso con el nombre del terreno al llegar a él (n: índice de SS.TERRAINS o 'final'); debajo, cuál es y en qué minuto
     terrainIntro(n) {
-      const T = n === 'final' ? SS.FINAL_TERRAIN : SS.TERRAINS[n]; if (!T || !this.cfg.ui.terrainPop) return;
+      const T = n === 'final' ? SS.FINAL_TERRAIN : SS.TERRAINS[n]; if (!T || !T.name || !this.cfg.ui.terrainPop) return; // (sin nombre, sin aviso)
       const sub = n === 'final' ? 'Minuto 30 · Batalla final' : (n ? n * 5 + ' minutos · ' : '') + 'Terreno ' + (n + 1) + ' de ' + SS.TERRAINS.length;
       this.cfg.ui.terrainPop(T.name, sub, T.color || '#ffd84a');
     }

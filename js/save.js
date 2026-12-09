@@ -38,8 +38,7 @@
       //  - bgPaused: fondo animado del menú en pausa (botón de la barra superior).
       //  - menuBg: el fondo del inicio (Ajustes → Gráficos, desde el 08-12-2026): 'aurora' (luces, sello y chispas, de
       //    js/fondo.js) o 'mundo' (el mapa pixel art con personajes paseando, el de antes).
-      //  - worldStyle: el dibujo de los mapas (Ajustes → Gráficos, desde el 08-12-2026): 'cristal' (js/cristal.js) o
-      //    'pixel' (el de antes).
+      //  (worldStyle, el dibujo de los mapas, cristal o pixel art, se quitó el 09-12-2026 con los mapas)
       //  - groupDupes: al abrir varias cajas a la vez, el final agrupa los repetidos (cada personaje una vez, con las
       //    veces que ha salido) en vez de enseñarlos todos uno a uno (Ajustes → Gráficos, desde el 08-12-2026; ver
       //    multiCards en js/tienda.js).
@@ -49,7 +48,7 @@
         quality: 'auto', dmgNums: true, lowFx: false, hpBars: true, showFps: false, showPing: false, fpsCap: 0,
         keys: {}, padVib: true, joySize: 'm', joyMode: 'float', joyX: null, joyY: null,
         lang: 'es', mouseAim: false,
-        bgPaused: false, menuBg: 'aurora', worldStyle: 'cristal', groupDupes: false,
+        bgPaused: false, menuBg: 'aurora', groupDupes: false,
       },
     };
   }

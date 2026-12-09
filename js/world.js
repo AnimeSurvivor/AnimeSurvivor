@@ -22,23 +22,19 @@
   // flat = bajo las entidades; sw = ancho de sombra; brk = rompible. (Los de pixel art de la aldea de Konoha se quitaron
   // el 02-12-2026)
   const PROPS = {};
-  // (desde el 08-12-2026, con el estilo de mapas «Cristal» (js/cristal.js) los dibujos y las sombras son otros: se guardan
-  // aparte, con «@c» en su clave)
-  const glassOn = () => !!(SS.Cristal && SS.Cristal.on());
-  // ¿El suelo pintado cv es del estilo de ahora? (el de cristal lleva cv.smooth)
-  const styleOk = (cv) => !!cv.smooth === glassOn();
+  // (el estilo de mapas «Cristal», js/cristal.js, se quitó el 09-12-2026 con los mapas)
+  const glassOn = () => false;
+  const styleOk = () => true;
   const sprCache = new Map();
-  function propSprite(type) { const key = glassOn() ? type + '@c' : type; let s = sprCache.get(key); if (!s) { s = PROPS[type].spr(); sprCache.set(key, s); } return s; }
+  function propSprite(type) { let s = sprCache.get(type); if (!s) { s = PROPS[type].spr(); sprCache.set(type, s); } return s; }
   const shCache = new Map();
   function shadowFor(type) {
-    const glass = glassOn(), key = glass ? type + '@c' : type;
+    const key = type;
     let s = shCache.get(key);
     if (s) return s;
     const def = PROPS[type], spr = propSprite(type);
     let w = def.sw || (def.box ? Math.max(...def.box.map((b) => b[2])) - Math.min(...def.box.map((b) => b[0])) + 8 : spr.width * 0.6);
     w = Math.max(8, Math.round(w)); const h = Math.max(3, Math.min(16, Math.round(w * 0.24)));
-    // en cristal, una sombra suave (un óvalo difuminado, a 4 px por px del juego, que se dibuja con suavizado)
-    if (glass) { s = SS.Cristal.shadow(w, h); shCache.set(key, s); return s; }
     // a la resolución del pixel art del suelo (PR px por px del juego); gw y gh: su tamaño en px del juego
     const P = new PBuf((w + 2) * PR, (h + 2) * PR); P.ellipse(((w + 2) * PR) / 2, ((h + 2) * PR) / 2, (w * PR) / 2, (h * PR) / 2, '#000000');
     s = P.canvas(); s.gw = w + 2; s.gh = h + 2; shCache.set(key, s); return s;
