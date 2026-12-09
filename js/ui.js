@@ -1352,9 +1352,9 @@
   const isOwned = (id) => !!(D().chars[id] && D().chars[id].owned);
   const colActive = () => !!(colF.rar.size || colF.tipo || colF.fav || colF.own !== 'all' || colF.q.trim());
   const inAnime = (id) => colF.anime === 'all' || (!!SS.CHARS[id] && SS.CHARS[id].anime === colF.anime);
-  // (tipo: el de colF o, para contar cuántos saldrían con otro en el desplegable, ese; con dos tipos, vale cualquiera)
-  function colIds(tipo = colF.tipo) {
-    const q = norm(colF.q.trim());
+  // (el tipo: con dos, vale cualquiera de los dos, el principal o el secundario)
+  function colIds() {
+    const q = norm(colF.q.trim()), tipo = colF.tipo;
     return SS.CHAR_ORDER.filter((id) => {
       const c = SS.CHARS[id];
       return inAnime(id) && (!colF.rar.size || colF.rar.has(c.rarity)) && (!tipo || (c.tipos || []).includes(tipo)) && (!colF.fav || Save.isFav(id)) && (colF.own === 'all' || (colF.own === 'owned') === isOwned(id)) && (!q || norm(c.name).includes(q) || norm(c.short).includes(q));
@@ -1715,11 +1715,10 @@
   }
   // ---- Filtro por tipo (09-12-2026, a petición) ----
   // En la barra, junto al buscador, un desplegable («Tipo») para ver solo los personajes de un tipo de la tabla de tipos
-  // (SS.TIPOS, js/data/tipos.js; los que tienen dos salen con cualquiera de los dos). Cerrado, el tipo elegido (su
-  // etiqueta, como en la ficha) o «Todos los tipos», con un disco de los colores de los 11. Abierto, «Todos los tipos» y
-  // los 11 en el orden de la tabla, cada uno con cuántos personajes se verían con él (con la sección y los demás filtros
-  // que haya puestos; en gris los que no dejarían ninguno, que se pueden elegir igual). Se abre al tocarlo; con el
-  // teclado, las flechas recorren la lista, Intro elige y Escape la cierra (como el selector de personaje del
+  // (SS.TIPOS, js/data/tipos.js; los que tienen dos salen con cualquiera de los dos, sea su primer o su segundo tipo).
+  // Cerrado, el tipo elegido (su etiqueta, como en la ficha) o «Todos los tipos», con un disco de los colores de los 11.
+  // Abierto, «Todos los tipos» y los 11 en el orden de la tabla (hasta la noche del 09-12-2026, cada uno con cuántos
+  // personajes saldrían; quitado a petición). Se abre al tocarlo; con el teclado, las flechas recorren la lista, Intro elige y Escape la cierra (como el selector de personaje del
   // Entrenamiento, trWhoHtml). «Quitar filtros» también lo quita
   let tipoAllBg = '';
   const tipoAllIc = () => {
@@ -1735,13 +1734,12 @@
       + `<button type="button" class="cx-dd-btn${tc ? ' on' : ''}" id="cx-dd-btn" data-tipo="${colF.tipo}" aria-haspopup="listbox" aria-expanded="false" aria-label="Filtrar por tipo" title="Filtrar por tipo"${tc ? ` style="--tc:${tc}"` : ''}><span class="cx-dd-cur">${colTipoCur()}</span>${gi('chevron', 'cx-dd-chev')}</button>`
       + `<div class="cx-dd-list" id="cx-dd-list" role="listbox" aria-label="Filtrar por tipo" hidden></div></div></div>`;
   }
-  // las opciones, con sus cuentas al día (se montan al abrirlo)
+  // las opciones (se montan al abrirlo)
   function colTipoItems() {
-    const base = colIds('');
     return [''].concat(SS.TIPO_ORDER).map((t) => {
-      const k = t ? base.filter((id) => (SS.CHARS[id].tipos || []).includes(t)).length : base.length, on = colF.tipo === t;
-      return `<button type="button" class="cx-dd-it${on ? ' on' : ''}${k ? '' : ' zero'}" role="option" aria-selected="${on}" data-tipo="${t}">`
-        + (t ? tipoHtml(t) : `${tipoAllIc()}<span class="cx-dd-nm">Todos los tipos</span>`) + `<span class="cx-dd-n">${k}</span></button>`;
+      const on = colF.tipo === t;
+      return `<button type="button" class="cx-dd-it${on ? ' on' : ''}" role="option" aria-selected="${on}" data-tipo="${t}">`
+        + (t ? tipoHtml(t) : `${tipoAllIc()}<span class="cx-dd-nm">Todos los tipos</span>`) + '</button>';
     }).join('');
   }
   // el botón, con el tipo elegido (tras elegir otro o quitar los filtros)
