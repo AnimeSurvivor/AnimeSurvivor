@@ -495,7 +495,8 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 .cx-sep { width: 1px; background: var(--gl-line); }
 /* filtro por tipo (09-12-2026, a petición; ver colTipoHtml en js/ui.js): junto al buscador, un botón de cristal con el
    tipo elegido (su etiqueta, y el botón con su color) o «Todos los tipos» (un disco con los colores de los 11), y al
-   tocarlo, la lista de los tipos en una ventanita opaca que flota encima de la rejilla, cada uno con cuántos saldrían */
+   tocarlo, la lista de los tipos en una ventanita opaca que flota encima de la rejilla (sin números desde la noche del
+   09-12-2026, a petición) */
 .cx-tipo { display: flex; align-items: center; gap: 8px; }
 .cx-dd { position: relative; }
 .cx-dd-btn { display: flex; align-items: center; gap: 8px; min-width: 160px; height: 33px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(255,244,232,.13);
@@ -516,9 +517,6 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 .cx-dd-it + .cx-dd-it { margin-top: 2px; }
 .cx-dd-it:hover, .cx-dd-it:focus-visible { background: rgba(255,255,255,.08); outline: none; }
 .cx-dd-it.on { background: rgba(60,140,210,.16); box-shadow: inset 0 0 0 1px rgba(80,150,215,.55); }
-.cx-dd-it.zero > :not(.cx-dd-n) { opacity: .42; }
-.cx-dd-n { margin-left: auto; padding-left: 20px; font-size: 12px; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
-.cx-dd-it.zero .cx-dd-n { color: rgba(238,232,224,.4); }
 /* (con la lista abierta, la barra por encima de la rejilla y de la ficha, que van después) */
 .colx.dd-open .cx-top { position: relative; z-index: 5; }
 /* (en un panel más estrecho, sin «Tipo» delante y con el buscador algo más corto: así siguen cabiendo en una fila el
