@@ -1344,18 +1344,20 @@
   // Desde el 18-11-2026, en pixel art y sin más animaciones que las de los personajes (colMode, #screen.scr-col)
   let colSel = null;
   // Sección (anime) y filtros de la Colección; se recuerdan mientras el juego está abierto
-  const colF = { anime: 'all', rar: new Set(), fav: false, own: 'all', sort: 'rarity', dir: 1, q: '' };
+  // (tipo: el del desplegable «Tipo», un id de SS.TIPOS; vacío, todos)
+  const colF = { anime: 'all', rar: new Set(), tipo: '', fav: false, own: 'all', sort: 'rarity', dir: 1, q: '' };
   const ALL_ANIME = { id: 'all', name: 'Todos', icon: 'i_album', color: '#ffd84a' };
   const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const isOwned = (id) => !!(D().chars[id] && D().chars[id].owned);
-  const colActive = () => !!(colF.rar.size || colF.fav || colF.own !== 'all' || colF.q.trim());
+  const colActive = () => !!(colF.rar.size || colF.tipo || colF.fav || colF.own !== 'all' || colF.q.trim());
   const inAnime = (id) => colF.anime === 'all' || (!!SS.CHARS[id] && SS.CHARS[id].anime === colF.anime);
-  function colIds() {
+  // (tipo: el de colF o, para contar cuántos saldrían con otro en el desplegable, ese; con dos tipos, vale cualquiera)
+  function colIds(tipo = colF.tipo) {
     const q = norm(colF.q.trim());
     return SS.CHAR_ORDER.filter((id) => {
       const c = SS.CHARS[id];
-      return inAnime(id) && (!colF.rar.size || colF.rar.has(c.rarity)) && (!colF.fav || Save.isFav(id)) && (colF.own === 'all' || (colF.own === 'owned') === isOwned(id)) && (!q || norm(c.name).includes(q) || norm(c.short).includes(q));
+      return inAnime(id) && (!colF.rar.size || colF.rar.has(c.rarity)) && (!tipo || (c.tipos || []).includes(tipo)) && (!colF.fav || Save.isFav(id)) && (colF.own === 'all' || (colF.own === 'owned') === isOwned(id)) && (!q || norm(c.name).includes(q) || norm(c.short).includes(q));
     });
   }
   const animeOf = (id) => SS.ANIMES.find((a) => a.id === SS.CHARS[id].anime) || ALL_ANIME;
@@ -1529,6 +1531,7 @@
     const bar = `<div class="cx-bar panel">
       <div class="cx-row">
         <label class="cx-search">${SVG_FIND}<input type="text" id="col-q" placeholder="Buscar personaje…" value="${esc(colF.q)}" autocomplete="off" spellcheck="false" aria-label="Buscar personaje"><button class="cx-x" type="button" title="Borrar la búsqueda" ${colF.q ? '' : 'hidden'}>✕</button></label>
+        ${colTipoHtml()}
         <div class="cx-sort"><span class="lbl">Ordenar</span>${chip('data-sort="rarity"', 'Rareza<i>' + colArrow('rarity') + '</i>', colF.sort === 'rarity')}${chip('data-sort="name"', 'Nombre<i>' + colArrow('name') + '</i>', colF.sort === 'name')}</div>
         <div class="cx-prog" title="${col.chars} de ${col.total} personajes conseguidos"><div class="cx-pt"><b class="yellow">${col.chars}</b>/${col.total} <span class="muted">· ${col.pct}%</span></div><div class="col-bar"><div style="width:${col.pct}%"></div></div></div>
       </div>
@@ -1658,8 +1661,9 @@
     const cb = $('.cx-bar [data-clear]'); if (cb && cb.hidden !== !colActive()) cb.hidden = !colActive();
     const qx = $('.cx-x'); if (qx && qx.hidden !== !colF.q) qx.hidden = !colF.q;
     const n = $('#col-count'); if (n && n.textContent !== colCountText()) n.textContent = colCountText();
+    colTipoSync();
   }
-  const colClear = () => { click(); colF.rar.clear(); colF.fav = false; colF.own = 'all'; colF.q = ''; const q = $('#col-q'); if (q) q.value = ''; colUpdateList(); };
+  const colClear = () => { click(); colDdClose(); colF.rar.clear(); colF.tipo = ''; colF.fav = false; colF.own = 'all'; colF.q = ''; const q = $('#col-q'); if (q) q.value = ''; colUpdateList(); };
   function bindAct(b) {
     if (!b || b.tagName !== 'BUTTON') return;
     b.onclick = (e) => { e.stopPropagation(); if (b.dataset.use) colEquip(b.dataset.use); else if (b.dataset.get) { click(); openScreen('shop', SS.CHARS[b.dataset.get].anime); } };
@@ -1694,10 +1698,94 @@
     $$('.cx-bar [data-own]').forEach((b) => (b.onclick = () => { click(); colF.own = colF.own === b.dataset.own ? 'all' : b.dataset.own; colUpdateList(); }));
     $$('.cx-bar [data-sort]').forEach((b) => (b.onclick = () => { click(); if (colF.sort === b.dataset.sort) colF.dir = -colF.dir; else { colF.sort = b.dataset.sort; colF.dir = 1; } colUpdateList(); }));
     $$('.cx-bar [data-clear]').forEach((b) => (b.onclick = colClear));
+    colBindTipo();
     const q = $('#col-q'); if (!q) return;
     q.oninput = () => { colF.q = q.value; colUpdateList(); };
     q.onkeydown = (e) => { if (e.key === 'Escape' && q.value) { e.stopPropagation(); q.value = ''; colF.q = ''; colUpdateList(); } };
     const qx = $('.cx-x'); if (qx) qx.onclick = (e) => { e.preventDefault(); click(); q.value = ''; colF.q = ''; colUpdateList(); q.focus(); };
+  }
+  // ---- Filtro por tipo (09-12-2026, a petición) ----
+  // En la barra, junto al buscador, un desplegable («Tipo») para ver solo los personajes de un tipo de la tabla de tipos
+  // (SS.TIPOS, js/data/tipos.js; los que tienen dos salen con cualquiera de los dos). Cerrado, el tipo elegido (su
+  // etiqueta, como en la ficha) o «Todos los tipos», con un disco de los colores de los 11. Abierto, «Todos los tipos» y
+  // los 11 en el orden de la tabla, cada uno con cuántos personajes se verían con él (con la sección y los demás filtros
+  // que haya puestos; en gris los que no dejarían ninguno, que se pueden elegir igual). Se abre al tocarlo; con el
+  // teclado, las flechas recorren la lista, Intro elige y Escape la cierra (como el selector de personaje del
+  // Entrenamiento, trWhoHtml). «Quitar filtros» también lo quita
+  let tipoAllBg = '';
+  const tipoAllIc = () => {
+    if (!tipoAllBg) { const L = SS.TIPO_ORDER, k = 100 / L.length; tipoAllBg = 'conic-gradient(' + L.map((t, i) => SS.TIPOS[t].color + ' ' + (i * k).toFixed(2) + '% ' + ((i + 1) * k).toFixed(2) + '%').join(', ') + ')'; }
+    return `<i class="cx-dd-all" style="background:${tipoAllBg}" aria-hidden="true"></i>`;
+  };
+  const colTipoCur = () => (colF.tipo && SS.TIPOS[colF.tipo] ? tipoHtml(colF.tipo) : `${tipoAllIc()}<span class="cx-dd-nm">Todos los tipos</span>`);
+  const colTipoTc = () => (colF.tipo && SS.TIPOS[colF.tipo] ? SS.TIPOS[colF.tipo].color : '');
+  function colTipoHtml() {
+    if (!SS.TIPOS) return '';
+    const tc = colTipoTc();
+    return `<div class="cx-tipo"><span class="lbl">Tipo</span><div class="cx-dd" id="cx-dd">`
+      + `<button type="button" class="cx-dd-btn${tc ? ' on' : ''}" id="cx-dd-btn" data-tipo="${colF.tipo}" aria-haspopup="listbox" aria-expanded="false" aria-label="Filtrar por tipo" title="Filtrar por tipo"${tc ? ` style="--tc:${tc}"` : ''}><span class="cx-dd-cur">${colTipoCur()}</span>${gi('chevron', 'cx-dd-chev')}</button>`
+      + `<div class="cx-dd-list" id="cx-dd-list" role="listbox" aria-label="Filtrar por tipo" hidden></div></div></div>`;
+  }
+  // las opciones, con sus cuentas al día (se montan al abrirlo)
+  function colTipoItems() {
+    const base = colIds('');
+    return [''].concat(SS.TIPO_ORDER).map((t) => {
+      const k = t ? base.filter((id) => (SS.CHARS[id].tipos || []).includes(t)).length : base.length, on = colF.tipo === t;
+      return `<button type="button" class="cx-dd-it${on ? ' on' : ''}${k ? '' : ' zero'}" role="option" aria-selected="${on}" data-tipo="${t}">`
+        + (t ? tipoHtml(t) : `${tipoAllIc()}<span class="cx-dd-nm">Todos los tipos</span>`) + `<span class="cx-dd-n">${k}</span></button>`;
+    }).join('');
+  }
+  // el botón, con el tipo elegido (tras elegir otro o quitar los filtros)
+  function colTipoSync() {
+    const b = $('#cx-dd-btn'); if (!b || b.dataset.tipo === colF.tipo) return;
+    const tc = colTipoTc();
+    b.dataset.tipo = colF.tipo; b.classList.toggle('on', !!tc);
+    if (tc) b.style.setProperty('--tc', tc); else b.style.removeProperty('--tc');
+    $('.cx-dd-cur', b).innerHTML = colTipoCur();
+  }
+  let colDdOff = null; // (con la lista abierta: lo que la cierra al tocar fuera)
+  function colDdClose(focus) {
+    if (colDdOff) { document.removeEventListener('pointerdown', colDdOff, true); colDdOff = null; }
+    const L = $('#cx-dd-list'), b = $('#cx-dd-btn'); if (!L || L.hidden) return;
+    L.hidden = true; b.setAttribute('aria-expanded', 'false'); $('#cx-dd').classList.remove('open');
+    const x = $('.colx'); if (x) x.classList.remove('dd-open');
+    if (focus) b.focus();
+  }
+  function colDdOpen() {
+    const L = $('#cx-dd-list'), b = $('#cx-dd-btn'); if (!L || !L.hidden) return;
+    L.innerHTML = colTipoItems();
+    for (const it of $$('.cx-dd-it', L)) it.onclick = () => {
+      const t = it.dataset.tipo; colDdClose(true);
+      if (t === colF.tipo) return;
+      click(); colF.tipo = t; colUpdateList();
+    };
+    L.hidden = false; b.setAttribute('aria-expanded', 'true'); $('#cx-dd').classList.add('open');
+    const x = $('.colx'); if (x) x.classList.add('dd-open'); // (por encima de la rejilla y de la ficha)
+    // (que no se salga del panel ni se meta debajo del dock: en ventanas bajas, como un móvil tumbado, se recorre)
+    const nav = $('#mainnav'), navTop = nav && nav.getClientRects().length ? nav.getBoundingClientRect().top : innerHeight;
+    const scr = $('#screen'), scrBot = scr && !scr.classList.contains('hidden') ? scr.getBoundingClientRect().bottom : innerHeight;
+    L.style.maxHeight = ''; const room = Math.min(innerHeight, navTop, scrBot) - L.getBoundingClientRect().top - 12;
+    if (room < L.offsetHeight) L.style.maxHeight = Math.max(140, room) + 'px';
+    const on = $('.cx-dd-it.on', L) || $('.cx-dd-it', L);
+    if (on) { on.scrollIntoView({ block: 'nearest' }); on.focus({ preventScroll: true }); }
+    winAnim(L, { opacity: 0, transform: 'translateY(-6px)' }, 180);
+    colDdOff = (e) => { if (!e.target.closest || !e.target.closest('#cx-dd')) colDdClose(); };
+    document.addEventListener('pointerdown', colDdOff, true);
+  }
+  function colBindTipo() {
+    const b = $('#cx-dd-btn'), L = $('#cx-dd-list'); if (!b) return;
+    if (colDdOff) { document.removeEventListener('pointerdown', colDdOff, true); colDdOff = null; } // (la de una barra anterior)
+    b.onclick = () => { click(); if (L.hidden) colDdOpen(); else colDdClose(); };
+    b.onkeydown = (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); colDdOpen(); } };
+    L.onkeydown = (e) => {
+      const its = $$('.cx-dd-it', L), i = its.indexOf(document.activeElement);
+      const go = (k) => { const t = its[Math.max(0, Math.min(its.length - 1, k))]; if (t) t.focus(); };
+      if (e.key === 'ArrowDown') { e.preventDefault(); go(i + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); go(i - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); go(0); }
+      else if (e.key === 'End') { e.preventDefault(); go(its.length - 1); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); } colDdClose(e.key === 'Escape'); }
+    };
   }
   function bindColDetail(id) {
     const ch = SS.CHARS[id], st = Save.charState(id);
