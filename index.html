@@ -128,6 +128,20 @@
     })();
   </script>
 
+  <!-- ===== GIRA EL DISPOSITIVO (09-12-2026, a petición): en móviles y tabletas se juega siempre en horizontal. En
+       vertical, este aviso lo tapa todo, también la pantalla de carga (lo enseña css/glass.css, sin esperar al
+       JavaScript); si hay una partida en marcha, se pausa (js/ui.js, Girar). El botón solo sale donde el navegador puede
+       fijar la pantalla en horizontal (Android): pone la pantalla completa y la gira aunque esté bloqueada la rotación ===== -->
+  <div id="girar" role="alertdialog" aria-modal="true" aria-labelledby="gr-t" aria-describedby="gr-p">
+    <div class="gr-box">
+      <svg class="gr-ic" viewBox="0 0 72 72" aria-hidden="true"><path class="gr-arrow" d="M14 22A26 26 0 0 1 48 9.5M43 4.5l5.5 5-5 5.5"/><g class="gr-phone"><rect x="25" y="14" width="22" height="44" rx="5"/><path d="M33 52h6"/></g></svg>
+      <b id="gr-t">Gira el dispositivo</b>
+      <span id="gr-p">Anime Survivor se juega en horizontal.</span>
+      <button class="btn" id="gr-full" hidden>Girar la pantalla</button>
+      <small>Si la pantalla no gira, quita el bloqueo de rotación.</small>
+    </div>
+  </div>
+
   <!-- idioma (antes que nada: pide el diccionario y traduce la página; ver js/i18n.js) -->
   <script src="js/i18n.js"></script>
   <!-- el motor de pixel art. Se llamaba js/pixel.js hasta el 09-12-2026: los bloqueadores de anuncios con la lista de
