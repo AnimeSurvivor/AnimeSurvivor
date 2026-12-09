@@ -24,7 +24,8 @@
   const PROPS = {};
   // (el estilo de mapas «Cristal», js/cristal.js, se quitó el 09-12-2026 con los mapas)
   const glassOn = () => false;
-  const styleOk = () => true;
+  // (un sector pintado antes de que llegara la imagen de su suelo, cv.temp: se vuelve a pintar; js/terrain.js)
+  const styleOk = (cv) => !cv.temp;
   const sprCache = new Map();
   function propSprite(type) { let s = sprCache.get(type); if (!s) { s = PROPS[type].spr(); sprCache.set(type, s); } return s; }
   const shCache = new Map();

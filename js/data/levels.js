@@ -190,15 +190,21 @@
   SS.riftBosses = () => Object.keys(SS.BOSSES).filter((id) => SS.BOSSES[id].rift && SS.Anim && SS.Anim.has('boss:' + id));
 
   // ---------- Terrenos de la partida ----------
-  // Desde el 09-12-2026, SIN MAPAS: a petición del usuario se quitaron todos (los seis de la partida, el Santuario
-  // Celestial del jefe final y el Coliseo Final de las grietas) con todos sus elementos. Queda solo el bioma vacío
-  // «vacio» de js/terrain.js (un suelo liso, sin nada), el mismo para la partida, la batalla final y las grietas (que
-  // siguen cerradas en un cuadrado: ver enterRift en js/game.js). Sin nombre (name: ''), no sale el aviso del terreno.
-  // Un mapa nuevo se añade aquí con su bioma, su nombre y el color de su aviso (color); la partida cambia al siguiente
-  // de SS.TERRAINS cada 5 minutos.
-  SS.TERRAINS = [{ name: '', biome: 'vacio' }];
-  SS.FINAL_TERRAIN = { name: '', biome: 'vacio' };
-  SS.RIFT_TERRAIN = { name: '', biome: 'vacio' };
+  // Los mapas nuevos del usuario (09-12-2026; sus biomas, en js/terrain.js). Toda partida empieza en el primero y
+  // cambia al siguiente cada 5 minutos: 6 mapas hasta el minuto 30. FINAL_TERRAIN es el del jefe final (minuto 30), una
+  // arena cerrada; RIFT_TERRAIN, el de las grietas dimensionales (cerrado en un cuadrado: ver enterRift en js/game.js).
+  // color: el del aviso con su nombre al llegar a él. (Del 09-12-2026 por la mañana a este cambio no hubo mapas: un
+  // suelo vacío, «vacio»; los de antes, en el historial de git.)
+  SS.TERRAINS = [
+    { name: 'Aldea de Konoha', biome: 'konoha', color: '#9ad86a' }, // el primer mapa de toda partida
+    { name: 'Wano Kuni', biome: 'wano', color: '#ffb0c8' },
+    { name: 'Planeta Namek', biome: 'namek', color: '#7ae0c8' },
+    { name: 'Shibuya Town', biome: 'shibuya', color: '#c8c8d8' },
+    { name: 'Palacio Negro', biome: 'palacio', color: '#d887ff' },
+    { name: 'Continente Oscuro', biome: 'continente', color: '#ff8a6a' },
+  ];
+  SS.FINAL_TERRAIN = { name: 'Arena Final', biome: 'arena', color: '#ffd27a' };
+  SS.RIFT_TERRAIN = { name: 'Grieta Dimensional', biome: 'grieta', color: '#b46aff' };
 
   // (Hasta el 29-11-2026 había 6 territorios, SS.LEVELS: cada partida era de uno, con su dificultad y su música, y
   // aguantar 30 minutos desbloqueaba el siguiente. Se quitaron: están en _retirado/territorios/. Toda partida es igual.)

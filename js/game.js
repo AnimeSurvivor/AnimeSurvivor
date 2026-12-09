@@ -110,7 +110,12 @@
   // Charcos del terreno (js/terrain.js; 02-12-2026): el agua frena (WATER_SLOW, en js/world.js; también a los enemigos);
   // la electricidad acelera al personaje mientras la pisa (spd); la lava le quema: mientras la pisa y burn.dur s
   // después, cada burn.every s pierde burn.pct de su vida máxima (al menos burn.min), sin que le valga la armadura
-  const ZONES = { spd: 1.4, burn: { dur: 3, every: 0.5, pct: 0.03, min: 2 } };
+  // Baldosas de curación (09-12-2026, js/terrain.js): mientras el personaje está encima, cada heal.every s recupera
+  // heal.pct de su vida máxima (al menos heal.min)
+  // Luz del personaje en los mapas oscuros (drawPlayerLight): radio en px del juego, cuánto aclara su centro (glow),
+  // cuánto se oscurece lo lejano (dark) y en cuántos s aparece o se va (fade)
+  const LIGHT = { r: 150, glow: 0.35, dark: 0.45, fade: 0.8 };
+  const ZONES = { spd: 1.4, burn: { dur: 3, every: 0.5, pct: 0.03, min: 2 }, heal: { every: 1, pct: 0.04, min: 2 } };
   // Elementos pequeños y medianos del mapa (js/terrain.js, def.brk; 02-12-2026; los medianos, desde esa noche): las
   // técnicas los rompen de un golpe y, al romperse, con probabilidad chance sueltan un objeto (drops: sus pesos). Se
   // tienen en cuenta los que hay a menos de near px del personaje (se miran cada scan s); los del borde de la arena del
@@ -818,6 +823,8 @@
       else { const sp = S.spd * this.world.slowAt(P.x, P.y) * (zone === 'elec' ? ZONES.spd : 1); this.world.move(P, mx * sp * dt, my * sp * dt); }
       if (zone === 'lava' && P.hp > 0) { if (!(P.burnT > 0)) P.burnTick = 0; P.burnT = ZONES.burn.dur; }
       if (P.burnT > 0) { P.burnT -= dt; P.burnTick -= dt; if (P.burnTick <= 0) { P.burnTick += ZONES.burn.every; this.burnPlayer(); } }
+      if (zone === 'heal' && P.hp > 0) { P.healTick = (P.healTick || 0) - dt; if (P.healTick <= 0) { P.healTick = ZONES.heal.every; this.heal(Math.max(ZONES.heal.min, P.hpMax * ZONES.heal.pct)); } }
+      else P.healTick = 0;
       this.pushFromChests(P);
       // hacia dónde mira (ver facingLocked): tras lanzar una técnica, hacia donde la lanzó; si no, hacia donde se mueve
       P.aimT = Math.max(0, (P.aimT || 0) - dt);
@@ -882,6 +889,46 @@
         const k = Math.floor(t * 14) + i * 7, x = P.x - 10 + h2(k, i, 9) * 20, y = P.y - 2 - h2(i, k, 9) * 10;
         ctx.fillStyle = i ? '#5ad8ff' : '#fff27a'; ctx.fillRect(snap(x - cx), snap(y - cy), u, 1.5); ctx.fillRect(snap(x - cx) + u, snap(y - cy) + 1.5, u, 1);
       }
+    }
+    // Luz del personaje en los mapas oscuros (09-12-2026, a petición: el Palacio Negro y la Grieta Dimensional, dark en
+    // js/terrain.js): ilumina su alrededor con una luz cálida (LIGHT.r px de radio, con un leve parpadeo) y lo de más
+    // lejos queda en penumbra. Aparece y se va poco a poco al entrar o salir de esos mapas (this.lightK)
+    drawPlayerLight(ctx, cx, cy, vw, vh) {
+      const L = LIGHT, P = this.P, on = !!this.world.b.dark && !this.over;
+      const now = this.realTime || 0, dt = clamp(now - (this.lightT === undefined ? now : this.lightT), 0, 0.1); this.lightT = now;
+      this.lightK = clamp((this.lightK || 0) + ((on ? 1 : -1) * dt) / L.fade, 0, 1);
+      const k = this.lightK; if (k <= 0) return;
+      const t = this.realTime || 0, fl = 1 + Math.sin(t * 7.3) * 0.015 + Math.sin(t * 3.1) * 0.02;
+      const x = P.x - cx, y = P.y - 18 - cy, R = L.r * fl, far = Math.hypot(vw, vh);
+      // penumbra: transparente cerca del personaje y oscura lejos
+      let g = ctx.createRadialGradient(x, y, R * 0.35, x, y, R * 1.6);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(4,2,10,' + L.dark * k + ')');
+      ctx.fillStyle = g; ctx.fillRect(x - far, y - far, far * 2, far * 2);
+      // la luz: un círculo cálido que aclara (screen)
+      const op = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'screen';
+      g = ctx.createRadialGradient(x, y, 0, x, y, R);
+      g.addColorStop(0, 'rgba(255,226,170,' + L.glow * k + ')'); g.addColorStop(0.5, 'rgba(255,200,140,' + L.glow * 0.45 * k + ')'); g.addColorStop(1, 'rgba(255,190,120,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - R, y - R, R * 2, R * 2);
+      ctx.globalCompositeOperation = op;
+    }
+    // Resplandor de las baldosas de curación (09-12-2026, a petición): un halo verde que late sobre cada una y unas
+    // chispas que suben de ella (las baldosas, js/terrain.js: terrain.heals)
+    drawHealGlow(ctx, cx, cy, vw, vh, a = 1) {
+      const T = this.world.b.terrain; if (!T.heals) return;
+      const hs = T.heals(this.world, cx - 40, cy - 40, cx + vw + 40, cy + vh + 40); if (!hs.length) return;
+      const t = this.realTime || 0, h2 = SS.PX.hash2, op = ctx.globalCompositeOperation;
+      ctx.globalCompositeOperation = 'lighter';
+      for (const z of hs) {
+        const x = (z.x0 + z.x1) / 2 - cx, y = (z.y0 + z.y1) / 2 - cy, s = z.x1 - z.x0, k = 0.5 + 0.5 * Math.sin(t * 3 + z.x0 * 0.1);
+        const R = s * (0.85 + 0.2 * k), g = ctx.createRadialGradient(x, y, 0, x, y, R);
+        g.addColorStop(0, 'rgba(140,255,120,' + (0.3 + 0.25 * k) * a + ')'); g.addColorStop(0.45, 'rgba(90,240,90,' + 0.25 * a + ')'); g.addColorStop(1, 'rgba(60,220,80,0)');
+        ctx.fillStyle = g; ctx.fillRect(x - R, y - R, R * 2, R * 2);
+        for (let i = 0; i < 4; i++) {
+          const ph = (t * 0.7 + i * 0.25) % 1, n = Math.floor(t * 0.7 + i * 0.25), px = x - s / 2 + 3 + h2(i, n, z.x0) * (s - 6), py = y + s / 4 - ph * (s * 0.9);
+          ctx.fillStyle = 'rgba(200,255,170,' + (1 - ph) * 0.9 * a + ')'; ctx.fillRect(Math.round(px), Math.round(py), 1, 1.5);
+        }
+      }
+      ctx.globalCompositeOperation = op;
     }
     // src: quién golpea, para la tabla de tipos: un enemigo o un jefe (su tipo principal, el primero de `tipos`) o el
     // tipo del golpe (un proyectil, que lo lleva en q.tipo); sin tipo, ×1 · lethal: golpe mortal (el jefe final): sin
@@ -2272,6 +2319,7 @@
       ctx.globalAlpha = na;
       for (const p of props) if (p.def.flat) this.world.drawProp(ctx, p, cx, cy);
       this.world.drawShadows(ctx, props, cx, cy, na);
+      this.drawHealGlow(ctx, cx, cy, vw, vh, na);
       // avisos en el suelo de los ataques del jefe
       for (const t of this.tele) this.drawTele(ctx, t, cx, cy);
       // portal
@@ -2342,6 +2390,7 @@
       for (const q of this.eproj) this.drawEProj(ctx, q, cx, cy);
       for (const f of this.fx) if (!f.under && !f.ysort && !mine(f)) this.drawFx(ctx, f, cx, cy);
       this.world.drawClouds(ctx, cx, cy, vw, vh, this.realTime);
+      this.drawPlayerLight(ctx, cx, cy, vw, vh);
       // capas de pantalla completa (la viñeta): no tiemblan
       ctx.setTransform(rs, 0, 0, rs, 0, 0);
       if (this.Q.fx) { const vg = this.vignette(); if (vg.width && vg.height) ctx.drawImage(vg, 0, 0); } // (en calidad baja, sin viñeta)
