@@ -231,8 +231,8 @@ de nivel. Se ve en la ficha de la Colección (bajo sus tipos) y en la pausa («P
   `pasCritDmg`); la velocidad de lanzamiento, el área, el alcance (`PAS_RANGE`: qué distancia es el alcance de cada tipo
   de ataque) y la duración al lanzar cada técnica (`pasCast`, desde `SS.Weapons` en `js/attacks.js`); lo demás en
   `hurtPlayer`, `heal`, `burnPlayer`, `killEnemy`, `rollKey` y `endRun`. Todos los % multiplican: +25 % de daño = ×1,25.
-- «Cercanos» y «lejanos»: `SS.PAS_NEAR` (90 px) y `SS.PAS_FAR` (150 px). El retroceso (`kb`) no hace nada mientras ningún
-  ataque empuje (se quitaron el 02-12-2026).
+- «Cercanos» y «lejanos»: `SS.PAS_NEAR` (90 px) y `SS.PAS_FAR` (150 px). Ninguna usa el retroceso: ningún ataque empuja
+  desde el 02-12-2026 (las de Zora, Nobara, Pain, Hisoka y Yuki, que no hacían nada, se cambiaron el mismo día).
 
 ## Tabla de tipos
 

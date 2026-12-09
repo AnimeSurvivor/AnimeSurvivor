@@ -3,6 +3,10 @@
    Cada personaje tiene una, que funciona sola desde el principio de la partida: sin botón, sin efectos visuales, sin
    niveles y sin ocupar sitio entre las técnicas ni entre las pasivas de subir de nivel. Se ve en su ficha de la
    Colección (js/ui.js → colPasivaHtml) y en la pausa.
+   (Esa misma noche, a petición, cambiaron cinco que no hacían nada en el juego: Zora, Nobara, Pain, Hisoka y Yuki. Las
+   de antes: Maestro de Trampas, +25 % de daño de trampas y entidades estáticas, que Zora, Fantasmal, no tiene; Nobara,
+   +25 % contra enemigos con daño continuo, que ninguna técnica Fantasmal hace; y el retroceso de Pain, Hisoka y Yuki,
+   que ningún ataque tiene desde el 02-12-2026.)
    Formato: SS.PASIVAS[id del personaje] = { name, desc (corta, para la ficha), fx: [efectos] }. Cada efecto es
    { k: qué mejora, v: cuánto (0,25 = 25 %; en crit y dodge, puntos: 0,15 = +15 puntos), y filtros opcionales }.
    Los aplica js/game.js (pasInit, recalc, pasDmg, pasCast, hurtPlayer, heal…). Todos los % multiplican (+25 % de
@@ -12,8 +16,7 @@
        crit: probabilidad de crítico (puntos) · cast: velocidad de lanzamiento (recarga ÷ (1 + v)) ·
        area: área (radios y anchuras) · range: alcance (ver RANGE en js/game.js: la distancia de cada tipo de ataque) ·
        dur: duración (la de los ataques que duran: Invocaciones, Trampas, Orbitales, Torretas / Minas, Círculo a
-         distancia y las quemaduras) · pull: fuerza de atracción (Ataque en círculo a distancia) · kb: fuerza de
-         retroceso (ningún ataque empuja desde el 02-12-2026: no hace nada hasta que vuelva) ·
+         distancia y las quemaduras) · pull: fuerza de atracción (Ataque en círculo a distancia) ·
        spd: velocidad de movimiento · hp: vida máxima · xp: experiencia · magnet: radio de recogida ·
        heal: curación recibida (todo: regeneración, ramen, baldosas) · healItem: curación de los consumibles (ramen) ·
        regen: regenera v × vida máxima por segundo · dodge: probabilidad de esquivar (puntos) ·
@@ -26,10 +29,10 @@
          (Trampas, Círculo a distancia y quemaduras; en dur, solo esos ataques) · ctl: solo los ataques que inmovilizan
          (en dur: las Trampas que atrapan y el Círculo a distancia)
        hp (su vida): 'low' menos de 1/3 · 'half' menos del 50 % · 'over50' más del 50 % · 'over80' más del 80 %
-       calm: s seguidos sin recibir daño
+       calm: s seguidos sin recibir daño · hurt: s desde el último daño recibido (hasta entonces)
        vs (el enemigo golpeado): 'big' élite o jefe · 'boss' jefe · 'normal' ni élite ni jefe · 'near' / 'far' cerca o
-         lejos (PAS_NEAR / PAS_FAR px) · 'over75' más del 75 % de vida · 'full' vida completa · 'under30' / 'under25'
-         menos del 30 / 25 % · 'held' inmovilizado · 'slowed' ralentizado (el agua) o inmovilizado · 'dot' con daño
+         lejos (PAS_NEAR / PAS_FAR px) · 'over75' más del 75 % de vida · 'full' vida completa · 'under50' / 'under30' /
+         'under25' menos del 50 / 30 / 25 % · 'held' inmovilizado · 'slowed' ralentizado (el agua) o inmovilizado · 'dot' con daño
          continuo encima
        vsTipo: [tipos del enemigo] · weak: solo los golpes poco eficaces (tabla de tipos)
        (dmgIn y dodge) from: [tipos del golpe recibido] · near: de enemigos cercanos · eff: de golpes eficaces contra él
@@ -63,7 +66,7 @@
     hashirama: { name: 'Vitalidad Senju', desc: '+20 % de vida máxima y +15 % de curación recibida.', fx: [{ k: 'hp', v: 0.2 }, { k: 'heal', v: 0.15 }] },
     hiruzen: { name: 'Profesor Shinobi', desc: '+5 % de daño por cada tipo de ataque diferente equipado, máximo 20 %.', fx: [{ k: 'dmg', v: 0.05, per: 'prof', max: 0.2 }] },
     itachi: { name: 'Mangekyō Sharingan', desc: '+25 % de daño contra enemigos con más del 75 % de vida.', fx: [{ k: 'dmg', v: 0.25, vs: 'over75' }] },
-    pain: { name: 'Dominio Gravitatorio', desc: '+30 % de fuerza de atracción y retroceso.', fx: [{ k: 'pull', v: 0.3 }, { k: 'kb', v: 0.3 }] },
+    pain: { name: 'Dominio Gravitatorio', desc: '+30 % de fuerza de atracción de los ataques.', fx: [{ k: 'pull', v: 0.3 }] },
     madara: { name: 'Poder Legendario', desc: '+25 % de daño contra élites y jefes.', fx: [{ k: 'dmg', v: 0.25, vs: 'big' }] },
 
     // ---------- One Piece ----------
@@ -113,7 +116,7 @@
     // ---------- Jujutsu Kaisen ----------
     yuji: { name: 'Afinidad con el Destello Negro', desc: '+30 % de daño crítico de tipo Físico.', fx: [{ k: 'critDmg', v: 0.3, tipo: ['fisico'] }] },
     megumi: { name: 'Diez Sombras', desc: '+25 % de duración de las invocaciones.', fx: [{ k: 'dur', v: 0.25, prof: ['invocacion'] }] },
-    nobara: { name: 'Resonancia Maldita', desc: '+25 % de daño contra enemigos afectados por daño continuo.', fx: [{ k: 'dmg', v: 0.25, vs: 'dot' }] },
+    nobara: { name: 'Resonancia Maldita', desc: '+25 % de daño Fantasmal contra enemigos con menos del 50 % de vida.', fx: [{ k: 'dmg', v: 0.25, tipo: ['fantasmal'], vs: 'under50' }] },
     gojo: { name: 'Infinito', desc: '12 % de probabilidad de esquivar cualquier ataque.', fx: [{ k: 'dodge', v: 0.12 }] },
     sukuna: { name: 'Rey de las Maldiciones', desc: '+30 % de daño contra enemigos con menos del 30 % de vida.', fx: [{ k: 'dmg', v: 0.3, vs: 'under30' }] },
     yuta: { name: 'Vínculo Eterno', desc: '+25 % de daño de tipo Fantasmal.', fx: [{ k: 'dmg', v: 0.25, tipo: ['fantasmal'] }] },
@@ -130,14 +133,14 @@
     choso: { name: 'Manipulación Sanguínea', desc: '+25 % de daño continuo.', fx: [{ k: 'dmg', v: 0.25, dot: true }] },
     toge: { name: 'Palabra Maldita', desc: '+35 % de duración de los efectos de control.', fx: [{ k: 'dur', v: 0.35, ctl: true }] },
     hakari: { name: 'Premio Mayor', desc: '+20 % de curación y +15 % de velocidad de lanzamiento con menos de 1/3 de vida.', fx: [{ k: 'heal', v: 0.2, hp: 'low' }, { k: 'cast', v: 0.15, hp: 'low' }] },
-    yuki: { name: 'Masa Virtual', desc: '+25 % de daño y fuerza de retroceso en ataques Físicos.', fx: [{ k: 'dmg', v: 0.25, tipo: ['fisico'] }, { k: 'kb', v: 0.25, tipo: ['fisico'] }] },
+    yuki: { name: 'Masa Virtual', desc: '+25 % de daño en ataques de tipo Físico.', fx: [{ k: 'dmg', v: 0.25, tipo: ['fisico'] }] },
 
     // ---------- Hunter x Hunter ----------
     gon: { name: 'Determinación', desc: '+35 % de daño Físico con menos de 1/3 de vida.', fx: [{ k: 'dmg', v: 0.35, tipo: ['fisico'], hp: 'low' }] },
     killua: { name: 'Reflejos Eléctricos', desc: '+15 % de velocidad de movimiento y +10 % de daño Eléctrico.', fx: [{ k: 'spd', v: 0.15 }, { k: 'dmg', v: 0.1, tipo: ['electrico'] }] },
     kurapika: { name: 'Juramento Escarlata', desc: '+30 % de daño contra enemigos de tipo Oscuro.', fx: [{ k: 'dmg', v: 0.3, vsTipo: ['oscuro'] }] },
     leorio: { name: 'Vocación Médica', desc: '+30 % de curación recibida.', fx: [{ k: 'heal', v: 0.3 }] },
-    hisoka: { name: 'Elasticidad del Nen', desc: '+25 % de fuerza de atracción y retroceso.', fx: [{ k: 'pull', v: 0.25 }, { k: 'kb', v: 0.25 }] },
+    hisoka: { name: 'Elasticidad del Nen', desc: '+25 % de duración de los ataques que atraen o atrapan enemigos.', fx: [{ k: 'dur', v: 0.25, ctl: true }] },
     chrollo: { name: 'Ladrón de Habilidades', desc: '+5 % de daño por cada tipo de ataque diferente equipado, máximo 20 %.', fx: [{ k: 'dmg', v: 0.05, per: 'prof', max: 0.2 }] },
     netero: { name: 'Perfección Marcial', desc: '+20 % de velocidad de lanzamiento.', fx: [{ k: 'cast', v: 0.2 }] },
     meruem: { name: 'Evolución Suprema', desc: '+1 % de daño por ronda superada, máximo 15 %.', fx: [{ k: 'dmg', v: 0.01, per: 'wave', max: 0.15 }] },
@@ -160,7 +163,7 @@
     charmy: { name: 'Apetito Insaciable', desc: '+40 % de curación mediante consumibles.', fx: [{ k: 'healItem', v: 0.4 }] },
     gauche: { name: 'Reflexión Mágica', desc: '+20 % de alcance en ataques de tipo Luz.', fx: [{ k: 'range', v: 0.2, tipo: ['luz'] }] },
     grey: { name: 'Transmutación', desc: '−20 % de daño recibido de ataques superefectivos.', fx: [{ k: 'dmgIn', v: 0.2, eff: true }] },
-    zora: { name: 'Maestro de Trampas', desc: '+25 % de daño de trampas y entidades estáticas.', fx: [{ k: 'dmg', v: 0.25, prof: ['trampa', 'desplegable'] }] },
+    zora: { name: 'Contraataque Mágico', desc: '+30 % de daño durante 5 s después de recibir daño.', fx: [{ k: 'dmg', v: 0.3, hurt: 5 }] },
     henry: { name: 'Absorción de Maná', desc: 'Regenera un 0,25 % de vida máxima por segundo.', fx: [{ k: 'regen', v: 0.0025 }] },
     nero: { name: 'Sello Mágico', desc: '−30 % de duración de los efectos negativos recibidos.', fx: [{ k: 'debuffIn', v: 0.3 }] },
     fuegoleon: { name: 'Bendición de Salamander', desc: '+25 % de daño de tipo Fuego.', fx: [{ k: 'dmg', v: 0.25, tipo: ['fuego'] }] },
