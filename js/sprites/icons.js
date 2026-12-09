@@ -209,6 +209,10 @@
   for (const k of ['normal', 'rara', 'legendaria', 'unica']) ART['k_' + k] = 'assets/tienda/llaves/' + k + '-icono.png';
   for (const k of ['i_trophy', 'i_clock', 'i_skull', 'i_star', 'i_kurama', 'i_tipos', 'i_lock', 'i_sound', 'i_screen', 'i_pad', 'i_access', 'i_info', 'i_scroll', 'i_album', 'i_mission', 'i_ninja', 'i_vital', 'i_dice', 'i_bolt', 'i_gear', 'i_habilidades', 'i_pasivas']) ART[k] = 'assets/ui/icons/' + k + '.png';
   for (const k of ['a_naruto', 'a_onepiece', 'a_dragonball', 'a_jjk', 'a_blackclover', 'a_hxh']) ART[k] = 'assets/ui/anime/' + k + '.png';
+  // v_voluntad (el pergamino con el sello del ojo: el emblema de las voluntades), v_sello (el Sello de Voluntad, el
+  // medallón morado) y v_pack (el pack de tres, el pergamino abierto): diseños del usuario (09-12-2026, ver
+  // js/data/voluntades.js), en assets/tienda/voluntad/<nombre>-icono.png
+  ART.v_voluntad = 'assets/tienda/voluntad/voluntad-icono.png'; ART.v_sello = 'assets/tienda/voluntad/sello-icono.png'; ART.v_pack = 'assets/tienda/voluntad/sellos-x3-icono.png';
   // sus imágenes, para los lienzos (SS.img, js/dibujo.js: si una no se pudo descargar, se vuelve a pedir al rato)
   const artIm = { get: (k) => (ART[k] ? SS.img(ART[k]) : null) };
   for (const k in ART) artIm.get(k);

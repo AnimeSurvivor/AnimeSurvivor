@@ -234,6 +234,30 @@ de nivel. Se ve en la ficha de la Colección (bajo sus tipos) y en la pausa («P
 - «Cercanos» y «lejanos»: `SS.PAS_NEAR` (90 px) y `SS.PAS_FAR` (150 px). Ninguna usa el retroceso: ningún ataque empuja
   desde el 02-12-2026 (las de Zora, Nobara, Pain, Hisoka y Yuki, que no hacían nada, se cambiaron el mismo día).
 
+## Voluntades y Sellos de Voluntad
+
+Desde el 09-12-2026 (el sistema que propuso el usuario, con sus valores y sus reglas) **cada personaje tiene una
+voluntad**: su mentalidad y su forma de combatir, que **sube una estadística y baja otra**. Datos en
+`js/data/voluntades.js`.
+
+- **18 voluntades y una neutra (Equilibrio)**, válidas para cualquier personaje (`SS.VOLUNTADES`). Cada estadística
+  sube en tres y baja en otras tres. Cuánto (`SS.WILL_STATS`): vida y daño ±10 %, velocidad ±5 puntos, armadura ±1,
+  regeneración ±20 %, crítico ±3 puntos.
+- **Voluntad innata** de cada personaje según su personalidad en el anime (`SS.WILL_INNATE`; las eligió Claude, se
+  pueden cambiar en esa tabla). La que tiene ahora: `d.chars[id].will` en la cuenta o, sin ella, la innata (`SS.willOf`).
+- Va sobre sus **estadísticas permanentes con el rango** (`SS.willBase`), y lo demás de la partida (Entrenamiento,
+  pasivas, habilidad pasiva) encima: `recalc` en `js/game.js`. El crítico no pasa del 100 % y nada baja de 0. No se puede
+  elegir una cuya penalización no haría nada (`SS.willBlocked`: hoy, las que quitan armadura a los 8 personajes sin
+  armadura).
+- **Sello de Voluntad**: un consumible universal (`d.sellos`) que cambia una vez la voluntad de un personaje por la que se
+  elija, sin azar. Se vende en la **Tienda**, debajo de «Tus llaves» (`SS.SELLOS`: suelto, 1.200 ShuriKoins; pack de
+  tres, 3.000). Precios orientativos.
+- Se ve y se cambia en la **ficha de la Colección** (bajo el rango: «✦ Cambiar voluntad»), con una ventana que enseña
+  cómo quedan sus estadísticas antes de gastar el sello (`willDialog` en `js/ui.js`). No se cambia en partida; en la
+  pausa se ve la que lleva.
+- Dibujos del usuario en `assets/tienda/voluntad/`: `voluntad.png` (el emblema), `sello.png` (el sello) y
+  `sellos-x3.png` (el pack), con sus iconos `*-icono.png` (`v_voluntad`, `v_sello`, `v_pack` en `js/sprites/icons.js`).
+
 ## Tabla de tipos
 
 Desde el 03-12-2026 (la «V3» del usuario) **cada técnica tiene un tipo, y cada personaje y cada jefe, uno o dos**, y el

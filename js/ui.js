@@ -511,6 +511,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { img: 'assets/tienda/voluntad/voluntad-icono.png', t: '¡Llegan las Voluntades!', p: 'Cada personaje tiene ahora una voluntad innata, según su personalidad en el anime, que sube una de sus estadísticas y baja otra: Destrucción, por ejemplo, da +10 % de daño a cambio de −10 % de vida. Hay 18 voluntades y una neutral, Equilibrio, y todas valen para cualquier personaje. Para cambiarla, compra Sellos de Voluntad en la Tienda y úsalos en su ficha de la Colección: antes de confirmar verás cómo quedan sus estadísticas.' },
     { ic: 'i_gear', t: 'Iconos nuevos en los menús', p: 'Los menús estrenan iconos pixel art: las pestañas de Ajustes y de la pausa (Sonido, Gráficos, Controles, Accesibilidad, Acerca de y Partida), el candado de los personajes y las técnicas que aún no tienes, el álbum de «Todos» en la Colección y en la Tienda, el pergamino de las misiones, el luchador de Grupo en Récords, el ojo de Puntos Vitales y el dado de Estrategia Nara en el Entrenamiento, y el rayo del resumen de la partida. Y en la partida, las flechas del borde de la pantalla estrenan diseño: blanca hacia la grieta dimensional, del color de cada llave hacia las llaves del suelo y roja hacia Shenron, cuando quedan fuera de la vista.' },
     { img: 'assets/attacks/onigiri/icono.png', t: 'El Oni Giri vuelve como remolino de viento', p: 'El Oni Giri vuelve con un diseño nuevo, ahora como Ataque en círculo a distancia de tipo Viento: un remolino de viento verde se abre en el suelo, atrae a los enemigos cercanos hacia su centro y les hace daño cada segundo. Y el Destello Negro pasa a ser de tipo Oscuro: si lo habías comprado para un personaje que no es de Oscuro, recuperas lo que costó.' },
     { img: 'assets/attacks/kirin/icono.png', t: 'Kirin vuelve con un diseño nuevo', p: 'El Kirin de los Meteoritos (Eléctrico) vuelve con un diseño nuevo: un anillo de rayos se abre a los pies de los enemigos de alrededor y de él sale un dragón de rayos que se lanza contra ellos. Y el Oni Giri se retira del juego: si lo habías comprado en el Entrenamiento, recuperas lo que costó.' },
@@ -1491,11 +1492,84 @@
     const pv = SS.pasivaOf && SS.pasivaOf(id); if (!pv) return '';
     return `<div class="cd-pas"><small>Habilidad pasiva</small><b>${pv.name}</b><span class="cd-pas-d">${pasDesc(pv.desc)}</span></div>`;
   }
+  // ---- Su voluntad (09-12-2026, a petición; SS.VOLUNTADES, js/data/voluntades.js) ----
+  // Una estadística como se enseña en la ficha (las de SS.willBase: vida en puntos; velocidad, daño y crítico en %;
+  // regeneración por segundo)
+  const WILL_FMT = { hp: (v) => fmt(v), spd: (v) => Math.round(v * 100) + '%', dmg: (v) => Math.round(v * 100) + '%', armor: (v) => String(Math.round(v)), regen: (v) => +v.toFixed(2) + '/s', crit: (v) => Math.round(v * 100) + '%' };
+  // «▲ Daño +10 %» y «▼ Vida −10 %» de una voluntad (cada trozo en su elemento, para que se traduzca: js/i18n.js); short:
+  // sin las cifras (las tarjetas de la ventana)
+  function willModsHtml(V, short) {
+    if (!V.up) return `<span class="w-eq">${short ? 'Neutral' : 'Sin cambios en sus estadísticas'}</span>`;
+    const one = (k, s) => `<span class="${s > 0 ? 'w-up' : 'w-dn'}"><i>${s > 0 ? '▲' : '▼'}</i><span>${SS.WILL_STATS[k].name}</span>${short ? '' : `<b>${SS.willAmount(k, s)}</b>`}</span>`;
+    return one(V.up, 1) + one(V.down, -1);
+  }
+  const willEmo = (V) => `<span class="w-emo" aria-hidden="true">${V.emoji}</span>`;
+  // En la ficha, bajo el rango: su voluntad (la que tiene, o la innata si no es suyo), qué sube y qué baja, su frase y,
+  // si es suyo, el botón para cambiarla con un Sello de Voluntad («✦ Cambiar voluntad», con los sellos que tienes)
+  function colWillHtml(id, owned) {
+    const wid = Save.willOf(id), V = SS.VOL[wid], innate = wid === SS.willInnate(id);
+    return `<div class="cd-will"><div class="cw-h"><img class="cw-emb" src="assets/tienda/voluntad/voluntad.png" alt="" draggable="false"><small>${owned ? 'Voluntad' : 'Voluntad innata'}</small></div>
+      <div class="cw-name">${willEmo(V)}<b>${V.name}</b>${owned && innate ? '<em class="cw-tag">Innata</em>' : ''}</div>
+      <div class="cw-mods">${willModsHtml(V)}</div>
+      <span class="cw-d">${V.desc}</span>
+      ${owned ? `<button class="btn cw-btn" id="ch-will"><i class="cw-star">✦</i><span>Cambiar voluntad</span><span class="cw-n">${ic('v_sello')}<b>×${fmt(Save.sellos())}</b></span></button>` : ''}</div>`;
+  }
+  // Ventana para cambiarla: a la izquierda, las 19 (la actual, «Actual»; la innata, «Innata»; las que no se pueden
+  // elegir, apagadas, con el porqué al pasar el ratón); a la derecha, cómo quedan sus estadísticas con la elegida (antes
+  // → después, o «Sin cambios»), la actual y la nueva, su frase y el botón, que gasta un sello (sin sellos, lleva a la
+  // Tienda). Elegir otra solo rehace la derecha (la lista no se mueve)
+  function willDialog(id) {
+    const ch = SS.CHARS[id], cur = Save.willOf(id), inn = SS.willInnate(id);
+    const card = (X) => {
+      const off = SS.willBlocked(id, X.id), tag = X.id === cur ? '<em class="wv-tag">Actual</em>' : X.id === inn ? '<em class="wv-tag inn">Innata</em>' : '';
+      return `<button class="wv${X.id === cur ? ' cur on' : ''}${off ? ' off' : ''}" data-w="${X.id}"${off ? ` title="${off}"` : ''}>${tag}${willEmo(X)}<b>${X.name}</b><span class="wv-m">${willModsHtml(X, true)}</span></button>`;
+    };
+    const m = dialog(`<div class="panel mbox will-box" data-id="${id}">
+      <div class="wd-h"><img class="wd-emb" src="assets/tienda/voluntad/voluntad.png" alt="" draggable="false"><div class="wd-t"><small>Cambiar voluntad</small><h2>${ch.name}</h2><span class="muted">Elige la voluntad que quieres despertar: cada cambio gasta un Sello de Voluntad y dura hasta que la vuelvas a cambiar.</span></div><div class="wd-have" title="Sellos de Voluntad">${ic('v_sello')}<b>×${fmt(Save.sellos())}</b></div></div>
+      <div class="wd-body"><div class="wd-grid">${SS.VOLUNTADES.map(card).join('')}</div><div class="wd-prev"></div></div></div>`);
+    const prev = $('.wd-prev', m);
+    const show = (wid) => {
+      $$('.wv', m).forEach((b) => b.classList.toggle('on', b.dataset.w === wid));
+      prev.innerHTML = willPrevHtml(id, wid);
+      prev.scrollTop = 0;
+      $('#wd-close', prev).onclick = () => { click(); closeDialog(); };
+      const go = $('#wd-go', prev); if (go) go.onclick = () => {
+        const r = Save.setWill(id, wid);
+        if (!r.ok) { toast(r.msg); return; }
+        SS.Audio.sfx('levelup'); closeDialog();
+        toast(`<span>${ch.short} despierta la voluntad</span> ${willEmo(SS.VOL[wid])}<b>${SS.VOL[wid].name}</b>`);
+        refresh();
+      };
+      const shop = $('#wd-shop', prev); if (shop) shop.onclick = () => { click(); closeDialog(); openScreen('shop', 'sellos'); };
+    };
+    $$('.wv', m).forEach((b) => (b.onclick = () => { if (b.classList.contains('on')) return; click(); show(b.dataset.w); }));
+    show(cur);
+  }
+  // La parte derecha de la ventana con la voluntad wid elegida
+  function willPrevHtml(id, wid) {
+    const st = Save.charState(id), cur = Save.willOf(id), C = SS.VOL[cur], V = SS.VOL[wid], n = Save.sellos();
+    const A = SS.willBase(id, st.rank, cur), B = SS.willBase(id, st.rank, wid), why = SS.willBlocked(id, wid);
+    const stats = SS.WILL_ORDER.map((k) => {
+      const a = WILL_FMT[k](A[k]), b = WILL_FMT[k](B[k]), same = a === b;
+      return `<div class="${same ? '' : B[k] > A[k] ? 'w-up' : 'w-dn'}"><small>${SS.WILL_STATS[k].name}</small><b>${b}</b><span>${same ? 'Sin cambios' : a + ' → ' + b}</span></div>`;
+    }).join('');
+    let btn, note = '';
+    if (wid === cur) btn = '<button class="btn wd-go" disabled>Es su voluntad actual</button>';
+    else if (why) { btn = '<button class="btn wd-go" disabled>No disponible</button>'; note = why; }
+    else if (n < 1) { btn = `<button class="btn blue wd-go" id="wd-shop">${ic('v_sello')}<span>Conseguir Sellos en la Tienda</span></button>`; note = 'No tienes Sellos de Voluntad.'; }
+    else { btn = `<button class="btn green wd-go" id="wd-go"><i class="cw-star">✦</i><span>Cambiar voluntad</span><span class="cw-n">${ic('v_sello')}<b>×${fmt(n)}</b></span></button>`; note = n === 1 ? 'Gastarás tu único Sello de Voluntad.' : `Gastarás 1 de tus ${fmt(n)} Sellos de Voluntad.`; }
+    return `<div class="wd-stats">${stats}</div>
+      <div class="wd-cmp"><div class="wd-was"><small>Voluntad actual</small><div class="wd-wn">${willEmo(C)}<b>${C.name}</b></div></div><i class="wd-arrow">→</i><div class="wd-new"><small>Nueva voluntad</small><div class="wd-wn">${willEmo(V)}<b>${V.name}</b></div><div class="cw-mods">${willModsHtml(V)}</div></div></div>
+      <p class="wd-d">${V.desc}</p>
+      ${note ? `<p class="wd-note${why ? ' bad' : ''}">${note}</p>` : ''}
+      <div class="row wd-btns"><button class="btn ghost" id="wd-close">Cerrar</button>${btn}</div>`;
+  }
   // Ficha del personaje que se está viendo
   function colDetailHtml(id) {
     const d = D(), ch = SS.CHARS[id], st = Save.charState(id), owned = st.owned, A = animeOf(id), use = d.selected === id, fav = Save.isFav(id);
-    const S = ch.stats, rk = 1 + st.rank * SS.RANK_BONUS;
-    const stats = [['Vida', Math.round(S.hp * rk)], ['Velocidad', Math.round(S.spd * 100) + '%'], ['Daño', Math.round((S.dmg || 1) * rk * 100) + '%'], ['Armadura', S.armor || 0], ['Regeneración', (S.regen || 0) + '/s'], ['Crítico', Math.round((S.crit || 0.05) * 100) + '%']];
+    // sus estadísticas con el rango y su voluntad (09-12-2026: la que sube, en verde con ▲; la que baja, en rojo con ▼)
+    const V = SS.VOL[Save.willOf(id)], W = SS.willBase(id, st.rank, V.id);
+    const stats = SS.WILL_ORDER.map((k) => [SS.WILL_STATS[k].name, WILL_FMT[k](W[k]), V.up === k ? 'w-up' : V.down === k ? 'w-dn' : '']);
     // (hasta el 04-12-2026, al final, «Técnicas»: su técnica inicial y sus favoritas, con su tipo; quitado a petición. La
     // técnica inicial se ve y se cambia en el Entrenamiento. Desde el 08-12-2026, al final, «Habilidades disponibles»:
     // colSkillsHtml, abajo)
@@ -1511,11 +1585,13 @@
       ${tipos}
       ${colPasivaHtml(id)}
       ${owned ? `<div class="cd-act">${use ? '<span class="cd-inuse">En uso</span>' : '<button class="btn" id="ch-sel">Seleccionar</button>'}</div>
-        <div class="cd-stats">${stats.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+        <div class="cd-stats">${stats.map(([k, v, c]) => `<div${c ? ` class="${c}" title="${c === 'w-up' ? 'Sube por su voluntad' : 'Baja por su voluntad'}"` : ''}><small>${k}</small><b>${v}${c ? `<i>${c === 'w-up' ? '▲' : '▼'}</i>` : ''}</b></div>`).join('')}</div>
         <div class="cd-rank"><span>Rango <b>${SS.RANKS[st.rank]}</b></span><span class="cd-pips" title="Rango ${st.rank} de 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= st.rank ? 'on' : ''}"></i>`).join('')}</span>${st.rank < 5 ? `<button class="btn small blue" id="ch-rank">Ascender · ${fmt(SS.rankCost(ch.rarity, st.rank))} ShuriKoins</button>` : '<span class="yellow">MÁX</span>'}</div>
-        <div class="cd-note muted">Cada rango: +7% vida y daño</div>`
-      // (sin él: de qué cajas sale y su probabilidad en cada una; hasta el 01-12-2026, la de la Invocación)
-      : `<div class="cd-get"><div>${ic('k_' + SS.BOXES.reduce((a, B) => (SS.boxOdds(ch.anime, B.id).per[ch.rarity] > SS.boxOdds(ch.anime, a.id).per[ch.rarity] ? B : a)).key)} Consíguelo en las cajas de <b data-ctx="serie">${A.name}</b> en la Tienda</div><div class="muted cd-odds">Probabilidad en cada caja: ${SS.BOXES.map((B) => `<span class="nw"><span class="rtext rar${B.rar}">${B.cat}</span> <b class="yellow">${pct(SS.boxOdds(ch.anime, B.id).per[ch.rarity])}%</b></span>`).join(' · ')}</div><button class="btn blue" id="ch-shop">Ir a la Tienda</button></div>`}
+        <div class="cd-note muted">Cada rango: +7% vida y daño</div>
+        ${colWillHtml(id, true)}`
+      // (sin él: de qué cajas sale y su probabilidad en cada una; hasta el 01-12-2026, la de la Invocación; y desde el
+      // 09-12-2026, debajo, su voluntad innata)
+      : `<div class="cd-get"><div>${ic('k_' + SS.BOXES.reduce((a, B) => (SS.boxOdds(ch.anime, B.id).per[ch.rarity] > SS.boxOdds(ch.anime, a.id).per[ch.rarity] ? B : a)).key)} Consíguelo en las cajas de <b data-ctx="serie">${A.name}</b> en la Tienda</div><div class="muted cd-odds">Probabilidad en cada caja: ${SS.BOXES.map((B) => `<span class="nw"><span class="rtext rar${B.rar}">${B.cat}</span> <b class="yellow">${pct(SS.boxOdds(ch.anime, B.id).per[ch.rarity])}%</b></span>`).join(' · ')}</div><button class="btn blue" id="ch-shop">Ir a la Tienda</button></div>${colWillHtml(id, false)}`}
       ${colSkillsHtml(id)}`;
   }
   SCREENS.collection = (selId) => {
@@ -1801,6 +1877,7 @@
     const rb = $('#ch-rank'); if (rb) rb.onclick = () => { if (!Save.spend(SS.rankCost(ch.rarity, st.rank))) { toast('No tienes suficientes ShuriKoins.'); return; } st.rank++; Save.persist(); SS.Audio.sfx('levelup'); toast(ch.short + ' asciende a ' + SS.RANKS[st.rank]); refresh(); };
     const fb = $('#ch-fav'); if (fb) fb.onclick = () => { click(); const on = Save.toggleFav(id); toast(on ? ch.short + ' añadido a favoritos' : ch.short + ' quitado de favoritos'); colFavSync(id, on); };
     const tb = $('#ch-tipos'); if (tb) tb.onclick = tiposDialog;
+    const wb = $('#ch-will'); if (wb) wb.onclick = () => { click(); willDialog(id); };
     bindColSkills(document);
   }
 
@@ -2067,8 +2144,33 @@
         + `<div class="bx-btns"><button class="btn ghost small" data-info="${A.id}:${B.id}">Contenido</button>${shopOpenBtn(A.id, B)}</div>`)
       + '</div>';
   }
+  // Sellos de Voluntad (09-12-2026, a petición; SS.SELLOS, js/data/voluntades.js): debajo de «Tus llaves», su apartado
+  // con los que tienes y los dos que se venden (el suelto y el pack de tres, con lo que se ahorra), cada uno con su
+  // dibujo, su frase y su precio en ShuriKoins (el botón, apagado si no te llega). Se usan en la ficha de la Colección
+  function shopWillHtml() {
+    const ryo = D().ryo;
+    return `<section class="panel shop-will" id="shop-will"><div class="sk-h"><img class="sw-emb" src="assets/tienda/voluntad/voluntad.png" alt="" draggable="false"><h3>Sellos de Voluntad</h3><span class="muted">Despiertan una nueva voluntad en un personaje y cambian para siempre sus atributos de combate. Úsalos en su ficha de la Colección.</span><span class="sw-have">${ic('v_sello')}<span>Tienes</span><b>${fmt(Save.sellos())}</b></span></div>
+      <div class="sw-list">${SS.SELLOS.map((it) => `<div class="sw-item${it.n > 1 ? ' pack' : ''}"><div class="sw-art"><img src="${it.img}" alt="" draggable="false" loading="lazy"></div>
+        <div class="sw-b"><b class="sw-n">${it.name}</b><small class="sw-k">Consumible especial</small><span class="sw-d">${it.desc}</span>
+          <div class="sw-buy-row"><button class="btn sw-buy${ryo < it.price ? ' off' : ''}" data-buy="${it.id}">${ic('ryo')}<b>${fmt(it.price)}</b><span>ShuriKoins</span></button>${it.save > 0 ? `<span class="sw-save">Ahorro de ${fmt(it.save)} ShuriKoins</span>` : ''}</div></div></div>`).join('')}</div></section>`;
+  }
+  // comprar: los sellos que tienes y los botones (apagados si ya no te llega) se ponen al día sin rehacer la Tienda
+  function shopBindWill() {
+    $$('.shop [data-buy]').forEach((b) => (b.onclick = () => {
+      const it = SS.SELLOS.find((x) => x.id === b.dataset.buy);
+      const got = Save.buySellos(it.id);
+      if (!got) { toast('No tienes suficientes ShuriKoins.'); return; }
+      SS.Audio.sfx('coin');
+      toast(`${ic('v_sello')}<span>${got === 1 ? '+1 Sello de Voluntad' : '+' + got + ' Sellos de Voluntad'}</span>`);
+      const h = $('.shop .sw-have b'); if (h) h.textContent = fmt(Save.sellos());
+      $$('.shop [data-buy]').forEach((x) => x.classList.toggle('off', D().ryo < SS.SELLOS.find((y) => y.id === x.dataset.buy).price));
+      topbar(); if (docked()) renderMenu();
+    }));
+  }
   SCREENS.shop = (anime) => {
-    // desde la ficha de un personaje que falta (o su botón «Conseguir»): las cajas de su anime
+    // desde la ficha de un personaje que falta (o su botón «Conseguir»): las cajas de su anime; desde la ventana de
+    // las voluntades sin sellos ('sellos'): la Tienda, con los Sellos de Voluntad a la vista
+    const toWill = anime === 'sellos';
     if (anime && SS.ANIMES.some((A) => A.id === anime)) { shopF.anime = anime; UI._arg = null; }
     const tabs = [SHOP_ALL].concat(SS.ANIMES);
     const keys = `<section class="panel shop-keys"><div class="sk-h"><h3>Tus llaves</h3><span class="muted">Cada caja se abre con su llave, que se gasta al abrirla.</span></div><div class="sk-list">${SS.KEYS.map((K) => {
@@ -2086,7 +2188,9 @@
       return `<section class="shop-sec${soon ? ' soon' : ''}" style="--ac:${A.color}"><div class="shop-sh">${ic(A.icon)}<b>${A.name}</b><span class="muted">${soon ? 'Próximamente' : `Tienes ${ids.filter(isOwned).length} de ${ids.length}`}</span></div>`
         + `<div class="shop-boxes">${boxes.map((B) => shopBox(A, B, soon)).join('')}</div></section>`;
     }).join('');
-    setScreen('Tienda', `<div class="shop">${keys}${bar}${secs}</div>`);
+    setScreen('Tienda', `<div class="shop">${keys}${shopWillHtml()}${bar}${secs}</div>`);
+    shopBindWill();
+    if (toWill) { UI._arg = null; const w = $('#shop-will'); if (w) w.scrollIntoView({ block: 'center' }); }
     $$('[data-anime]').forEach((b) => (b.onclick = () => { if (shopF.anime === b.dataset.anime) return; click(); shopF.anime = b.dataset.anime; refresh(); }));
     $$('[data-cat]').forEach((b) => (b.onclick = () => { if (shopF.cat === b.dataset.cat) return; click(); shopF.cat = b.dataset.cat; refresh(); }));
     $$('.shop [data-open]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const [a, x] = b.dataset.open.split(':'); shopOpen(a, x, +b.dataset.n || 1); }));
@@ -2785,12 +2889,13 @@
   // la pestaña «Partida» de la pausa: tus habilidades activas, pasivas y la especial (y desde el 09-12-2026, al final, la
   // habilidad pasiva del personaje: SS.PASIVAS)
   function pauseGameHtml(G) {
-    const P = G.P, pv = SS.pasivaOf && SS.pasivaOf(P.charId);
+    const P = G.P, pv = SS.pasivaOf && SS.pasivaOf(P.charId), wv = SS.VOL && SS.VOL[P.will]; // (y su voluntad, 09-12-2026)
     // (con el tipo de cada técnica: tabla de tipos; la tabla entera, en su pestaña)
     return `<div class="pz-sum"><div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${P.attacks.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}${tiposHtml(jTipos(SS.JUTSU[a.id]), 'xs')}</div>`).join('') || '<span class="muted">Ninguna</span>'}</div>
       <div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${Object.keys(P.passives).map((p) => `<div class="jchip">${ic('p_' + p)}${SS.PASSIVES[p].name} ${P.passives[p]}</div>`).join('') || '<span class="muted">Ninguna todavía</span>'}</div>
       <div class="pz-kind k-spec">Habilidad especial</div><div class="jlist">${P.special && SS.SPECIALS[P.special] ? `<div class="jchip" title="${SS.SPECIALS[P.special].desc}">${ic('s_' + P.special)}${SS.SPECIALS[P.special].name}</div>` : '<span class="muted">Derrota a un jefe para conseguir una</span>'}</div>
-      ${pv ? `<div class="pz-kind k-own">Pasiva del personaje</div><div class="jlist"><div class="jchip pz-pas"><b>${pv.name}</b><span>${pasDesc(pv.desc)}</span></div></div>` : ''}</div>`;
+      ${pv ? `<div class="pz-kind k-own">Pasiva del personaje</div><div class="jlist"><div class="jchip pz-pas"><b>${pv.name}</b><span>${pasDesc(pv.desc)}</span></div></div>` : ''}
+      ${wv ? `<div class="pz-kind k-own">Voluntad</div><div class="jlist"><div class="jchip pz-pas pz-will"><div class="cw-name">${willEmo(wv)}<b>${wv.name}</b></div><div class="cw-mods">${willModsHtml(wv)}</div></div></div>` : ''}</div>`;
   }
   function showResults(res, loadout) {
     const rec = Save.applyRun(res); // { record, prev, best }: récord de tiempo de la cuenta

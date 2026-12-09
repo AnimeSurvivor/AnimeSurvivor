@@ -17,9 +17,13 @@
       // keys: las llaves de la Tienda que tiene ({ normal, rara, legendaria, unica }; ver SS.KEYS en js/data/shop.js).
       // Toda cuenta nueva empieza con 3 normales. (Hasta el 01-12-2026, tickets de invocación: 5; ver migrate)
       v: 1, name, created: Date.now(), ryo: 1500, keys: { normal: 3, rara: 0, legendaria: 0, unica: 0 },
+      // sellos: los Sellos de Voluntad que tiene (09-12-2026; se compran en la Tienda y cada uno cambia una vez la
+      // voluntad de un personaje: ver js/data/voluntades.js y Save.setWill)
+      sellos: 0,
       // cada personaje: owned, rank, loadout (su técnica inicial elegida, [id]), veto (las habilidades que tiene selladas
       // con el Fūinjutsu, desde el 09-12-2026; ver Save.sealed), training (sus mejoras del Entrenamiento,
-      // { id: nivel }) y techs (las técnicas iniciales que ha comprado; la gratis no va aquí): ver charState
+      // { id: nivel }), techs (las técnicas iniciales que ha comprado; la gratis no va aquí) y will (la voluntad que le
+      // ha despertado con un Sello de Voluntad, desde el 09-12-2026; sin ella, la innata: SS.willOf): ver charState
       chars: SS.STARTER && SS.CHARS[SS.STARTER] ? { [SS.STARTER]: { owned: true, rank: 0, loadout: SS.CHARS[SS.STARTER].start.slice(), training: {}, techs: [] } } : {},
       selected: SS.STARTER && SS.CHARS[SS.STARTER] ? SS.STARTER : null,
       // stats.bestTime: récord de tiempo (segundos); stats.cleared: partidas en que aguantó hasta el minuto 30;
@@ -80,6 +84,10 @@
     if (!d.keys || typeof d.keys !== 'object') { d.keys = { normal: Math.max(0, Math.floor(+d.tickets || 0)), rara: 0, legendaria: 0, unica: 0 }; }
     delete d.tickets; if (d.stats) delete d.stats.ticketsFound;
     for (const k of SS.KEYS) d.keys[k.id] = Math.max(0, Math.floor(+d.keys[k.id] || 0));
+    // (Sellos de Voluntad, 09-12-2026: las cuentas de antes empiezan sin ninguno; una voluntad que ya no existe vuelve a
+    // la innata)
+    d.sellos = Math.max(0, Math.floor(+d.sellos || 0));
+    for (const id in d.chars || {}) { const c = d.chars[id]; if (c && c.will !== undefined && !(SS.VOL && SS.VOL[c.will])) delete c.will; }
     for (const k in d.keys) if (!SS.KEY[k]) delete d.keys[k];
     // Hasta el 29-11-2026 solo se guardaban las 30 últimas partidas (d.history, para «Últimas partidas»): pasan a d.runs
     if (!Array.isArray(d.runs) && Array.isArray(d.history)) d.runs = d.history.map(runOf);
@@ -328,6 +336,32 @@
     },
     isFav(id) { return !!this.data.favs[id]; },
     toggleFav(id) { const f = this.data.favs; if (f[id]) delete f[id]; else f[id] = 1; this.persist(); return !!f[id]; },
+
+    // ---- Voluntades (09-12-2026; ver js/data/voluntades.js) ----
+    // los Sellos de Voluntad que tiene
+    sellos() { return (this.data && this.data.sellos) || 0; },
+    // compra en la Tienda el objeto itemId de SS.SELLOS (el sello suelto o el pack de tres) con ShuriKoins. Devuelve
+    // cuántos sellos ha recibido (0 si no le llega)
+    buySellos(itemId) {
+      const it = SS.SELLOS.find((x) => x.id === itemId); if (!it || !this.spend(it.price)) return 0;
+      this.data.sellos = this.sellos() + it.n; this.persist();
+      return it.n;
+    },
+    // la voluntad que tiene ahora el personaje id (la elegida o, si no, la innata)
+    willOf(id) { return SS.willOf(id, this.data.chars[id]); },
+    // le despierta la voluntad wid gastando un Sello de Voluntad. Solo a un personaje que se tiene, por una distinta de la
+    // que ya tiene y que se pueda elegir (SS.willBlocked). Devuelve { ok, msg }
+    setWill(id, wid) {
+      const c = this.data.chars[id], V = SS.VOL[wid];
+      if (!c || !c.owned || !V) return { ok: false, msg: 'No puedes cambiar la voluntad de este personaje.' };
+      if (this.willOf(id) === wid) return { ok: false, msg: 'Ya tiene esa voluntad.' };
+      const why = SS.willBlocked(id, wid); if (why) return { ok: false, msg: why };
+      if (this.sellos() < 1) return { ok: false, msg: 'Necesitas un Sello de Voluntad.' };
+      this.data.sellos--;
+      if (wid === SS.willInnate(id)) delete c.will; else c.will = wid;
+      this.persist();
+      return { ok: true };
+    },
 
     // ---- Tienda: llaves y cajas (desde el 01-12-2026; ver js/data/shop.js) ----
     keyCount(k) { return (this.data.keys && this.data.keys[k]) || 0; },
