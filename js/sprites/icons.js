@@ -80,6 +80,41 @@
     // pergaminos de experiencia: ya solo mientras carga el orbe de experiencia (XP_ORB en js/game.js)
     xp1: xpScroll('#3ecf5a'), xp2: xpScroll('#3a8dff'), xp3: xpScroll('#c8282e'), xp4: xpScroll('#ffc531'),
     i_dice: list_dice(),
+    // ---------- Mejoras nuevas del Entrenamiento (09-12-2026; provisionales, de Claude, hasta que tengan diseño) ----------
+    // Destello Negro (daño de los críticos): rayos negros sobre un estallido rojo, como el Kokusen
+    i_destello: I((P) => {
+      star(P, 16, 16, 15, 6, 8, '#d8203a', Math.PI / 8); star(P, 16, 16, 11, 4.5, 8, '#ff6a6a', 0); P.circle(16, 16, 5, '#ffd0d0');
+      P.poly([[19, 1], [9, 15], [15, 15], [10, 31], [24, 12], [17, 12], [22, 1]], '#0c0610');
+      P.line(20, 3, 12, 14, '#5a0a18', 1); P.line(17, 15, 13, 26, '#5a0a18', 1);
+      for (const [x, y] of [[4, 8], [27, 22], [5, 25], [27, 6]]) { P.rect(x, y, 2, 2, '#0c0610'); P.set(x + 2, y - 1, '#0c0610'); }
+    }, 32, 32),
+    // Ultra Instinto (esquiva): un aura plateada y azul, con estelas de un movimiento rápido a un lado
+    i_instinto: I((P) => {
+      flame(P, 18, 17, 15, '#5a8ae8', '#b8d8ff', '#ffffff');
+      for (const [y, l] of [[9, 7], [14, 9], [19, 6], [24, 8]]) P.line(1, y, 1 + l, y, '#dcecff', 1);
+      for (const [x, y] of [[28, 6], [6, 4], [29, 26]]) P.set(x, y, '#ffffff');
+    }, 32, 32),
+    // Codicia de Nami (ShuriKoins): un saco de dinero con un shuriken dorado y monedas al lado
+    i_fortuna: I((P) => {
+      P.ellipse(14, 21, 10, 9, '#c98a3a'); P.ellipse(12, 19, 6, 5, '#e0a45a'); P.rect(10, 8, 8, 5, '#c98a3a'); P.poly([[8, 4], [20, 4], [17, 9], [11, 9]], '#c98a3a');
+      P.rect(9, 11, 10, 2, '#6a3a14');
+      star(P, 14, 21, 5.5, 2.2, 4, GOLD, Math.PI / 4); P.circle(14, 21, 1.2, '#6a3a14');
+      for (const y of [28, 25, 22]) { P.ellipse(26, y, 4.5, 2, '#e8a018'); P.ellipse(26, y - 0.6, 4.5, 1.6, GOLD); }
+      P.set(25, 20, '#fff2a0'); P.set(11, 6, '#f0c080');
+    }, 32, 32),
+    // Mil Técnicas (empezar con 2 habilidades): dos pergaminos de técnicas, uno sobre otro, y una estrella dorada
+    i_miltecnicas: I((P) => {
+      scroll(P, 4, 4, 18, 11, '#e8dcbc', '#c8282e'); P.line(7, 8, 19, 8, '#8a6a4a', 1); P.line(7, 11, 16, 11, '#8a6a4a', 1);
+      scroll(P, 10, 16, 18, 11, '#f2e6c8', '#2c4aa6'); P.line(13, 20, 25, 20, '#4a4f5c', 1); P.line(13, 23, 22, 23, '#4a4f5c', 1);
+      star(P, 25, 7, 5.5, 2.4, 5, GOLD, -Math.PI / 2); P.set(25, 5, '#fff2a0');
+    }, 32, 32),
+    // Fūinjutsu (sellar habilidades): un sello de papel (ofuda) con su espiral roja
+    i_fuin: I((P) => {
+      P.poly([[9, 2], [23, 2], [23, 30], [9, 30]], '#f2e6c8'); P.rect(9, 2, 14, 1, '#fffaf0');
+      P.rect(10, 3, 1, 26, '#c8282e'); P.rect(21, 3, 1, 26, '#c8282e');
+      P.ring(16, 12, 5, 1.2, '#c8282e'); P.ring(16, 12, 2.4, 1.2, '#c8282e'); P.line(16, 12, 21, 12, '#c8282e', 1);
+      P.line(13, 20, 19, 20, '#1a1424', 1); P.line(16, 19, 16, 27, '#1a1424', 1); P.line(13, 24, 19, 24, '#1a1424', 1); P.line(14, 27, 18, 27, '#1a1424', 1);
+    }, 32, 32),
     // cuenta del jugador (barra superior, junto a su nombre): silueta blanca con contorno oscuro, copiada píxel a píxel
     // del dibujo que nos pasaron (cabeza octogonal y hombros escalonados). Ya trae su contorno: sin el automático (I)
     i_user: () => {

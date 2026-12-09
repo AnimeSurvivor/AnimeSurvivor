@@ -17,7 +17,8 @@
       // keys: las llaves de la Tienda que tiene ({ normal, rara, legendaria, unica }; ver SS.KEYS en js/data/shop.js).
       // Toda cuenta nueva empieza con 3 normales. (Hasta el 01-12-2026, tickets de invocación: 5; ver migrate)
       v: 1, name, created: Date.now(), ryo: 1500, keys: { normal: 3, rara: 0, legendaria: 0, unica: 0 },
-      // cada personaje: owned, rank, loadout (su técnica inicial elegida, [id]), training (sus mejoras del Entrenamiento,
+      // cada personaje: owned, rank, loadout (su técnica inicial elegida, [id]), veto (las habilidades que tiene selladas
+      // con el Fūinjutsu, desde el 09-12-2026; ver Save.sealed), training (sus mejoras del Entrenamiento,
       // { id: nivel }) y techs (las técnicas iniciales que ha comprado; la gratis no va aquí): ver charState
       chars: SS.STARTER && SS.CHARS[SS.STARTER] ? { [SS.STARTER]: { owned: true, rank: 0, loadout: SS.CHARS[SS.STARTER].start.slice(), training: {}, techs: [] } } : {},
       selected: SS.STARTER && SS.CHARS[SS.STARTER] ? SS.STARTER : null,
@@ -307,6 +308,12 @@
     },
     // con la que empieza la partida: la elegida (loadout) o, si ya no la tiene o no sale en partida, la gratis
     startTech(id) { const own = this.startTechs(id), j = (this.charState(id).loadout || [])[0]; return own.includes(j) ? j : own[0]; },
+    // los niveles de Entrenamiento que lleva comprados (todas sus mejoras sumadas): el «nivel» del personaje en el
+    // selector de arriba del Entrenamiento (09-12-2026), que los ordena de más a menos
+    trainTotal(id) { const c = this.data.chars[id], tr = (c && c.training) || {}; return SS.TRAINING.reduce((s, t) => s + Math.min(t.max, tr[t.id] || 0), 0); },
+    // las habilidades que tiene selladas con el Fūinjutsu (09-12-2026): las elegidas (d.chars[id].veto), hasta tantas
+    // como niveles tenga, y solo de las que le pueden salir (SS.charPool). La partida las lee igual: SS.sealedOf
+    sealed(id) { return SS.sealedOf(this.data.chars[id], id); },
     ownChar(id) {
       const d = this.data, st = this.charState(id);
       if (st.owned) return false;

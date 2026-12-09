@@ -1750,7 +1750,7 @@
       + `<p class="muted t12">${note}</p></div></section>`;
   }
   function trBindStart(id) {
-    const box = $('.tr-start'); if (!box) return;
+    const box = $('.tr-start:not(.tr-seal)'); if (!box) return;
     trBindUp(id, box, () => trRenderStart(id));
     if (Save.trainLevel(id, trPick().id) <= 0) { bindColSkills(box); return; }
     bindColSkills(box, (j) => {
@@ -1762,9 +1762,115 @@
     });
   }
   function trRenderStart(id) {
-    const box = $('.tr-start'); if (!box) return;
+    const box = $('.tr-start:not(.tr-seal)'); if (!box) return;
     const tmp = document.createElement('div'); tmp.innerHTML = trStartHtml(id);
     box.replaceWith(tmp.firstElementChild); trBindStart(id);
+  }
+  // El apartado del Fūinjutsu (09-12-2026, a petición: idea del «Veto» de otro juego), debajo del Movimiento Inicial y
+  // como él: su tarjeta y debajo los iconos de las habilidades que le pueden salir en las cartas (SS.charPool). Cada nivel
+  // comprado deja sellar una: tocar un icono la sella (y otra vez, le quita el sello; en pantallas táctiles, el primer
+  // toque enseña su ficha). Las selladas, tachadas en rojo, no salen al subir de nivel (js/game.js → choices). Se
+  // guardan en su ficha (d.chars[id].veto; Save.sealed). Sin comprarlo, los iconos apagados
+  const trSeal = () => SS.TRAINING.find((t) => t.seal);
+  function trSealHtml(id) {
+    const t = trSeal(); if (!t || !SS.charPool) return '';
+    const ch = SS.CHARS[id], n = Save.trainLevel(id, t.id), list = SS.charPool(id), sealed = Save.sealed(id);
+    const order = list.slice().sort((a, b) => tkRank(a) - tkRank(b));
+    const note = !n ? 'Desbloquéalo para sellar habilidades de ' + ch.short + ': las selladas no te salen en las cartas al subir de nivel.'
+      : sealed.length < n ? 'Toca una habilidad para sellarla: no te saldrá en las cartas al subir de nivel. Tócala otra vez para quitarle el sello.'
+        : 'Ya has sellado todas las que puedes. Toca una sellada para quitarle el sello.';
+    return `<section class="tr-start tr-seal${n ? '' : ' locked'}">${upCard(id, t)}<div class="panel tr-pick">`
+      + (n ? `<div class="sk-start"><span>Selladas:</span> <b class="yellow">${sealed.length} / ${n}</b></div>` : '')
+      + `<div class="sk-grid">${order.map((j) => `<button type="button" class="sk-ic${sealed.includes(j) ? ' sealed' : ''}" data-sk="${j}" aria-label="${SS.JUTSU[j].name}" aria-pressed="${sealed.includes(j)}">${ic('j_' + j)}</button>`).join('')}</div>`
+      + `<p class="muted t12">${note}</p></div></section>`;
+  }
+  function trBindSeal(id) {
+    const box = $('.tr-seal'); if (!box) return;
+    trBindUp(id, box, () => trRenderSeal(id));
+    if (Save.trainLevel(id, trSeal().id) <= 0) { bindColSkills(box); return; }
+    bindColSkills(box, (j) => {
+      const st = Save.charState(id), n = Save.trainLevel(id, trSeal().id), cur = Save.sealed(id);
+      if (cur.includes(j)) st.veto = cur.filter((x) => x !== j);
+      else if (cur.length >= n) { toast('Ya has sellado ' + n + ': quita el sello a una para sellar otra.'); return; }
+      else { st.veto = cur.concat(j); toast(SS.JUTSU[j].name + ' sellada: no te saldrá en las cartas'); }
+      click(); Save.persist();
+      trRenderSeal(id);
+    });
+  }
+  function trRenderSeal(id) {
+    const box = $('.tr-seal'); if (!box) return;
+    const tmp = document.createElement('div'); tmp.innerHTML = trSealHtml(id);
+    box.replaceWith(tmp.firstElementChild); trBindSeal(id);
+  }
+  // ---- Selector de personaje (09-12-2026, a petición: como el de las mejoras de otro juego) ----
+  // Arriba del todo, un desplegable con los personajes que tienes para elegir cuál mejorar: el elegido pasa a ser el
+  // personaje en uso (d.selected), así que cambia también el de la izquierda (el protagonista del menú) y el de la
+  // partida. Van de más a menos niveles de Entrenamiento comprados (Save.trainTotal; empatados, en el orden de la
+  // Colección), cada uno con su cara, su nombre del color de su rareza y sus niveles. Se abre al tocarlo; con el teclado,
+  // las flechas recorren la lista, Intro elige y Escape la cierra
+  const trWhoList = () => SS.CHAR_ORDER.filter(isOwned).map((id, i) => [id, Save.trainTotal(id), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]);
+  const nivTxt = (n) => (n === 1 ? '1 nivel' : n + ' niveles');
+  const trFace = (id) => (hasPortrait(id) ? `<canvas class="face" data-face="${id}"></canvas>` : noArt('face'));
+  function trWhoHtml(id) {
+    const ch = SS.CHARS[id], list = trWhoList();
+    return `<div class="tr-who"><span class="tr-who-l">Personaje</span><div class="tr-dd" id="tr-dd">`
+      + `<button type="button" class="tr-dd-btn" id="tr-dd-btn" aria-haspopup="listbox" aria-expanded="false">${trFace(id)}`
+      + `<span class="tr-dd-txt"><b class="rtext rar${ch.rarity}">${ch.short}</b><small>${nivTxt(Save.trainTotal(id))}</small></span>${gi('chevron', 'tr-dd-chev')}</button>`
+      + `<div class="tr-dd-list" id="tr-dd-list" role="listbox" aria-label="Personaje" hidden>${list.map(([c, n]) => `<button type="button" class="tr-dd-it${c === id ? ' on' : ''}" role="option" aria-selected="${c === id}" data-id="${c}">${trFace(c)}<span class="tr-dd-nm rtext rar${SS.CHARS[c].rarity}">${SS.CHARS[c].short}</span><span class="tr-dd-lv">${nivTxt(n)}</span></button>`).join('')}</div>`
+      + `</div><span class="muted t12 tr-who-note">Cada personaje tiene sus propias mejoras: solo cuentan cuando juegas con él.</span></div>`;
+  }
+  let trDdOff = null; // (con la lista abierta: lo que la cierra al tocar fuera)
+  function trDdClose(focus) {
+    const L = $('#tr-dd-list'), b = $('#tr-dd-btn');
+    if (trDdOff) { document.removeEventListener('pointerdown', trDdOff, true); trDdOff = null; }
+    if (!L || L.hidden) return;
+    L.hidden = true; b.setAttribute('aria-expanded', 'false'); $('#tr-dd').classList.remove('open');
+    if (focus) b.focus();
+  }
+  function trDdOpen() {
+    const L = $('#tr-dd-list'), b = $('#tr-dd-btn'); if (!L || !L.hidden) return;
+    L.hidden = false; b.setAttribute('aria-expanded', 'true'); $('#tr-dd').classList.add('open');
+    // (que no se meta debajo del dock: en ventanas bajas, como un móvil tumbado, la lista llega hasta él y se recorre)
+    const nav = $('#mainnav'), navTop = nav && nav.getClientRects().length ? nav.getBoundingClientRect().top : innerHeight;
+    L.style.maxHeight = ''; const room = Math.min(innerHeight, navTop) - L.getBoundingClientRect().top - 28;
+    if (room < L.offsetHeight) L.style.maxHeight = Math.max(120, room) + 'px';
+    // (las caras, al abrirla la primera vez: hasta entonces la lista no mide nada)
+    for (const cv of $$('canvas[data-face]:not([data-drawn])', L)) { cv.dataset.drawn = 1; drawFace(cv, cv.dataset.face); }
+    const on = $('.tr-dd-it.on', L) || $('.tr-dd-it', L);
+    if (on) { on.scrollIntoView({ block: 'nearest' }); on.focus({ preventScroll: true }); }
+    winAnim(L, { opacity: 0, transform: 'translateY(-6px)' }, 180);
+    trDdOff = (e) => { if (!e.target.closest('#tr-dd')) trDdClose(); };
+    document.addEventListener('pointerdown', trDdOff, true);
+  }
+  // tras comprar un nivel: el selector de nuevo, con sus niveles al día (y la lista en su nuevo orden)
+  function trWhoSync(id) {
+    const w = $('.tr-who'); if (!w) return;
+    trDdClose();
+    const tmp = document.createElement('div'); tmp.innerHTML = trWhoHtml(id);
+    w.replaceWith(tmp.firstElementChild); trBindWho(id);
+  }
+  function trBindWho(id) {
+    const b = $('#tr-dd-btn'), L = $('#tr-dd-list'); if (!b) return;
+    const cv = $('canvas[data-face]', b); if (cv) drawFace(cv, cv.dataset.face);
+    b.onclick = () => { click(); if (L.hidden) trDdOpen(); else trDdClose(); };
+    b.onkeydown = (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); trDdOpen(); } };
+    L.onkeydown = (e) => {
+      const its = $$('.tr-dd-it', L), i = its.indexOf(document.activeElement);
+      const go = (k) => { const t = its[Math.max(0, Math.min(its.length - 1, k))]; if (t) t.focus(); };
+      if (e.key === 'ArrowDown') { e.preventDefault(); go(i + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); go(i - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); go(0); }
+      else if (e.key === 'End') { e.preventDefault(); go(its.length - 1); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); } trDdClose(e.key === 'Escape'); }
+    };
+    for (const it of $$('.tr-dd-it', L)) it.onclick = () => {
+      const c = it.dataset.id; trDdClose();
+      if (c === id) return;
+      click(); D().selected = c; Save.persist();
+      toast(SS.CHARS[c].short + ' listo para el combate');
+      refresh(); // (el Entrenamiento del nuevo, la barra de arriba y, en el panel, el protagonista de la izquierda)
+      const nb = $('#tr-dd-btn'); if (nb) nb.focus({ preventScroll: true });
+    };
   }
   // las pestañas: Pasivas y Tabla de tipos. Sus iconos, los del usuario: i_pasivas (el escudo) e i_tipos. (i_habilidades,
   // la estrella, el de la pestaña Habilidades hasta el 08-12-2026, es ahora el del Movimiento Inicial)
@@ -1776,7 +1882,9 @@
     const d = D(), id = d.selected, ch = SS.CHARS[id];
     if (!ch || !d.chars[id] || !d.chars[id].owned) { setScreen('Entrenamiento', '<p class="muted">Necesitas un personaje para entrenar.</p>'); return; }
     if (!TR_TABS.some(([k]) => k === trTab)) trTab = 'pas';
-    setScreen('Entrenamiento', `<div class="set-tabs tr-tabs" id="tr-tabs">${trTabsHtml()}</div><div id="tr-body" class="tr-body"></div>`);
+    trDdClose();
+    setScreen('Entrenamiento', `${trWhoHtml(id)}<div class="set-tabs tr-tabs" id="tr-tabs">${trTabsHtml()}</div><div id="tr-body" class="tr-body"></div>`);
+    trBindWho(id);
     for (const b of $$('#tr-tabs .atab')) b.onclick = () => {
       if (trTab === b.dataset.tab) return;
       click(); trTab = b.dataset.tab;
@@ -1793,9 +1901,10 @@
     skTipHide();
     if (trTab === 'tipos') { body.innerHTML = `<div class="panel tr-tipos">${tiposTableHtml(ch.tipos)}</div>`; return; }
     // primero las pasivas y debajo el Movimiento Inicial (09-12-2026, a petición; el 08-12-2026 iba arriba)
-    body.innerHTML = `<p class="muted tr-intro">Sube su nivel base: ${ch.short} empezará cada partida con ellas ya a ese nivel, y al subir de nivel podrás seguir mejorándolas desde ahí.</p><div class="grid train">${SS.TRAINING.filter((t) => !t.pick).map((t) => upCard(id, t)).join('')}</div>`
-      + trStartHtml(id);
+    body.innerHTML = `<p class="muted tr-intro">Sube su nivel base: ${ch.short} empezará cada partida con ellas ya a ese nivel, y al subir de nivel podrás seguir mejorándolas desde ahí.</p><div class="grid train">${SS.TRAINING.filter((t) => !t.pick && !t.seal).map((t) => upCard(id, t)).join('')}</div>`
+      + trStartHtml(id) + trSealHtml(id);
     trBindStart(id);
+    trBindSeal(id);
     trBindUp(id, $('.grid.train', body));
   }
   // comprar un nivel: solo se rehace su tarjeta, no la pantalla entera (04-12-2026: rehacerla, con el menú, costaba de 40
@@ -1807,6 +1916,7 @@
       const t = SS.TRAINING.find((x) => x.id === b.dataset.t), l = Save.trainLevel(id, t.id);
       if (!Save.spend(SS.trainCost(t, l))) return toast('No tienes suficientes ShuriKoins.');
       st.training[t.id] = l + 1; Save.persist(); SS.Audio.sfx('levelup');
+      trWhoSync(id); // (sus niveles, arriba, en el selector)
       if (after) after();
       else { const card = b.closest('.tcard'), tmp = document.createElement('div'); tmp.innerHTML = upCard(id, t); const nc = tmp.firstElementChild; card.replaceWith(nc); trBindUp(id, nc); }
       topbar(); if (docked()) renderMenu();
@@ -2594,7 +2704,7 @@
       ${res.stats.finalDmg !== undefined ? `<div class="res-fin"><b>${fmt(res.stats.finalDmg)}</b>de daño a ${SS.FINAL_BOSS.name} mientras sobrevivías</div>` : ''}
       <div class="res-stats"><div><b>${fmt(res.kills)}</b>Enemigos</div><div><b>${res.lvl}</b>Nivel</div><div><b>${res.stats.bossKills.length}</b>Jefes</div><div><b>${res.stats.riftWins.length}</b>Grietas</div><div><b>${res.stats.ramen}</b>Ramen</div></div>
       <div class="row" style="justify-content:center;gap:24px"><div class="pill t24">${ic('ryo')} +${fmt(res.ryo)}</div>${Object.keys(res.keys || {}).filter((k) => res.keys[k] > 0 && SS.KEY[k]).map((k) => `<div class="pill t24 res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${res.keys[k]}</div>`).join('')}</div>
-      <div class="muted t12" style="margin-top:6px">Botín ${fmt(res.ryoParts.botin)} · Tiempo ${fmt(res.ryoParts.tiempo)} · Bajas ${fmt(res.ryoParts.bajas)}${res.ryoParts.victoria ? '<span> · Llegar al final ' + fmt(res.ryoParts.victoria) + '</span>' : ''}</div>
+      <div class="muted t12" style="margin-top:6px">Botín ${fmt(res.ryoParts.botin)} · Tiempo ${fmt(res.ryoParts.tiempo)} · Bajas ${fmt(res.ryoParts.bajas)}${res.ryoParts.victoria ? '<span> · Llegar al final ' + fmt(res.ryoParts.victoria) + '</span>' : ''}${res.ryoParts.fortuna ? '<span> · Codicia de Nami ' + fmt(res.ryoParts.fortuna) + '</span>' : ''}</div>
       ${best.length ? `<div class="jlist" style="justify-content:center;margin-top:10px">${best.map(([k, v]) => `<div class="jchip">${SS.JUTSU[k] ? ic('j_' + k) : k === 'bunshin' ? ic('s_kageBunshin') : k === 'nero' ? ic('s_nero') : ic('i_bolt')}${nm(k)}: <b class="yellow">${fmt(v)}</b></div>`).join('')}</div>` : ''}
       <p class="muted t12">${res.win ? '¡Llegar al minuto 30 te da una llave única! Úsala para abrir una caja única en la Tienda.' : 'Abre cajas en la Tienda para ampliar tu Colección y usa los ShuriKoins en Entrenamiento.'}</p>
       <div class="row r-btns" style="margin-top:12px"><button class="btn big" id="r-menu">Volver al menú</button><button class="btn big blue" id="r-again">Jugar de nuevo</button></div></div>`);
