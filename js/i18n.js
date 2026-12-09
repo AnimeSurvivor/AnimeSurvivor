@@ -72,8 +72,11 @@
       if (parts.length > 1) { const j = parts.map(piece).join(''); if (j !== core) r = j; }
     }
     // y las frases seguidas («+2 de armadura. Recibes menos daño de cada golpe.»), cada una por su lado
+    // (iOS, 09-12-2026: se corta tras cada «.», «!» o «?» seguido de espacio marcando el corte con un salto de línea, que
+    // core no tiene: norm los quita. Antes, con «mirar atrás» en la expresión, /(?<=[.!?])…/, que Safari no entiende
+    // hasta iOS 16.4: en un iPhone con iOS 16.3 o anterior, todo este archivo fallaba al leerse)
     if (r === undefined && !whole) {
-      const parts = core.split(/(?<=[.!?])\s+(?=\S)/);
+      const parts = core.replace(/([.!?])\s+(?=\S)/g, '$1\n').split('\n');
       if (parts.length > 1) { const j = parts.map((p) => trEnd(p, ctx)).join(' '); if (j !== core) r = j; }
     }
     const out = r === undefined ? s : s.match(/^\s*/)[0] + r + s.match(/\s*$/)[0];
