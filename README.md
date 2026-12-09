@@ -3269,10 +3269,12 @@ todo el 02-12-2026). El empujón de la onda de los jefes, que usaba lo mismo, si
 >   992 px de lado, sin elementos). **Grietas** (`SS.RIFT_TERRAIN`): Grieta Dimensional (alguna roca).
 > - **Suelo**: la textura de cada mapa en mosaico (repetida en espejo para que no haya costuras).
 > - **Elementos**: árboles de cada mapa (obstáculos, solo choca el tronco; Wano Kuni no tiene), rocas (las mismas en
->   todos; las técnicas las rompen) y matas de hierba de cada mapa (se pisan; el Palacio Negro no tiene).
+>   todos) y matas de hierba de cada mapa (se pisan; el Palacio Negro no tiene). Las técnicas rompen las rocas y la
+>   hierba, que a veces sueltan un objeto (`PROP_BREAK` en `js/game.js`).
 > - **Charcos**: agua (frena) en Konoha, Wano, Namek y Shibuya; lava (quema) en el Palacio Negro; lava y agua en el
 >   Continente Oscuro. **Baldosas de curación**: en los seis mapas de la partida; encima, cada segundo se recupera un 4 %
->   de la vida máxima (`ZONES.heal` en `js/game.js`).
+>   de la vida máxima (`ZONES.heal` en `js/game.js`); brillan con un halo verde que late y chispas que suben
+>   (`drawHealGlow`).
 > - Del 09-12-2026 por la mañana a este cambio no hubo mapas (solo el bioma vacío `vacio`, ya quitado). Lo que sigue
 >   describe los mapas de antes del 09-12-2026: está en el historial de git.
 

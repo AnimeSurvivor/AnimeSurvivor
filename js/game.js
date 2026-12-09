@@ -887,6 +887,25 @@
         ctx.fillStyle = i ? '#5ad8ff' : '#fff27a'; ctx.fillRect(snap(x - cx), snap(y - cy), u, 1.5); ctx.fillRect(snap(x - cx) + u, snap(y - cy) + 1.5, u, 1);
       }
     }
+    // Resplandor de las baldosas de curación (09-12-2026, a petición): un halo verde que late sobre cada una y unas
+    // chispas que suben de ella (las baldosas, js/terrain.js: terrain.heals)
+    drawHealGlow(ctx, cx, cy, vw, vh, a = 1) {
+      const T = this.world.b.terrain; if (!T.heals) return;
+      const hs = T.heals(this.world, cx - 40, cy - 40, cx + vw + 40, cy + vh + 40); if (!hs.length) return;
+      const t = this.realTime || 0, h2 = SS.PX.hash2, op = ctx.globalCompositeOperation;
+      ctx.globalCompositeOperation = 'lighter';
+      for (const z of hs) {
+        const x = (z.x0 + z.x1) / 2 - cx, y = (z.y0 + z.y1) / 2 - cy, s = z.x1 - z.x0, k = 0.5 + 0.5 * Math.sin(t * 3 + z.x0 * 0.1);
+        const R = s * (0.85 + 0.2 * k), g = ctx.createRadialGradient(x, y, 0, x, y, R);
+        g.addColorStop(0, 'rgba(140,255,120,' + (0.3 + 0.25 * k) * a + ')'); g.addColorStop(0.45, 'rgba(90,240,90,' + 0.25 * a + ')'); g.addColorStop(1, 'rgba(60,220,80,0)');
+        ctx.fillStyle = g; ctx.fillRect(x - R, y - R, R * 2, R * 2);
+        for (let i = 0; i < 4; i++) {
+          const ph = (t * 0.7 + i * 0.25) % 1, n = Math.floor(t * 0.7 + i * 0.25), px = x - s / 2 + 3 + h2(i, n, z.x0) * (s - 6), py = y + s / 4 - ph * (s * 0.9);
+          ctx.fillStyle = 'rgba(200,255,170,' + (1 - ph) * 0.9 * a + ')'; ctx.fillRect(Math.round(px), Math.round(py), 1, 1.5);
+        }
+      }
+      ctx.globalCompositeOperation = op;
+    }
     // src: quién golpea, para la tabla de tipos: un enemigo o un jefe (su tipo principal, el primero de `tipos`) o el
     // tipo del golpe (un proyectil, que lo lleva en q.tipo); sin tipo, ×1 · lethal: golpe mortal (el jefe final): sin
     // armadura ni tipos; solo lo evita ser invulnerable (los instantes tras recibir un golpe o al empezar)
@@ -2276,6 +2295,7 @@
       ctx.globalAlpha = na;
       for (const p of props) if (p.def.flat) this.world.drawProp(ctx, p, cx, cy);
       this.world.drawShadows(ctx, props, cx, cy, na);
+      this.drawHealGlow(ctx, cx, cy, vw, vh, na);
       // avisos en el suelo de los ataques del jefe
       for (const t of this.tele) this.drawTele(ctx, t, cx, cy);
       // portal

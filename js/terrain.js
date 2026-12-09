@@ -8,10 +8,11 @@
      · Árboles (arbol-<mapa>): obstáculos grandes; solo choca el tronco; no se rompen.
      · Rocas (roca, la misma en todos): obstáculos medianos; las técnicas las rompen (def.brk; a veces sueltan un objeto,
        ver PROP_BREAK en js/game.js).
-     · Hierba (hierba-<mapa>): decoración plana que se pisa (no choca).
+     · Hierba (hierba-<mapa>): decoración plana que se pisa (no choca); las técnicas también la rompen y a veces suelta
+       un objeto, como las rocas.
    - Charcos (los rectángulos de agua y lava, assets/terrain/liquidos/, con su borde): el agua frena y la lava quema
      (lo hace js/game.js, ZONES). Y baldosas de curación (elementos/curacion.png): mientras se está encima, curan
-     (ZONES.heal en js/game.js).
+     (ZONES.heal en js/game.js); brillan con un resplandor verde que late (drawHealGlow en js/game.js, con heals).
    Nada sale a menos de CLEAR px del origen del mundo (donde aparece el personaje al cambiar de mapa). Todo se genera
    por sectores (CP px) a partir de la semilla del mundo: siempre igual para la misma semilla.
    Las arenas cerradas (world.bound: la Arena Final del jefe final y la Grieta Dimensional de las grietas): sin charcos ni
@@ -129,8 +130,10 @@
     };
     // (ax / ay se calculan al dibujar, con la imagen ya cargada: hasta entonces mide 0 y no se dibuja)
     if (M.arbol) prop('arbol', 'arbol-' + M.arbol, { box: [[-5, -5, 5, 2]], sw: 34 }, (im) => Math.round(im.width / 2), (im) => im.height - 2);
-    if (M.rocks) prop('roca', 'roca', { box: [[-13, -9, 13, 2]], sw: 30, brk: true }, (im) => Math.round(im.width / 2), (im) => im.height - 3);
-    if (M.hierba) prop('hierba', 'hierba-' + M.hierba, { box: null, flat: true }, (im) => Math.round(im.width / 2), (im) => im.height - 2);
+    // (gw / gh: su tamaño en px del juego; los usa la partida para el radio con el que se golpea y el humo al romperse)
+    if (M.rocks) prop('roca', 'roca', { box: [[-13, -9, 13, 2]], sw: 30, brk: true, gw: 31, gh: 24 }, (im) => Math.round(im.width / 2), (im) => im.height - 3);
+    // la hierba se pisa y también se rompe con las técnicas (y a veces suelta un objeto, como las rocas)
+    if (M.hierba) prop('hierba', 'hierba-' + M.hierba, { box: null, flat: true, brk: true, gw: 32, gh: 20 }, (im) => Math.round(im.width / 2), (im) => im.height - 2);
 
     // patrones (cuando ya están las imágenes)
     let pat = null;
@@ -220,7 +223,7 @@
       bound: M.bound || 0,
       bg: M.bg,
       clouds: false,
-      terrain: { paint, props, cells, groundAt: () => 'llano' },
+      terrain: { paint, props, cells, groundAt: () => 'llano', heals: (world, x0, y0, x1, y1) => zonesIn(world, M, x0, y0, x1, y1).filter((z) => z.t === ZN.heal) },
     };
   }
 
