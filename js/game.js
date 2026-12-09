@@ -110,7 +110,9 @@
   // Charcos del terreno (js/terrain.js; 02-12-2026): el agua frena (WATER_SLOW, en js/world.js; también a los enemigos);
   // la electricidad acelera al personaje mientras la pisa (spd); la lava le quema: mientras la pisa y burn.dur s
   // después, cada burn.every s pierde burn.pct de su vida máxima (al menos burn.min), sin que le valga la armadura
-  const ZONES = { spd: 1.4, burn: { dur: 3, every: 0.5, pct: 0.03, min: 2 } };
+  // Baldosas de curación (09-12-2026, js/terrain.js): mientras el personaje está encima, cada heal.every s recupera
+  // heal.pct de su vida máxima (al menos heal.min)
+  const ZONES = { spd: 1.4, burn: { dur: 3, every: 0.5, pct: 0.03, min: 2 }, heal: { every: 1, pct: 0.04, min: 2 } };
   // Elementos pequeños y medianos del mapa (js/terrain.js, def.brk; 02-12-2026; los medianos, desde esa noche): las
   // técnicas los rompen de un golpe y, al romperse, con probabilidad chance sueltan un objeto (drops: sus pesos). Se
   // tienen en cuenta los que hay a menos de near px del personaje (se miran cada scan s); los del borde de la arena del
@@ -818,6 +820,8 @@
       else { const sp = S.spd * this.world.slowAt(P.x, P.y) * (zone === 'elec' ? ZONES.spd : 1); this.world.move(P, mx * sp * dt, my * sp * dt); }
       if (zone === 'lava' && P.hp > 0) { if (!(P.burnT > 0)) P.burnTick = 0; P.burnT = ZONES.burn.dur; }
       if (P.burnT > 0) { P.burnT -= dt; P.burnTick -= dt; if (P.burnTick <= 0) { P.burnTick += ZONES.burn.every; this.burnPlayer(); } }
+      if (zone === 'heal' && P.hp > 0) { P.healTick = (P.healTick || 0) - dt; if (P.healTick <= 0) { P.healTick = ZONES.heal.every; this.heal(Math.max(ZONES.heal.min, P.hpMax * ZONES.heal.pct)); } }
+      else P.healTick = 0;
       this.pushFromChests(P);
       // hacia dónde mira (ver facingLocked): tras lanzar una técnica, hacia donde la lanzó; si no, hacia donde se mueve
       P.aimT = Math.max(0, (P.aimT || 0) - dt);
