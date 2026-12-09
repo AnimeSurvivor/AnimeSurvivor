@@ -2583,7 +2583,9 @@
       <div class="pz-kind k-spec">Habilidad especial</div><div class="jlist">${P.special && SS.SPECIALS[P.special] ? `<div class="jchip" title="${SS.SPECIALS[P.special].desc}">${ic('s_' + P.special)}${SS.SPECIALS[P.special].name}</div>` : '<span class="muted">Derrota a un jefe para conseguir una</span>'}</div></div>`;
   }
   function showResults(res, loadout) {
-    const rec = Save.applyRun(res); // { record, prev, best }: récord de tiempo de la cuenta
+    // (una partida de prueba de la batalla final, ?jefefinal: no se guarda nada, ni botín, ni llaves, ni récords)
+    if (res.prueba) { res.ryo = 0; res.keys = {}; for (const k in res.ryoParts) res.ryoParts[k] = 0; }
+    const rec = res.prueba ? { record: false, prev: 0, best: (Save.data.stats.bestTime || 0) } : Save.applyRun(res); // { record, prev, best }: récord de tiempo de la cuenta
     const best = Object.entries(res.stats.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 4);
     const nm = (k) => (SS.JUTSU[k] ? SS.JUTSU[k].name : k === 'bomba' ? 'Sello explosivo gigante' : k === 'nero' ? 'Ayuda de Nero' : k === 'bunshin' ? 'Kage Bunshin' : k);
     const m = modal(`<div class="panel mbox"><h2 style="color:${res.win ? '#ffd84a' : '#ff8a8a'}">${res.win ? '¡Has aguantado hasta el final!' : 'Has caído en combate'}</h2><div class="muted">${SS.CHARS[res.charId].short} · Has sobrevivido ${clock(res.time)}</div>

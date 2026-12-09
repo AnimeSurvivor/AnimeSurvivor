@@ -415,7 +415,9 @@
       // Partida de prueba de la batalla final (05-12-2026): solo en el servidor de pruebas (serve.ps1 -PruebaJefeFinal, el
       // del puerto 8131, que pone window.SS_PRUEBA en la página; el juego normal no lo tiene). Empieza ya en el minuto 30,
       // con la cinemática del jefe final, y sin los enemigos normales, para probar la batalla contra él
-      this.prueba = !!(window.SS_PRUEBA && window.SS_PRUEBA.jefeFinal);
+      // Desde el 09-12-2026 también con ?jefefinal en la dirección (p. ej. en la vista previa de Vercel), para probarla
+      // sin jugar 30 minutos. Una partida de prueba no da nada ni cuenta para nada (ver showResults en js/ui.js)
+      this.prueba = !!(window.SS_PRUEBA && window.SS_PRUEBA.jefeFinal) || /[?&]jefefinal\b/i.test(location.search);
       if (this.prueba) {
         this.time = FINAL_T; this.finalWarn = true; this.mark = Math.floor(FINAL_T / 300);
         this.waveMark = Math.floor(FINAL_T / WAVES.every); this.mapBossMark = Math.floor(FINAL_T / MAP_BOSS.every);
@@ -2286,7 +2288,7 @@
       const result = {
         win, charId: this.cfg.charId, kills: this.stats.kills, time: this.time, lvl: P.lvl,
         ryo: total, ryoParts: { botin: Math.round(this.stats.ryo), tiempo: timeRyo, victoria: clearRyo, bajas: killRyo },
-        keys, stats: this.stats, attacks: P.attacks.map((a) => ({ id: a.id, lvl: a.lvl })), passives: Object.assign({}, P.passives), special: P.special,
+        prueba: this.prueba, keys, stats: this.stats, attacks: P.attacks.map((a) => ({ id: a.id, lvl: a.lvl })), passives: Object.assign({}, P.passives), special: P.special,
       };
       SS.Audio && SS.Audio.sfx('lose');
       // la música de la batalla final suena hasta que termina: se apaga poco a poco
