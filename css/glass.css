@@ -557,6 +557,41 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 /* ======================================================================================================================
    ENTRENAMIENTO, MISIONES, RÉCORDS, AJUSTES
    ====================================================================================================================== */
+/* Entrenamiento, arriba: el selector del personaje que se mejora (09-12-2026, a petición; ver trWhoHtml en js/ui.js). Un
+   botón de cristal con su cara, su nombre (del color de su rareza) y sus niveles, y al tocarlo, la lista de los que
+   tienes (de más a menos niveles) en una ventanita opaca que flota encima de las mejoras */
+.tr-who { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 12px; }
+.tr-who-l { font-size: 13px; font-weight: 850; color: var(--tan); }
+.tr-who-note { flex: 1 1 220px; }
+.tr-dd { position: relative; }
+.tr-dd-btn { display: flex; align-items: center; gap: 10px; min-width: 250px; height: 52px; padding: 0 14px 0 6px; border-radius: 16px; border: 1px solid var(--gl-line);
+  background: rgba(0,0,0,.22); color: var(--cream); font: inherit; cursor: pointer; box-shadow: var(--gl-hi); transition: border-color .2s, background-color .2s; }
+.tr-dd-btn:hover, .tr-dd.open .tr-dd-btn { border-color: rgba(80,150,215,.6); background: rgba(60,140,210,.1); }
+.tr-dd-btn:focus-visible { outline: 2px solid rgba(143,192,234,.8); outline-offset: 2px; }
+.tr-dd .face { width: 40px; height: 40px; flex: none; border-radius: 11px; background: rgba(255,255,255,.06); }
+.tr-dd .emblem.face img { width: 28px; height: 28px; }
+.tr-dd-txt { display: flex; flex-direction: column; align-items: flex-start; flex: 1; min-width: 0; line-height: 1.15; }
+.tr-dd-txt b { font-size: 16px; font-weight: 900; }
+.tr-dd-txt small { font-size: 12px; font-weight: 750; color: var(--gold); }
+.tr-dd-chev { width: 18px; height: 18px; transform: rotate(90deg); transition: transform .3s var(--ease); }
+.tr-dd.open .tr-dd-chev { transform: rotate(-90deg); }
+.tr-dd-list { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; min-width: 100%; width: max-content; max-width: min(420px, 86vw); max-height: min(380px, 58vh);
+  overflow-y: auto; overscroll-behavior: contain; padding: 6px; border-radius: 18px; border: 1px solid var(--gl-line);
+  background: linear-gradient(180deg, rgba(40,38,41,.98), rgba(28,27,30,.98)); box-shadow: var(--gl-drop), var(--gl-hi); }
+.tr-dd-list[hidden] { display: none; }
+.tr-dd-it { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 12px 4px 4px; border: 0; border-radius: 12px; background: transparent; color: var(--cream); font: inherit; text-align: left; cursor: pointer; transition: background-color .15s; }
+.tr-dd-it + .tr-dd-it { margin-top: 2px; }
+.tr-dd-it .face { width: 34px; height: 34px; border-radius: 9px; }
+.tr-dd-it:hover, .tr-dd-it:focus-visible { background: rgba(255,255,255,.08); outline: none; }
+.tr-dd-it.on { background: rgba(60,140,210,.16); box-shadow: inset 0 0 0 1px rgba(80,150,215,.55); }
+.tr-dd-nm { flex: 1; font-size: 14px; font-weight: 850; }
+.tr-dd-lv { padding-left: 16px; font-size: 12px; font-weight: 800; color: var(--gold); white-space: nowrap; }
+/* Fūinjutsu (09-12-2026): las habilidades selladas, con el borde rojo, apagadas y tachadas con el símbolo de prohibido */
+.sk-ic.sealed { position: relative; border: 2px solid #e0404c; box-shadow: 0 0 12px -2px rgba(224,64,76,.65); }
+.sk-ic.sealed img { filter: grayscale(.75) brightness(.55); }
+.sk-ic.sealed::after { content: ''; position: absolute; inset: 5px; border: 3px solid #ff5a66; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(45deg, transparent calc(50% - 1.5px), #ff5a66 calc(50% - 1.5px), #ff5a66 calc(50% + 1.5px), transparent calc(50% + 1.5px)); }
+.tr-seal:not(.locked) .sk-ic { cursor: pointer; }
 .pips { gap: 4px; }
 .pips i { height: 6px; border: 0; border-radius: 99px; background: rgba(255,255,255,.12); }
 .pips i.on { background: linear-gradient(90deg, #3478b3, #bcdaf2); box-shadow: 0 0 6px rgba(80,150,215,.5); }

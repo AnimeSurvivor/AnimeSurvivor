@@ -14,7 +14,9 @@
   //     un 5 % → Potencia, 700 por un 10 %…); cada nivel siguiente, un 45 % más (trainCost);
   //   - y dos que no son pasivas de la partida: Puntos Vitales (crítico, hasta 5 niveles; del 21 al 23-11-2026, 2; antes,
   //     10) y Estrategia Nara (rebarajados, hasta 5). Desde el 23-11-2026 salen con las demás en «Habilidades pasivas»
-  //     (antes, aparte, en «Otras mejoras»).
+  //     (antes, aparte, en «Otras mejoras»). Desde el 09-12-2026 (a petición, con ideas de las mejoras de otro juego),
+  //     cinco más que tampoco lo son: Destello Negro (daño de los críticos), Ultra Instinto (esquiva), Codicia de Nami
+  //     (ShuriKoins), Mil Técnicas (empezar con 2 habilidades) y Fūinjutsu (sellar habilidades para que no salgan).
   // Las de antes que no eran ninguna pasiva (Fortuna, Voluntad Inquebrantable) se quitaron; las que sí, pasan a su
   // pasiva en js/save.js (migrate), sin perder lo comprado.
   // (Unas horas, los topes fueron los que daban al máximo lo mismo que la mejora de antes: Potencia 5, Agilidad 3…)
@@ -32,7 +34,23 @@
     return { id, passive: id, name: p.name, desc: p.fmt(p.at ? p.at(1) : p.s) + ' por nivel', max: Math.min(max, p.max), base, icon: 'p_' + id };
   }).concat([
     { id: 'crit', name: 'Puntos Vitales', desc: '+2% crítico', max: TRAIN_MAX, base: 450, s: { crit: 0.02 }, icon: 'i_vital' }, // (su icono, el Rinnegan del usuario desde el 07-12-2026; antes, un Sharingan pixelado)
+    // Destello Negro (09-12-2026, a petición, idea del «Crítico Potente» de otro juego; el Kokusen de Jujutsu Kaisen):
+    // los críticos hacen más daño. Sin él, ×1,5; +10 % por nivel, hasta ×2 (js/game.js → hitEnemy)
+    { id: 'critdmg', name: 'Destello Negro', desc: '+10% de daño de los críticos', max: TRAIN_MAX, base: 650, s: { critDmg: 0.1 }, icon: 'i_destello' },
+    // Ultra Instinto (09-12-2026, idea de los «Reflejos»): esquivas golpes. +2 % por nivel, hasta un 10 %: el golpe no
+    // hace daño y salta «¡Esquiva!» (js/game.js → hurtPlayer). Los golpes mortales del jefe final no se esquivan
+    { id: 'esquiva', name: 'Ultra Instinto', desc: '+2% de esquivar un golpe', max: TRAIN_MAX, base: 900, s: { dodge: 0.02 }, icon: 'i_instinto' },
+    // Codicia de Nami (09-12-2026, idea de la «Fortuna»): +8 % de ShuriKoins al acabar la partida por nivel, hasta un
+    // 40 % (js/game.js → endRun; en el resumen, aparte). (La Fortuna de antes del 20-11-2026 era otra cosa, la suerte)
+    { id: 'fortuna', name: 'Codicia de Nami', desc: '+8% de ShuriKoins por partida', max: TRAIN_MAX, base: 600, s: { fortuna: 0.08 }, icon: 'i_fortuna' },
     { id: 'reroll', name: 'Estrategia Nara', desc: '+1 rebarajado por partida', max: 5, base: 1500, s: { reroll: 1 }, icon: 'i_dice' },
+    // Mil Técnicas (09-12-2026, idea del «Repertorio»; Kakashi, el ninja que copia mil técnicas): empieza la partida con
+    // 2 habilidades, la inicial y otra de las suyas al azar que no esté sellada (js/game.js → initPlayer)
+    { id: 'repertorio', name: 'Mil Técnicas', desc: 'Empiezas la partida con 2 habilidades', max: 1, base: 3000, icon: 'i_miltecnicas' },
+    // Fūinjutsu (09-12-2026, idea del «Veto»): cada nivel sella una habilidad del personaje, que ya no sale en las
+    // cartas al subir de nivel (js/game.js → choices). Va aparte, debajo del Movimiento Inicial (seal), con los iconos de
+    // sus habilidades para elegir cuáles: se guardan en su ficha (d.chars[id].veto, js/save.js → Save.sealed)
+    { id: 'veto', name: 'Fūinjutsu', desc: 'Sella 1 habilidad por nivel: no te sale en las cartas', max: TRAIN_MAX, base: 800, seal: true, icon: 'i_fuin' },
     // Movimiento Inicial (08-12-2026, a petición): una sola mejora (un nivel) que deja elegir con qué habilidad empieza la
     // partida entre todas las que puede usar el personaje (sin ella, la básica de su ficha: Save.startTechs, js/save.js).
     // Va aparte, arriba de la pestaña Pasivas (pick), con el icono de las habilidades. Sustituye a comprar cada técnica
@@ -40,6 +58,20 @@
     { id: 'inicial', name: 'Movimiento Inicial', desc: 'Elige con qué habilidad empiezas la partida', max: 1, base: 2000, pick: true, icon: 'i_habilidades' },
   ]);
   SS.trainCost = (t, lvl) => Math.round(t.base * Math.pow(1.45, lvl) / 10) * 10;
+  // Las habilidades que le pueden salir a un personaje en las cartas de la partida (las de su `pool` y las demás de su
+  // tipo: las mismas que ofrece js/game.js → choices). Son las que se pueden sellar con el Fūinjutsu
+  SS.charPool = (id) => {
+    const ch = SS.CHARS[id]; if (!ch) return [];
+    const fits = (j) => SS.jutsuReady(j) && (!SS.jutsuFits || SS.jutsuFits(ch, j));
+    return (ch.pool || []).filter(fits).concat((SS.GENERIC_JUTSU || []).filter(fits)).filter((j, i, a) => a.indexOf(j) === i);
+  };
+  // las selladas de la ficha c del personaje id (la de la cuenta, d.chars[id]): las de c.veto que le pueden salir, hasta
+  // tantas como niveles de Fūinjutsu tenga
+  SS.sealedOf = (c, id) => {
+    const n = (c && c.training && c.training.veto) || 0; if (!n || !Array.isArray(c.veto)) return [];
+    const pool = SS.charPool(id);
+    return c.veto.filter((j) => pool.includes(j)).slice(0, n);
+  };
   // El Entrenamiento es de cada personaje (desde el 18-11-2026): sus mejoras (TRAINING) y su técnica inicial se guardan
   // en su ficha (js/save.js) y solo cuentan en sus partidas. Técnica inicial: la habilidad activa con la que empieza la
   // partida. Gratis, la de su ficha (`start` en js/data/characters.js: Naruto, el Rasen Shuriken) o, si no tiene,

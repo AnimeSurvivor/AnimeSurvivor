@@ -531,6 +531,8 @@
         lvl: 1, xp: 0, xpNext: this.xpNeed(1), set, ch, charId: this.cfg.charId, rank: cs.rank || 0,
         tipos: (ch && ch.tipos) || [], // sus tipos (tabla de tipos): cuánto daño le hace cada golpe, en hurtPlayer
         attacks: [], passives: {}, special: null, hp: 1, hitT: 0, rerolls: 1, regenAcc: 0,
+        // las habilidades que tiene selladas con el Fūinjutsu del Entrenamiento (09-12-2026): no salen en las cartas
+        sealed: SS.sealedOf ? SS.sealedOf(cs, this.cfg.charId) : [],
       };
       // (solo si es de su tipo: SS.jutsuFits, desde el 05-12-2026)
       for (const id of this.cfg.loadout) if (SS.jutsuReady(id) && (!SS.jutsuFits || SS.jutsuFits(ch, id))) this.P.attacks.push({ id, lvl: 1, t: rand(0.2, 0.8), st: {} });
@@ -543,6 +545,16 @@
         const j0 = SS.Save && SS.Save.freeStart && this.cfg.charId ? SS.Save.freeStart(this.cfg.charId) : START_JUTSU;
         const j = SS.jutsuReady(j0) ? j0 : START_JUTSU;
         if (SS.jutsuReady(j)) this.P.attacks.push({ id: j, lvl: 1, t: rand(0.2, 0.8), st: {} });
+      }
+      // Mil Técnicas (Entrenamiento, 09-12-2026): empieza con otra más, al azar entre las que le pueden salir en las cartas
+      // (las de su `pool`, algo más a menudo, como en choices) que no tenga ya ni estén selladas
+      if ((tr.repertorio || 0) > 0 && this.P.attacks.length < Math.min(2, SS.MAX_SLOTS)) {
+        const have = new Set(this.P.attacks.map((a) => a.id)), mine = ch.pool || [];
+        const opts = (SS.charPool ? SS.charPool(this.cfg.charId) : []).filter((j) => !have.has(j) && !this.P.sealed.includes(j));
+        let tot = 0; for (const j of opts) tot += mine.includes(j) ? 2 : 1;
+        let x = Math.random() * tot;
+        const j = opts.find((k) => (x -= mine.includes(k) ? 2 : 1) <= 0) || opts[opts.length - 1];
+        if (j) this.P.attacks.push({ id: j, lvl: 1, t: rand(0.2, 0.8), st: {} });
       }
       if (SS.preloadAttackArt) SS.preloadAttackArt(); // los diseños de las técnicas, listos antes de lanzarlas (js/attacks.js)
       if (SS.warmJutsuArt) for (const a of this.P.attacks) SS.warmJutsuArt(a.id); // (y los de las de inicio, ya descodificados)
@@ -575,6 +587,11 @@
       S.magnet = add.magnetAll ? Infinity : BASE_MAG * (b.magnet || 1) * (1 + (add.magnet || 0)); // Imán al máximo: todo, a cualquier distancia
       S.xp = 1 + (add.xp || 0);
       S.reroll = add.reroll || 0;
+      // (09-12-2026, del Entrenamiento: SS.TRAINING) critDmg: lo que suma al ×1,5 de los críticos (Destello Negro) ·
+      // dodge: probabilidad de esquivar un golpe (Ultra Instinto) · fortuna: +% de ShuriKoins al acabar (Codicia de Nami)
+      S.critDmg = add.critDmg || 0;
+      S.dodge = Math.min(0.5, add.dodge || 0);
+      S.fortuna = add.fortuna || 0;
       // (hasta el 02-12-2026 había más, que nada daba ya: vida fija, recarga, daño crítico, suerte, proyectiles extra,
       // duración, esquiva, espinas, robo de vida, revivir y la reducción de daño de las evoluciones y las mejoras temporales)
       const old = this.S;
@@ -940,6 +957,15 @@
       const P = this.P, S = this.S;
       if (P.inv > 0 || P.warp || P.hp <= 0 || this.over) return; // (P.warp: en mitad de un teletransporte encadenado, invulnerable)
       if (this.inRift && this.inRift.state === 'won') return; // (grieta ganada: lo que quede del jefe ya no hace daño)
+      // Ultra Instinto (Entrenamiento, 09-12-2026): a veces lo esquiva. No hace daño, salta «¡Esquiva!» y queda el mismo
+      // instante de invulnerable que tras un golpe (así el que sigue tocándole no vuelve a probar en cada fotograma). Los
+      // golpes mortales (el jefe final) no se esquivan
+      if (!lethal && S.dodge > 0 && Math.random() < S.dodge) {
+        P.inv = 0.45;
+        this.num(P.x, P.y - 38, '¡Esquiva!', '#9fe8ff', true);
+        this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 6, r1: 22, c: '#cfefff', life: 0.25 });
+        return;
+      }
       const red = S.armor / (S.armor + 15);
       // tabla de tipos: el tipo del golpe contra los del personaje (con dos, la media; js/data/tipos.js)
       const tp = typeof src === 'string' ? src : src && src.tipos ? src.tipos[0] : null, tm = lethal || !tp ? 1 : SS.tipoMulVs(tp, P.tipos);
@@ -1333,7 +1359,7 @@
       const tm = tp && e.tipos && e.tipos.length ? SS.tipoMulVs(tp, e.tipos) : 1;
       dmg *= tm;
       let crit = false;
-      if (!o.noCrit && Math.random() < S.crit) { dmg *= 1.5; crit = true; } // (el crítico: ×1,5)
+      if (!o.noCrit && Math.random() < S.crit) { dmg *= 1.5 + (S.critDmg || 0); crit = true; } // (el crítico: ×1,5; más con el Destello Negro)
       dmg = Math.max(1, dmg);
       const dealt = Math.min(dmg, e.hp);
       e.hp -= dmg; e.flash = 0.08;
@@ -2168,7 +2194,8 @@
       const P = this.P, owned = new Set(P.attacks.map((a) => a.id)), opts = [];
       // las técnicas de su tipo (desde el 05-12-2026, a petición: SS.jutsuFits, js/data/tipos.js; antes, todas para todos
       // los personajes); las de su `pool` salen algo más a menudo. Solo las que tienen diseño: SS.jutsuReady, ver js/attacks.js
-      const fits = (id) => SS.jutsuReady(id) && (!SS.jutsuFits || SS.jutsuFits(P.ch, id));
+      // (sin las selladas con el Fūinjutsu del Entrenamiento: P.sealed, desde el 09-12-2026)
+      const fits = (id) => SS.jutsuReady(id) && (!SS.jutsuFits || SS.jutsuFits(P.ch, id)) && !P.sealed.includes(id);
       const own = (P.ch.pool || []).filter(fits);
       const pool = own.concat((SS.GENERIC_JUTSU || []).filter((id) => fits(id) && !own.includes(id)));
       const ML = SS.JUTSU_MAX_LVL || 5;
@@ -2281,13 +2308,16 @@
       const timeRyo = Math.floor(this.time / 60) * 25; // 25 ShuriKoins por minuto aguantado
       const clearRyo = win ? 1200 : 0;
       const killRyo = Math.round(this.stats.kills * 0.35);
-      const total = Math.round(this.stats.ryo + timeRyo + clearRyo + killRyo);
+      // Codicia de Nami (Entrenamiento, 09-12-2026): un tanto por ciento más de todo, aparte en el resumen (ryoParts.fortuna)
+      const base = Math.round(this.stats.ryo + timeRyo + clearRyo + killRyo);
+      const fortuna = Math.round(base * (this.S.fortuna || 0));
+      const total = base + fortuna;
       // llaves de la Tienda: las recogidas en la partida y, si llegó al minuto 30, la única que da siempre (desde el
       // 01-12-2026; antes, 2 tickets). Las dos están ya en stats.keys (collect, summonFinal)
       const keys = Object.assign({}, this.stats.keys);
       const result = {
         win, charId: this.cfg.charId, kills: this.stats.kills, time: this.time, lvl: P.lvl,
-        ryo: total, ryoParts: { botin: Math.round(this.stats.ryo), tiempo: timeRyo, victoria: clearRyo, bajas: killRyo },
+        ryo: total, ryoParts: { botin: Math.round(this.stats.ryo), tiempo: timeRyo, victoria: clearRyo, bajas: killRyo, fortuna },
         keys, stats: this.stats, attacks: P.attacks.map((a) => ({ id: a.id, lvl: a.lvl })), passives: Object.assign({}, P.passives), special: P.special,
       };
       SS.Audio && SS.Audio.sfx('lose');

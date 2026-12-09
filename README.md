@@ -498,6 +498,29 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     | Manos ágiles | +20 % de velocidad de casteo | 5 | 1.650, 2.390, 3.470, 5.030, 7.290 | 19.830 | Sellos Rápidos (−3 % de recarga) |
     | Puntos Vitales | +2 % de crítico | 5 | 450, 650, 950, 1.370, 1.990 | 5.410 | — |
     | Estrategia Nara | +1 rebarajado por partida | 5 | 1.500, 2.180, 3.150, 4.570, 6.630 | 18.030 | — |
+    | Destello Negro | +10 % de daño de los críticos (×1,5 → ×2) | 5 | 650, 940, 1.370, 1.980, 2.870 | 7.810 | — |
+    | Ultra Instinto | +2 % de esquivar un golpe | 5 | 900, 1.310, 1.890, 2.740, 3.980 | 10.820 | — |
+    | Codicia de Nami | +8 % de ShuriKoins por partida | 5 | 600, 870, 1.260, 1.830, 2.650 | 7.210 | — |
+    | Mil Técnicas | empezar con 2 habilidades | 1 | 3.000 | 3.000 | — |
+    | Fūinjutsu | sellar 1 habilidad | 5 | 800, 1.160, 1.680, 2.440, 3.540 | 9.620 | — |
+
+    **Cinco mejoras más (09-12-2026, a petición, con ideas de las mejoras de otro juego y nombres de anime)**, que
+    tampoco son pasivas de la partida: **Destello Negro** (el Kokusen de Jujutsu Kaisen; idea del «Crítico Potente»:
+    el crítico pasa de ×1,5 a ×2 con los 5 niveles, `hitEnemy`), **Ultra Instinto** (idea de los «Reflejos»; no se
+    hizo de recarga porque eso ya lo da Manos ágiles: un 2 % por nivel de esquivar un golpe, que no hace daño y saca
+    «¡Esquiva!», `hurtPlayer`; los golpes mortales del jefe final no se esquivan), **Codicia de Nami** (idea de la
+    «Fortuna»: un 8 % por nivel más de ShuriKoins al acabar, aparte en el resumen, `endRun`), **Mil Técnicas** (Kakashi;
+    idea del «Repertorio»: empieza con otra habilidad suya al azar, `initPlayer`) y **Fūinjutsu** (idea del «Veto»:
+    cada nivel sella una habilidad, que ya no sale en las cartas, `choices`). El Fūinjutsu va aparte, debajo del
+    Movimiento Inicial y como él, con los iconos de las habilidades que le pueden salir (`SS.charPool`): tocar una la
+    sella o le quita el sello; se guardan en `d.chars[id].veto` (`Save.sealed`, `SS.sealedOf`). Sus iconos son
+    provisionales, dibujados en el código (`i_destello`, `i_instinto`, `i_fortuna`, `i_miltecnicas`, `i_fuin` en
+    `js/sprites/icons.js`).
+
+    **Selector de personaje (09-12-2026, a petición)**: arriba del Entrenamiento, un desplegable con los personajes que
+    tienes para elegir cuál mejorar, ordenados de más a menos niveles de Entrenamiento comprados (`Save.trainTotal`).
+    Elegir uno lo pone en uso (`d.selected`), así que cambia también el protagonista de la izquierda y el de la partida
+    (`trWhoHtml` y `trBindWho` en `js/ui.js`).
 
     **Equilibrado el 21-11-2026** (y deshecho en parte el 23): con las pasivas tan altas en partida (ver **Equilibrio
     de la partida**), los niveles base de todas a la vez se sumaban demasiado. En partidas simuladas, con 5 niveles de
