@@ -1950,6 +1950,8 @@
         if (!c.poof && c.openT >= C.squash + C.hop / 2) { c.poof = true; this.addFx({ type: 'smoke', x: c.x, y: c.y - C.smoke[0] - C.lift, life: 0.5, size: C.smoke[1] }); }
       }
       if (this.openChests.length) this.openChests = this.openChests.filter(left);
+      // en la arena de la batalla final no hay cofres ni baúles (09-12-2026, a petición)
+      if (this.finalBoss && !this.inRift) { this.chests.length = 0; this.vaults.length = 0; return; }
       if ((this.chestScan -= dt) > 0) return;
       const M = MAP_CHEST, W = this.world;
       this.chestScan = M.scan;
