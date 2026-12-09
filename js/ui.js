@@ -1023,7 +1023,9 @@
   // En móvil no se toca nada (va todo en una columna que se desliza, con el dock fijo abajo).
   // (Hasta el 08-12-2026, el menú de la izquierda con la escala --k, el marco cuadrado y el logo encima de los tres
   // recuadros: _retirado/pixel-art-antes-de-glass/ui.js)
-  const DESK = window.matchMedia('(min-width: 721px)');
+  // (y desde el 09-12-2026, con más de 500 px de alto: un móvil tumbado, ancho pero bajo, va como el móvil, con las
+  // pantallas a pantalla completa; su menú, en css/glass.css, MÓVIL EN HORIZONTAL)
+  const DESK = window.matchMedia('(min-width: 721px) and (min-height: 501px)');
   const GAP_Y = 20; // de la barra superior al panel de las pantallas
   const HERO_H_MIN = 230, HERO_H_MAX = 560; // alto del marco del protagonista, mínimo y máximo
   const DOCK_GAP = 20, DOCK_Y = 50; // panel de las pantallas: hueco con los recuadros y distancia a los bordes de arriba y abajo
@@ -2085,7 +2087,8 @@
   // el volumen que suena: el de los ajustes o, con «Silenciar todo», nada (sin perder los de los ajustes)
   function applyVolume() { const s = D().settings; SS.Audio.setVolume(s.muted ? 0 : s.music, s.muted ? 0 : s.sfx); }
   UI.applyVolume = applyVolume;
-  function setFullscreen(on) { try { if (on && !document.fullscreenElement) document.documentElement.requestFullscreen(); else if (!on && document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* sin pantalla completa */ } }
+  // (en un móvil o una tableta, a pantalla completa se fija además en horizontal: ver Girar)
+  function setFullscreen(on) { try { if (on && !document.fullscreenElement) Promise.resolve(document.documentElement.requestFullscreen()).then(lockLandscape, () => {}); else if (!on && document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* sin pantalla completa */ } }
   const setRow = (title, sub, ctrl, cls = '') => `<div class="set-row ${cls}"><div class="set-l"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</div><div class="set-c">${ctrl}</div></div>`;
   const setSeg = (key, opts, cur) => `<div class="seg" data-key="${key}">${opts.map(([v, t]) => `<button class="chip ${String(cur) === String(v) ? 'on' : ''}" data-v="${v}">${t}</button>`).join('')}</div>`;
   const setYN = (key, cur) => setSeg(key, [[1, 'Sí'], [0, 'No']], cur ? 1 : 0);
@@ -2655,6 +2658,45 @@
     $('#hud-pause').onclick = () => game && !game.over && UI.togglePause(game);
   }
 
+  // ---------- Girar: en móviles y tabletas, siempre en horizontal (09-12-2026, a petición) ----------
+  // En vertical, el aviso #girar (index.html) lo tapa todo; lo enseña css/glass.css con la misma consulta que VERTICAL
+  // (pantalla táctil sin ratón, más alta que ancha). Aquí:
+  //  - si se pone en vertical con una partida en marcha, se pausa (la ventana de pausa, como con el botón de pausa; al
+  //    volver a girarlo, Continuar). Si ya hay una ventana abierta (subir de nivel, pausa, resultados), se deja: la
+  //    partida ya está parada;
+  //  - donde el navegador sabe fijar la orientación (Android: screen.orientation.lock, que solo vale a pantalla
+  //    completa), el botón «Girar la pantalla» pone la pantalla completa y la fija en horizontal: así se puede jugar
+  //    aunque esté bloqueada la rotación. En el iPhone y el iPad no hay manera (Safari no deja fijarla): solo el aviso.
+  const VERTICAL = window.matchMedia('(orientation: portrait) and (hover: none) and (pointer: coarse)');
+  const canLock = () => !!(document.documentElement.requestFullscreen && window.screen && screen.orientation && screen.orientation.lock);
+  // fija la pantalla en horizontal (si se puede; solo a pantalla completa y en una pantalla táctil). Devuelve una
+  // promesa que se cumple si la ha fijado
+  function lockLandscape() {
+    try { if (screen.orientation && screen.orientation.lock && touchDevice()) return Promise.resolve(screen.orientation.lock('landscape')).then(() => true, () => false); } catch (e) { /* sin fijar */ }
+    return Promise.resolve(false);
+  }
+  UI.lockLandscape = lockLandscape;
+  function setupGirar() {
+    const full = $('#gr-full');
+    if (full && canLock()) {
+      full.hidden = false;
+      // (si el navegador tiene la función pero no la deja usar, como Safari en el iPad: se sale de la pantalla completa
+      // que se acaba de poner y el botón desaparece; queda el aviso)
+      full.onclick = () => {
+        const was = !!document.fullscreenElement;
+        try {
+          Promise.resolve(was ? null : document.documentElement.requestFullscreen({ navigationUI: 'hide' })).then(lockLandscape).then((ok) => {
+            if (ok) return;
+            full.hidden = true;
+            if (!was && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+          }, () => { full.hidden = true; });
+        } catch (e) { full.hidden = true; }
+      };
+    }
+    const onTurn = () => { if (VERTICAL.matches && game && !game.over && $('#modal').classList.contains('hidden')) UI.togglePause(game); };
+    VERTICAL.addEventListener ? VERTICAL.addEventListener('change', onTurn) : VERTICAL.addListener(onTurn);
+  }
+
   // ---------- Fondo animado del menú: un terreno de la partida recorrido por la cámara, con personajes paseando ----------
   // Uno de los terrenos ilustrados del juego (los 6 de la partida y el Coliseo Final), elegido al azar; cada 5 minutos
   // (BG_SWAP) cambia a otro distinto, también al azar, con un fundido (BG_FADE): el anterior (suelo y objetos) se desvanece
@@ -3093,11 +3135,13 @@
     // guardar partida: de momento inactivo (el progreso ya se guarda solo en este dispositivo); solo avisa
     $('#tb-save').onclick = () => { click(); toast('El guardado de partida llegará muy pronto.', 2600); };
     $('#tb-bg').onclick = () => { click(); const s = D().settings; s.bgPaused = !s.bgPaused; bgDirty = true; Save.persist(); topbar(); };
-    $('#tb-full').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* sin pantalla completa */ } };
+    // (en un móvil o una tableta, a pantalla completa se fija además en horizontal: ver Girar)
+    $('#tb-full').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else Promise.resolve(document.documentElement.requestFullscreen()).then(lockLandscape, () => {}); } catch (e) { /* sin pantalla completa */ } };
     $('#tb-exit').onclick = () => { Save.logout(); stack = []; openScreen('login', null, true); };
     document.addEventListener('pointerdown', () => { SS.Audio.unlock(); if (!game) SS.Audio.music('menu'); }, { once: true });
     setInterval(() => { if (!game && Save.data) Save.persist(); }, 15000);
     setupTouch();
+    setupGirar();
     initBg();
     // el primer fotograma del fondo pinta de golpe todo el suelo a la vista (de 40 a 90 ms): se hace aún con la pantalla
     // de carga puesta, para que el menú no dé un tirón nada más salir

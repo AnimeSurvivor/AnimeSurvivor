@@ -831,3 +831,93 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
   #mainnav.dock { --dock-px: 12px; }
   .dk-lb { font-size: 8px; }
 }
+
+/* ======================================================================================================================
+   MÓVIL EN HORIZONTAL (09-12-2026: desde que en móviles y tabletas se juega siempre en horizontal, ver GIRA EL
+   DISPOSITIVO). Pantallas apaisadas y bajas (de 500 px de alto o menos: un móvil tumbado; las tabletas tumbadas, de
+   unos 700 px o más, siguen como el escritorio). Para js/ui.js no son escritorio (DESK), así que las pantallas se abren
+   a pantalla completa, como en el móvil en vertical.
+   - La barra superior, en una fila y solo con los iconos (como en el móvil en vertical).
+   - El protagonista y sus récords, uno al lado del otro, centrados entre la barra y el dock: el marco, todo lo alto que
+     quepa (--hero-h: el alto de la ventana menos la barra, su placa y el dock; entre 96 y 260 px). El pie, debajo: se
+     ve al deslizar un poco hacia arriba.
+   - El dock, más bajo (52 px) y más pegado al borde.
+   ====================================================================================================================== */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --dock-h: 52px; --dock-orb: 40px; --dock-r: 22px; --dock-y: 6px; --dock-w: 500px; --dock-space: calc(var(--dock-y) + var(--dock-h) + var(--dock-orb) * .4 + 8px); }
+  #mainnav.dock { --dock-px: 14px; width: min(var(--dock-w), calc(100vw - 16px)); }
+  .dk-ic .gi, .dk-orb-ic .gi { width: 20px; height: 20px; }
+  .dk-tip { display: none; }
+  #menu { --hero-h: clamp(96px, calc(100vh - var(--dock-space) - 84px), 260px);
+    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: max-content max-content max-content; grid-auto-rows: auto; align-content: start; gap: 10px;
+    padding: 8px 12px var(--dock-space); overflow-x: hidden; overflow-y: auto; }
+  @supports (height: 100dvh) { #menu { --hero-h: clamp(96px, calc(100dvh - var(--dock-space) - 84px), 260px); } }
+  /* barra superior: una fila, solo iconos (Novedades, Donaciones y Salir también); el nombre de la cuenta se corta si
+     no cabe */
+  #topbar { grid-column: 1; grid-row: 1; flex-wrap: nowrap; gap: 6px; margin: 0; min-width: 0; }
+  #topbar .pill, #topbar .pill.btn { height: 36px; padding: 0 11px; font-size: 12px; flex: none; }
+  #topbar #tb-sound, #topbar #tb-bg, #topbar #tb-save, #topbar #tb-full, #topbar #tb-news, #topbar #tb-donate, #topbar #tb-exit { width: 36px; padding: 0; justify-content: center; }
+  #topbar .tb-t, #tb-news .caret { display: none; }
+  #topbar #tb-profile { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #tb-save { margin-left: auto; }
+  /* el protagonista y sus récords, en fila */
+  /* (#side llega hasta abajo del todo, con lo suyo centrado a lo alto en lo que queda por encima del dock, su relleno
+     de abajo: así el pie empieza fuera de la vista y no asoma por detrás del dock) */
+  #side { grid-column: 1; grid-row: 2; justify-self: center; align-self: start; justify-content: center; width: auto; transform: none; transition: none;
+    min-height: calc(100vh - 64px); padding-bottom: calc(var(--dock-space) - 10px); }
+  @supports (height: 100dvh) { #side { min-height: calc(100dvh - 64px); } }
+  #menu.glide #side { transition: none; }
+  #hero { flex-direction: row; align-items: center; justify-content: center; gap: 16px; margin: 0; }
+  #hero-card { flex: none; width: var(--hero-h); --hs: var(--hero-h); }
+  #hero-card .frame { width: var(--hero-h); height: var(--hero-h); flex: none; border-radius: var(--r-lg); }
+  #hero-card .plate { margin-top: -26px; padding: 6px 16px 7px; border-radius: 18px; }
+  #hero-card .nm { font-size: 17px; }
+  #hero-card .el { margin-top: 1px; font-size: 9px; line-height: 12px; }
+  #hero-stats { flex: none; width: min(250px, calc(100vw - var(--hero-h) - 56px)); margin: 0; }
+  .sello { left: calc(var(--hero-h) / 2); top: calc(var(--hero-h) / 2); width: calc(var(--hero-h) * 1.9); }
+  #legal { position: static; grid-column: 1; grid-row: 3; transform: none; width: auto; max-width: none; margin: 0; padding: 0 6px; }
+  /* pantallas (a pantalla completa): la cabecera más baja */
+  #screen { padding: 0 12px calc(var(--dock-space) + 4px); }
+  #screen:not(.docked) .screen-head { top: 6px; margin: 6px 0 10px; padding: 5px 12px 5px 6px; }
+  .screen-head h2 { font-size: 18px; }
+  #toast { bottom: calc(var(--dock-space) - 2px); max-width: calc(100vw - 24px); }
+  /* Cuenta (sin sesión): la tarjeta, arriba y más justa, para que «Entrar» se vea sin desplazar */
+  .login { margin: 2px auto 8px; padding: 14px 24px 16px; }
+  .login h3 { margin: 0 0 4px; }
+  /* subida de nivel: las cuatro opciones en dos columnas y más juntas, para que quepan sin desplazar (con 760 px de
+     ancho o más ya iban en dos: css/style.css) */
+  #modal { padding: 8px; }
+  .mbox.lvbox { max-width: 980px; padding: 12px 14px 14px; }
+  .mbox.lvbox h2 { font-size: 18px; margin-bottom: 0; }
+  .lvcards.lvup { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0 2px; }
+  .lvo { gap: 10px; padding: 8px 10px 8px 8px; }
+  .lvo-ic { width: 44px; height: 44px; }
+  .lvo .lvo-ic img { width: 32px; height: 32px; }
+  .lvo p { margin-top: 3px; font-size: 11px; line-height: 14px; }
+}
+
+/* ======================================================================================================================
+   GIRA EL DISPOSITIVO (09-12-2026, a petición: en móviles y tabletas, el juego, siempre en horizontal)
+   Un móvil o una tableta (pantalla táctil sin ratón: hover none y pointer coarse; un portátil táctil o una tableta con
+   ratón o trackpad no cuentan) en vertical: #girar lo tapa todo (también la pantalla de carga, z-index 50) hasta que se
+   gira. El móvil del dibujo da un cuarto de vuelta, como la flecha, y vuelve. La partida se pausa sola (js/ui.js, Girar)
+   ====================================================================================================================== */
+#girar { display: none; }
+@media (orientation: portrait) and (hover: none) and (pointer: coarse) {
+  #girar { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: radial-gradient(circle at 50% 42%, #1c2023, #0b0d0f 72%); color: var(--cream); font-family: var(--glass-font); text-align: center;
+    touch-action: none; -webkit-user-select: none; user-select: none; }
+  /* (lo de debajo no se desliza mientras tanto) */
+  html, body { overflow: hidden; }
+}
+#girar .gr-box { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(340px, 100%); padding: 28px 24px 24px; border-radius: var(--r-xl);
+  background: var(--gl-fill); border: 1px solid var(--gl-line); box-shadow: var(--gl-drop), var(--gl-hi); }
+#girar .gr-ic { width: 96px; height: 96px; margin-bottom: 4px; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#girar .gr-phone { stroke: #fff; stroke-width: 3.2; transform-box: view-box; transform-origin: 36px 36px; animation: grTurn 2.8s var(--ease) infinite; }
+#girar .gr-arrow { stroke: var(--acc-ink); stroke-width: 3; opacity: .85; }
+#girar b { font-size: 20px; font-weight: 900; line-height: 1.2; color: #fff; }
+#girar #gr-p { font-size: 14px; font-weight: 700; line-height: 1.4; color: var(--cream); }
+#girar .btn { margin-top: 6px; font-size: 14px; padding: 11px 24px; }
+#girar .btn[hidden] { display: none; }
+#girar small { margin-top: 2px; font-size: 12px; font-weight: 650; line-height: 1.4; color: var(--muted); }
+@keyframes grTurn { 0%, 18% { transform: rotate(0); } 48%, 78% { transform: rotate(90deg); } 100% { transform: rotate(0); } }
