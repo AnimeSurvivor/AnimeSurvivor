@@ -897,7 +897,7 @@
       for (let i = 0; i < free; i++) {
         const a = a0 + (i * TAU) / free + rand(-0.3, 0.3), x = P.x + Math.cos(a) * INV_RING, y = P.y + Math.sin(a) * INV_RING * 0.6;
         G.addFx(Object.assign(tag(J, 'minion'), { type: 'atk', x, y, life: s.dur, ysort: true,
-          dmg: s.dmg, rate: s.rate, spd: s.spd, seek: s.seek, leash: s.leash, reach: s.reach, bite: s.bite * ((G.S && G.S.area) || 1),
+          dmg: s.dmg, rate: s.rate, spd: s.spd, seek: s.seek, leash: s.leash, reach: s.reach, bite: s.bite * ((G.S && G.S.area) || 1) * (s.areaK || 1),
           ang: a, off: rand(-6, 6), face: T.x >= x ? 1 : -1, vx: 0, vy: 0, cd: 0.2, look: 0, lunge: 0, target: null, update: minionAI }));
       }
       return true;
@@ -1095,7 +1095,7 @@
     // su daño, cada tick s (el de los segundos que le quedaban: al saltar no se reinicia)
     while (f.t >= f.next - 1e-6 && f.next <= f.life + 1e-6) {
       f.next += f.tick;
-      G.hitEnemy(e, f.dps * f.tick, { src: f.src, tipo: f.tipo });
+      G.hitEnemy(e, f.dps * f.tick, { src: f.src, tipo: f.tipo, dot: true }); // (dot: daño continuo, para las pasivas)
       if (e.dead || e.hp <= 0) break; // (salta en el siguiente fotograma)
     }
   }
@@ -1176,7 +1176,7 @@
   // s.n y las reparte; refresh: todas vuelven a durar s.dur s (al lanzarse; al subir de nivel, no: las nuevas duran lo
   // que les queda a las demás)
   function orbSet(G, P, s, J, g, refresh) {
-    const area = (G.S && G.S.area) || 1, list = g ? G.fx.filter((f) => f.part === 'orb' && f.grp === g) : [];
+    const area = ((G.S && G.S.area) || 1) * (s.areaK || 1), list = g ? G.fx.filter((f) => f.part === 'orb' && f.grp === g) : [];
     if (!g) g = { owner: P, ang: Math.random() * TAU, tick: G.time };
     g.rot = s.rot; g.R = s.orbit * area;
     const base = Object.assign({}, A.orbital.base, J.base || {}), scale = (s.size / base.size) * area;
@@ -1567,7 +1567,7 @@
     f.x = e.x; f.y = e.y;
     while (f.t >= f.next - 1e-6 && f.next <= f.life + 1e-6) {
       f.next += f.tick;
-      G.hitEnemy(e, f.dps * f.tick, { src: f.src, tipo: f.tipo });
+      G.hitEnemy(e, f.dps * f.tick, { src: f.src, tipo: f.tipo, dot: true });
       if (e.dead || e.hp <= 0) break;
     }
   }
@@ -1934,7 +1934,7 @@
     });
     while (f.t >= f.next - 1e-6 && f.next <= f.dur + 1e-6) {
       f.next += f.tick;
-      for (const e of inside) if (!e.dead && e.hp > 0) G.hitEnemy(e, f.dps * f.tick, { src: f.src, tipo: f.tipo });
+      for (const e of inside) if (!e.dead && e.hp > 0) G.hitEnemy(e, f.dps * f.tick, { src: f.src, tipo: f.tipo, dot: true });
     }
   }
 
@@ -4187,6 +4187,7 @@
         const J = SS.JUTSU[a.id], pr = J && A[J.prof]; if (!pr || !pr.fire) continue;
         a.t -= dt; if (a.t > 0) continue;
         const s = stats(pr, a.lvl, G.S, J.base);
+        if (G.pasCast) G.pasCast(s, J); // (la habilidad pasiva del personaje: js/game.js)
         castMax = a.lvl >= (SS.JUTSU_MAX_LVL || 5); // (lo que lance ahora, con su borde blanco: ver tag)
         const ok = pr.fire(G, s, J) !== false;
         castMax = false;
@@ -4201,6 +4202,7 @@
     castFrom(G, a, from, dmg, cast, src) {
       const J = SS.JUTSU[a.id], pr = J && A[J.prof]; if (!pr || !pr.fire) return 1;
       const s = stats(pr, a.lvl, G.S, J.base);
+      if (G.pasCast) G.pasCast(s, J);
       s.dmg *= dmg; s.cd /= cast; s.from = from;
       castMax = a.lvl >= (SS.JUTSU_MAX_LVL || 5);
       const ok = pr.fire(G, s, src ? Object.assign({}, J, { id: src }) : J) !== false;
@@ -4214,7 +4216,8 @@
     levelUp(G, a) {
       const J = SS.JUTSU[a.id], pr = J && A[J.prof]; if (!pr || !pr.onLevel) return;
       castMax = a.lvl >= (SS.JUTSU_MAX_LVL || 5);
-      try { pr.onLevel(G, stats(pr, a.lvl, G.S, J.base), J); } finally { castMax = false; }
+      const s = stats(pr, a.lvl, G.S, J.base); if (G.pasCast) G.pasCast(s, J);
+      try { pr.onLevel(G, s, J); } finally { castMax = false; }
     },
   };
 

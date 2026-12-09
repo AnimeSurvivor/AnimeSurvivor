@@ -1483,6 +1483,14 @@
   addEventListener('scroll', () => { if (skAnchor) skTipHide(); }, true);
   addEventListener('resize', () => { if (skAnchor) skTipHide(); });
   document.addEventListener('pointerdown', (e) => { if (skAnchor && !e.target.closest('.sk-ic')) skTipHide(); }, true);
+  // ---- Su habilidad pasiva (09-12-2026, a petición; SS.PASIVAS, js/data/pasivas.js) ----
+  // Bajo sus tipos, la tenga o no: «Habilidad pasiva», su nombre y lo que hace, en una caja de cristal. (Los « %» van con
+  // espacio de no separación, para que el número no se quede en una línea y el % en otra)
+  const pasDesc = (t) => String(t).replace(/ %/g, '\u00a0%');
+  function colPasivaHtml(id) {
+    const pv = SS.pasivaOf && SS.pasivaOf(id); if (!pv) return '';
+    return `<div class="cd-pas"><small>Habilidad pasiva</small><b>${pv.name}</b><span class="cd-pas-d">${pasDesc(pv.desc)}</span></div>`;
+  }
   // Ficha del personaje que se está viendo
   function colDetailHtml(id) {
     const d = D(), ch = SS.CHARS[id], st = Save.charState(id), owned = st.owned, A = animeOf(id), use = d.selected === id, fav = Save.isFav(id);
@@ -1501,6 +1509,7 @@
       <div class="cd-name"><h3>${ch.name}</h3><button class="fav big ${fav ? 'on' : ''}" id="ch-fav" title="${fav ? 'Quitar de favoritos' : 'Añadir a favoritos'}">${fav ? '★' : '☆'}</button></div>
       <div class="cd-tags"><span class="rtag rar${ch.rarity}">${RN(ch.rarity).name}</span><span class="cd-anime" data-ctx="serie">${ic(A.icon)}${A.name}</span></div>
       ${tipos}
+      ${colPasivaHtml(id)}
       ${owned ? `<div class="cd-act">${use ? '<span class="cd-inuse">En uso</span>' : '<button class="btn" id="ch-sel">Seleccionar</button>'}</div>
         <div class="cd-stats">${stats.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
         <div class="cd-rank"><span>Rango <b>${SS.RANKS[st.rank]}</b></span><span class="cd-pips" title="Rango ${st.rank} de 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= st.rank ? 'on' : ''}"></i>`).join('')}</span>${st.rank < 5 ? `<button class="btn small blue" id="ch-rank">Ascender · ${fmt(SS.rankCost(ch.rarity, st.rank))} ShuriKoins</button>` : '<span class="yellow">MÁX</span>'}</div>
@@ -2775,13 +2784,15 @@
     $('#p-go', m).onclick = () => { closeModal(); G.paused = false; };
     $('#p-quit', m).onclick = () => { closeModal(); G.paused = false; G.P.hp = 0; G.endRun(); };
   };
-  // la pestaña «Partida» de la pausa: tus habilidades activas, pasivas y la especial
+  // la pestaña «Partida» de la pausa: tus habilidades activas, pasivas y la especial (y desde el 09-12-2026, al final, la
+  // habilidad pasiva del personaje: SS.PASIVAS)
   function pauseGameHtml(G) {
-    const P = G.P;
+    const P = G.P, pv = SS.pasivaOf && SS.pasivaOf(P.charId);
     // (con el tipo de cada técnica: tabla de tipos; la tabla entera, en su pestaña)
     return `<div class="pz-sum"><div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${P.attacks.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}${tiposHtml(jTipos(SS.JUTSU[a.id]), 'xs')}</div>`).join('') || '<span class="muted">Ninguna</span>'}</div>
       <div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${Object.keys(P.passives).map((p) => `<div class="jchip">${ic('p_' + p)}${SS.PASSIVES[p].name} ${P.passives[p]}</div>`).join('') || '<span class="muted">Ninguna todavía</span>'}</div>
-      <div class="pz-kind k-spec">Habilidad especial</div><div class="jlist">${P.special && SS.SPECIALS[P.special] ? `<div class="jchip" title="${SS.SPECIALS[P.special].desc}">${ic('s_' + P.special)}${SS.SPECIALS[P.special].name}</div>` : '<span class="muted">Derrota a un jefe para conseguir una</span>'}</div></div>`;
+      <div class="pz-kind k-spec">Habilidad especial</div><div class="jlist">${P.special && SS.SPECIALS[P.special] ? `<div class="jchip" title="${SS.SPECIALS[P.special].desc}">${ic('s_' + P.special)}${SS.SPECIALS[P.special].name}</div>` : '<span class="muted">Derrota a un jefe para conseguir una</span>'}</div>
+      ${pv ? `<div class="pz-kind k-own">Pasiva del personaje</div><div class="jlist"><div class="jchip pz-pas"><b>${pv.name}</b><span>${pasDesc(pv.desc)}</span></div></div>` : ''}</div>`;
   }
   function showResults(res, loadout) {
     const rec = Save.applyRun(res); // { record, prev, best }: récord de tiempo de la cuenta
@@ -2792,7 +2803,7 @@
       ${res.stats.finalDmg !== undefined ? `<div class="res-fin"><b>${fmt(res.stats.finalDmg)}</b>de daño a ${SS.FINAL_BOSS.name} mientras sobrevivías</div>` : ''}
       <div class="res-stats"><div><b>${fmt(res.kills)}</b>Enemigos</div><div><b>${res.lvl}</b>Nivel</div><div><b>${res.stats.bossKills.length}</b>Jefes</div><div><b>${res.stats.riftWins.length}</b>Grietas</div><div><b>${res.stats.ramen}</b>Ramen</div></div>
       <div class="row" style="justify-content:center;gap:24px"><div class="pill t24">${ic('ryo')} +${fmt(res.ryo)}</div>${Object.keys(res.keys || {}).filter((k) => res.keys[k] > 0 && SS.KEY[k]).map((k) => `<div class="pill t24 res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${res.keys[k]}</div>`).join('')}</div>
-      <div class="muted t12" style="margin-top:6px">Botín ${fmt(res.ryoParts.botin)} · Tiempo ${fmt(res.ryoParts.tiempo)} · Bajas ${fmt(res.ryoParts.bajas)}${res.ryoParts.victoria ? '<span> · Llegar al final ' + fmt(res.ryoParts.victoria) + '</span>' : ''}${res.ryoParts.fortuna ? '<span> · Codicia de Nami ' + fmt(res.ryoParts.fortuna) + '</span>' : ''}</div>
+      <div class="muted t12" style="margin-top:6px">Botín ${fmt(res.ryoParts.botin)} · Tiempo ${fmt(res.ryoParts.tiempo)} · Bajas ${fmt(res.ryoParts.bajas)}${res.ryoParts.victoria ? '<span> · Llegar al final ' + fmt(res.ryoParts.victoria) + '</span>' : ''}${res.ryoParts.fortuna ? '<span> · Codicia de Nami ' + fmt(res.ryoParts.fortuna) + '</span>' : ''}${res.ryoParts.pasiva ? '<span> · <span>' + res.ryoParts.pasivaName + '</span> ' + fmt(res.ryoParts.pasiva) + '</span>' : ''}</div>
       ${best.length ? `<div class="jlist" style="justify-content:center;margin-top:10px">${best.map(([k, v]) => `<div class="jchip">${SS.JUTSU[k] ? ic('j_' + k) : k === 'bunshin' ? ic('s_kageBunshin') : k === 'nero' ? ic('s_nero') : ic('i_bolt')}${nm(k)}: <b class="yellow">${fmt(v)}</b></div>`).join('')}</div>` : ''}
       <p class="muted t12">${res.win ? '¡Llegar al minuto 30 te da una llave única! Úsala para abrir una caja única en la Tienda.' : 'Abre cajas en la Tienda para ampliar tu Colección y usa los ShuriKoins en Entrenamiento.'}</p>
       <div class="row r-btns" style="margin-top:12px"><button class="btn big" id="r-menu">Volver al menú</button><button class="btn big blue" id="r-again">Jugar de nuevo</button></div></div>`);

@@ -185,6 +185,7 @@ b, strong { font-weight: 800; }
   background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--rc, #888) 18%, transparent), transparent 70%), rgba(0,0,0,.2); }
 .frame:is(.rar0, .rar1, .rar2, .rar3, .rar4) { box-shadow: 0 0 22px -8px color-mix(in srgb, var(--rc) 60%, transparent), inset 0 1px 0 rgba(255,255,255,.08); }
 .jchip { border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid var(--gl-line-2); box-shadow: none; padding: 4px 12px 4px 6px; }
+.jchip.pz-pas { border-radius: 16px; padding: 6px 14px; } .pz-pas b { color: var(--gold); }
 
 /* ---------- Campos de texto, desplegables, deslizadores y casillas ---------- */
 input[type=text], input[type=password], textarea, select { color: var(--cream); background: rgba(0,0,0,.26); border: 1px solid rgba(255,244,232,.15); border-radius: 14px; padding: 10px 14px; box-shadow: inset 0 1px 2px rgba(0,0,0,.35); transition: border-color .2s, box-shadow .25s var(--ease), background-color .2s; }
@@ -573,6 +574,11 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 .cd-inuse { border: 1px solid rgba(190,255,214,.4); border-radius: 999px; color: #fff; background: var(--ok-grad); box-shadow: 0 10px 20px -12px rgba(20,80,50,.95), inset 0 1px 0 rgba(255,255,255,.34); }
 .cd-stats > div, .cd-get { border-radius: 16px; background: rgba(0,0,0,.2); border: 1px solid var(--gl-line-2); box-shadow: none; }
 .cd-stats b { color: var(--gold); }
+/* su habilidad pasiva: caja de cristal como las de las cifras; el nombre, en el dorado de las cifras */
+.cd-pas { border-radius: 16px; background: rgba(0,0,0,.2); border: 1px solid var(--gl-line-2); box-shadow: none; }
+.cd-pas small { font-weight: 800; color: var(--tan); }
+.cd-pas b { font-size: 15px; font-weight: 900; color: var(--gold); }
+.cd-pas-d { font-size: 13px; font-weight: 650; color: var(--cream); }
 /* los rombos de rango: puntos */
 .cd-pips { gap: 6px; }
 .cd-pips i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
