@@ -130,7 +130,10 @@
 
   <!-- idioma (antes que nada: pide el diccionario y traduce la página; ver js/i18n.js) -->
   <script src="js/i18n.js"></script>
-  <script src="js/pixel.js"></script>
+  <!-- el motor de pixel art. Se llamaba js/pixel.js hasta el 09-12-2026: los bloqueadores de anuncios con la lista de
+       AdGuard (regla «/js/pixel.js», la de los píxeles de seguimiento) lo bloqueaban y el juego no arrancaba (visto en
+       un iPhone). No volver a llamarlo así -->
+  <script src="js/dibujo.js"></script>
   <script src="js/data/characters.js"></script>
   <script src="js/data/levels.js"></script>
   <!-- tabla de tipos: los tipos de los personajes, los jefes y los ataques (después de sus fichas) -->
