@@ -73,7 +73,7 @@ function tplText(parts) { return parts.map((p) => (p.s !== undefined ? p.s : HTM
 function isText(s) {
   const bare = s.replace(/\{\}/g, ' ').trim();
   if (!/[A-Za-zÁÉÍÓÚáéíóúÑñü]{2,}/.test(bare)) return false;
-  if (/^(https?:|assets\/|js\/|css\/|data:|#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|var\(--|url\()/i.test(bare)) return false;
+  if (/^(https?:|assets\/|js\/|css\/|data:|#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|var\(--|url\(|(repeating-)?(linear|radial|conic)-gradient\()/i.test(bare)) return false;
   if (/\.(png|webp|gif|jpe?g|json|js|css|svg|woff2?|mp3|ogg)\b/i.test(bare)) return false;
   // código (un «;» en un texto largo de palabras, como las Novedades, no)
   if (/=>|===|\(\)|\|\||&&|[{}]/.test(bare) || (/;/.test(bare) && !/[a-záéíóúñ]{2,} [a-záéíóúñ]{2,} [a-záéíóúñ]{2,}/i.test(bare))) return false;

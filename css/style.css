@@ -404,7 +404,7 @@ canvas.big { width: 140px; height: 168px; }
 .cx-x:hover { color: var(--ink); background: var(--yellow); }
 .cx-x[hidden] { display: none; }
 .cx-sort, .cx-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.cx-sort .lbl { font-size: 12px; font-family: var(--galmuri11); color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-right: 2px; }
+.cx-sort .lbl, .cx-tipo .lbl { font-size: 12px; font-family: var(--galmuri11); color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-right: 2px; }
 .chip i { font-style: normal; }
 .cx-prog { flex: 0 1 170px; min-width: 120px; font-size: 12px; font-family: var(--galmuri11); }
 .cx-pt { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
@@ -906,7 +906,7 @@ table { border-collapse: collapse; }
   .screen-head h2 { font-size: 24px; font-family: var(--galmuri11); } .screen-head .back { padding: 6px 12px; } .screen-head .back .lbl { display: none; }
   .col-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .col-tabs { gap: 6px; } .atab { padding: 4px 8px 4px 4px; gap: 5px; } .atab img { width: 24px; height: 24px; } .atab .an { font-size: 12px; font-family: var(--galmuri11); } .atab small { display: none; }
-  .chip { font-size: 12px; font-family: var(--galmuri11); padding: 3px 9px; } .cx-sort .lbl, .cx-sep { display: none; } .cx-prog { flex-basis: 100%; }
+  .chip { font-size: 12px; font-family: var(--galmuri11); padding: 3px 9px; } .cx-sort .lbl, .cx-tipo .lbl, .cx-sep { display: none; } .cx-prog { flex-basis: 100%; }
   .tcard { flex-wrap: wrap; } .tcard > div { min-width: 7.5em; } .tcard > .btn { margin-left: auto; }
   .btn { white-space: normal; } .btn.big { font-size: 24px; font-family: var(--galmuri11); padding: 10px 16px; }
 }
@@ -952,7 +952,7 @@ table { border-collapse: collapse; }
   /* (en pantallas de menos de 360 px, dos por fila: con tres, la foto baja de 78 px y el botón «Conseguir» no cabe) */
   @media (max-width: 359px) { .col-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .col-tabs { gap: 6px; } .atab { padding: 4px 8px 4px 4px; gap: 5px; } .atab img { width: 24px; height: 24px; } .atab .an { font-size: 12px; font-family: var(--galmuri11); } .atab small { display: none; }
-  .chip { font-size: 12px; font-family: var(--galmuri11); padding: 3px 9px; } .cx-sort .lbl, .cx-sep { display: none; } .cx-prog { flex-basis: 100%; }
+  .chip { font-size: 12px; font-family: var(--galmuri11); padding: 3px 9px; } .cx-sort .lbl, .cx-tipo .lbl, .cx-sep { display: none; } .cx-prog { flex-basis: 100%; }
   .cd-art canvas.anim.big { height: 200px; }
   #hud-hp { width: 44vw; } #hud-slots { max-width: calc(44vw + 4px); }
   /* en móvil el reloj va en la fila del HUD, junto a la vida (en el centro no cabe) */
