@@ -159,8 +159,20 @@
       if (keep.length < c.techs.length) { d.ryo += (c.techs.length - keep.length) * (SS.START_COST || 0); c.techs = keep; }
     }
     // Desde el 08-12-2026 ya no se compran las técnicas iniciales una a una: el Movimiento Inicial del Entrenamiento deja
-    // elegir cualquiera. Quien ya había comprado alguna en un personaje lo tiene desbloqueado gratis en ese personaje
-    for (const id in d.chars) { const c = d.chars[id]; if (c.techs && c.techs.length && !c.training.inicial) c.training.inicial = 1; }
+    // elegir cualquiera, y se compra en cada personaje. (El 08-12-2026, quien había comprado técnicas en un personaje lo
+    // tuvo desbloqueado gratis en él.) El 09-12-2026, a petición, se quita a todos (d.inicialReset: una sola vez) y hay que
+    // comprarlo de nuevo en cada personaje: se devuelve lo pagado, las técnicas compradas (SS.START_COST cada una) o, sin
+    // ellas, el Movimiento Inicial (su precio). Empiezan con su habilidad básica (Save.startTech)
+    if (!d.inicialReset) {
+      const t = SS.TRAINING && SS.TRAINING.find((x) => x.id === 'inicial');
+      for (const id in d.chars) {
+        const c = d.chars[id];
+        if (c.techs.length) d.ryo += c.techs.length * (SS.START_COST || 0);
+        else if (c.training.inicial && t) d.ryo += SS.trainCost(t, 0);
+        c.techs = []; delete c.training.inicial;
+      }
+      d.inicialReset = 1;
+    }
     if (d.training) {
       for (const id in d.chars) { const c = d.chars[id]; if (c.owned) for (const t in d.training) c.training[t] = Math.max(c.training[t] || 0, d.training[t] || 0); }
       delete d.training;
