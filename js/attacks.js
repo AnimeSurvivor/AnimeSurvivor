@@ -122,7 +122,7 @@
   //   esos fps; con segundos en negativo, −s, la fase dura hasta que a la parte le quedan s segundos de vida: así la
   //   última dura siempre s, aunque la vida cambie, como la de un proyectil, que sale donde su dibujo ya no toca a quien
   //   lo lanza y vive menos cuanto más largo es), fps (en bucle) o, sin nada, repartidos a lo largo de la vida de la parte }
-  // la imagen de un diseño, si ya ha cargado (SS.img, js/pixel.js: si falla la descarga, se vuelve a pedir al rato)
+  // la imagen de un diseño, si ya ha cargado (SS.img, js/dibujo.js: si falla la descarga, se vuelve a pedir al rato)
   function artImg(src) { const im = SS.img(src); return SS.imgOk(im) ? im : null; }
   // reach de un rayo (ver arriba) en el instante t: de un momento al siguiente, rápido al principio y suave al llegar
   function reachK(keys, t) {

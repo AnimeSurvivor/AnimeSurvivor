@@ -1,4 +1,7 @@
-/* Anime Survivor — motor de pixel art (rasterizado propio, sin antialiasing) */
+/* Anime Survivor — motor de pixel art (rasterizado propio, sin antialiasing)
+   (09-12-2026: antes js/pixel.js. Ese nombre lo bloquean los bloqueadores de anuncios que usan la lista de seguimiento de
+   AdGuard, por la regla «/js/pixel.js|», pensada para los píxeles de seguimiento: sin este archivo no arranca nada, y en
+   un iPhone con bloqueador el juego se quedaba en «Preparando Mundo...». No volver a llamarlo pixel.js) */
 (function () {
   'use strict';
   const SS = (window.SS = window.SS || {});

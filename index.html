@@ -101,10 +101,39 @@
 
   <div id="toast"></div>
   <div id="boot"><img class="boot-logo" src="assets/ui/logo.png" alt="Anime Survivor" draggable="false" onload="this.classList.add('on')"><span>Preparando Mundo...</span></div>
+  <!-- si el juego no llega a arrancar (09-12-2026, por el iPhone): la pantalla de carga dice qué ha fallado (el error y su
+       archivo) en vez de quedarse en «Preparando Mundo...» sin más, y avisa si tarda demasiado. Al arrancar, js/ui.js
+       quita #boot y con él el aviso. Escrito a la antigua (var, function), para que funcione hasta en un Safari viejo que
+       no entienda el resto del código -->
+  <script>
+    (function () {
+      // (los errores se van sumando, como mucho 3: el primero suele ser la causa y el último, lo que paró el arranque;
+      // el aviso de que tarda no tapa un error)
+      var errs = [];
+      function note(msg, err) {
+        var b = document.getElementById('boot'); if (!b) return;
+        var p = document.getElementById('boot-err');
+        if (!p) { p = document.createElement('p'); p.id = 'boot-err'; b.appendChild(p); }
+        if (err) { if (errs.length < 3) errs.push(msg); p.className = 'err'; p.textContent = errs.join('\n'); }
+        else if (!errs.length) p.textContent = msg;
+      }
+      // (dónde: el archivo y la línea, del error o, en una promesa rechazada, de la primera línea de su pila que los tenga)
+      function where(file, line) { file = String(file || '').split('?')[0].split('/').pop(); return file ? ' (' + file + (line ? ':' + line : '') + ')' : ''; }
+      window.addEventListener('error', function (e) { note('No se ha podido abrir el juego: ' + (e.message || 'error') + where(e.filename, e.lineno), true); });
+      window.addEventListener('unhandledrejection', function (e) {
+        var r = e.reason, m = /([^\/\s(@]+\.js)[^:\s]*:(\d+)/.exec(String(r && r.stack || ''));
+        note('No se ha podido abrir el juego: ' + (r && r.message || r || 'error') + (m ? where(m[1], m[2]) : ''), true);
+      });
+      setTimeout(function () { note('Está tardando más de lo normal. Si no avanza, recarga la página.'); }, 30000);
+    })();
+  </script>
 
   <!-- idioma (antes que nada: pide el diccionario y traduce la página; ver js/i18n.js) -->
   <script src="js/i18n.js"></script>
-  <script src="js/pixel.js"></script>
+  <!-- el motor de pixel art. Se llamaba js/pixel.js hasta el 09-12-2026: los bloqueadores de anuncios con la lista de
+       AdGuard (regla «/js/pixel.js», la de los píxeles de seguimiento) lo bloqueaban y el juego no arrancaba (visto en
+       un iPhone). No volver a llamarlo así -->
+  <script src="js/dibujo.js"></script>
   <script src="js/data/characters.js"></script>
   <script src="js/data/levels.js"></script>
   <!-- tabla de tipos: los tipos de los personajes, los jefes y los ataques (después de sus fichas) -->

@@ -1927,7 +1927,7 @@ la animación de la Invocación se piden cuando hacen falta. Si una descarga fal
 la red…), **se vuelve a pedir sola** pasados 4 s (`SS.IMG_RETRY`), con `?r=` para que no la sirva la caché, en vez de
 quedarse rota hasta recargar la página como antes (un diseño que se quedaba en su forma provisional, un jefe que no
 salía):
-- Imágenes que se dibujan en un lienzo: `SS.img(src)` y `SS.imgOk(im)` (`js/pixel.js`), que usan los diseños de las
+- Imágenes que se dibujan en un lienzo: `SS.img(src)` y `SS.imgOk(im)` (`js/dibujo.js`), que usan los diseños de las
   técnicas (`artImg` en `js/attacks.js`), los iconos ilustrados en los lienzos (`js/sprites/icons.js`), los retratos y
   las fotos (`js/ui.js`).
 - Hojas de animación (`need` y `get` en `js/sprites/anim.js`): una que falló se vuelve a pedir la próxima vez que haga
@@ -5285,7 +5285,7 @@ enemigos de un tipo y de jefes (`evo`, `killsType`, `boss`) y la tecla del defin
 
 ```
 index.html, css/style.css
-js/pixel.js            motor de pixel art (rasterizado, contornos, sombreado)
+js/dibujo.js           motor de pixel art (rasterizado, contornos, sombreado); antes pixel.js, nombre que bloquean los bloqueadores de anuncios
 js/sprites/            anim.js (animación de los personajes; descarga sus hojas bajo demanda), icons.js (iconos de la interfaz),
                        fx.js (humo, anillos, portal de las grietas, flecha, números y FX.pixCell para el pixel art)
 js/data/               characters.js (rarezas, animes y personajes), levels.js (terrenos, grietas,

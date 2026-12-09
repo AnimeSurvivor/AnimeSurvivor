@@ -453,6 +453,10 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 /* pantalla de carga: el logo y una línea de luz que corre debajo */
 #boot { background: radial-gradient(circle at 50% 42%, #1c2023, #0b0d0f 72%); font-size: 14px; font-weight: 800; letter-spacing: .04em; color: var(--acc-ink); }
 #boot::after { content: ''; width: 140px; height: 3px; border-radius: 99px; background: linear-gradient(90deg, transparent, var(--acc-ink), transparent) no-repeat; background-size: 40% 100%; background-color: rgba(255,255,255,.08); animation: glLoad 1.3s var(--ease) infinite; }
+/* lo que sale en la pantalla de carga si el juego no llega a arrancar (ver index.html, 09-12-2026): un error, en rojo
+   claro y con letra normal (se puede seleccionar para copiarlo), o el aviso de que tarda */
+#boot-err { order: 3; max-width: min(92vw, 560px); margin: 0; padding: 0 16px; font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1.45; text-align: center; white-space: pre-line; color: rgba(255,255,255,.72); user-select: text; -webkit-user-select: text; }
+#boot-err.err { color: #ff9b9b; }
 @keyframes glLoad { from { background-position: -60% 0; } to { background-position: 160% 0; } }
 /* Cuenta (sin sesión): la tarjeta centrada */
 .login { margin: 7vh auto; padding: 26px 28px; border-radius: var(--r-xl); }
