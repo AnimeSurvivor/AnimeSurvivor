@@ -2339,6 +2339,7 @@
       for (const p of this.proj) { const A = p.prof && SS.ATTACKS && SS.ATTACKS[p.prof]; if (A) { A.draw(this, ctx, p, cx, cy); if (!cover && near(p.x, p.y)) cover = true; } }
       for (const f of this.fx) if (!f.under && !f.ysort && mine(f)) { this.drawFx(ctx, f, cx, cy); if (!cover && (f.part === 'beam' || near(f.x, f.y))) cover = true; }
       if (cover && !this.over) { this.drawPlayer(ctx, cx, cy, null, true); this.drawAura(ctx, cx, cy, true); }
+      if (this.eproj.length) this.drawEProjPaths(ctx, cx, cy); // (debajo de los proyectiles: su trayectoria, ver abajo)
       for (const q of this.eproj) this.drawEProj(ctx, q, cx, cy);
       for (const f of this.fx) if (!f.under && !f.ysort && !mine(f)) this.drawFx(ctx, f, cx, cy);
       this.world.drawClouds(ctx, cx, cy, vw, vh, this.realTime);
@@ -2647,6 +2648,24 @@
     // Escala de dibujo de un jefe: BOSS_SIZE, ajustada como pxScale para que cada píxel de su hoja ocupe un número entero
     // de píxeles de pantalla (nítido) si con eso no cambia más de un 10 %
     bossScale(set) { return BOSS_SIZE * SS.Anim.crisp({ k: set.k / BOSS_SIZE }, this.rs); }
+    // Trayectoria de los proyectiles enemigos (09-12-2026, a petición: que se vean y se esquiven mejor): una línea fina
+    // discontinua, del color del proyectil y muy tenue, que sale de delante de él en la dirección en la que vuela y se
+    // desvanece en lo que recorrerá en ~0,7 s (nunca más allá de donde se deshará). Las rayas avanzan con él
+    drawEProjPaths(ctx, cx, cy) {
+      const vw = this.vw, vh = this.vh;
+      ctx.save(); ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.setLineDash([5, 5]);
+      for (const q of this.eproj) {
+        const sp = Math.hypot(q.vx, q.vy); if (sp < 20) continue;
+        const L = Math.min(sp * 0.7, sp * Math.max(0, q.life), 170); if (L < 12) continue;
+        const ux = q.vx / sp, uy = q.vy / sp, s0 = (q.r || 4) + 5, x0 = q.x - cx + ux * s0, y0 = q.y - cy + uy * s0, x1 = x0 + ux * L, y1 = y0 + uy * L;
+        if (Math.max(x0, x1) < -10 || Math.min(x0, x1) > vw + 10 || Math.max(y0, y1) < -10 || Math.min(y0, y1) > vh + 10) continue;
+        let col = q.col || q.color || (this.boss && this.boss.col); if (typeof col !== 'string') col = '#ff6a5a'; const g = ctx.createLinearGradient(x0, y0, x1, y1);
+        g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.strokeStyle = g; ctx.globalAlpha = 0.3; ctx.lineDashOffset = -((q.t || 0) * sp) % 10;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      }
+      ctx.restore();
+    }
     // Proyectil de un enemigo: el de una técnica lo dibuja su perfil (js/attacks.js); el del jefe, una esfera de energía
     // de su color, con estela
     drawEProj(ctx, q, cx, cy) {
