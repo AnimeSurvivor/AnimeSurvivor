@@ -208,6 +208,14 @@
   // FINAL_T: segundo en que llega el jefe final (minuto 30). WAVE_T: cada cuántos segundos sube un escalón la dificultad
   // (escalón 1 al empezar, 16 al minuto 30; sigue subiendo después)
   const FINAL_T = 30 * 60, WAVE_T = 120;
+  // El «alcance» de cada tipo de ataque (perfil de js/attacks.js), lo que agranda el alcance de las habilidades pasivas
+  // de los personajes (pasCast; 09-12-2026): la distancia a la que llega o a la que busca enemigos. El Ataque en círculo
+  // bajo el jugador no tiene (su radio es su área)
+  const PAS_RANGE = {
+    recto: ['range', 'reach'], linea: ['len'], estallido: ['range'], meteoritos: ['reach'], teledirigido: ['seek'],
+    invocacion: ['seek', 'leash'], trampa: ['range'], orbital: ['orbit', 'range'], desplegable: ['range', 'seek'],
+    frontal: ['len'], barrido: ['len'], teletransporte: ['seek'], zona: ['range'],
+  };
   // la mitad del lado de la arena cuadrada de las grietas (desde el 02-12-2026: 328, la superficie del círculo de 370 px
   // de radio que era desde el 21-11-2026; antes, 230)
   const RIFT_R = 328;
@@ -533,7 +541,10 @@
         attacks: [], passives: {}, special: null, hp: 1, hitT: 0, rerolls: 1, regenAcc: 0,
         // las habilidades que tiene selladas con el Fūinjutsu del Entrenamiento (09-12-2026): no salen en las cartas
         sealed: SS.sealedOf ? SS.sealedOf(cs, this.cfg.charId) : [],
+        // (su habilidad pasiva, 09-12-2026: cuándo recibió daño por última vez y si ya ha usado la de volver a la vida)
+        lastHurt: 0, revived: false,
       };
+      this.pasInit();
       // (solo si es de su tipo: SS.jutsuFits, desde el 05-12-2026)
       for (const id of this.cfg.loadout) if (SS.jutsuReady(id) && (!SS.jutsuFits || SS.jutsuFits(ch, id))) this.P.attacks.push({ id, lvl: 1, t: rand(0.2, 0.8), st: {} });
       // los niveles base de sus habilidades pasivas, comprados en su Entrenamiento: empieza la partida con ellas ya a ese
@@ -594,11 +605,114 @@
       S.fortuna = add.fortuna || 0;
       // (hasta el 02-12-2026 había más, que nada daba ya: vida fija, recarga, daño crítico, suerte, proyectiles extra,
       // duración, esquiva, espinas, robo de vida, revivir y la reducción de daño de las evoluciones y las mejoras temporales)
+      // Su habilidad pasiva (09-12-2026, js/data/pasivas.js), lo que es fijo: multiplica lo de arriba (+20 % de vida =
+      // ×1,2) y suma puntos de crítico y de esquiva (la de solo unos tipos de golpe, en hurtPlayer). regen: un tanto por
+      // uno de la vida máxima por segundo. gold y luck: ShuriKoins de más (endRun) y suerte (más objetos y llaves)
+      if (this.pas) {
+        const ps = (k) => this.pasSum(k);
+        S.hpMax = Math.round(S.hpMax * (1 + ps('hp')));
+        S.spd *= 1 + ps('spd');
+        S.xp *= 1 + ps('xp');
+        S.magnet *= 1 + ps('magnet');
+        S.crit += ps('crit');
+        S.dodge = Math.min(0.5, S.dodge + this.pasSum('dodge', (f) => !f.from));
+        S.regen += S.hpMax * ps('regen');
+        S.gold = ps('gold'); S.luck = ps('luck');
+      }
       const old = this.S;
       this.S = S;
       P.hpMax = S.hpMax;
       if (!first && old && S.hpMax > old.hpMax) P.hp += S.hpMax - old.hpMax;
       P.hp = Math.min(P.hp, P.hpMax);
+    }
+
+    // ================= HABILIDAD PASIVA DEL PERSONAJE =================
+    // (09-12-2026, a petición; los datos y el formato de cada efecto, en js/data/pasivas.js.) Una por personaje, siempre
+    // activa, sin niveles ni efectos visuales. this.pas: sus efectos por lo que mejoran ({ dmg: [efectos], cast: […] });
+    // null si no tiene. Lo fijo va en recalc; lo demás, en el momento: al golpear (pasDmg, pasCritDmg), al lanzar una
+    // técnica (pasCast, desde js/attacks.js), al recibir daño (hurtPlayer), al curarse (heal), al caer (pasRevive)…
+    pasInit() {
+      const pv = SS.pasivaOf ? SS.pasivaOf(this.cfg.charId) : null, M = {};
+      for (const f of (pv && pv.fx) || []) (M[f.k] || (M[f.k] = [])).push(f);
+      this.pas = pv ? M : null; this.pasName = pv ? pv.name : '';
+    }
+    // lo que suman sus efectos k que cumplen ok(f) (sin ok, todos)
+    pasSum(k, ok) { const L = this.pas && this.pas[k]; if (!L) return 0; let s = 0; for (const f of L) if (!ok || ok(f)) s += f.v; return s; }
+    // ¿se cumple lo que pide el efecto f de la vida del personaje (hp) y del tiempo sin recibir daño (calm)?
+    pasHp(f) {
+      if (!f.hp && !f.calm) return true;
+      const P = this.P, k = P.hp / P.hpMax;
+      if (f.hp === 'low' ? !(k < 1 / 3) : f.hp === 'half' ? !(k < 0.5) : f.hp === 'over50' ? !(k > 0.5) : f.hp === 'over80' ? !(k > 0.8) : false) return false;
+      return !f.calm || this.time - (P.lastHurt || 0) >= f.calm;
+    }
+    // ¿se cumple lo que pide el efecto f del enemigo e (vs, vsTipo)? Antes de restarle el golpe. El jefe final, con su vida
+    // infinita, nunca está «con la vida completa», «con más del 75 %» ni «con menos del 30 %»
+    pasVs(f, e) {
+      if (f.vsTipo && !(e.tipos || []).some((t) => f.vsTipo.includes(t))) return false;
+      if (!f.vs) return true;
+      const fin = isFinite(e.hpMax) && e.hpMax > 0, k = fin ? e.hp / e.hpMax : 1, P = this.P;
+      switch (f.vs) {
+        case 'big': return !!(e.elite || e.boss);
+        case 'boss': return !!e.boss;
+        case 'normal': return !e.elite && !e.boss;
+        case 'near': return Math.hypot(e.x - P.x, e.y - P.y) - (e.r || 0) < SS.PAS_NEAR;
+        case 'far': return Math.hypot(e.x - P.x, e.y - P.y) - (e.r || 0) > SS.PAS_FAR;
+        case 'over75': return fin && k > 0.75;
+        case 'full': return fin && e.hp >= e.hpMax;
+        case 'under30': return fin && k < 0.3;
+        case 'under25': return fin && k < 0.25;
+        case 'held': return e.held > this.time;
+        case 'slowed': return e.held > this.time || this.world.slowAt(e.x, e.y) < 1; // (el agua los frena)
+        case 'dot': return e.burnT > this.time || e.dotT > this.time; // (quemaduras, o un golpe de daño continuo hace poco: hitEnemy)
+      }
+      return false;
+    }
+    // lo que cuenta un efecto «por cada…» (per): los tipos de ataque distintos que lleva (perfiles de js/attacks.js; se
+    // recuentan al conseguir otra técnica: en partida solo se añaden) o los escalones de dificultad superados (wave: uno
+    // cada WAVE_T s)
+    pasPer(per) {
+      if (per === 'wave') return Math.max(0, this.wave() - 1);
+      const P = this.P;
+      if (P._profKey !== P.attacks.length) { const s = new Set(); for (const a of P.attacks) { const J = SS.JUTSU[a.id]; if (J && J.prof) s.add(J.prof); } P._profKey = P.attacks.length; P._profN = s.size; }
+      return P._profN;
+    }
+    // Cuánto multiplica la pasiva un golpe a e (tp: el tipo del golpe; tm: su multiplicador de la tabla de tipos; o: el de
+    // hitEnemy, con src, la técnica, y dot, si es daño continuo)
+    pasDmg(e, tp, tm, o) {
+      const L = this.pas && this.pas.dmg; if (!L) return 1;
+      let s = 0;
+      for (const f of L) {
+        if ((f.tipo && !f.tipo.includes(tp)) || (f.dot && !o.dot) || (f.weak && !(tm < 1))) continue;
+        if (f.prof) { const J = SS.JUTSU && SS.JUTSU[o.src]; if (!J || !f.prof.includes(J.prof)) continue; }
+        if (!this.pasHp(f) || !this.pasVs(f, e)) continue;
+        s += f.per ? Math.min(f.max || Infinity, f.v * this.pasPer(f.per)) : f.v;
+      }
+      return 1 + s;
+    }
+    // lo que suma la pasiva al ×1,5 de un crítico de tipo tp
+    pasCritDmg(tp) { return this.pasSum('critDmg', (f) => (!f.tipo || f.tipo.includes(tp)) && this.pasHp(f)); }
+    // Al lanzar la técnica J (js/attacks.js → SS.Weapons, con sus estadísticas s ya calculadas): la velocidad de
+    // lanzamiento, el área, el alcance, la duración y la fuerza de atracción de la pasiva, si le tocan (por su tipo, su
+    // tipo de ataque, si inmoviliza o hace daño continuo, o la vida del personaje ahora). El daño va aparte, al golpear
+    pasCast(s, J) {
+      const M = this.pas; if (!M || !J) return s;
+      const pr = J.prof, ctl = pr === 'zona' || (pr === 'trampa' && !!(J.art && J.art.trap && J.art.trap.hold)), dot = pr === 'trampa' || pr === 'zona' || s.burn > 0;
+      const ok = (f) => (!f.tipo || f.tipo.includes(J.tipo)) && (!f.prof || f.prof.includes(pr)) && (!f.ctl || ctl) && (!f.dot || dot) && this.pasHp(f);
+      let k;
+      if (M.cast && (k = this.pasSum('cast', ok))) s.cd = Math.max(0.05, s.cd / (1 + k));
+      if (M.area && (k = this.pasSum('area', ok))) { if (s.r) s.r *= 1 + k; if (s.w) s.w *= 1 + k; s.areaK = 1 + k; }
+      if (M.range && (k = this.pasSum('range', ok))) for (const n of PAS_RANGE[pr] || []) if (s[n]) s[n] *= 1 + k;
+      if (M.dur && (k = this.pasSum('dur', ok))) { if (s.dur) s.dur *= 1 + k; if (s.burn) s.burn *= 1 + k; }
+      if (M.pull && s.pull && (k = this.pasSum('pull', ok))) s.pull *= 1 + k;
+      return s;
+    }
+    // Inmortalidad y Milagro de Nanika (revive): al recibir daño letal vuelve con v × su vida máxima, una vez por partida
+    // (no ante el mordisco o el contacto del jefe final: ver hurtPlayer). Salta el nombre de la pasiva, en verde
+    pasRevive() {
+      const P = this.P, v = this.pasSum('revive'); if (!v || P.revived) return false;
+      P.revived = true; P.hp = Math.max(1, Math.round(P.hpMax * v)); P.inv = Math.max(P.inv, 1);
+      this.num(P.x, P.y - 52, this.pasName, '#7aff8a', true);
+      return true;
     }
     // (El Kawarimi, un dash con un instante de invulnerabilidad con Espacio/Shift o su botón, se quitó el 20-11-2026: el
     // dash ya no es de todos. P.dashT, P.dvx y P.dvy sirven para el empujón de la onda de los jefes, que lo desplaza, y
@@ -841,7 +955,7 @@
       if (P.warp) { P.dashT = 0; P.warp.hide = Math.max(0, P.warp.hide - dt); if ((P.warp.left -= dt) <= 0) P.warp = null; }
       else if (P.dashT > 0) { P.dashT -= dt; this.world.move(P, P.dvx * dt, P.dvy * dt); }
       else { const sp = S.spd * this.world.slowAt(P.x, P.y) * (zone === 'elec' ? ZONES.spd : 1); this.world.move(P, mx * sp * dt, my * sp * dt); }
-      if (zone === 'lava' && P.hp > 0) { if (!(P.burnT > 0)) P.burnTick = 0; P.burnT = ZONES.burn.dur; }
+      if (zone === 'lava' && P.hp > 0) { if (!(P.burnT > 0)) P.burnTick = 0; P.burnT = ZONES.burn.dur * (1 - Math.min(0.9, this.pasSum('debuffIn'))); } // (menos con Sello Mágico, la pasiva de Nero)
       if (P.burnT > 0) { P.burnT -= dt; P.burnTick -= dt; if (P.burnTick <= 0) { P.burnTick += ZONES.burn.every; this.burnPlayer(); } }
       if (zone === 'heal' && P.hp > 0) { P.healTick = (P.healTick || 0) - dt; if (P.healTick <= 0) { P.healTick = ZONES.heal.every; this.heal(Math.max(ZONES.heal.min, P.hpMax * ZONES.heal.pct)); } }
       else P.healTick = 0;
@@ -879,8 +993,10 @@
       this.cam.x += (tx - this.cam.x) * kc;
       this.cam.y += (ty - this.cam.y) * kc;
     }
-    heal(n, show = true) {
+    // (item: un consumible, el ramen. La habilidad pasiva del personaje puede curar más: heal, todo; healItem, el ramen)
+    heal(n, show = true, item) {
       const P = this.P; if (P.hp <= 0) return;
+      if (this.pas) n *= 1 + this.pasSum('heal', (f) => this.pasHp(f)) + (item ? this.pasSum('healItem') : 0);
       const before = P.hp; P.hp = Math.min(P.hpMax, P.hp + n);
       if (show && P.hp - before >= 1) this.num(P.x, P.y - 42, '+' + Math.round(P.hp - before), '#7aff8a');
     }
@@ -890,10 +1006,10 @@
       const P = this.P; if (P.hp <= 0 || this.over || P.warp) return;
       if (this.inRift && this.inRift.state === 'won') return;
       const d = Math.max(ZONES.burn.min, P.hpMax * ZONES.burn.pct);
-      P.hp -= d; P.hitT = 0.12;
+      P.hp -= d; P.hitT = 0.12; P.lastHurt = this.time;
       this.stats.dmgTaken = (this.stats.dmgTaken || 0) + d;
       this.num(P.x + rand(-4, 4), P.y - 38, Math.round(d), '#ff8a2a');
-      if (P.hp <= 0) { if (this.inRift) this.riftLost(); else { P.hp = 0; this.endRun(); } }
+      if (P.hp <= 0) { if (this.pas && this.pasRevive()) return; if (this.inRift) this.riftLost(); else { P.hp = 0; this.endRun(); } }
     }
     // Fuego sobre el personaje mientras se quema (la lava) y chispas a sus pies sobre la electricidad: píxeles sueltos del
     // tamaño de los del suelo (0,5 px del juego)
@@ -960,17 +1076,26 @@
       // Ultra Instinto (Entrenamiento, 09-12-2026): a veces lo esquiva. No hace daño, salta «¡Esquiva!» y queda el mismo
       // instante de invulnerable que tras un golpe (así el que sigue tocándole no vuelve a probar en cada fotograma). Los
       // golpes mortales (el jefe final) no se esquivan
-      if (!lethal && S.dodge > 0 && Math.random() < S.dodge) {
+      // tabla de tipos: el tipo del golpe contra los del personaje (con dos, la media; js/data/tipos.js)
+      const tp = typeof src === 'string' ? src : src && src.tipos ? src.tipos[0] : null, tm = lethal || !tp ? 1 : SS.tipoMulVs(tp, P.tipos);
+      // (y la esquiva de su habilidad pasiva: la de cualquier golpe ya va en S.dodge; la de solo unos tipos, aquí)
+      const dodge = Math.min(0.5, S.dodge + (this.pas && this.pas.dodge && tp ? this.pasSum('dodge', (f) => !!f.from && f.from.includes(tp)) : 0));
+      if (!lethal && dodge > 0 && Math.random() < dodge) {
         P.inv = 0.45;
         this.num(P.x, P.y - 38, '¡Esquiva!', '#9fe8ff', true);
         this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 6, r1: 22, c: '#cfefff', life: 0.25 });
         return;
       }
       const red = S.armor / (S.armor + 15);
-      // tabla de tipos: el tipo del golpe contra los del personaje (con dos, la media; js/data/tipos.js)
-      const tp = typeof src === 'string' ? src : src && src.tipos ? src.tipos[0] : null, tm = lethal || !tp ? 1 : SS.tipoMulVs(tp, P.tipos);
-      const d = lethal ? P.hp : Math.max(1, dmg * tm * (1 - red));
-      P.hp -= d; P.inv = 0.45; P.hitT = 0.18; P.hurtT = P.set && P.set.anims.hurt ? P.set.anims.hurt.dur : 0.25;
+      let d = lethal ? P.hp : Math.max(1, dmg * tm * (1 - red));
+      // menos daño por su habilidad pasiva (dmgIn: según el tipo del golpe, su vida, si viene de cerca o si es eficaz
+      // contra él; hasta un 60 % entre todo)
+      if (!lethal && this.pas && this.pas.dmgIn) {
+        const near = !!src && typeof src === 'object' && src.x !== undefined && Math.hypot(src.x - P.x, src.y - P.y) - (src.r || 0) < SS.PAS_NEAR;
+        const k = Math.min(0.6, this.pasSum('dmgIn', (f) => (!f.from || f.from.includes(tp)) && (!f.near || near) && (!f.eff || tm > 1) && this.pasHp(f)));
+        d = Math.max(1, d * (1 - k));
+      }
+      P.hp -= d; P.inv = 0.45; P.hitT = 0.18; P.hurtT = P.set && P.set.anims.hurt ? P.set.anims.hurt.dur : 0.25; P.lastHurt = this.time;
       this.stats.dmgTaken = (this.stats.dmgTaken || 0) + d;
       this.num(P.x, P.y - 38, Math.round(d), tm > 1 ? TIPO_NUM.hurtEff : tm < 1 ? TIPO_NUM.hurtWeak : '#ff5a5a', tm > 1);
       this.cam.shake = Math.max(this.cam.shake, lethal ? 8 : 3);
@@ -978,6 +1103,7 @@
       if (this.pad && SS.Input) SS.Input.vibrate(this.save.settings, Math.min(1, 0.35 + (d / P.hpMax) * 3), 0.3, lethal ? 400 : 140);
       SS.Audio && SS.Audio.sfx('hurt');
       if (P.hp <= 0) {
+        if (!lethal && this.pas && this.pasRevive()) return; // (Inmortalidad, Milagro de Nanika: una vez por partida)
         if (this.inRift) this.riftLost(); // en una grieta, solo te expulsa
         else { P.hp = 0; this.endRun(); }
       }
@@ -1358,8 +1484,11 @@
       const J = o.tipo === undefined && o.src && SS.JUTSU ? SS.JUTSU[o.src] : null, tp = o.tipo || (J && J.tipo);
       const tm = tp && e.tipos && e.tipos.length ? SS.tipoMulVs(tp, e.tipos) : 1;
       dmg *= tm;
+      // la habilidad pasiva del personaje (pasDmg; no en el Sello explosivo, que ya mata o quita un trozo fijo)
+      if (this.pas && o.src !== 'bomba') dmg *= this.pasDmg(e, tp, tm, o);
+      if (o.dot) e.dotT = this.time + 0.75; // (con daño continuo encima: las Trampas y el Círculo a distancia lo renuevan cada 0,5 s)
       let crit = false;
-      if (!o.noCrit && Math.random() < S.crit) { dmg *= 1.5 + (S.critDmg || 0); crit = true; } // (el crítico: ×1,5; más con el Destello Negro)
+      if (!o.noCrit && Math.random() < S.crit) { dmg *= 1.5 + (S.critDmg || 0) + (this.pas && this.pas.critDmg ? this.pasCritDmg(tp) : 0); crit = true; } // (el crítico: ×1,5; más con el Destello Negro y la pasiva)
       dmg = Math.max(1, dmg);
       const dealt = Math.min(dmg, e.hp);
       e.hp -= dmg; e.flash = 0.08;
@@ -1381,13 +1510,13 @@
       e.dead = true; e.deadT = 0;
       this.stats.kills++;
       this.dropXp(e.x, e.y, e.xp);
-      const r = Math.random();
+      const luck = 1 + (this.S.luck || 0), r = Math.random() / luck; // (la suerte de la pasiva: todo un poco más a menudo)
       if (e.elite) {
         this.stats.elites++;
         this.rollKey('elite', e.x + 6, e.y); // (a veces, una llave: SS.KEY_DROPS)
         // (el Pergamino secreto, una subida de nivel más, la mitad de las veces, se quitó del juego el 21-11-2026, y los
         // tickets de invocación, el 01-12-2026)
-        if (Math.random() < 0.35) this.drop('ramen', e.x, e.y + 6);
+        if (Math.random() < 0.35 * luck) this.drop('ramen', e.x, e.y + 6);
         this.drop('ryo', e.x, e.y - 4, Math.round(rand(10, 25)));
       } else {
         if (r < 0.013) this.drop('ramen', e.x, e.y);
@@ -1520,7 +1649,7 @@
         }
         case 'slam': { const n = ph2 ? 4 : 3; for (let i = 0; i < n; i++) { const x = P.x + (i ? rand(-40, 40) : 0), y = P.y + (i ? rand(-40, 40) : 0); this.tele.push({ type: 'circle', x, y, r: 30, t: 0.9 + i * 0.12, tMax: 0.9 + i * 0.12, onEnd: () => { this.explodeAt(x, y, 30, dm * 1.1, true, e); } }); } break; }
         case 'meteor': { const n = ph2 ? 12 : 8; for (let i = 0; i < n; i++) { const x = P.x + rand(-110, 110), y = P.y + rand(-80, 80); this.tele.push({ type: 'circle', x, y, r: 24, t: 0.8 + i * 0.12, tMax: 0.8 + i * 0.12, meteor: true, onEnd: () => { this.explodeAt(x, y, 24, dm, true, e); } }); } break; }
-        case 'push': this.tele.push({ type: 'circle', x: e.x, y: e.y, r: 95, t: 0.9, tMax: 0.9, onEnd: () => { this.addFx({ type: 'ring', x: e.x, y: e.y - 10, r0: 10, r1: 110, c: '#f2f0ff', life: 0.4 }); const dd = Math.hypot(P.x - e.x, P.y - e.y); if (dd < 95) { this.hurtPlayer(dm * 1.2, e); P.dvx = ((P.x - e.x) / dd) * 420; P.dvy = ((P.y - e.y) / dd) * 420; P.dashT = 0.2; } this.cam.shake = 8; } }); break;
+        case 'push': this.tele.push({ type: 'circle', x: e.x, y: e.y, r: 95, t: 0.9, tMax: 0.9, onEnd: () => { this.addFx({ type: 'ring', x: e.x, y: e.y - 10, r0: 10, r1: 110, c: '#f2f0ff', life: 0.4 }); const dd = Math.hypot(P.x - e.x, P.y - e.y); if (dd < 95) { this.hurtPlayer(dm * 1.2, e); const kb = 420 * (1 - Math.min(0.9, this.pasSum('kbIn'))); P.dvx = ((P.x - e.x) / dd) * kb; P.dvy = ((P.y - e.y) / dd) * kb; P.dashT = 0.2; } this.cam.shake = 8; } }); break;
         case 'beam': { const L = Math.max(30, 260 * this.world.rayClip(e.x, e.y, e.x + Math.cos(a) * 260, e.y + Math.sin(a) * 260)), x2 = e.x + Math.cos(a) * L, y2 = e.y + Math.sin(a) * L; e.pat = 'beamWait'; e.patT = 1.1; this.tele.push({ type: 'line', x: e.x, y: e.y - 20, x2, y2: y2 - 20, w: 18, t: 0.9, tMax: 0.9, onEnd: () => { if (segDist(P.x, P.y - 10, e.x, e.y - 20, x2, y2 - 20) < 14) this.hurtPlayer(dm * 1.4, e); this.cam.shake = 6; } }); break; }
         case 'teleport': { const tx = P.x + rand(-70, 70), ty = P.y + rand(-60, 60); this.addFx({ type: 'smoke', x: e.x, y: e.y - 20, life: 0.5, size: 1.4 }); e.x = tx; e.y = ty; this.addFx({ type: 'smoke', x: tx, y: ty - 20, life: 0.5, size: 1.4 }); this.tele.push({ type: 'timer', t: 0.35, tMax: 0.35, onEnd: () => { if (!e.dead) { const a2 = Math.atan2(P.y - e.y, P.x - e.x); for (let i = 0; i < 5; i++) shot(a2 + (i - 2) * 0.2); } } }); break; }
       }
@@ -1895,7 +2024,7 @@
       this.picks.push({ type: 'key', k, icon: 'k_' + k, v: 1, x, y, t: 0, pop: 0.45, vx: rand(-24, 24), vy: -80 });
     }
     // tirada de llave de una fuente de SS.KEY_DROPS (jefes, cofres, élites): suelta la que toque, o nada
-    rollKey(src, x, y) { const k = SS.keyDrop ? SS.keyDrop(src) : null; if (k) this.dropKey(k, x, y); }
+    rollKey(src, x, y) { const L = 1 + ((this.S && this.S.luck) || 0), k = SS.keyDrop ? SS.keyDrop(src, () => Math.random() / L) : null; if (k) this.dropKey(k, x, y); } // (con suerte, más a menudo)
     // Junta los orbes de experiencia de cada casilla de XP_MERGE.cell px en el primero de ellos, con lo que valían todos
     // (y el icono de su valor, el de mientras carga la imagen)
     clusterXp() {
@@ -1931,7 +2060,7 @@
       const P = this.P;
       switch (p.type) {
         case 'xp': this.gainXp(p.v); SS.Audio && SS.Audio.sfx('xp'); break;
-        case 'ramen': this.heal(P.hpMax * 0.25); this.stats.ramen++; this.num(P.x, P.y - 52, '¡RAMEN!', '#ffb05a'); SS.Audio && SS.Audio.sfx('ramen'); break;
+        case 'ramen': this.heal(P.hpMax * 0.25, true, true); this.stats.ramen++; this.num(P.x, P.y - 52, '¡RAMEN!', '#ffb05a'); SS.Audio && SS.Audio.sfx('ramen'); break;
         case 'ryo': this.stats.ryo += p.v; SS.Audio && SS.Audio.sfx('coin'); break;
         // llave de la Tienda: se apunta en la partida (se guarda al terminar, endRun) y sale «+1 Llave …» a la derecha
         case 'key': {
@@ -2222,7 +2351,7 @@
       else if (c.kind === 'up') { const a = P.attacks.find((x) => x.id === c.id); a.lvl++; if (SS.Weapons && SS.Weapons.levelUp) SS.Weapons.levelUp(this, a); } // (las Armas orbitales sacan ya las nuevas)
       else if (c.kind === 'pnew') P.passives[c.id] = 1;
       else if (c.kind === 'pup') P.passives[c.id]++;
-      else if (c.kind === 'ramen') this.heal(P.hpMax * 0.4);
+      else if (c.kind === 'ramen') this.heal(P.hpMax * 0.4, true, true);
       else if (c.kind === 'ryo') this.stats.ryo += 50;
       this.recalc();
     }
@@ -2311,13 +2440,15 @@
       // Codicia de Nami (Entrenamiento, 09-12-2026): un tanto por ciento más de todo, aparte en el resumen (ryoParts.fortuna)
       const base = Math.round(this.stats.ryo + timeRyo + clearRyo + killRyo);
       const fortuna = Math.round(base * (this.S.fortuna || 0));
-      const total = base + fortuna;
+      // y la habilidad pasiva que da más (Suerte del Campeón, de Mr. Satán: +20 %), también aparte (ryoParts.pasiva)
+      const pasiva = Math.round(base * (this.S.gold || 0));
+      const total = base + fortuna + pasiva;
       // llaves de la Tienda: las recogidas en la partida y, si llegó al minuto 30, la única que da siempre (desde el
       // 01-12-2026; antes, 2 tickets). Las dos están ya en stats.keys (collect, summonFinal)
       const keys = Object.assign({}, this.stats.keys);
       const result = {
         win, charId: this.cfg.charId, kills: this.stats.kills, time: this.time, lvl: P.lvl,
-        ryo: total, ryoParts: { botin: Math.round(this.stats.ryo), tiempo: timeRyo, victoria: clearRyo, bajas: killRyo, fortuna },
+        ryo: total, ryoParts: { botin: Math.round(this.stats.ryo), tiempo: timeRyo, victoria: clearRyo, bajas: killRyo, fortuna, pasiva, pasivaName: pasiva ? this.pasName : '' },
         keys, stats: this.stats, attacks: P.attacks.map((a) => ({ id: a.id, lvl: a.lvl })), passives: Object.assign({}, P.passives), special: P.special,
       };
       SS.Audio && SS.Audio.sfx('lose');

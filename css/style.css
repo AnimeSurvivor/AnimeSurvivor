@@ -759,6 +759,9 @@ table { border-collapse: collapse; }
    de las técnicas y de su tamaño (#hud-build .hs; hasta el 21-11-2026, arriba, delante de las pasivas, a 24 px) */
 .hs.spec { width: 24px; height: 24px; border-color: var(--sc, #ff8a1a); box-shadow: 0 0 0 2px var(--ink), 0 0 10px var(--sc, #ff8a1a); } .hs.spec img { width: 20px; height: 20px; }
 .k-spec { color: #ffb04a; }
+.k-own { color: #ffe27a; } /* (la habilidad pasiva del personaje, en la pausa: pauseGameHtml) */
+.pz-pas { flex-direction: column; align-items: center; gap: 1px; max-width: 360px; padding: 5px 12px; text-align: center; }
+.pz-pas b { font-weight: 800; color: var(--yellow); } .pz-pas span { line-height: 1.3; }
 #bossbar { position: absolute; left: 50%; transform: translateX(-50%); top: 112px; width: min(560px, 80vw); text-align: center; } /* (112: debajo del reloj, que lleva encima el terreno y los derrotados) */
 #bossbar .bname { font-size: 12px; font-family: var(--galmuri11); font-weight: 700; color: #ffd0d0; text-shadow: 2px 2px 0 #000; }
 #bossbar .bname small { color: var(--muted); font-size: 12px; font-family: var(--galmuri11); display: block; }
@@ -1834,6 +1837,11 @@ input[type=range]::-moz-range-track { background: var(--tp-0); }
 .cd-tp { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
 .cd-tp > small, .tp-row > small, .tp-own .tp-h > small { font-size: 12px; font-family: var(--galmuri11); color: var(--muted); }
 .cd-tp .tpill + .tpill { margin-left: 0; }
+/* su habilidad pasiva (09-12-2026; colPasivaHtml en js/ui.js): «Habilidad pasiva», su nombre y lo que hace */
+.cd-pas { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 10px; background: var(--well); border: 2px solid var(--line2); border-radius: 8px; }
+.cd-pas small { font-size: 11px; font-family: var(--galmuri11); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.cd-pas b { font-size: 14px; font-family: var(--galmuri11); font-weight: 800; color: var(--yellow); }
+.cd-pas-d { font-size: 12px; font-family: var(--galmuri11); color: var(--cream); line-height: 1.35; text-wrap: pretty; }
 .tp-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; font-size: 12px; font-family: var(--galmuri11); }
 .tp-l { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; }
 .tp-l .tpill + .tpill { margin-left: 0; }

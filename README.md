@@ -215,6 +215,25 @@ a petición del usuario: su código, sus estilos, sus imágenes y sus herramient
   Loja, ショップ, 상점, 商店; cajas: Box, Caisse, Caixa, ボックス, 박스, 箱 (distintas de los cofres de la partida); llaves:
   Key, Clé, Chave, キー, 열쇠, 钥匙.
 
+## Habilidad pasiva de cada personaje
+
+Desde el 09-12-2026 **cada personaje tiene una habilidad pasiva única** (la lista del usuario: nombre, descripción corta y
+números), en `js/data/pasivas.js` (`SS.PASIVAS[id] = { name, desc, fx }`). Funciona sola desde el principio de la
+partida: sin botón, sin efectos visuales, sin niveles y sin ocupar sitio entre las técnicas ni entre las pasivas de subir
+de nivel. Se ve en la ficha de la Colección (bajo sus tipos) y en la pausa («Pasiva del personaje»).
+
+- Cada efecto (`fx`) dice qué mejora (`k`: daño, daño crítico, crítico, velocidad de lanzamiento, área, alcance,
+  duración, atracción, velocidad, vida, experiencia, imán, curación, regeneración, esquiva, menos daño recibido, menos
+  retroceso, menos duración de lo malo, volver a la vida una vez, ShuriKoins, suerte) y cuándo (filtros: tipo del ataque,
+  tipo de ataque, daño continuo, control, vida del personaje, segundos sin recibir daño, cómo está el enemigo, su tipo…).
+  El formato completo, al principio del archivo.
+- Los aplica `js/game.js` (sección HABILIDAD PASIVA DEL PERSONAJE): lo fijo en `recalc`; el daño al golpear (`pasDmg`,
+  `pasCritDmg`); la velocidad de lanzamiento, el área, el alcance (`PAS_RANGE`: qué distancia es el alcance de cada tipo
+  de ataque) y la duración al lanzar cada técnica (`pasCast`, desde `SS.Weapons` en `js/attacks.js`); lo demás en
+  `hurtPlayer`, `heal`, `burnPlayer`, `killEnemy`, `rollKey` y `endRun`. Todos los % multiplican: +25 % de daño = ×1,25.
+- «Cercanos» y «lejanos»: `SS.PAS_NEAR` (90 px) y `SS.PAS_FAR` (150 px). El retroceso (`kb`) no hace nada mientras ningún
+  ataque empuje (se quitaron el 02-12-2026).
+
 ## Tabla de tipos
 
 Desde el 03-12-2026 (la «V3» del usuario) **cada técnica tiene un tipo, y cada personaje y cada jefe, uno o dos**, y el
@@ -5314,6 +5333,7 @@ js/sprites/            anim.js (animación de los personajes; descarga sus hojas
 js/data/               characters.js (rarezas, animes y personajes), levels.js (terrenos, grietas,
                        habilidades especiales y jefes; los esbirros, SS.ENEMIES, se quitaron el 02-12-2026),
                        tipos.js (tabla de tipos: los 11 tipos y los de cada ataque, personaje y jefe),
+                       pasivas.js (la habilidad pasiva única de cada personaje),
                        jutsus.js (técnicas y pasivas), progression.js, charsheets.js y portraits.js (generados por tools/pack-characters.ps1 y tools/pack-portraits.ps1)
 assets/characters/     hojas de animación (src/<id>/ = originales, una por animación; <id>.png = fotogramas recortados,
                        sin las filas de $PL_SKIP)
