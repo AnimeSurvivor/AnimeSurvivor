@@ -3261,6 +3261,15 @@ todo el 02-12-2026). El empujón de la onda de los jefes, que usaba lo mismo, si
 
 ## Terreno de los mapas
 
+> **Desde el 09-12-2026 no hay mapas.** A petición del usuario se quitaron todos los mapas y todos sus elementos: los seis
+> escenarios de la partida, el Santuario Celestial (batalla final), el Coliseo Final (grietas), los mundos de cristal, el
+> suelo en pixel art, las mesetas, los charcos, las nubes y todos los obstáculos y la decoración (`js/suelo.js`,
+> `js/data/suelo.js`, `js/data/elementos.js`, `js/cristal.js`, `js/cristal-elementos.js`, `js/cielo.js`,
+> `assets/terrain/`, `dev/world.html`, `tools/pack-elementos.ps1`, `tools/pack-suelo.ps1` y el ajuste «Estilo de los
+> mapas»). `js/terrain.js` registra solo el bioma vacío `vacio` (un suelo liso de un color, sin nada encima) y
+> `SS.TERRAINS`, `SS.FINAL_TERRAIN` y `SS.RIFT_TERRAIN` lo usan los tres. Lo que sigue describe los mapas de antes: está
+> en el historial de git (el commit anterior a este cambio).
+
 Los escenarios por los que pasa la partida: 6 terrenos (uno cada 5 minutos) y uno más para el jefe final y las grietas
 (ver **La partida**). Desde el 02-12-2026 **todos tienen el mismo terreno**, generado por código (`js/terrain.js`; lo que
 hace cada parte en la partida, en `js/world.js` y `js/game.js`): de un escenario a otro solo cambian los colores de su

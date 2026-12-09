@@ -190,34 +190,22 @@
   SS.riftBosses = () => Object.keys(SS.BOSSES).filter((id) => SS.BOSSES[id].rift && SS.Anim && SS.Anim.has('boss:' + id));
 
   // ---------- Terrenos de la partida ----------
-  // Toda partida empieza en el primero y cambia al siguiente
-  // cada 5 minutos: 6 terrenos hasta el minuto 30. FINAL_TERRAIN es exclusivo del jefe final (minuto 30) y
-  // RIFT_TERRAIN, de las grietas dimensionales. biome: escenario ilustrado (js/terrain.js, hecho con tools/pack-terrain.ps1).
-  // Todos necesitan su escenario (el suelo neutro «vacio» para los que no lo tenían se quitó el 02-12-2026). Uno nuevo
-  // se recorta y se pone aquí su bioma y su nombre. (Los anteriores, el campo de entrenamiento y el claro del bosque, están en _retirado/terrenos/.)
-  // color: el del aviso con su nombre al llegar a él
-  SS.TERRAINS = [
-    { name: 'Bosque de Konoha', biome: 'bosque', color: '#9ad86a' }, // el primer mapa de toda partida
-    { name: 'Marineford', biome: 'marineford', color: '#9ac8ff' },
-    { name: 'Planeta Namek', biome: 'namek', color: '#7ae0c8' },
-    { name: 'Shibuya Town', biome: 'shibuya', color: '#c8a8ff' },
-    { name: 'Palacio de las Sombras', biome: 'palacio', color: '#d887ff' },
-    { name: 'Continente Oscuro', biome: 'continente', color: '#ff8a6a' },
-  ];
-  // El de la batalla final (desde el 05-12-2026) es el Santuario Celestial: una plataforma de mármol flotando entre las
-  // nubes, una ilustración del usuario que no se genera (js/cielo.js), cerrada por su barandilla y con la rosa de los
-  // vientos en el centro, alrededor del personaje cuando llega el jefe final. Hasta entonces era el Coliseo Final,
-  // una arena cerrada (un cuadrado de 992 px de lado, js/terrain.js), que sigue siendo el de las grietas (alrededor de su
-  // centro, de 656 px de lado)
-  SS.FINAL_TERRAIN = { name: 'Santuario Celestial', biome: 'cielo', color: '#8fd0ff' };
-  SS.RIFT_TERRAIN = { name: 'Coliseo Final', biome: 'coliseo', color: '#ffb04a' };
+  // Desde el 09-12-2026, SIN MAPAS: a petición del usuario se quitaron todos (los seis de la partida, el Santuario
+  // Celestial del jefe final y el Coliseo Final de las grietas) con todos sus elementos. Queda solo el bioma vacío
+  // «vacio» de js/terrain.js (un suelo liso, sin nada), el mismo para la partida, la batalla final y las grietas (que
+  // siguen cerradas en un cuadrado: ver enterRift en js/game.js). Sin nombre (name: ''), no sale el aviso del terreno.
+  // Un mapa nuevo se añade aquí con su bioma, su nombre y el color de su aviso (color); la partida cambia al siguiente
+  // de SS.TERRAINS cada 5 minutos.
+  SS.TERRAINS = [{ name: '', biome: 'vacio' }];
+  SS.FINAL_TERRAIN = { name: '', biome: 'vacio' };
+  SS.RIFT_TERRAIN = { name: '', biome: 'vacio' };
 
   // (Hasta el 29-11-2026 había 6 territorios, SS.LEVELS: cada partida era de uno, con su dificultad y su música, y
   // aguantar 30 minutos desbloqueaba el siguiente. Se quitaron: están en _retirado/territorios/. Toda partida es igual.)
 
   // ---------- Grietas dimensionales ----------
   // Se abren de vez en cuando durante la partida (si hay algún jefe de grieta: SS.riftBosses). Dentro se lucha contra
-  // un jefe al azar en el terreno de las grietas (SS.RIFT_TERRAIN, el Coliseo Final) cerrado en un cuadrado; al entrar, su nombre
+  // un jefe al azar en el terreno de las grietas (SS.RIFT_TERRAIN) cerrado en un cuadrado; al entrar, su nombre
   // en grande (UI.riftIntro); al derrotarlo se gana una habilidad especial (SS.SPECIALS, abajo) (y hasta el 01-12-2026, 5 tickets de invocación).
   // (Hasta el 21-11-2026 cada grieta tenía dos reliquias, relics, que se elegían al ganar: se quitaron; están en
   // _retirado/reliquias-dimensionales/.)
