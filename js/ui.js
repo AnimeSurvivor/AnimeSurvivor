@@ -1711,7 +1711,7 @@
   // Es el del personaje elegido (el de la caja de la pantalla de inicio, que se ve a su lado): todo lo que se compra se
   // guarda en su ficha (d.chars[id]) y solo cuenta en sus partidas (desde el 18-11-2026; antes era de toda la cuenta).
   // Va en pestañas (trTab, las de Ajustes: .set-tabs .atab), y se recuerda la abierta mientras el juego está abierto:
-  // - Pasivas (la primera): arriba, en su propio apartado, el Movimiento Inicial (desde el 08-12-2026, a petición: una
+  // - Pasivas (la primera): debajo de las mejoras (arriba hasta el 09-12-2026), en su propio apartado, el Movimiento Inicial (desde el 08-12-2026, a petición: una
   //   mejora de un solo nivel, la `pick` de SS.TRAINING, con el icono de las habilidades). Sin ella, el personaje empieza
   //   siempre con su habilidad básica (el `start` de su ficha, Save.freeStart); con ella, se elige con cuál empieza entre
   //   todas las que puede usar (SS.charJutsus), sin comprarlas una a una: tocar un icono la elige (en pantallas táctiles,
@@ -1790,8 +1790,9 @@
     const ch = SS.CHARS[id];
     skTipHide();
     if (trTab === 'tipos') { body.innerHTML = `<div class="panel tr-tipos">${tiposTableHtml(ch.tipos)}</div>`; return; }
-    body.innerHTML = trStartHtml(id)
-      + `<p class="muted tr-intro">Sube su nivel base: ${ch.short} empezará cada partida con ellas ya a ese nivel, y al subir de nivel podrás seguir mejorándolas desde ahí.</p><div class="grid train">${SS.TRAINING.filter((t) => !t.pick).map((t) => upCard(id, t)).join('')}</div>`;
+    // primero las pasivas y debajo el Movimiento Inicial (09-12-2026, a petición; el 08-12-2026 iba arriba)
+    body.innerHTML = `<p class="muted tr-intro">Sube su nivel base: ${ch.short} empezará cada partida con ellas ya a ese nivel, y al subir de nivel podrás seguir mejorándolas desde ahí.</p><div class="grid train">${SS.TRAINING.filter((t) => !t.pick).map((t) => upCard(id, t)).join('')}</div>`
+      + trStartHtml(id);
     trBindStart(id);
     trBindUp(id, $('.grid.train', body));
   }
