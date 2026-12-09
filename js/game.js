@@ -537,6 +537,9 @@
         // está, es invulnerable y no se controla (ver updatePlayer). warpFree: hasta cuándo no puede empezar otra
         warp: null, warpFree: 0,
         lvl: 1, xp: 0, xpNext: this.xpNeed(1), set, ch, charId: this.cfg.charId, rank: cs.rank || 0,
+        // su voluntad (09-12-2026, js/data/voluntades.js): la elegida con un Sello de Voluntad o la innata. Mueve sus
+        // estadísticas permanentes (recalc) y no cambia en toda la partida
+        will: SS.willOf ? SS.willOf(this.cfg.charId, cs) : null,
         tipos: (ch && ch.tipos) || [], // sus tipos (tabla de tipos): cuánto daño le hace cada golpe, en hurtPlayer
         attacks: [], passives: {}, special: null, hp: 1, hitT: 0, rerolls: 1, regenAcc: 0,
         // las habilidades que tiene selladas con el Fūinjutsu del Entrenamiento (09-12-2026): no salen en las cartas
@@ -586,16 +589,19 @@
       for (const t of SS.TRAINING) { const l = tr[t.id] || 0; if (l && t.s) put(t.s, l); } // (los niveles base de las pasivas ya van en P.passives)
       for (const pid in P.passives) { const pp = SS.PASSIVES[pid], l = P.passives[pid]; put(pp.s, l); if (pp.top && l >= pp.max) put(pp.top); }
       if (P.special && SS.SPECIALS && SS.SPECIALS[P.special]) put(SS.SPECIALS[P.special].s); // su habilidad especial
+      // sus estadísticas permanentes: las de su ficha con el rango (+7 % de vida y daño cada uno) y su voluntad
+      // (09-12-2026: sube una y baja otra; SS.willBase, js/data/voluntades.js). Todo lo demás va encima
       const rk = 1 + P.rank * SS.RANK_BONUS;
+      const W = SS.willBase ? SS.willBase(P.charId, P.rank, P.will) : { hp: b.hp * rk, spd: b.spd || 1, dmg: (b.dmg || 1) * rk, armor: b.armor || 0, regen: b.regen || 0, crit: b.crit || 0.05 };
       const S = {};
-      S.hpMax = Math.round(b.hp * rk * (1 + (add.hpPct || 0)));
-      S.dmg = (b.dmg || 1) * rk * (1 + (add.dmg || 0));
-      S.spd = BASE_SPD * (b.spd || 1) * Math.max(0.4, 1 + (add.spd || 0));
-      S.armor = (b.armor || 0) + (add.armor || 0);
+      S.hpMax = Math.round(W.hp * (1 + (add.hpPct || 0)));
+      S.dmg = W.dmg * (1 + (add.dmg || 0));
+      S.spd = BASE_SPD * W.spd * Math.max(0.4, 1 + (add.spd || 0));
+      S.armor = W.armor + (add.armor || 0);
       S.cast = 1 + (add.cast || 0); // velocidad de casteo (Manos ágiles): divide la recarga de las técnicas
       S.area = (b.area || 1) * (1 + (add.area || 0));
-      S.crit = (b.crit || 0.05) + (add.crit || 0);
-      S.regen = (b.regen || 0) + (add.regen || 0);
+      S.crit = W.crit + (add.crit || 0);
+      S.regen = W.regen + (add.regen || 0);
       S.magnet = add.magnetAll ? Infinity : BASE_MAG * (b.magnet || 1) * (1 + (add.magnet || 0)); // Imán al máximo: todo, a cualquier distancia
       S.xp = 1 + (add.xp || 0);
       S.reroll = add.reroll || 0;
@@ -620,6 +626,7 @@
         S.regen += S.hpMax * ps('regen');
         S.gold = ps('gold'); S.luck = ps('luck');
       }
+      S.crit = Math.min(1, S.crit); // (el crítico nunca pasa del 100 %: regla de las voluntades)
       const old = this.S;
       this.S = S;
       P.hpMax = S.hpMax;
