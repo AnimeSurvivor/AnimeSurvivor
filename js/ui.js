@@ -1721,7 +1721,8 @@
   // - Tabla de tipos: la tabla entera, con los tipos del personaje (tiposTableHtml).
   // (Del 05 al 08-12-2026 había otra pestaña, la primera, «Habilidades»: las técnicas de su tipo como tarjetas, con su
   // ficha al lado, y cada una se compraba por SS.START_COST ShuriKoins para poder elegirla de inicio. Se quitó a petición:
-  // ahora se eligen todas con el Movimiento Inicial. Quien ya había comprado alguna lo tiene desbloqueado: js/save.js)
+  // ahora se eligen todas con el Movimiento Inicial, que se compra en cada personaje. El 09-12-2026 se quitó a todos los que lo
+  // tenían, devolviendo lo pagado: js/save.js)
   const TECH_ORDER = ['recto', 'linea', 'circulo', 'estallido', 'meteoritos', 'teledirigido', 'invocacion', 'trampa', 'orbital', 'desplegable', 'barrido', 'frontal', 'teletransporte', 'zona'];
   const TR_TABS = [['pas', 'Pasivas'], ['tipos', 'Tabla de tipos']];
   let trTab = 'pas'; // la pestaña abierta (se recuerda al volver)
