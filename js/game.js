@@ -294,8 +294,11 @@
   //    encadena otro enseguida.
   // Su contacto sigue siendo mortal (r de FINAL_BOSS). (Hasta el 05-12-2026, Calamidad Inmortal solo te perseguía,
   // acelerando: ×1,5 a los 27 s y ×2 a los 50 s)
+  // Desde el 09-12-2026, a petición, siempre va a por ti: ya no se queda a distancia ni se aparta (dist: 0), te persigue
+  // desde el principio (spd desde ×0,8) mientras te ataca de lejos, y si te alcanza te muerde (su mordisco, como su
+  // contacto, es mortal: ver 'mordisco' en finalPattern). Antes: dist [215, 0], spd [0,55, 1,15], pace [2,6, 0,85]
   const FINAL_FIGHT = {
-    ramp: 240, dist: [215, 0], distY: [1.7, 1.3], spd: [0.55, 1.15], pace: [2.6, 0.85], dmg: [0.06, 0.2], warn: [1.15, 0.6],
+    ramp: 240, dist: [0, 0], distY: [1.7, 1.3], spd: [0.8, 1.2], pace: [2, 0.8], dmg: [0.06, 0.2], warn: [1.15, 0.6],
     from: { orbes: 0, lluvia: 0, aliento: 20, anillo: 45, embestida: 80, espiral: 130 }, combo: [150, 0.35],
   };
   // Durante la lucha contra él, la cámara no va centrada en el personaje: se inclina hacia el jefe (k: la parte del
@@ -915,7 +918,9 @@
       if (this.inRift) { this.updateRiftArena(dt); return; }
       const t = this.time;
       if (t < 2) return; // un respiro al empezar
-      if (!this.prueba) this.spawnTick(dt); // (la partida de prueba del jefe final, sin enemigos normales)
+      // (la partida de prueba del jefe final, sin enemigos normales; y desde el 09-12-2026, a petición, en la batalla final
+      // tampoco: desde el minuto 30 solo está Shenron)
+      if (!this.prueba && t < FINAL_T) this.spawnTick(dt);
       // grietas dimensionales: una cada 1:30, 2:00 o 2:30 al azar (RIFT_GAPS; la cuenta se para dentro de una grieta),
       // hasta el minuto 30 (la primera, justo al 1:30, 2:00 o 2:30 del reloj de la partida)
       if (t < FINAL_T) {
@@ -1464,6 +1469,12 @@
       this.setTerrain('final');
       const W = this.world;
       for (const p of this.picks) if (W.outside(p.x, p.y, 10)) p.mag = true;
+      // en la batalla final solo está él (09-12-2026, a petición): los enemigos que quedaban, el jefe del mapa y el que
+      // iba a salir se desvanecen en humo (sin botín), y sus proyectiles desaparecen
+      for (const f of this.enemies) if (!f.dead && this.onScreen(f, -40)) this.addFx({ type: 'smoke', x: f.x, y: f.y - 14, life: 0.5, size: 1 });
+      this.enemies = []; this.eproj = []; this.surgeT = 0;
+      this.tele = this.tele.filter((q) => q.type !== 'spawnBoss');
+      if (this.boss) { this.addFx({ type: 'smoke', x: this.boss.x, y: this.boss.y - 30, life: 0.6, size: 1.6 }); this.freeBoss(this.boss); this.boss = null; this.cfg.ui.bossBar(null); }
       // aparece al norte del personaje, a CINE.dist (dentro de la arena), mirando hacia la cámara (abajo); hasta que se
       // abre la brecha no se ve (alpha)
       const P = this.P, D = Math.min(CINE.dist, W.bound ? W.bound - 60 : CINE.dist);
@@ -1574,7 +1585,7 @@
       } else if (!e.hold) {
         // se acerca si está más lejos que su distancia y se aparta si estás mucho más cerca (al principio); y te rodea
         let mx = 0, my = 0;
-        if (dk > D + 12) { mx = ux; my = uy; } else if (dk < D - 40) { mx = -ux * 0.6; my = -uy * 0.6; }
+        if (dk > D + 12 || D < 40) { mx = ux; my = uy; } else if (dk < D - 40) { mx = -ux * 0.6; my = -uy * 0.6; }
         if (D > 40) { const w = dk < D + 60 ? 0.6 : 0.25; mx += -uy * e.orb * w; my += ux * e.orb * w; }
         if ((e.orbT -= dt) <= 0) { e.orbT = rand(3, 6); e.orb = -e.orb; }
         const L = Math.hypot(mx, my), k = e.act ? 0.25 : 1; // (mientras hace su gesto, casi quieto)
@@ -1589,6 +1600,10 @@
         const c = e.act; c.t += dt;
         if (!c.fired && c.t >= c.ht) { c.fired = true; this.finalPattern(e, c.pat, f); }
         if (c.t >= c.dur) e.act = null;
+      } else if (!e.dash && !e.hold && d < FINAL_BOSS.reach) {
+        // te tiene al alcance: te muerde (mortal si sigues a su alcance en el fotograma del golpe)
+        const a = e.set && e.set.anims.punch;
+        e.act = { t: 0, pat: 'mordisco', ht: a ? (a.hit || 0) / a.fps : 0.3, dur: a ? a.dur : 0.6, fired: false };
       } else if (!e.dash && !e.hold && (e.cd -= dt) <= 0) {
         const all = Object.keys(F.from).filter((p) => e.t >= F.from[p]), pool = all.length > 1 ? all.filter((p) => p !== e.last) : all;
         const pat = (e.last = pool[Math.floor(Math.random() * pool.length)]), a = e.set && e.set.anims.punch;
@@ -1622,6 +1637,7 @@
       const dm = P.hpMax * (F.dmg[0] + (F.dmg[1] - F.dmg[0]) * f), w = F.warn[0] + (F.warn[1] - F.warn[0]) * f;
       const aim = Math.atan2(P.y - 10 - (e.y - H), P.x - e.x), sx = e.x, sy = e.y, ga = Math.atan2(P.y - sy, P.x - sx);
       switch (pat) {
+        case 'mordisco': if (Math.hypot(P.x - e.x, P.y - e.y) < FINAL_BOSS.reach) { this.hurtPlayer(0, null, true); this.cam.shake = Math.max(this.cam.shake, 10); } break;
         case 'orbes': { const n = 3 + 2 * Math.min(2, Math.floor(f * 2.5)), sp = 100 + 70 * f; for (let i = 0; i < n; i++) this.finalShot(e, aim + (i - (n - 1) / 2) * 0.2, sp, dm * 0.8); break; }
         case 'lluvia': {
           const n = 3 + Math.round(5 * f), r = 26 + 6 * f;
@@ -1674,7 +1690,7 @@
       ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(x - R, by - R, R * 2, R * 2);
       if (!set) { ctx.globalAlpha = a; ctx.fillStyle = '#2a0820'; ctx.beginPath(); ctx.arc(x, by, 26, 0, TAU); ctx.fill(); ctx.restore(); return; }
       ctx.restore();
-      SS.Anim.draw(ctx, set, SS.Anim.frame(set, e.an || 'walk', e.at || 0, e.look === undefined ? 4 : e.look), x, y, 1, { rs, scale: this.finalScale(set), alpha: a, outline: e.intro ? null : this.foeOutline(rs), flash: e.flash > 0 });
+      SS.Anim.draw(ctx, set, SS.Anim.frame(set, e.an || 'walk', e.at || 0, e.look === undefined ? 4 : e.look), x, y, 1, { rs, scale: this.finalScale(set), alpha: a, outline: e.intro ? null : this.foeOutline(rs) }); // (sin el destello blanco al recibir un golpe: 09-12-2026, a petición)
     }
     // Franjas negras de cine (arriba y abajo) y el velo rojo del aullido, encima de todo (render, en px del juego)
     drawCine(ctx) {
