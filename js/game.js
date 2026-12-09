@@ -541,8 +541,9 @@
         attacks: [], passives: {}, special: null, hp: 1, hitT: 0, rerolls: 1, regenAcc: 0,
         // las habilidades que tiene selladas con el Fūinjutsu del Entrenamiento (09-12-2026): no salen en las cartas
         sealed: SS.sealedOf ? SS.sealedOf(cs, this.cfg.charId) : [],
-        // (su habilidad pasiva, 09-12-2026: cuándo recibió daño por última vez y si ya ha usado la de volver a la vida)
-        lastHurt: 0, revived: false,
+        // (su habilidad pasiva, 09-12-2026: cuándo recibió daño por última vez, nunca al empezar, y si ya ha usado la de
+        // volver a la vida)
+        lastHurt: -Infinity, revived: false,
       };
       this.pasInit();
       // (solo si es de su tipo: SS.jutsuFits, desde el 05-12-2026)
@@ -638,12 +639,13 @@
     }
     // lo que suman sus efectos k que cumplen ok(f) (sin ok, todos)
     pasSum(k, ok) { const L = this.pas && this.pas[k]; if (!L) return 0; let s = 0; for (const f of L) if (!ok || ok(f)) s += f.v; return s; }
-    // ¿se cumple lo que pide el efecto f de la vida del personaje (hp) y del tiempo sin recibir daño (calm)?
+    // ¿se cumple lo que pide el efecto f de la vida del personaje (hp) y del tiempo sin recibir daño (calm: al menos esos
+    // segundos; hurt: como mucho esos segundos desde el último daño)?
     pasHp(f) {
-      if (!f.hp && !f.calm) return true;
-      const P = this.P, k = P.hp / P.hpMax;
+      if (!f.hp && !f.calm && !f.hurt) return true;
+      const P = this.P, k = P.hp / P.hpMax, since = this.time - P.lastHurt;
       if (f.hp === 'low' ? !(k < 1 / 3) : f.hp === 'half' ? !(k < 0.5) : f.hp === 'over50' ? !(k > 0.5) : f.hp === 'over80' ? !(k > 0.8) : false) return false;
-      return !f.calm || this.time - (P.lastHurt || 0) >= f.calm;
+      return (!f.calm || since >= f.calm) && (!f.hurt || since <= f.hurt);
     }
     // ¿se cumple lo que pide el efecto f del enemigo e (vs, vsTipo)? Antes de restarle el golpe. El jefe final, con su vida
     // infinita, nunca está «con la vida completa», «con más del 75 %» ni «con menos del 30 %»
@@ -658,6 +660,7 @@
         case 'near': return Math.hypot(e.x - P.x, e.y - P.y) - (e.r || 0) < SS.PAS_NEAR;
         case 'far': return Math.hypot(e.x - P.x, e.y - P.y) - (e.r || 0) > SS.PAS_FAR;
         case 'over75': return fin && k > 0.75;
+        case 'under50': return fin && k < 0.5;
         case 'full': return fin && e.hp >= e.hpMax;
         case 'under30': return fin && k < 0.3;
         case 'under25': return fin && k < 0.25;
