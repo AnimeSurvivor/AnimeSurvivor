@@ -662,7 +662,9 @@
       S.dmg = W.dmg * (1 + (add.dmg || 0));
       S.spd = BASE_SPD * W.spd * Math.max(0.4, 1 + (add.spd || 0));
       S.armor = W.armor + (add.armor || 0);
-      S.cast = 1 + (add.cast || 0); // velocidad de casteo (Manos ágiles): divide la recarga de las técnicas
+      // velocidad de casteo (Manos ágiles): divide la recarga de las técnicas. cdr: lo que se le quita a esa recarga, aparte
+      // (−10 % de los Seis Ojos, 10-12-2026: la recarga × 0,9, sea cual sea la velocidad de casteo)
+      S.cast = (1 + (add.cast || 0)) / (1 - Math.min(0.5, add.cdr || 0));
       S.area = (b.area || 1) * (1 + (add.area || 0));
       S.crit = W.crit + (add.crit || 0);
       S.regen = W.regen + (add.regen || 0);
@@ -674,8 +676,9 @@
       S.critDmg = add.critDmg || 0;
       S.dodge = Math.min(0.5, add.dodge || 0);
       S.fortuna = add.fortuna || 0;
-      // dmgIn: menos daño recibido en cada golpe, después de la armadura (la Arena Protectora de Gaara; 10-12-2026)
-      S.dmgIn = Math.min(0.6, add.dmgIn || 0);
+      // dmgIn: menos daño recibido en cada golpe, después de la armadura (la Arena Protectora de Gaara; 10-12-2026); vuln,
+      // más (el Dedo de Sukuna: entonces dmgIn queda en negativo)
+      S.dmgIn = Math.min(0.6, (add.dmgIn || 0) - (add.vuln || 0));
       // (hasta el 02-12-2026 había más, que nada daba ya: vida fija, recarga, daño crítico, suerte, proyectiles extra,
       // duración, esquiva, espinas, robo de vida, revivir y la reducción de daño de las evoluciones y las mejoras temporales)
       // Su habilidad pasiva (09-12-2026, js/data/pasivas.js), lo que es fijo: multiplica lo de arriba (+20 % de vida =
@@ -1169,7 +1172,7 @@
       }
       const red = S.armor / (S.armor + 15);
       let d = lethal ? P.hp : Math.max(1, dmg * tm * (1 - red));
-      if (!lethal && S.dmgIn > 0) d = Math.max(1, d * (1 - S.dmgIn)); // (−10 % de la Arena Protectora de Gaara)
+      if (!lethal && S.dmgIn) d = Math.max(1, d * (1 - S.dmgIn)); // (−10 % de la Arena Protectora de Gaara; +8 % del Dedo de Sukuna)
       // menos daño por su habilidad pasiva (dmgIn: según el tipo del golpe, su vida, si viene de cerca o si es eficaz
       // contra él; hasta un 60 % entre todo)
       if (!lethal && this.pas && this.pas.dmgIn) {
