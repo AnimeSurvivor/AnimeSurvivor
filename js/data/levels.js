@@ -286,6 +286,12 @@
   //  - Rouge, el Gato del Destino (10-12-2026, Sergio; Compañero): +8 % de evasión (s.dodge) y, cada rouge.cd s (40;
   //    P.specCd, con su cortina en el HUD), anula un golpe importante: el que le quitaría rouge.big (15 %) de su vida
   //    máxima o más, o le mataría (rougeHit en js/game.js; el gato que cruza, ROUGE); queda invulnerable rouge.inv s.
+  //  - Unión Diabólica (10-12-2026, Sergio; Transformación): +15 % de potencia (s.dmg) y +2 perforaciones (s.pierce: los
+  //    proyectiles que se paran al dar a alguien, el Estallido y el teledirigido, atraviesan a dos más; los demás ya
+  //    atraviesan a todos; ver addProj), siempre (Sergio lo pensó para 12 s; como con el Modo Sabio, siempre activo), y
+  //    un aura oscura con detalles rojos (aura 'diabolica', drawDiabolica). Icono provisional, de Claude.
+  //  - Grimorio de Cuatro Hojas (10-12-2026, Sergio; Reliquia): +10 % de potencia (s.dmg: el daño de las técnicas) y
+  //    −5 % de recarga (s.cdr). Icono provisional, de Claude.
   SS.SPECIALS = {
     mantoKyubi: { name: 'Manto del Kyubi', desc: '+50 % de potencia (daño de tus técnicas) y +10 % de velocidad de casteo', s: { dmg: 0.5, cast: 0.1 }, icon: 'assets/specials/manto-kyubi/icono.png', color: '#ff8a1a', aura: 'kyubi' },
     superSaiyan: { name: 'Super Saiyan', desc: '+50 % de velocidad de movimiento y un dash (Espacio o su botón) que se recarga cada 10 s', s: { spd: 0.5 }, icon: 'assets/specials/super-saiyan/icono.png', color: '#ffd23a', aura: 'ssj', dash: { cd: 10, dist: 78, time: 0.16 } },
@@ -304,5 +310,7 @@
     dedoSukuna: { name: 'Dedo de Sukuna', kind: 'Reliquia maldita', desc: 'Concede más poder ofensivo, pero vuelve al personaje vulnerable: +18 % de daño infligido, pero +8 % de daño recibido', s: { dmg: 0.18, vuln: 0.08 }, icon: 'assets/specials/dedo-sukuna/icono.png', color: '#e0284a' },
     sylph: { name: 'Sylph (Bell)', kind: 'Compañero', desc: 'Una pequeña hada vuela junto al jugador y le ayuda atacando a rivales: +8 % de velocidad de proyectiles y tres cuchillas de viento cada 7 segundos', s: { projSpd: 0.08 }, icon: 'assets/specials/sylph/icono.png', color: '#8fe05a', sylph: { cd: 7, n: 3, dmg: 35, spd: 240, reach: 260, pierce: 2, r: 6 } },
     rouge: { name: 'Rouge, el Gato del Destino', kind: 'Compañero', desc: 'El gato rojo aparece cuando un enemigo va a acertar un golpe importante y cambia el destino para evitarlo: +8 % de evasión y anulación de un golpe cada 40 segundos', s: { dodge: 0.08 }, icon: 'assets/specials/rouge/icono.png', color: '#e0305a', rouge: { cd: 40, big: 0.15, inv: 0.6 } },
+    unionDiabolica: { name: 'Unión Diabólica', kind: 'Transformación', desc: 'Aura oscura con detalles rojos; los ataques atraviesan más enemigos: +15 % de daño y +2 perforaciones adicionales', s: { dmg: 0.15, pierce: 2 }, icon: 'assets/specials/union-diabolica/icono.png', color: '#e0263a', aura: 'diabolica' },
+    grimorio: { name: 'Grimorio de Cuatro Hojas', kind: 'Reliquia', desc: 'Potencia el rendimiento mágico del jugador y aumenta la frecuencia de habilidades: +10 % de daño de habilidades y −5 % de recarga', s: { dmg: 0.1, cdr: 0.05 }, icon: 'assets/specials/grimorio-cuatro-hojas/icono.png', color: '#5fd07a' },
   };
 })();

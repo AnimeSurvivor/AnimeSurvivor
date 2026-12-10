@@ -67,6 +67,22 @@
   for (const K of SS.KEYS || []) { const a = (KEY_ART[K.id] = { img: new Image(), cell: 128, d: 20 }); a.img.src = 'assets/tienda/llaves/' + K.id + '-icono.png'; }
   // halos de lo que brilla en el suelo (ShuriKoins, orbes de experiencia): un círculo difuminado de su color, que se pinta
   // una vez (rgb: el centro, el medio y el borde) y se dibuja sumando luz
+  // El borde de un aura de llama (el Manto del Kyubi y la Unión Diabólica; A: su configuración, con n, wob y flame):
+  // n puntos alrededor del centro (mx, my; radios rx y ry; a: 0 arriba), que ondulan con el tiempo (t) y arriba se
+  // estiran en lenguas de llama, unidos con curvas suaves
+  function auraPath(ctx, A, mx, my, rx, ry, t) {
+    const pts = [];
+    for (let i = 0; i < A.n; i++) {
+      const a = (i / A.n) * TAU, up = Math.max(0, Math.cos(a));
+      const r = 1 + A.wob * (Math.sin(a * 5 + t * 7) + Math.sin(a * 3 - t * 5.3)) * 0.5 + A.flame * up * up * (0.55 + 0.45 * Math.sin(a * 9 - t * 10));
+      pts.push([mx + Math.sin(a) * rx * r, my - Math.cos(a) * ry * r]);
+    }
+    ctx.beginPath();
+    const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    const m0 = mid(pts[A.n - 1], pts[0]); ctx.moveTo(m0[0], m0[1]);
+    for (let i = 0; i < A.n; i++) { const p = pts[i], m = mid(p, pts[(i + 1) % A.n]); ctx.quadraticCurveTo(p[0], p[1], m[0], m[1]); }
+    ctx.closePath();
+  }
   const halos = {};
   const halo = (key, c0, c1, c2) => {
     if (halos[key]) return halos[key];
@@ -201,6 +217,12 @@
   // segundo cambian de sitio; detrás, un halo azul que suma luz (glow). Las descargas en los enemigos (shockHit): un
   // rayo que cae sobre ellos (zap) en life s
   const GODSPEED = { n: 3, cy: 0.45, rx: 0.3, ry: 0.5, fps: 14, glow: 0.38, zap: { len: 26, life: 0.18 } };
+  // El aura de la Unión Diabólica (drawDiabolica; fracciones de la altura del personaje, como el Manto del Kyubi): una
+  // llama oscura alrededor de él (su centro a cy sobre los pies, radios rx y ry; n puntos en su borde, que ondula wob y
+  // arriba se estira en lenguas de llama hasta flame) con el borde rojo; detrás, un halo rojo que suma luz (glow);
+  // delante, wisps jirones negros que suben y se deshacen (cada uno en rise s, al azar entre los dos valores) y sparks
+  // chispas rojas que suben por dentro
+  const DIABOLICA = { cy: 0.47, rx: 0.34, ry: 0.55, n: 36, wob: 0.07, flame: 0.36, glow: 0.32, wisps: 10, sparks: 7, rise: [0.7, 1.3] };
   // Potclean (APR) (SS.SPECIALS.potclean; ver potTick y drawPotclean): la tira de sus 8 fotogramas (apr.png, de la hoja
   // que mandó Sergio, con tools/pack-especial.py tira: celdas de 160 px; base, la fila del suelo; top, lo más alto del
   // dibujo). 0 y 7: quieto (se alternan, idle veces por segundo); 1: contento, happy s cada vez que un golpe sube la
@@ -689,6 +711,7 @@
       // dodge: probabilidad de esquivar un golpe (Ultra Instinto) · fortuna: +% de ShuriKoins al acabar (Codicia de Nami)
       S.critDmg = add.critDmg || 0;
       S.projSpd = 1 + (add.projSpd || 0); // velocidad de los proyectiles de las técnicas (Sylph, 10-12-2026; ver addProj)
+      S.pierce = add.pierce || 0; // enemigos de más que atraviesan los proyectiles que se paran al dar (Unión Diabólica; addProj)
       S.dodge = Math.min(0.5, add.dodge || 0);
       S.fortuna = add.fortuna || 0;
       // dmgIn: menos daño recibido en cada golpe, después de la armadura (la Arena Protectora de Gaara; 10-12-2026); vuln,
@@ -2775,6 +2798,8 @@
     addProj(p) {
       const k = this.S.projSpd || 1;
       if (k !== 1) { p.vx *= k; p.vy *= k; if (p.spd) p.spd *= k; if (p.life) p.life /= k; }
+      // (los que se paran al dar a alguien, los que llevan pierce, atraviesan a S.pierce más; los demás ya atraviesan a todos)
+      if (this.S.pierce && p.pierce !== undefined) p.pierce += this.S.pierce;
       p.hit = p.hit || new Set(); p.t = 0; this.proj.push(p); return p;
     }
     addFx(f) { f.t = 0; this.fx.push(f); return f; }
@@ -3180,23 +3205,11 @@
       const set = P.set;
       if (sp.aura === 'ssj') return this.drawSsjAura(ctx, cx, cy, front, this.auraH(set));
       if (sp.aura === 'godspeed') return this.drawGodspeed(ctx, cx, cy, front, this.auraH(set));
+      if (sp.aura === 'diabolica') return this.drawDiabolica(ctx, cx, cy, front, this.auraH(set));
       if (sp.aura !== 'kyubi') return;
       const A = KYUBI_AURA, t = this.realTime;
       const H = this.auraH(set), mx = P.x - cx, my = P.y - cy - H * A.cy, rx = H * A.rx, ry = H * A.ry;
-      // su borde: n puntos alrededor del centro (a: 0 arriba), unidos con curvas suaves
-      const path = () => {
-        const pts = [];
-        for (let i = 0; i < A.n; i++) {
-          const a = (i / A.n) * TAU, up = Math.max(0, Math.cos(a));
-          const r = 1 + A.wob * (Math.sin(a * 5 + t * 7) + Math.sin(a * 3 - t * 5.3)) * 0.5 + A.flame * up * up * (0.55 + 0.45 * Math.sin(a * 9 - t * 10));
-          pts.push([mx + Math.sin(a) * rx * r, my - Math.cos(a) * ry * r]);
-        }
-        ctx.beginPath();
-        const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-        let m0 = mid(pts[A.n - 1], pts[0]); ctx.moveTo(m0[0], m0[1]);
-        for (let i = 0; i < A.n; i++) { const p = pts[i], m = mid(p, pts[(i + 1) % A.n]); ctx.quadraticCurveTo(p[0], p[1], m[0], m[1]); }
-        ctx.closePath();
-      };
+      const path = () => auraPath(ctx, A, mx, my, rx, ry, t);
       ctx.save();
       if (!front) {
         const pu = 0.5 + 0.5 * Math.sin(t * 4), R = ry * 1.5;
@@ -3253,6 +3266,41 @@
       }
       ctx.fillStyle = 'rgba(220,240,255,0.9)';
       for (let i = 0; i < 3; i++) { if (h(fi, i + 20, 63) < 0.5) continue; const a = h(fi, i + 30, 63) * TAU; ctx.fillRect(mx + Math.sin(a) * rx * 1.25 - 0.4, my - Math.cos(a) * ry * 1.15 - 0.4, 0.8, 0.8); }
+      ctx.restore();
+    }
+    // Aura de la Unión Diabólica (DIABOLICA): detrás, un halo rojo que suma luz y late y la llama oscura con el borde
+    // rojo; delante, la llama muy suave, jirones negros que suben y se deshacen por arriba y chispas rojas
+    drawDiabolica(ctx, cx, cy, front, H) {
+      const A = DIABOLICA, P = this.P, t = this.realTime, h = PX.hash2;
+      const mx = P.x - cx, my = P.y - cy - H * A.cy, rx = H * A.rx, ry = H * A.ry;
+      ctx.save();
+      if (!front) {
+        const pu = 0.5 + 0.5 * Math.sin(t * 5), R = ry * 1.45;
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = A.glow * (0.7 + 0.3 * pu);
+        ctx.drawImage(halo('diabolica', '255,70,60', '200,10,24', '110,0,12'), mx - R * (rx / ry) * 1.15, my - R, R * 2 * (rx / ry) * 1.15, R * 2);
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+        const g = ctx.createRadialGradient(mx, my + ry * 0.1, 0, mx, my, ry * 1.15);
+        g.addColorStop(0, 'rgba(24,2,12,0.4)'); g.addColorStop(0.6, 'rgba(14,0,8,0.65)'); g.addColorStop(0.92, 'rgba(8,0,4,0.88)'); g.addColorStop(1, 'rgba(70,0,14,0.9)');
+        auraPath(ctx, A, mx, my, rx, ry, t); ctx.fillStyle = g; ctx.fill();
+        ctx.lineJoin = 'round'; ctx.lineWidth = 2.4; ctx.strokeStyle = 'rgba(190,0,24,' + (0.35 + 0.2 * pu).toFixed(2) + ')'; ctx.stroke();
+        ctx.lineWidth = 0.9; ctx.strokeStyle = 'rgba(255,48,52,' + (0.7 + 0.3 * pu).toFixed(2) + ')'; ctx.stroke();
+      } else {
+        auraPath(ctx, A, mx, my, rx, ry, t); ctx.fillStyle = 'rgba(14,0,8,0.12)'; ctx.fill();
+        // jirones negros: suben desde dentro y salen por arriba, deshaciéndose
+        ctx.fillStyle = 'rgb(12,0,6)';
+        for (let i = 0; i < A.wisps; i++) {
+          const T = A.rise[0] + h(i, 1, 83) * (A.rise[1] - A.rise[0]), u = ((t + h(i, 2, 83) * T) % T) / T;
+          const x = mx + (h(i, 3, 83) * 2 - 1) * rx * 0.75 + Math.sin(t * 4 + i) * 1.2, y = my + ry * 0.4 - u * ry * 1.9, w = (1.2 + h(i, 4, 83) * 1.4) * (1 - u * 0.6);
+          ctx.globalAlpha = Math.min(1, u / 0.2) * (1 - u) * 0.85; ctx.fillRect(x - w / 2, y - w, w, w * 2);
+        }
+        // chispas rojas: rayitas que suben por dentro
+        ctx.strokeStyle = 'rgb(255,52,52)'; ctx.lineWidth = 0.7;
+        for (let i = 0; i < A.sparks; i++) {
+          const T = 0.5 + h(i, 5, 83) * 0.5, u = ((t + h(i, 6, 83) * T) % T) / T, len = 2 + h(i, 7, 83) * 4;
+          const x = mx + (h(i, 8, 83) * 2 - 1) * rx * 0.85, y = my + ry * 0.7 - u * ry * 1.7;
+          ctx.globalAlpha = Math.sin(u * Math.PI) * 0.9; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - len); ctx.stroke();
+        }
+      }
       ctx.restore();
     }
     // Aura del Super Saiyan (SSJ_AURA): el dibujo del aura alrededor del personaje, con la base bajo sus pies y h veces su
