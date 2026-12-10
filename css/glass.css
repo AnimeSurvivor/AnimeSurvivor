@@ -1006,9 +1006,9 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
      derecha, cómo quedan las estadísticas (antes → después), la actual y la nueva, su frase y el botón.
    - En la Tienda (.shop-will, debajo de «Tus llaves»): los sellos que tienes y los dos que se venden, en tarjetas
      anchas con su dibujo flotando, su frase y su precio (el botón de comprar, el de .btn[data-buy]).
-   Los emojis de las voluntades, con la letra de emojis del sistema (.w-emo)
+   (Hasta la noche del 10-12-2026, cada voluntad llevaba su emoji, .w-emo, con la letra de emojis del sistema: se quitaron
+   a petición, de todas partes. Las tarjetas de la ventana dejan arriba el sitio de su etiqueta, «Actual» o «Innata»)
    ====================================================================================================================== */
-.w-emo { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; font-weight: 400; line-height: 1; font-size-adjust: none; }
 .cw-mods { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 12px; font-size: 12px; font-weight: 800; }
 .cw-mods > span, .wv-m > span { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
 .cw-mods i, .wv-m i { font-style: normal; font-size: .78em; }
@@ -1027,7 +1027,6 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 .cw-emb { width: 34px; height: 31px; object-fit: contain; filter: drop-shadow(0 0 7px rgba(160,90,255,.55)); }
 .cw-h small { font-size: 11px; font-weight: 800; color: var(--tan); text-transform: uppercase; letter-spacing: .06em; }
 .cw-name { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 7px; }
-.cw-name .w-emo { font-size: 18px; }
 .cw-name b { font-size: 16px; font-weight: 900; color: var(--gold); }
 .cw-tag, .wv-tag { font-style: normal; font-size: 10px; font-weight: 800; line-height: 1; padding: 3px 7px; border-radius: 999px; color: var(--tan); background: rgba(255,255,255,.07); border: 1px solid var(--gl-line-2); }
 .cw-d { font-size: 12.5px; font-weight: 650; line-height: 1.35; color: var(--cream); text-wrap: pretty; }
@@ -1056,13 +1055,12 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 .wd-have b { font-size: 16px; font-weight: 900; color: var(--gold); }
 .wd-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; }
 .wd-grid { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); align-content: start; gap: 8px; padding: 2px 6px 4px 2px; }
-.wv { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 12px 6px 9px; font: inherit; color: var(--cream); text-align: center; cursor: pointer;
+.wv { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 22px 6px 9px; font: inherit; color: var(--cream); text-align: center; cursor: pointer;
   border-radius: 14px; background: rgba(255,255,255,.045); border: 1px solid var(--gl-line-2); transition: background .18s var(--ease), border-color .18s var(--ease), transform .18s var(--ease-pop); }
 .wv:hover { background: rgba(255,255,255,.08); border-color: var(--gl-line); transform: translateY(-1px); }
 .wv:focus-visible { outline: 2px solid var(--acc-ink); outline-offset: 2px; }
 .wv.on { border-color: rgba(200,160,255,.85); background: radial-gradient(100% 80% at 50% 0%, rgba(150,80,255,.3), transparent 75%), rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(200,160,255,.6), 0 0 18px -6px rgba(170,110,255,.75); }
 .wv.off { opacity: .4; filter: grayscale(.7); cursor: help; }
-.wv .w-emo { font-size: 24px; }
 .wv > b { max-width: 100%; font-size: 13px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wv.on > b { color: var(--gold); }
 .wv-m { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 7px; font-size: 10.5px; font-weight: 800; }
@@ -1080,7 +1078,6 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 .wd-was, .wd-new { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
 .wd-cmp small { font-size: 10.5px; font-weight: 800; color: var(--tan); text-transform: uppercase; letter-spacing: .05em; }
 .wd-wn { display: flex; align-items: center; gap: 5px; }
-.wd-wn .w-emo { font-size: 17px; }
 .wd-wn b { font-size: 15px; font-weight: 900; }
 .wd-new .wd-wn b { color: var(--gold); }
 .wd-arrow { font-style: normal; font-size: 18px; font-weight: 900; color: var(--tan); }
@@ -1106,7 +1103,7 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
   .wd-have img { width: 24px; height: 24px; } .wd-have b { font-size: 14px; }
   .wd-body { gap: 10px; }
   .wd-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
-  .wv { padding: 9px 4px 6px; gap: 1px; } .wv .w-emo { font-size: 19px; } .wv > b { font-size: 11.5px; }
+  .wv { padding: 18px 4px 6px; gap: 1px; } .wv > b { font-size: 11.5px; }
   .wd-prev { gap: 7px; }
   .wd-stats > div { padding: 4px 3px 5px; } .wd-stats b { font-size: 15px; } .wd-stats span { font-size: 10px; }
   .wd-cmp { padding: 6px 8px; } .wd-d { font-size: 12px; }
@@ -1217,11 +1214,11 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 
 /* ======================================================================================================================
    PERGAMINOS DE TÉCNICAS (10-12-2026, a petición; datos en js/data/pergaminos.js, pantallas en js/ui.js)
-   - En la Tienda, pestaña «Técnicas» (.shop-perg): qué son y cuántos tienes, las vistas (Tienda, Inventario, Aprendidas)
+   - En la Tienda, pestaña «Técnicas» (.shop-perg): qué son y cuántos tienes, las vistas (Tienda, Inventario)
      y, en la Tienda, la cuenta atrás hasta que cambian los del día (.pg-timer), y una rejilla de tarjetas (.pg): el dibujo
      del pergamino en un marco del color de su tipo (--tc y --rc), cuántos tienes, su nombre, su tipo, las caras de sus
-     compatibles y su precio o «Usar». En «Aprendidas», una tarjeta por técnica aprendida (.pg-lrn). (Hasta la tarde del
-     10-12-2026, el marco era del color de su rareza: se quitaron)
+     compatibles y su precio o «Usar». (Hasta la tarde del 10-12-2026, el marco era del color de su rareza: se quitaron.
+     Hasta esa noche, una vista más, «Aprendidas», con una tarjeta por técnica aprendida, .pg-lrn: se quitó a petición)
    - Su ventana (.pg-info; .pi-sale, «A la venta hoy»; .pi-off, cuándo vuelve) y la de usarlo (.pg-use: los
      compatibles como tarjetas para elegir, .pu-c).
    - En la ficha de la Colección: «Técnicas de pergamino» (.cd-perg) y, en «Habilidades disponibles», el pergamino
@@ -1261,16 +1258,6 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 .pg .btn.ob-buy, .pg .btn.pg-use { margin-top: auto; }
 .btn.pg-use { padding: 5px 18px; }
 .pg-none { padding: 18px 8px; text-align: center; font-weight: 700; }
-.pg-lrn-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
-.pg-lrn { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: radial-gradient(60% 80% at 0% 50%, color-mix(in srgb, var(--tc, #888) 18%, transparent), transparent 70%), rgba(255,255,255,.04); border: 1px solid var(--gl-line-2); }
-.pg-lrn > .face, .pg-lrn > .emblem.face { flex: none; width: 46px; height: 46px; border-radius: 12px; background: rgba(255,255,255,.07); }
-.pg-lrn-b { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.pg-lrn-b > b { font-size: 14px; font-weight: 900; }
-.pg-lrn-t { display: flex; align-items: center; gap: 8px; }
-.pg-lrn-t > span { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
-.pg-lrn-t > span b { font-size: 13px; font-weight: 850; color: #fff; }
-.pg-lrn .sk-ic { width: 38px; height: 38px; flex: none; } .pg-lrn .sk-ic img { width: 30px; height: 30px; }
-.pg-ok { font-size: 11px; font-weight: 800; color: var(--green); }
 @container scr (max-width: 520px) { .pg-list { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; } .pg-art { width: 66px; height: 66px; } .pg-art > .pg-img { width: 64px; height: 64px; } }
 /* (sus ventanas) */
 .mbox.pg-info { max-width: 580px; text-align: left; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; }

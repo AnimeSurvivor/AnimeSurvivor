@@ -115,7 +115,7 @@
       P.ring(16, 12, 5, 1.2, '#c8282e'); P.ring(16, 12, 2.4, 1.2, '#c8282e'); P.line(16, 12, 21, 12, '#c8282e', 1);
       P.line(13, 20, 19, 20, '#1a1424', 1); P.line(16, 19, 16, 27, '#1a1424', 1); P.line(13, 24, 19, 24, '#1a1424', 1); P.line(14, 27, 18, 27, '#1a1424', 1);
     }, 32, 32),
-    // Segundo movimiento inicial (10-12-2026; provisional, de Claude): un remolino de técnica morado, como el del
+    // Segundo movimiento inicial (10-12-2026; provisional, de Claude; desde esa noche, el diseño del usuario: ART): un remolino de técnica morado, como el del
     // Movimiento Inicial, con una placa dorada con un «2»
     i_segundo: I((P) => {
       P.circle(14, 14, 12.5, '#5a2a9a'); P.circle(14, 14, 10.5, '#7a3ac8');
@@ -124,7 +124,7 @@
       P.circle(24, 24, 7.5, '#a8741c'); P.circle(24, 24, 6.3, GOLD); P.set(21, 20, '#fff2a0');
       P.map(['###.', '...#', '...#', '.##.', '#...', '#...', '####'], 22, 21, { '#': '#4a2c08' });
     }, 32, 32),
-    // Objeto inicial (10-12-2026; provisional, de Claude): una bolsa ninja de cuero con un orbe de chakra que brilla
+    // Objeto inicial (10-12-2026; provisional, de Claude; desde esa noche, el diseño del usuario: ART): una bolsa ninja de cuero con un orbe de chakra que brilla
     // asomando por arriba
     i_objeto: I((P) => {
       P.circle(16, 9, 6.5, '#ffb03a'); P.circle(16, 9, 4.6, '#ffe07a'); P.circle(15, 8, 1.6, '#fffbe0');
@@ -223,9 +223,14 @@
   // de luz y una flecha verde hacia arriba, en un círculo morado): las pestañas Habilidades y Pasivas del Entrenamiento
   // (08-12-2026, por la noche; diseños del usuario, originales en assets/ui/src/icons/. Esa misma noche cambió las
   // primeras, en un cuadrado, por estas redondas: las de antes, en _retirado/iconos-pestanas-entrenamiento-cuadrados/)
+  // i_segundo (un «II» dorado en un remolino azul: Segundo movimiento inicial), i_objeto (una mochila de cuero en un
+  // círculo dorado: Objeto inicial, y los objetos de la Tienda) e i_objsellos (un pergamino con lazo rojo en un círculo
+  // morado: la pestaña «Objetos y sellos» de la Tienda): 10-12-2026, por la noche; diseños del usuario en pixel art con
+  // un resplandor (originales en assets/ui/src/icons/; $HALO en tools/pack-icons.ps1). Sustituyen a los provisionales
+  // de Claude (i_segundo, i_objeto, arriba), que solo se ven en un lienzo hasta que carga la ilustración
   const ART ={ ryo: 'assets/ui/icons/shurikoin.png', heart: 'assets/ui/icons/heart.png', ramen: 'assets/pickups/ramen-icono.png' };
   for (const k of ['normal', 'rara', 'legendaria', 'unica']) ART['k_' + k] = 'assets/tienda/llaves/' + k + '-icono.png';
-  for (const k of ['i_trophy', 'i_clock', 'i_skull', 'i_star', 'i_kurama', 'i_tipos', 'i_lock', 'i_sound', 'i_screen', 'i_pad', 'i_access', 'i_info', 'i_scroll', 'i_album', 'i_mission', 'i_ninja', 'i_vital', 'i_dice', 'i_bolt', 'i_gear', 'i_habilidades', 'i_pasivas']) ART[k] = 'assets/ui/icons/' + k + '.png';
+  for (const k of ['i_trophy', 'i_clock', 'i_skull', 'i_star', 'i_kurama', 'i_tipos', 'i_lock', 'i_sound', 'i_screen', 'i_pad', 'i_access', 'i_info', 'i_scroll', 'i_album', 'i_mission', 'i_ninja', 'i_vital', 'i_dice', 'i_bolt', 'i_gear', 'i_habilidades', 'i_pasivas', 'i_segundo', 'i_objeto', 'i_objsellos']) ART[k] = 'assets/ui/icons/' + k + '.png';
   for (const k of ['a_naruto', 'a_onepiece', 'a_dragonball', 'a_jjk', 'a_blackclover', 'a_hxh']) ART[k] = 'assets/ui/anime/' + k + '.png';
   // v_voluntad (el pergamino con el sello del ojo: el emblema de las voluntades), v_sello (el Sello de Voluntad, el
   // medallón morado) y v_pack (el pack de tres, el pergamino abierto): diseños del usuario (09-12-2026, ver
