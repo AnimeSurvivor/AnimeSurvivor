@@ -23,8 +23,8 @@
   // Precio de cada pergamino, en ShuriKoins: el mismo para todos (desde la tarde del 10-12-2026, a petición; hasta
   // entonces, según su rareza: Común 600, Raro 1.200, Épico 2.400 y Legendario 3.600. Las rarezas se quitaron)
   SS.PERG_PRECIO = 3600;
-  // Cuántos vende la Tienda cada día (de Claude; se cambia aquí)
-  SS.PERG_DIARIOS = 6;
+  // Cuántos vende la Tienda cada día (8 desde la noche del 10-12-2026, a petición, con los 70 pergaminos; antes 6)
+  SS.PERG_DIARIOS = 8;
 
   // ---------- Pergaminos ----------
   // id, jutsu (la técnica que enseña) y chars (sus personajes compatibles). Opcionales: name, icon, precio.
@@ -32,28 +32,103 @@
   //  - Destello Negro: en el juego es Oscuro (desde el 05-12-2026, a petición), no Físico como en la lista. Gojo (Oscuro)
   //    ya lo usa por su tipo (no lo necesita) y Yuji (Físico), que es quien lo hace en el anime, no: se añade a él.
   //  - Lazos del Destino: también Vanessa (Fantasmal), como proponía la lista si está inspirado en su Hilo Rojo del Destino.
+  // Ampliados con la segunda lista del usuario (10-12-2026, noche), con los compatibles que pedía. Sin Feitan en Amaterasu:
+  // es de Fuego y ya la usa. Gon sí en Destello Negro: la lista lo quitaba porque ya la tendría, pero en el juego es
+  // Oscuro y Gon, Físico, no la usa por su tipo.
   SS.PERGAMINOS = [
     // Naruto
-    { id: 'PT-001', jutsu: 'flechadesusanoo', chars: ['sasuke'] },
-    { id: 'PT-002', jutsu: 'amaterasu', chars: ['itachi'] },
-    { id: 'PT-003', jutsu: 'katon', chars: ['itachi'] },
-    { id: 'PT-004', jutsu: 'hiraishin', chars: ['minato'] },
-    { id: 'PT-005', jutsu: 'murodetierra', chars: ['yamato', 'jiraiya', 'pain'] },
+    { id: 'PT-001', jutsu: 'flechadesusanoo', chars: ['sasuke', 'kurapika', 'yuno', 'usopp'] },
+    { id: 'PT-002', jutsu: 'amaterasu', chars: ['itachi', 'asta', 'yami', 'megumi'] },
+    { id: 'PT-003', jutsu: 'katon', chars: ['itachi', 'goku', 'nappa', 'meruem'] },
+    { id: 'PT-004', jutsu: 'hiraishin', chars: ['minato', 'finral', 'gojo', 'killua', 'julius'] },
+    { id: 'PT-005', jutsu: 'murodetierra', chars: ['yamato', 'jiraiya', 'pain', 'hashirama', 'gojo', 'franky'] },
     // One Piece
-    { id: 'PT-006', jutsu: 'shishisonson', chars: ['zoro'] },
+    { id: 'PT-006', jutsu: 'shishisonson', chars: ['zoro', 'mihawk', 'yami', 'asta', 'yuno'] },
     // Dragon Ball
-    { id: 'PT-007', jutsu: 'kamehameha', chars: ['yamcha'] },
-    { id: 'PT-008', jutsu: 'kiai', chars: ['tenshinhan', 'goku', 'piccolo', 'vegetto'] },
+    { id: 'PT-007', jutsu: 'kamehameha', chars: ['yamcha', 'gon', 'netero', 'meruem', 'silva'] },
+    { id: 'PT-008', jutsu: 'kiai', chars: ['tenshinhan', 'goku', 'piccolo', 'vegetto', 'sakura', 'tsunade', 'nappa', 'netero', 'sukuna'] },
     // Jujutsu Kaisen
-    { id: 'PT-009', jutsu: 'destellonegro', chars: ['yuji', 'nobara', 'gojo', 'yuta', 'nanami', 'mahito'] },
+    { id: 'PT-009', jutsu: 'destellonegro', chars: ['yuji', 'nobara', 'gojo', 'yuta', 'nanami', 'mahito', 'gon', 'luck', 'mereoleona', 'kurapika'] },
     // Hunter x Hunter (y Black Clover)
-    { id: 'PT-010', jutsu: 'lazosdeldestino', chars: ['hisoka', 'vanessa'] },
+    { id: 'PT-010', jutsu: 'lazosdeldestino', chars: ['hisoka', 'vanessa', 'kurapika', 'shikamaru'] },
     // los adicionales
-    { id: 'PT-011', jutsu: 'bijudama', chars: ['minato'] },
-    { id: 'PT-012', jutsu: 'rafagadeki', chars: ['yamcha', 'raditz', 'zarbon', 'dodoria', 'ginyu', 'recoome'] },
-    { id: 'PT-013', jutsu: 'ondaexplosiva', chars: ['raditz', 'zarbon', 'recoome', 'ginyu'] },
-    { id: 'PT-014', jutsu: 'vaciopurpura', chars: ['yuta'] },
-    { id: 'PT-015', jutsu: 'rayodeira', chars: ['sasuke'] },
+    { id: 'PT-011', jutsu: 'bijudama', chars: ['minato', 'goku', 'gohan', 'piccolo', 'zeno'] },
+    { id: 'PT-012', jutsu: 'rafagadeki', chars: ['yamcha', 'raditz', 'zarbon', 'dodoria', 'ginyu', 'recoome', 'gon', 'meruem', 'silva', 'netero'] },
+    { id: 'PT-013', jutsu: 'ondaexplosiva', chars: ['raditz', 'zarbon', 'recoome', 'ginyu', 'sakura', 'tsunade', 'sukuna', 'yuki', 'youpi'] },
+    { id: 'PT-014', jutsu: 'vaciopurpura', chars: ['yuta', 'finral', 'julius', 'law'] },
+    { id: 'PT-015', jutsu: 'rayodeira', chars: ['sasuke', 'gon', 'gohan', 'feitan', 'luck'] },
+    // Los 55 de la ampliación del usuario (10-12-2026, noche): 5 por tipo, técnicas que se parecen a sus poderes, armas,
+    // personalidad o forma de pelear aunque no las usen en su anime. Nombres de la lista → técnica del juego, de Claude:
+    // Guantes del Dios del Trueno = Puños Relámpago, Rugido del Dragón del Mar = Dragón del Mar, Meteoritos = Meteorito
+    // devastador, Jardín de Zarzas = Zarzas, Rasengan de Viento = Rasengan, Técnica de Proporción = Proporción, Yasakani no
+    // Magatama = Magatama, Guanyin Bodhisattva = Palma Radial. El 5.º de Luz es Makankōsappō (el Kamehameha ya tenía
+    // pergamino, el PT-007: sus compatibles nuevos van en él). Sin Neji, Konohamaru ni Broly, que aún no están.
+    // Fuego
+    { id: 'PT-016', jutsu: 'alientodesalamander', chars: ['zeno', 'piccolo'] },
+    { id: 'PT-017', jutsu: 'arcillaexplosiva', chars: ['usopp', 'franky', 'zora'] },
+    { id: 'PT-018', jutsu: 'borobreath', chars: ['zeno', 'meruem', 'nappa'] },
+    { id: 'PT-019', jutsu: 'hiken', chars: ['luffy', 'gon', 'yuji', 'goku'] },
+    { id: 'PT-020', jutsu: 'supernova', chars: ['meruem', 'silva', 'vegeta', 'raditz'] },
+    // Eléctrico
+    { id: 'PT-021', jutsu: 'barreraandroide', chars: ['franky', 'gojo', 'kurapika'] },
+    { id: 'PT-022', jutsu: 'botasderayo', chars: ['sanji', 'minato', 'toji', 'maki', 'pitou'] },
+    { id: 'PT-023', jutsu: 'canonderelampago', chars: ['franky', 'piccolo', 'zeno'] },
+    { id: 'PT-024', jutsu: 'punosrelampago', chars: ['gon', 'yuji', 'todo', 'sakura', 'tsunade'] },
+    { id: 'PT-025', jutsu: 'kanmuru', chars: ['minato', 'toji', 'maki', 'pitou'] },
+    // Agua
+    { id: 'PT-026', jutsu: 'bancodeagua', chars: ['megumi', 'geto', 'shino', 'nacht', 'pouf'] },
+    { id: 'PT-027', jutsu: 'karategyojin', chars: ['hinata', 'sanji', 'tenshinhan', 'netero'] },
+    { id: 'PT-028', jutsu: 'ondacortantedeagua', chars: ['zoro', 'mihawk', 'yami', 'hiruzen'] },
+    { id: 'PT-029', jutsu: 'dragondelmar', chars: ['zeno', 'yamato', 'hashirama'] },
+    { id: 'PT-030', jutsu: 'iceage', chars: ['gojo', 'julius'] },
+    // Tierra
+    { id: 'PT-031', jutsu: 'ataudearena', chars: ['shikamaru', 'pain', 'kurapika', 'gojo'] },
+    { id: 'PT-032', jutsu: 'meteoritodevastador', chars: ['madara', 'pain', 'yuki', 'gojo', 'vegeta', 'meruem'] },
+    { id: 'PT-033', jutsu: 'mokometeoro', chars: ['megumi', 'yuki', 'madara'] },
+    { id: 'PT-034', jutsu: 'punoderoca', chars: ['sakura', 'tsunade', 'gon', 'yuji', 'luffy', 'chopper', 'phinks'] },
+    { id: 'PT-035', jutsu: 'sables', chars: ['zoro', 'mihawk', 'sukuna', 'yami'] },
+    // Oscuro
+    { id: 'PT-036', jutsu: 'blackhole', chars: ['finral', 'law', 'julius', 'ginyu'] },
+    { id: 'PT-037', jutsu: 'blackhurricane', chars: ['zoro', 'mihawk', 'yuno'] },
+    { id: 'PT-038', jutsu: 'cortedimensional', chars: ['zoro', 'mihawk', 'law', 'sukuna', 'finral', 'toji'] },
+    { id: 'PT-039', jutsu: 'costuradesombras', chars: ['kurapika', 'hisoka', 'vanessa', 'yamato', 'choso'] },
+    { id: 'PT-040', jutsu: 'tajoantimagia', chars: ['toji', 'maki', 'zoro', 'mihawk'] },
+    // Fantasmal
+    { id: 'PT-041', jutsu: 'cadenadejuicio', chars: ['shikamaru', 'yamato', 'choso'] },
+    { id: 'PT-042', jutsu: 'fantasmaskamikaze', chars: ['naruto', 'sai', 'pouf', 'usopp'] },
+    { id: 'PT-043', jutsu: 'criaturasdesombra', chars: ['sai', 'shino', 'chrollo', 'charmy'] },
+    { id: 'PT-044', jutsu: 'resonancia', chars: ['illumi', 'usopp', 'choso'] },
+    { id: 'PT-045', jutsu: 'soulparade', chars: ['zoro', 'mihawk', 'yami', 'asta'] },
+    // Natural
+    { id: 'PT-046', jutsu: 'enjambredeinsectos', chars: ['geto', 'megumi', 'sai', 'nacht'] },
+    { id: 'PT-047', jutsu: 'zarzas', chars: ['kurapika', 'shikamaru', 'vanessa'] },
+    { id: 'PT-048', jutsu: 'magiccannonflower', chars: ['franky', 'yuno', 'piccolo'] },
+    { id: 'PT-049', jutsu: 'milfleur', chars: ['naruto', 'luffy', 'netero', 'mahito'] },
+    { id: 'PT-050', jutsu: 'popgreen', chars: ['nami', 'franky', 'zora'] },
+    // Luz
+    { id: 'PT-051', jutsu: 'dobleametralladora', chars: ['luffy', 'kid', 'usopp', 'gon', 'mereoleona'] },
+    { id: 'PT-052', jutsu: 'espadadeki', chars: ['zoro', 'mihawk', 'yami', 'asta', 'sukuna', 'toji', 'maki'] },
+    { id: 'PT-053', jutsu: 'proporcion', chars: ['zoro', 'mihawk', 'kurapika', 'maki', 'toji', 'killua'] },
+    { id: 'PT-054', jutsu: 'magatama', chars: ['killua', 'nami', 'luck', 'yuta'] },
+    { id: 'PT-055', jutsu: 'makankosappo', chars: ['silva', 'meruem', 'raditz', 'ginyu'] },
+    // Físico
+    { id: 'PT-056', jutsu: 'desmantelar', chars: ['zoro', 'mihawk', 'yami', 'asta', 'yuno'] },
+    { id: 'PT-057', jutsu: 'gomugomunogatling', chars: ['naruto', 'mereoleona', 'luck', 'mahito', 'chopper'] },
+    { id: 'PT-058', jutsu: 'palmaradial', chars: ['hashirama', 'robin'] },
+    { id: 'PT-059', jutsu: 'punodeldragon', chars: ['zeno', 'silva', 'vegeta', 'piccolo'] },
+    { id: 'PT-060', jutsu: 'room', chars: ['finral', 'gojo', 'julius'] },
+    // Viento
+    { id: 'PT-061', jutsu: 'cuchillasdeviento', chars: ['sukuna', 'yami', 'asta', 'trunks'] },
+    { id: 'PT-062', jutsu: 'grantornado', chars: ['sanji', 'luffy', 'jiraiya', 'gotenks'] },
+    { id: 'PT-063', jutsu: 'rasengan', chars: ['minato', 'jiraiya'] },
+    { id: 'PT-064', jutsu: 'spiritofzephyr', chars: ['asta', 'yami', 'trunks', 'maki'] },
+    { id: 'PT-065', jutsu: 'tatsumaki', chars: ['luffy', 'sanji', 'kiba', 'yami', 'asta'] },
+    // Psíquico
+    { id: 'PT-066', jutsu: 'agujasdemanipulacion', chars: ['nobara', 'choso', 'usopp'] },
+    { id: 'PT-067', jutsu: 'atadurapsiquica', chars: ['shikamaru', 'kurapika', 'vanessa', 'julius'] },
+    { id: 'PT-068', jutsu: 'ataduradelarbol', chars: ['chrollo', 'shikamaru', 'sai', 'madara', 'sasuke'] },
+    { id: 'PT-069', jutsu: 'telequinesis', chars: ['kid', 'yuki', 'julius', 'alluka', 'leorio'] },
+    { id: 'PT-070', jutsu: 'tsukuyomi', chars: ['sasuke', 'madara'] },
   ];
   SS.PERG = {}; for (const p of SS.PERGAMINOS) SS.PERG[p.id] = p;
 
