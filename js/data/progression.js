@@ -56,7 +56,19 @@
     // Va aparte, arriba de la pestaña Pasivas (pick), con el icono de las habilidades. Sustituye a comprar cada técnica
     // inicial por START_COST
     { id: 'inicial', name: 'Movimiento Inicial', desc: 'Elige con qué habilidad empiezas la partida', max: 1, base: 2000, pick: true, icon: 'i_habilidades' },
+    // Segundo movimiento inicial (10-12-2026, a petición, con la del otro juego): con Mil Técnicas (need), elige cuál es
+    // la segunda habilidad con la que empieza en vez de que salga al azar. Va aparte, debajo del Movimiento Inicial
+    // (pick2), como él: los iconos de sus habilidades (menos la primera y las selladas). Se guarda en su ficha
+    // (d.chars[id].second; Save.secondTech) y la partida la recibe con la primera (cfg.loadout)
+    { id: 'segundo', name: 'Segundo movimiento inicial', desc: 'Eliges el segundo ataque con el que empiezas (necesita Mil Técnicas)', max: 1, base: 2500, pick2: true, need: 'repertorio', icon: 'i_segundo' },
+    // Objeto inicial (10-12-2026, a petición): empieza la partida con uno de los objetos comprados en la Tienda (las
+    // habilidades especiales de los jefes de las grietas: SS.OBJ_* en js/data/shop.js) ya puesto, como si se lo hubiera
+    // ganado a un jefe. Cada partida que empieza con él gasta uno (Save.useStartObj, al empezarla). Va aparte (obj), con
+    // los objetos que tienes para elegir cuál (d.chars[id].objeto)
+    { id: 'objeto', name: 'Objeto inicial', desc: 'Empiezas con el objeto que elijas (se gasta uno)', max: 1, base: 2000, obj: true, icon: 'i_objeto' },
   ]);
+  // las que van aparte, cada una en su apartado, y no en la rejilla de las mejoras (js/ui.js → trRender)
+  SS.trainApart = (t) => !!(t.pick || t.pick2 || t.seal || t.obj);
   SS.trainCost = (t, lvl) => Math.round(t.base * Math.pow(1.45, lvl) / 10) * 10;
   // Las habilidades que le pueden salir a un personaje en las cartas de la partida (las de su `pool` y las demás de su
   // tipo: las mismas que ofrece js/game.js → choices). Son las que se pueden sellar con el Fūinjutsu

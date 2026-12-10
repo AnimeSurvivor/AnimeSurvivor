@@ -569,6 +569,12 @@
       requestAnimationFrame((t) => this.frame(t));
       // (la partida de prueba, sin la música ni el aviso del primer terreno: empieza directamente la cinemática)
       if (!this.prueba) { SS.Audio && SS.Audio.music('partida'); this.terrainIntro(0); } // aviso con el nombre del primer terreno
+      // el objeto con el que empieza (Objeto inicial, 10-12-2026): su nombre y un anillo de su color, como al ganarlo
+      if (this.cfg.special && this.P.special === this.cfg.special) {
+        const X = SS.SPECIALS[this.P.special];
+        this.addFx({ type: 'ring', x: this.P.x, y: this.P.y - 14, r0: 6, r1: 46, c: X.color, life: 0.6 });
+        this.banner(X.name, X.color, 2);
+      }
     }
     destroy() {
       this.running = false;
@@ -678,7 +684,8 @@
         if (SS.jutsuReady(j)) this.P.attacks.push({ id: j, lvl: 1, t: rand(0.2, 0.8), st: {} });
       }
       // Mil Técnicas (Entrenamiento, 09-12-2026): empieza con otra más, al azar entre las que le pueden salir en las cartas
-      // (las de su `pool`, algo más a menudo, como en choices) que no tenga ya ni estén selladas
+      // (las de su `pool`, algo más a menudo, como en choices) que no tenga ya ni estén selladas. (Con el Segundo
+      // movimiento inicial, desde el 10-12-2026, la elegida ya viene en cfg.loadout, detrás de la primera: entonces no)
       if ((tr.repertorio || 0) > 0 && this.P.attacks.length < Math.min(2, SS.MAX_SLOTS)) {
         const have = new Set(this.P.attacks.map((a) => a.id)), mine = ch.pool || [];
         const opts = (SS.charPool ? SS.charPool(this.cfg.charId) : []).filter((j) => !have.has(j) && !this.P.sealed.includes(j));
@@ -689,6 +696,10 @@
       }
       if (SS.preloadAttackArt) SS.preloadAttackArt(); // los diseños de las técnicas, listos antes de lanzarlas (js/attacks.js)
       if (SS.warmJutsuArt) for (const a of this.P.attacks) SS.warmJutsuArt(a.id); // (y los de las de inicio, ya descodificados)
+      // Objeto inicial (Entrenamiento, 10-12-2026): el objeto de la Tienda que ha gastado al empezar (cfg.special, de
+      // Save.useStartObj): empieza con esa habilidad especial ya puesta, como si se la hubiera ganado a un jefe de grieta
+      // (y el siguiente jefe le ofrece cambiarla, como siempre: grantSpecial)
+      if (this.cfg.special && SS.SPECIALS && SS.SPECIALS[this.cfg.special]) this.P.special = this.cfg.special;
       this.recalc(true);
       this.P.hp = this.P.hpMax;
       this.P.rerolls = 1 + (this.S.reroll || 0);

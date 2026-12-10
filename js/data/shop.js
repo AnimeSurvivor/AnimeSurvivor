@@ -58,6 +58,39 @@
   SS.BOX = {}; for (const b of SS.BOXES) SS.BOX[b.id] = b;
   SS.boxImg = (anime, box, mini) => ['assets/tienda/cajas', mini ? 'mini' : '', anime + '-' + box + '.png'].filter(Boolean).join('/');
 
+  // Objetos (10-12-2026, a petición): las habilidades especiales que dan los jefes de las grietas (SS.SPECIALS, en
+  // js/data/levels.js) se compran en la Tienda con ShuriKoins, una a una. Se acumulan (d.objetos: { id: cuántos }) y,
+  // con el Objeto inicial del Entrenamiento (js/data/progression.js), el personaje empieza la partida con el que tenga
+  // elegido ya puesto, como si se lo hubiera ganado a un jefe; cada partida que empieza con él gasta uno
+  // (Save.useStartObj). Las nuevas que se añadan a SS.SPECIALS salen solas, a OBJ_PRICE_DEF si no tienen precio aquí.
+  // Precios (de Claude, por lo fuertes que son; una partida entera de 30 minutos da unos 4.000-5.000 ShuriKoins y una de
+  // 10, unos 1.000): las de solo estadísticas o una ayuda pequeña, 1.000-1.200; las normales, 1.500; las que suben mucho
+  // el daño o la velocidad, 1.800-2.500
+  SS.OBJ_PRICE_DEF = 1500;
+  SS.OBJ_PRICE = {
+    mantoKyubi: 2500, superSaiyan: 2000, nero: 1500, kageBunshin: 1500, arenaGaara: 1500, modoSabio: 1500, mangekyo: 1500,
+    semilla: 1200, scouter: 1000, godspeed: 1800, potclean: 1200, cadenas: 1200, rika: 1500, seisOjos: 1500,
+    dedoSukuna: 1200, sylph: 1200, rouge: 1500, unionDiabolica: 1800, grimorio: 1200, zeus: 1500, enma: 1500, gear5: 1800,
+  };
+  SS.objPrice = (id) => SS.OBJ_PRICE[id] || SS.OBJ_PRICE_DEF;
+  // Sus clases, para los filtros de la Tienda (la `kind` de cada una: «Reliquia maldita» va con las reliquias). Las
+  // cuatro primeras no tienen: aquí, la suya (OBJ_KIND_DEF)
+  SS.OBJ_KINDS = [
+    { id: 'reliquia', name: 'Reliquias' },
+    { id: 'transformacion', name: 'Transformaciones' },
+    { id: 'companero', name: 'Compañeros' },
+  ];
+  const OBJ_KIND_DEF = { mantoKyubi: 'transformacion', superSaiyan: 'transformacion', nero: 'companero', kageBunshin: 'companero' };
+  SS.objKind = (id) => {
+    const k = String((SS.SPECIALS[id] && SS.SPECIALS[id].kind) || '').toLowerCase();
+    return k.startsWith('reliquia') ? 'reliquia' : k.startsWith('transform') ? 'transformacion' : k.startsWith('compa') ? 'companero' : OBJ_KIND_DEF[id] || 'reliquia';
+  };
+  // su clase para enseñarla (la de la habilidad especial o, si no tiene, la del filtro en singular)
+  const OBJ_KIND_TXT = { reliquia: 'Reliquia', transformacion: 'Transformación', companero: 'Compañero' };
+  SS.objKindTxt = (id) => (SS.SPECIALS[id] && SS.SPECIALS[id].kind) || OBJ_KIND_TXT[SS.objKind(id)];
+  // todos los que se venden (los de SS.SPECIALS, en su orden)
+  SS.objList = () => Object.keys(SS.SPECIALS || {});
+
   // Personaje repetido: los ShuriKoins que da según su rareza (los mismos que en la Invocación)
   SS.DUPE_RYO = [300, 700, 1500, 4000, 10000];
 

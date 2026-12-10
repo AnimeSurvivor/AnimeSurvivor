@@ -20,8 +20,13 @@
       // sellos: los Sellos de Voluntad que tiene (09-12-2026; se compran en la Tienda y cada uno cambia una vez la
       // voluntad de un personaje: ver js/data/voluntades.js y Save.setWill)
       sellos: 0,
-      // cada personaje: owned, rank, loadout (su técnica inicial elegida, [id]), veto (las habilidades que tiene selladas
-      // con el Fūinjutsu, desde el 09-12-2026; ver Save.sealed), training (sus mejoras del Entrenamiento,
+      // objetos: los objetos de la Tienda que tiene ({ id: cuántos }, 10-12-2026; las habilidades especiales que se
+      // compran con ShuriKoins para empezar la partida con ellas: ver SS.OBJ_PRICE en js/data/shop.js y Save.buyObj)
+      objetos: {},
+      // cada personaje: owned, rank, loadout (su técnica inicial elegida, [id]; con el Segundo movimiento inicial, la
+      // segunda va en second, desde el 10-12-2026), veto (las habilidades que tiene selladas con el Fūinjutsu, desde el
+      // 09-12-2026; ver Save.sealed), objeto (el objeto con el que empieza la partida, con el Objeto inicial, desde el
+      // 10-12-2026; ver Save.startObj), training (sus mejoras del Entrenamiento,
       // { id: nivel }), techs (las técnicas iniciales que ha comprado; la gratis no va aquí) y will (la voluntad que le
       // ha despertado con un Sello de Voluntad, desde el 09-12-2026; sin ella, la innata: SS.willOf): ver charState
       chars: SS.STARTER && SS.CHARS[SS.STARTER] ? { [SS.STARTER]: { owned: true, rank: 0, loadout: SS.CHARS[SS.STARTER].start.slice(), training: {}, techs: [] } } : {},
@@ -89,6 +94,14 @@
     d.sellos = Math.max(0, Math.floor(+d.sellos || 0));
     for (const id in d.chars || {}) { const c = d.chars[id]; if (c && c.will !== undefined && !(SS.VOL && SS.VOL[c.will])) delete c.will; }
     for (const k in d.keys) if (!SS.KEY[k]) delete d.keys[k];
+    // (Objetos, 10-12-2026: las cuentas de antes empiezan sin ninguno. Si uno deja de existir, se devuelve lo que costó, y
+    // el personaje que lo llevaba elegido se queda sin objeto)
+    if (!d.objetos || typeof d.objetos !== 'object') d.objetos = {};
+    for (const k in d.objetos) {
+      const n = Math.max(0, Math.floor(+d.objetos[k] || 0));
+      if (SS.SPECIALS && !SS.SPECIALS[k]) { d.ryo = (d.ryo || 0) + n * SS.objPrice(k); delete d.objetos[k]; } else if (!n) delete d.objetos[k]; else d.objetos[k] = n;
+    }
+    for (const id in d.chars || {}) { const c = d.chars[id]; if (c && c.objeto !== undefined && !(SS.SPECIALS && SS.SPECIALS[c.objeto])) delete c.objeto; }
     // Hasta el 29-11-2026 solo se guardaban las 30 últimas partidas (d.history, para «Últimas partidas»): pasan a d.runs
     if (!Array.isArray(d.runs) && Array.isArray(d.history)) d.runs = d.history.map(runOf);
     delete d.history;
@@ -322,6 +335,46 @@
     // las habilidades que tiene selladas con el Fūinjutsu (09-12-2026): las elegidas (d.chars[id].veto), hasta tantas
     // como niveles tenga, y solo de las que le pueden salir (SS.charPool). La partida las lee igual: SS.sealedOf
     sealed(id) { return SS.sealedOf(this.data.chars[id], id); },
+    // ---- Segundo movimiento inicial (10-12-2026) ----
+    // las que puede elegir como segunda: todas las suyas (las del Movimiento Inicial, SS.charJutsus) menos la primera
+    // (Save.startTech) y las selladas con el Fūinjutsu
+    secondTechs(id) {
+      const ch = SS.CHARS[id], first = this.startTech(id), sealed = this.sealed(id);
+      return (SS.charJutsus ? SS.charJutsus(id) : []).filter((j) => j !== first && !sealed.includes(j) && SS.jutsuReady(j) && (!SS.jutsuFits || SS.jutsuFits(ch, j)));
+    },
+    // la segunda con la que empieza: la elegida (d.chars[id].second) si tiene Mil Técnicas y el Segundo movimiento inicial
+    // y aún la puede elegir; si no, null (con Mil Técnicas, la partida le da otra al azar: js/game.js → initPlayer)
+    secondTech(id) {
+      const c = this.data.chars[id]; if (!c || !c.second) return null;
+      if (this.trainLevel(id, 'repertorio') <= 0 || this.trainLevel(id, 'segundo') <= 0) return null;
+      return this.secondTechs(id).includes(c.second) ? c.second : null;
+    },
+    // ---- Objetos de la Tienda (10-12-2026; ver SS.OBJ_PRICE en js/data/shop.js) ----
+    // cuántos tiene del objeto oid (o de todos, sin oid)
+    objCount(oid) { const o = (this.data && this.data.objetos) || {}; return oid ? o[oid] || 0 : Object.values(o).reduce((s, n) => s + n, 0); },
+    // compra n del objeto oid con ShuriKoins. Devuelve cuántos ha recibido (0 si no le llega)
+    buyObj(oid, n = 1) {
+      if (!SS.SPECIALS[oid] || !(n > 0) || !this.spend(SS.objPrice(oid) * n)) return 0;
+      const o = this.data.objetos || (this.data.objetos = {});
+      o[oid] = (o[oid] || 0) + n; this.persist();
+      return n;
+    },
+    // el objeto que el personaje id lleva elegido para empezar la partida (con el Objeto inicial comprado; si no, null).
+    // Puede que no le quede ninguno: entonces empieza sin él (useStartObj)
+    startObj(id) {
+      const c = this.data.chars[id]; if (!c || !c.objeto || !SS.SPECIALS[c.objeto]) return null;
+      return this.trainLevel(id, 'objeto') > 0 ? c.objeto : null;
+    },
+    // le pone (o le quita, con null) el objeto con el que empieza
+    setStartObj(id, oid) { const c = this.charState(id); if (oid && SS.SPECIALS[oid]) c.objeto = oid; else delete c.objeto; this.persist(); },
+    // al empezar una partida (js/ui.js → startGame): si lleva un objeto elegido y le queda alguno, gasta uno y lo devuelve
+    // (la partida empieza con él puesto); si no, null
+    useStartObj(id) {
+      const oid = this.startObj(id); if (!oid || this.objCount(oid) < 1) return null;
+      const o = this.data.objetos; if (--o[oid] <= 0) delete o[oid];
+      this.persist();
+      return oid;
+    },
     ownChar(id) {
       const d = this.data, st = this.charState(id);
       if (st.owned) return false;
