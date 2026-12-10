@@ -289,9 +289,9 @@
   //  - Unión Diabólica (10-12-2026, Sergio; Transformación): +15 % de potencia (s.dmg) y +2 perforaciones (s.pierce: los
   //    proyectiles que se paran al dar a alguien, el Estallido y el teledirigido, atraviesan a dos más; los demás ya
   //    atraviesan a todos; ver addProj), siempre (Sergio lo pensó para 12 s; como con el Modo Sabio, siempre activo), y
-  //    un aura oscura con detalles rojos (aura 'diabolica', drawDiabolica). Icono provisional, de Claude.
+  //    un aura oscura con detalles rojos (aura 'diabolica', drawDiabolica).
   //  - Grimorio de Cuatro Hojas (10-12-2026, Sergio; Reliquia): +10 % de potencia (s.dmg: el daño de las técnicas) y
-  //    −5 % de recarga (s.cdr). Icono provisional, de Claude.
+  //    −5 % de recarga (s.cdr).
   SS.SPECIALS = {
     mantoKyubi: { name: 'Manto del Kyubi', desc: '+50 % de potencia (daño de tus técnicas) y +10 % de velocidad de casteo', s: { dmg: 0.5, cast: 0.1 }, icon: 'assets/specials/manto-kyubi/icono.png', color: '#ff8a1a', aura: 'kyubi' },
     superSaiyan: { name: 'Super Saiyan', desc: '+50 % de velocidad de movimiento y un dash (Espacio o su botón) que se recarga cada 10 s', s: { spd: 0.5 }, icon: 'assets/specials/super-saiyan/icono.png', color: '#ffd23a', aura: 'ssj', dash: { cd: 10, dist: 78, time: 0.16 } },
