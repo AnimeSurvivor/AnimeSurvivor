@@ -476,12 +476,16 @@
     star: '<path d="m12 3.8 2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.6-5.1 2.6 1-5.6-4-3.9 5.6-.8L12 3.8z"/>',
     trophy: '<path d="M8 4h8v5.5a4 4 0 0 1-8 0V4z"/><path d="M8 6.2H5.6A1.6 1.6 0 0 0 4 7.8 3.6 3.6 0 0 0 7.6 11.4H8M16 6.2h2.4A1.6 1.6 0 0 1 20 7.8a3.6 3.6 0 0 1-3.6 3.6H16"/><path d="M12 13.5V17M8.5 20.5h7M9.8 17h4.4"/>',
     chevron: '<path d="m9.5 6 6 6-6 6"/>',
+    // (la bandera del Desafío semanal, 10-12-2026)
+    flag: '<path d="M6 21V4.5"/><path d="M6 5h11.2a.6.6 0 0 1 .5.9L15.6 9.5l2.1 3.6a.6.6 0 0 1-.5.9H6"/>',
   };
   const gi = (k, cls = '') => `<svg class="gi ${cls}" viewBox="0 0 24 24" aria-hidden="true">${GI_PATHS[k] || ''}</svg>`;
   UI.gi = gi;
   // iconos del botón del fondo animado: pausa (dos barras) y reanudar (hasta el 08-12-2026, en pixel art de 7 × 7)
   const BG_ICON_PAUSE = gi('pause');
   const BG_ICON_PLAY = gi('resume');
+  // el nombre de varias llaves de un tipo («Llaves legendarias»: el premio del Desafío semanal, 10-12-2026)
+  const KEY_PL = { normal: 'Llaves normales', rara: 'Llaves raras', legendaria: 'Llaves legendarias', unica: 'Llaves únicas' };
   // las llaves que tiene, para la barra superior: icono y cuántas de cada tipo que tenga (sin ninguna, la normal y un 0)
   const keysPill = (d) => {
     const own = SS.KEYS.filter((K) => Save.keyCount(K.id) > 0);
@@ -496,6 +500,9 @@
     // ninguna, la normal con un 0). Al tocarlo, abre la Tienda
     setHTML($('#tb-keys'), keysPill(d));
     setHTML($('#tb-profile'), ic('i_user') + d.name + ' <span class="dot"></span>');
+    // Desafío semanal (10-12-2026): con el punto mientras le quede el intento de esta semana
+    const R = SS.desafioSemana && SS.desafioSemana(), rb = $('#tb-reto');
+    if (rb) { rb.classList.toggle('hidden', !R); rb.classList.toggle('unread', !!R && !Save.desafio(R).jugado); }
     // (el altavoz con sus ondas o tachado: desde el 08-12-2026, iconos de línea; antes, «♪» y «✕»)
     const soundOn = !d.settings.muted && (d.settings.music > 0 || d.settings.sfx > 0);
     setHTML($('#tb-sound'), gi(soundOn ? 'sound' : 'mute')); $('#tb-sound').classList.toggle('on', !soundOn);
@@ -511,6 +518,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { img: 'assets/tienda/llaves/legendaria.png', t: '¡Llega el Desafío semanal!', p: 'Cada semana, todos juegan la misma partida: el mismo personaje prestado, sin mejoras, el mismo mapa toda la partida y las mismas condiciones, un clima que potencia unos tipos y debilita los demás y una regla especial. Aguanta 10 minutos y ganas 10 llaves legendarias. Solo hay un intento por semana, y se gasta al empezar. Lo encontrarás con la bandera de la barra de arriba, y su ranking, en Récords.' },
     { ic: 'i_objeto', t: 'Segundo y Tercer objeto en el Entrenamiento', p: 'Dos mejoras nuevas, debajo del Objeto inicial: el Segundo objeto y el Tercer objeto. Cada una te da un hueco más para llevar objetos en la partida. Los que te tocan al derrotar a los jefes de las grietas van llenando los huecos libres y funcionan todos a la vez, cada uno con su recarga. Con todos llenos, cuando un jefe te ofrezca otro, eliges cuál de los tuyos cambias.' },
     { ic: 'i_objeto', t: 'Objetos en la Tienda y dos mejoras nuevas en el Entrenamiento', p: 'La Tienda tiene una sección nueva, Objetos: compra con ShuriKoins la habilidad especial que quieras de las que dan los jefes de las grietas. Se acumulan, y con la nueva mejora Objeto inicial del Entrenamiento eliges con cuál empieza la partida tu personaje, ya puesto desde el primer segundo; cada partida con él gasta uno. Y con Mil Técnicas ya puedes desbloquear el Segundo movimiento inicial: eliges tú la segunda habilidad con la que empiezas en vez de que salga al azar.' },
     { img: 'assets/specials/gear-5/icono.png', t: 'Dos habilidades especiales nuevas: Enma y Gear 5', p: 'Los jefes de las grietas estrenan dos más. Enma, una reliquia: un 12 % más de daño y tus golpes hacen sangrar; cada golpe seguido al mismo enemigo suma sangrado (hasta 5 veces) y le sigue quitando vida unos segundos. Gear 5, una transformación: te envuelve un aura blanca, tienes un 15 % más de área y de daño y, a veces, tus golpes hacen rebotar a los enemigos.' },
@@ -2704,13 +2712,74 @@
     const nb = $('#m-new'); if (nb) nb.onclick = () => { const r = Save.rerollOffers(); if (!r.ok) toast(r.msg); refresh(); };
   };
 
+  // ===== Desafío semanal (10-12-2026, a petición, con la captura de otro juego; datos y reglas en js/data/desafio.js) =====
+  // La ventana del desafío (desde el botón de la barra superior, #tb-reto, o el ranking de Récords): arriba, qué es; a la
+  // izquierda, el personaje prestado en su marco, animado; a la derecha, su nombre, sus tipos y su rareza, el mapa, las
+  // condiciones (clima y regla) con lo que hacen y cuándo cambia, y el premio; debajo, el aviso del intento único y los
+  // botones «Jugar el desafío» (gasta el intento: startGame con el desafío) y «Ranking del desafío» (Récords).
+  // Ya jugado: el botón, apagado, y cómo le fue.
+  // cuánto falta para el siguiente: días, horas o minutos
+  function retoLeft(R) {
+    const ms = Math.max(0, R.fin - Date.now()), dd = Math.floor(ms / 864e5), hh = Math.floor(ms / 36e5), mm = Math.max(1, Math.ceil(ms / 6e4));
+    return dd >= 2 ? 'Cambia en ' + dd + ' días' : dd === 1 ? 'Cambia en 1 día' : hh >= 1 ? 'Cambia en ' + hh + ' h' : 'Cambia en ' + mm + ' min';
+  }
+  // el premio, en palabras: «10 llaves legendarias» (cada forma entera, para poder traducirla: js/i18n.js)
+  const PREMIO_TXT = {
+    normal: (n) => (n === 1 ? '1 llave normal' : n + ' llaves normales'), rara: (n) => (n === 1 ? '1 llave rara' : n + ' llaves raras'),
+    legendaria: (n) => (n === 1 ? '1 llave legendaria' : n + ' llaves legendarias'), unica: (n) => (n === 1 ? '1 llave única' : n + ' llaves únicas'),
+  };
+  const retoPremioTxt = () => Object.keys(SS.DESAFIO.premio).filter((k) => PREMIO_TXT[k]).map((k) => PREMIO_TXT[k](SS.DESAFIO.premio[k])).join(' y ');
+  function retoDialog() {
+    const R = SS.desafioSemana && SS.desafioSemana();
+    if (!R) { toast('Esta semana no hay desafío.'); return; }
+    const ch = SS.CHARS[R.char], T = SS.TERRAINS[R.mapa], C = SS.CLIMAS[R.clima], G = SS.REGLAS[R.regla], st = Save.desafio(R);
+    const mins = Math.round(SS.DESAFIO.meta / 60), k0 = Object.keys(SS.DESAFIO.premio)[0];
+    const res = st.res
+      ? `<p class="rt-done${st.premio ? ' ok' : ''}"><span>${st.premio ? '¡Desafío superado! Ya tienes el premio de esta semana.' : 'Esta vez no has llegado a la meta.'}</span> <span>Aguantaste ${clock(st.res.time)} · Nivel ${st.res.lvl} · ${fmt(st.res.kills)} derrotados</span></p>`
+      : st.jugado ? `<p class="rt-done${st.premio ? ' ok' : ''}">${st.premio ? '¡Desafío superado! Ya tienes el premio de esta semana.' : 'Ya has gastado el intento de esta semana.'}</p>` : '';
+    const m = dialog(`<div class="panel mbox rt-box">
+      <div class="rt-head"><h2>${gi('flag')}<span>Desafío semanal</span></h2><button class="btn ghost small" id="rt-close">Volver</button></div>
+      <p class="rt-intro">Todos juegan esta semana la misma partida: el mismo personaje prestado (sin mejoras), el mismo mapa y las mismas condiciones.</p>
+      <div class="rt-main">
+        <div class="rt-art frame rar${ch.rarity}">${showArt(R.char, '', 'idle')}</div>
+        <div class="rt-info">
+          <h3>${ch.name}</h3>
+          <div class="rt-tags">${tiposHtml(ch.tipos, 'xs')}<span class="rtext rar${ch.rarity}">${RN(ch.rarity).name}</span></div>
+          <div class="rt-map"><small>Mapa</small><b style="color:${T.color}">${T.name}</b></div>
+          <div class="rt-cond" style="--cc:${C.color}">${C.name} · ${G.name}</div>
+          <p class="rt-d">${C.desc}</p>
+          <div class="rt-tags rt-up">${tiposHtml(C.tipos, 'xs')}</div>
+          <p class="rt-d">${G.desc}</p>
+          <p class="rt-left">${gi('clock')}<span>${retoLeft(R)}</span></p>
+          <p class="rt-goal">${ic('k_' + k0)}<span>Aguanta ${mins} minutos para ganar ${retoPremioTxt()} (una vez por semana).</span></p>
+        </div>
+      </div>
+      <p class="rt-warn">Solo tienes 1 intento por semana: se gasta al empezar, aunque abandones la partida o cierres el juego.</p>
+      ${res}
+      <div class="row rt-btns"><button class="btn big gold${st.jugado ? ' off' : ''}" id="rt-go"${st.jugado ? ' disabled' : ''}>${st.jugado ? 'Ya has jugado esta semana' : 'Jugar el desafío'}</button><button class="btn big ghost" id="rt-rank">Ranking del desafío</button></div>
+    </div>`);
+    if (SS.Anim && SS.Anim.has(R.char)) SS.Anim.need(R.char); // (su hoja: para verle animado y para la partida)
+    $('#rt-close', m).onclick = () => { click(); closeDialog(); };
+    $('#rt-rank', m).onclick = () => { click(); closeDialog(); retoRanking(); };
+    $('#rt-go', m).onclick = () => {
+      if (Save.desafio(R).jugado) { toast('Ya has jugado el desafío de esta semana.'); return; }
+      click(); closeDialog();
+      // (con su técnica gratis, la de su ficha: sin Movimiento Inicial ni Segundo movimiento, que son mejoras)
+      startGame([Save.freeStart(R.char)], R);
+    };
+  }
+  UI.retoDialog = retoDialog;
+  // su ranking: Récords con «Desafío semanal» (aunque Récords ya esté abierta: goScreen la cerraría)
+  function retoRanking() { stack = []; openScreen('records', 'desafio', true); }
+
   // ===== Récords: rankings de partidas (29-11-2026) =====
   // Organizada como un ranking (la referencia que trajo el usuario: modo, periodo, de quién, filtro por personaje y dos
   // columnas, cada una con tu puesto al pie); el diseño es el de la Colección (pestañas .atab, .chip y su buscador).
   // (Antes: mejor tiempo por territorio, estadísticas y últimas partidas; en _retirado/territorios/territorios.js)
   //  - Modo: Solo, el único que hay; Grupo, apagado (Próximamente).
   //  - Periodo: Diario (desde las 0:00 de hoy), Semanal (desde el lunes), Mensual (desde el día 1) e Histórico;
-  //    Desafío semanal, apagado (Próximamente).
+  //    y Desafío semanal (10-12-2026; hasta entonces, apagado: Próximamente): las partidas del desafío de esta semana
+  //    (SS.desafioSemana), con el desafío encima (rkRetoHtml). Las del desafío solo salen ahí, no en los demás.
   //  - De quién: Todos (las cuentas de este dispositivo: no hay servidor, ver Save.deviceRuns) o Solo yo (esta cuenta).
   //  - Filtro por personaje: por su nombre, sin tildes ni mayúsculas.
   //  - Columnas (RK_COLS): Enemigos derrotados y Tiempo aguantado en una partida, con sus RK_TOP mejores partidas (en
@@ -2720,7 +2789,7 @@
   //  - Debajo, las estadísticas de la cuenta, las de siempre, en una franja.
   const RK_TOP = 50;
   const rkF = { period: 'all', who: 'all', q: '' }; // (se recuerdan mientras no se recargue la página)
-  const RK_PERIODS = [['day', 'Diario'], ['week', 'Semanal'], ['month', 'Mensual'], ['all', 'Histórico']];
+  const RK_PERIODS = [['day', 'Diario'], ['week', 'Semanal'], ['month', 'Mensual'], ['all', 'Histórico'], ['desafio', 'Desafío semanal']];
   // sin partidas, por periodo: [nadie, tú, nadie con ese personaje, tú con ese personaje] (frases enteras, para poder
   // traducirlas: js/i18n.js)
   const RK_EMPTY = {
@@ -2728,6 +2797,7 @@
     week: ['No hay partidas esta semana.', 'Aún no tienes partidas esta semana.', 'No hay partidas esta semana con ese personaje.', 'Aún no tienes partidas esta semana con ese personaje.'],
     month: ['No hay partidas este mes.', 'Aún no tienes partidas este mes.', 'No hay partidas este mes con ese personaje.', 'Aún no tienes partidas este mes con ese personaje.'],
     all: ['No hay partidas.', 'Aún no tienes partidas.', 'No hay partidas con ese personaje.', 'Aún no tienes partidas con ese personaje.'],
+    desafio: ['Nadie ha jugado aún el desafío de esta semana.', 'Aún no has jugado el desafío de esta semana.', 'Nadie ha jugado el desafío de esta semana con ese personaje.', 'Aún no has jugado el desafío de esta semana con ese personaje.'],
   };
   const RK_COLS = [
     { k: 'kills', other: 'time', title: 'Enemigos derrotados', icon: 'i_skull', val: (r) => fmt(r.kills), sub: (r) => 'Nv. ' + r.lvl + ' · ' + clock(r.time), of: 'de enemigos derrotados' },
@@ -2745,7 +2815,9 @@
   function rkColsHtml(runs) {
     const me = D().name, since = rkSince(rkF.period), q = norm(rkF.q.trim());
     const E = RK_EMPTY[rkF.period] || RK_EMPTY.all;
-    const pool = runs.filter((r) => r.at >= since && (rkF.who === 'all' || r.player === me) && (!q || norm(SS.CHARS[r.char].name).includes(q) || norm(SS.CHARS[r.char].short).includes(q)));
+    // (las del Desafío semanal, solo en el suyo y solo las de esta semana)
+    const R = rkF.period === 'desafio' && SS.desafioSemana ? SS.desafioSemana() : null, reto = (r) => (R ? r.des === R.semana : !r.des);
+    const pool = runs.filter((r) => r.at >= since && reto(r) && (rkF.who === 'all' || r.player === me) && (!q || norm(SS.CHARS[r.char].name).includes(q) || norm(SS.CHARS[r.char].short).includes(q)));
     const multi = new Set(pool.map((r) => r.player)).size > 1; // (resaltar las tuyas solo tiene sentido si hay de otros)
     return RK_COLS.map((C) => {
       const list = pool.filter((r) => r[C.k] > 0).sort((a, b) => b[C.k] - a[C.k] || b[C.other] - a[C.other] || a.at - b.at);
@@ -2772,8 +2844,25 @@
     const box = $('#rk-cols'); if (!box) return;
     box.innerHTML = rkColsHtml(runs);
     $$('canvas[data-face]', box).forEach((cv) => drawFace(cv, cv.dataset.face));
+    // (con Desafío semanal, el de esta semana encima de las columnas, con su botón)
+    const rt = $('#rk-reto');
+    if (rt) {
+      const R = rkF.period === 'desafio' && SS.desafioSemana ? SS.desafioSemana() : null;
+      rt.innerHTML = R ? rkRetoHtml(R) : ''; rt.classList.toggle('hidden', !R);
+      $$('canvas[data-face]', rt).forEach((cv) => drawFace(cv, cv.dataset.face));
+      const b = $('#rk-reto-go', rt); if (b) b.onclick = () => { click(); retoDialog(); };
+    }
   }
-  SCREENS.records = () => {
+  // el desafío de esta semana, en una franja: la cara del personaje, quién es, el mapa, las condiciones y cuándo cambia
+  function rkRetoHtml(R) {
+    const ch = SS.CHARS[R.char], T = SS.TERRAINS[R.mapa], C = SS.CLIMAS[R.clima], G = SS.REGLAS[R.regla], st = Save.desafio(R);
+    return `<span class="rk-av rar${ch.rarity}">${hasPortrait(R.char) ? `<canvas class="rk-face" data-face="${R.char}"></canvas>` : noArt()}</span>
+      <div class="rkr-t"><b>${gi('flag')}<span>Desafío de esta semana</span></b><span><span class="rkr-ch">${ch.short}</span> · <span style="color:${T.color}">${T.name}</span> · <span class="rkr-cond">${C.name} · ${G.name}</span></span><small>${retoLeft(R)}</small></div>
+      <button class="btn small${st.jugado ? ' ghost' : ' gold'}" id="rk-reto-go">${st.jugado ? 'Ver el desafío' : 'Jugar el desafío'}</button>`;
+  }
+  // (arg 'desafio': abre con el ranking del Desafío semanal, desde su ventana o los resultados de su partida)
+  SCREENS.records = (arg) => {
+    if (arg === 'desafio') rkF.period = 'desafio';
     const s = D().stats, runs = Save.deviceRuns();
     const chip = (attr, label, on) => `<button class="chip ${on ? 'on' : ''}" ${attr}>${label}</button>`;
     const stats = [
@@ -2785,10 +2874,11 @@
     setScreen('Récords', `<div class="rkx">
       <div class="rk-bar panel">
         <div class="rk-modes"><button class="atab on" data-mode="solo">${ic('i_user')}<span class="an">Solo</span></button><button class="atab" disabled title="Próximamente">${ic('i_ninja')}<span class="at-t"><span class="an">Grupo</span><small>Próximamente</small></span></button></div>
-        <div class="cx-chips">${RK_PERIODS.map(([k, t]) => chip(`data-per="${k}"`, t, rkF.period === k)).join('')}<button class="chip" disabled title="Próximamente">Desafío semanal <small class="rk-soon">Próximamente</small></button></div>
+        <div class="cx-chips">${RK_PERIODS.map(([k, t]) => chip(`data-per="${k}"`, (k === 'desafio' ? gi('flag') : '') + t, rkF.period === k)).join('')}</div>
         <div class="cx-row"><div class="cx-chips">${chip('data-who="all"', 'Todos', rkF.who === 'all')}${chip('data-who="me"', 'Solo yo', rkF.who === 'me')}</div>
           <label class="cx-search">${SVG_FIND}<input type="text" id="rk-q" placeholder="Filtrar por personaje…" value="${esc(rkF.q)}" autocomplete="off" spellcheck="false" aria-label="Filtrar por personaje"><button class="cx-x" type="button" title="Borrar el filtro" ${rkF.q ? '' : 'hidden'}>✕</button></label></div>
       </div>
+      <div class="rk-reto panel hidden" id="rk-reto"></div>
       <div class="rk-cols" id="rk-cols"></div>
       <div class="panel box rk-stats"><h3>Estadísticas</h3><div class="rk-sl">${stats.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div></div>
     </div>`);
@@ -3035,13 +3125,15 @@
   }
 
   // ================= PARTIDA =================
-  function startGame(loadout) {
-    const d = D(), st = d.chars[d.selected];
+  // (reto: el Desafío semanal de esta semana, SS.desafioSemana, 10-12-2026: con su personaje prestado, reto.char, en vez
+  // del elegido, y sin objeto; su intento se gasta aquí, justo antes de empezar, cuando ya está todo descargado)
+  function startGame(loadout, reto) {
+    const d = D(), cid = reto ? reto.char : d.selected;
     // su hoja de animación tiene que estar descargada (la partida la usa desde el primer fotograma): si aún no, se espera
-    if (SS.Anim && SS.Anim.has(d.selected) && !SS.Anim.ready(d.selected)) {
+    if (SS.Anim && SS.Anim.has(cid) && !SS.Anim.ready(cid)) {
       if (startGame.waiting) return;
-      startGame.waiting = true; toast('Cargando a ' + SS.CHARS[d.selected].short + '…', 8000);
-      SS.Anim.need(d.selected).then(() => { startGame.waiting = false; $('#toast').classList.remove('show'); startGame(loadout); });
+      startGame.waiting = true; toast('Cargando a ' + SS.CHARS[cid].short + '…', 8000);
+      SS.Anim.need(cid).then(() => { startGame.waiting = false; $('#toast').classList.remove('show'); startGame(loadout, reto); });
       return;
     }
     // y el terreno de todos los escenarios (la partida cambia de terreno y abre grietas): se descarga justo después del
@@ -3049,9 +3141,10 @@
     if (SS.Terrain && SS.Terrain.loaded && !SS.Terrain.loaded()) {
       if (startGame.waiting) return;
       startGame.waiting = true; toast('Preparando el mundo…', 8000);
-      SS.Terrain.load().then(() => { startGame.waiting = false; $('#toast').classList.remove('show'); startGame(loadout); });
+      SS.Terrain.load().then(() => { startGame.waiting = false; $('#toast').classList.remove('show'); startGame(loadout, reto); });
       return;
     }
+    if (reto && !Save.desafioEmpezar(reto)) { toast('Ya has jugado el desafío de esta semana.'); return; }
     $('#screen').classList.add('hidden'); $('#menu').classList.add('hidden'); $('#menu-bg').classList.add('hidden'); $('#menu-fondo').classList.add('hidden');
     $('#game-wrap').classList.remove('hidden');
     $('#modal').classList.add('hidden');
@@ -3060,15 +3153,16 @@
     if (game) game.destroy();
     // el objeto con el que empieza (Objeto inicial del Entrenamiento, 10-12-2026): si lleva uno elegido y le queda, se
     // gasta ya, al empezar (también al «Jugar otra vez»)
-    const want = Save.startObj(d.selected), special = Save.useStartObj(d.selected);
+    // (en el Desafío semanal, no: el personaje va prestado y sin mejoras)
+    const want = reto ? null : Save.startObj(cid), special = reto ? null : Save.useStartObj(cid);
     if (want && !special) toast('No te queda ningún objeto «' + SS.SPECIALS[want].name + '»: empiezas sin él. Cómpralo en la Tienda.', 3500);
-    game = new SS.Game({ canvas: $('#game'), save: d, charId: d.selected, loadout, special, ui: UI, onEnd: (res) => showResults(res, loadout) });
+    game = new SS.Game({ canvas: $('#game'), save: d, charId: cid, loadout, special, reto: reto || null, ui: UI, onEnd: (res) => showResults(res, loadout) });
     // joystick táctil (tamaño y sitio de Ajustes → Controles) y, en el botón del dash, su tecla; apuntando con el ratón
     // (Ajustes → Accesibilidad), el puntero en cruz
     gameSettingsApply();
     // su cara (sin retrato, el icono neutro: noArt)
-    $('#hud-portrait').innerHTML = hasPortrait(d.selected) ? '<canvas class="face"></canvas>' : noArt();
-    if (hasPortrait(d.selected)) drawFace($('#hud-portrait canvas'), d.selected);
+    $('#hud-portrait').innerHTML = hasPortrait(cid) ? '<canvas class="face"></canvas>' : noArt();
+    if (hasPortrait(cid)) drawFace($('#hud-portrait canvas'), cid);
   }
   function exitGame() {
     if (game) { game.destroy(); game = null; }
@@ -3130,6 +3224,8 @@
     if (G.portal && !G.inRift) sub = '<span style="color:' + G.portal.def.color + '">Grieta ' + Math.ceil(G.portal.t) + 's</span>';
     else if (t >= FT) sub = '<span style="color:#ff8a8a">¡Esquiva a ' + FB + '!</span>';
     else if (t >= FT - 60) sub = FB + ' llega en ' + Math.ceil(FT - t) + 's';
+    // (Desafío semanal: hasta dónde hay que aguantar y, al llegar, que está superado)
+    else if (G.reto) sub = '<span style="color:#ffc531">' + (G.retoMeta ? '¡Desafío superado!' : 'Meta del desafío: ' + clock(SS.DESAFIO.meta)) + '</span>';
     const subEl = hudQ('#hud-timer small'); if (subEl._v !== sub) { subEl._v = sub; subEl.innerHTML = sub; }
     // (los enemigos derrotados, que iban aquí, están ahora encima del reloj)
     // botín: los ShuriKoins y las llaves de la Tienda ganadas en la partida (las que caen y la única del minuto 30), cada
@@ -3204,10 +3300,11 @@
   };
   // Llave ganada en partida (la única, al llegar al minuto 30): su dibujo y «+1 Llave única» a la derecha, como salía
   // cada ticket hasta el 01-12-2026. El HUD lleva desde entonces la llave junto a los ShuriKoins (#hud-loot .lk)
-  UI.keyFlash = (k) => {
+  // (n: cuántas; varias, las del premio del Desafío semanal, 10-12-2026: «+10 Llaves legendarias»)
+  UI.keyFlash = (k, n = 1) => {
     const K = SS.KEY[k]; if (!K) return;
     const f = $('#key-flash'); f.style.setProperty('--kc', K.color);
-    f.innerHTML = `<img src="assets/tienda/llaves/${k}.png" alt="" draggable="false"><span>+1 <span>${K.name}</span></span>`;
+    f.innerHTML = `<img src="assets/tienda/llaves/${k}.png" alt="" draggable="false"><span>+${n} <span>${n > 1 ? KEY_PL[k] : K.name}</span></span>`;
     f.classList.remove('show'); void f.offsetWidth; f.classList.add('show');
   };
   // (desde el 04-12-2026, a petición, todas las de la partida, subir de nivel, habilidad especial, pausa y resultados, se
@@ -3356,11 +3453,14 @@
       ${pv ? `<div class="pz-kind k-own">Pasiva del personaje</div><div class="jlist"><div class="jchip pz-pas"><b>${pv.name}</b><span>${pasDesc(pv.desc)}</span></div></div>` : ''}
       ${wv ? `<div class="pz-kind k-own">Voluntad</div><div class="jlist"><div class="jchip pz-pas pz-will"><div class="cw-name"><b>${wv.name}</b></div><div class="cw-mods">${willModsHtml(wv)}</div></div></div>` : ''}</div>`;
   }
+  // (res.desafio: era el Desafío semanal, 10-12-2026: lo suyo arriba, con el premio, y en vez de «Jugar de nuevo», su
+  // ranking: solo hay un intento)
   function showResults(res, loadout) {
     const rec = Save.applyRun(res); // { record, prev, best }: récord de tiempo de la cuenta
+    const RD = res.desafio, retoHtml = RD ? `<div class="res-reto${RD.meta ? ' ok' : ''}">${gi('flag')}<span>${RD.premio ? '¡Desafío semanal superado!' : RD.meta ? 'Desafío semanal superado (el premio de esta semana ya era tuyo)' : 'Desafío semanal: no has llegado a la meta (' + clock(SS.DESAFIO.meta) + ')'}</span>${RD.premio ? Object.keys(SS.DESAFIO.premio).map((k) => `<b class="pill res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${SS.DESAFIO.premio[k]}</b>`).join('') : ''}</div>` : '';
     const best = Object.entries(res.stats.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 4);
     const nm = (k) => (SS.JUTSU[k] ? SS.JUTSU[k].name : k === 'bomba' ? 'Sello explosivo gigante' : k === 'nero' ? 'Ayuda de Nero' : k === 'bunshin' ? 'Kage Bunshin' : k === 'amaterasu' ? 'Amaterasu' : k === 'godspeed' ? 'Godspeed' : k === 'potclean' ? 'Potclean' : k === 'rika' ? 'Rika' : k === 'sylph' ? 'Sylph' : k === 'zeus' ? 'Zeus' : k === 'enma' ? 'Enma' : k);
-    const m = modal(`<div class="panel mbox"><h2 style="color:${res.win ? '#ffd84a' : '#ff8a8a'}">${res.win ? '¡Has aguantado hasta el final!' : 'Has caído en combate'}</h2><div class="muted">${SS.CHARS[res.charId].short} · Has sobrevivido ${clock(res.time)}</div>
+    const m = modal(`<div class="panel mbox"><h2 style="color:${res.win ? '#ffd84a' : '#ff8a8a'}">${res.win ? '¡Has aguantado hasta el final!' : 'Has caído en combate'}</h2><div class="muted">${SS.CHARS[res.charId].short} · Has sobrevivido ${clock(res.time)}</div>${retoHtml}
       <div class="res-time ${rec.record ? 'rec' : ''}"><b>${clock(res.time)}</b><span>${rec.record ? '¡Nuevo récord de tiempo!' + (rec.prev ? ' Antes: ' + clock(rec.prev) : '') : 'Récord: ' + clock(rec.best)}</span></div>
       ${res.stats.finalDmg !== undefined ? `<div class="res-fin"><b>${fmt(res.stats.finalDmg)}</b>de daño a ${SS.FINAL_BOSS.name} mientras sobrevivías</div>` : ''}
       <div class="res-stats"><div><b>${fmt(res.kills)}</b>Enemigos</div><div><b>${res.lvl}</b>Nivel</div><div><b>${res.stats.bossKills.length}</b>Jefes</div><div><b>${res.stats.riftWins.length}</b>Grietas</div><div><b>${res.stats.ramen}</b>Ramen</div></div>
@@ -3368,9 +3468,10 @@
       <div class="muted t12" style="margin-top:6px">Botín ${fmt(res.ryoParts.botin)} · Tiempo ${fmt(res.ryoParts.tiempo)} · Bajas ${fmt(res.ryoParts.bajas)}${res.ryoParts.victoria ? '<span> · Llegar al final ' + fmt(res.ryoParts.victoria) + '</span>' : ''}${res.ryoParts.fortuna ? '<span> · Codicia de Nami ' + fmt(res.ryoParts.fortuna) + '</span>' : ''}${res.ryoParts.pasiva ? '<span> · <span>' + res.ryoParts.pasivaName + '</span> ' + fmt(res.ryoParts.pasiva) + '</span>' : ''}</div>
       ${best.length ? `<div class="jlist" style="justify-content:center;margin-top:10px">${best.map(([k, v]) => `<div class="jchip">${SS.JUTSU[k] ? ic('j_' + k) : k === 'bunshin' ? ic('s_kageBunshin') : k === 'nero' ? ic('s_nero') : k === 'amaterasu' ? ic('s_mangekyo') : k === 'godspeed' ? ic('s_godspeed') : k === 'potclean' ? ic('s_potclean') : k === 'rika' ? ic('s_rika') : k === 'sylph' ? ic('s_sylph') : k === 'zeus' ? ic('s_zeus') : k === 'enma' ? ic('s_enma') : ic('i_bolt')}${nm(k)}: <b class="yellow">${fmt(v)}</b></div>`).join('')}</div>` : ''}
       <p class="muted t12">${res.win ? '¡Llegar al minuto 30 te da una llave única! Úsala para abrir una caja única en la Tienda.' : 'Abre cajas en la Tienda para ampliar tu Colección y usa los ShuriKoins en Entrenamiento.'}</p>
-      <div class="row r-btns" style="margin-top:12px"><button class="btn big" id="r-menu">Volver al menú</button><button class="btn big blue" id="r-again">Jugar de nuevo</button></div></div>`);
+      <div class="row r-btns" style="margin-top:12px"><button class="btn big" id="r-menu">Volver al menú</button>${RD ? '<button class="btn big blue" id="r-rank">Ranking del desafío</button>' : '<button class="btn big blue" id="r-again">Jugar de nuevo</button>'}</div></div>`);
     $('#r-menu', m).onclick = () => { closeModal(); exitGame(); };
-    $('#r-again', m).onclick = () => { closeModal(); startGame(loadout); };
+    if (RD) $('#r-rank', m).onclick = () => { closeModal(); exitGame(); retoRanking(); };
+    else $('#r-again', m).onclick = () => { closeModal(); startGame(loadout); };
     prepNext(); // (el mundo de la siguiente, mientras se miran los resultados: ver prepNext)
   }
 
@@ -3859,6 +3960,7 @@
     $('#scr-back').onclick = closeScreen;
     $('#tb-profile').onclick = () => goScreen('settings');
     $('#tb-keys').onclick = () => { click(); goScreen('shop', 'cajas'); }; // (las llaves: a las cajas)
+    $('#tb-reto').onclick = () => { click(); retoDialog(); }; // (el Desafío semanal, 10-12-2026)
     $('#tb-news').onclick = () => { click(); toggleNews(); };
     // el desplegable de Novedades sale de #menu (que queda debajo del panel de las pantallas) para verse por encima
     // de él; se cierra al tocar fuera, con Esc o al cambiar el tamaño de la ventana

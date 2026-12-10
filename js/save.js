@@ -26,6 +26,10 @@
       // pergaminos: los Pergaminos de Técnicas que tiene sin usar ({ id: cuántos }, 10-12-2026; se compran en la Tienda y
       // cada uno enseña para siempre su técnica a un personaje compatible: ver js/data/pergaminos.js y Save.usePerg)
       pergaminos: {},
+      // desafio: el Desafío semanal (10-12-2026; ver js/data/desafio.js): el de la última semana que jugó,
+      // { semana (la clave de su lunes), at (cuándo empezó), premio (si ya ha ganado el de esa semana), res (cómo le fue:
+      // { time, kills, lvl }; sin res, empezó y no llegó a terminar) }. null si nunca lo ha jugado
+      desafio: null,
       // cada personaje: owned, rank, loadout (su técnica inicial elegida, [id]; con el Segundo movimiento inicial, la
       // segunda va en second, desde el 10-12-2026), veto (las habilidades que tiene selladas con el Fūinjutsu, desde el
       // 09-12-2026; ver Save.sealed), objeto (el objeto con el que empieza la partida, con el Objeto inicial, desde el
@@ -75,7 +79,8 @@
   // salvo las RUNS_TOP mejores de siempre en enemigos derrotados y en tiempo aguantado
   const RUNS_MAX = 500, RUNS_TOP = 50;
   // una partida tal como se guarda: cuándo, con quién, cuánto aguantó (s), a cuántos derrotó, su nivel y si llegó al minuto 30
-  const runOf = (h) => ({ at: h.at || 0, char: h.char, time: Math.floor(h.time || 0), kills: h.kills || 0, lvl: h.lvl || 1, win: !!h.win });
+  // (des: la semana del Desafío semanal, si fue una partida del desafío, 10-12-2026: esas solo salen en su ranking)
+  const runOf = (h) => Object.assign({ at: h.at || 0, char: h.char, time: Math.floor(h.time || 0), kills: h.kills || 0, lvl: h.lvl || 1, win: !!h.win }, h.des ? { des: String(h.des) } : null);
   function pruneRuns(runs) {
     if (runs.length <= RUNS_MAX) return runs;
     const keep = new Set();
@@ -120,6 +125,8 @@
       c.tecnicas = Array.isArray(c.tecnicas) ? c.tecnicas.filter((j, i, a) => typeof j === 'string' && a.indexOf(j) === i) : [];
       if (!c.tecnicas.length) delete c.tecnicas;
     }
+    // (Desafío semanal, 10-12-2026: las cuentas de antes no lo han jugado nunca)
+    if (!d.desafio || typeof d.desafio !== 'object' || typeof d.desafio.semana !== 'string') d.desafio = null;
     // Hasta el 29-11-2026 solo se guardaban las 30 últimas partidas (d.history, para «Últimas partidas»): pasan a d.runs
     if (!Array.isArray(d.runs) && Array.isArray(d.history)) d.runs = d.history.map(runOf);
     delete d.history;
@@ -260,7 +267,8 @@
   // las técnicas que el personaje id ha aprendido con Pergaminos de Técnicas (lista de id de SS.JUTSU; vacía si ninguna):
   // las lee SS.jutsuFits (js/data/tipos.js) para que cuenten como las de su tipo
   const NONE = [];
-  SS.learnedOf = (id) => { const d = MIG || (SS.Save && SS.Save.data), c = d && d.chars && d.chars[id]; return (c && Array.isArray(c.tecnicas) && c.tecnicas) || NONE; };
+  // (en el Desafío semanal, el personaje prestado juega sin ellas: SS.prestado, lo pone la partida mientras dura)
+  SS.learnedOf = (id) => { if (SS.prestado && SS.prestado === id) return NONE; const d = MIG || (SS.Save && SS.Save.data), c = d && d.chars && d.chars[id]; return (c && Array.isArray(c.tecnicas) && c.tecnicas) || NONE; };
 
   const Save = {
     data: null,
@@ -581,6 +589,30 @@
     pendingAch() { return SS.ACHIEVEMENTS.filter((a) => !this.data.ach[a.id] && this.achProgress(a) >= a.n).length; },
     pendingMissions() { const dl = this.data.daily; return dl.offers.filter((o) => dl.active.includes(o.id) && !dl.claimed[o.id] && (dl.progress[o.id] || 0) >= o.goal).length; },
 
+    // ---- Desafío semanal (10-12-2026; ver js/data/desafio.js) ----
+    // cómo está el desafío de esta semana (R: SS.desafioSemana()) en la cuenta: { jugado (ya ha gastado el intento),
+    // premio (ya lo ha ganado), res (su resultado: { time, kills, lvl }, o null si no terminó) }
+    desafio(R = SS.desafioSemana()) {
+      const x = this.data && this.data.desafio, mine = !!(R && x && x.semana === R.semana);
+      return { jugado: mine, premio: mine && !!x.premio, res: (mine && x.res) || null };
+    },
+    // gasta el intento de esta semana, al empezar la partida del desafío (y se guarda ya: aunque se cierre el juego,
+    // queda gastado). false si ya lo había gastado
+    desafioEmpezar(R) {
+      if (!R || this.desafio(R).jugado) return false;
+      this.data.desafio = { semana: R.semana, at: Date.now(), premio: false };
+      this.persist();
+      return true;
+    },
+    // el premio del desafío de la semana sem (al llegar a la meta, en la partida): las llaves, ya en la cuenta, y se
+    // guarda. Solo una vez por semana: false si ya lo tenía (o es de otra semana)
+    desafioPremio(sem) {
+      const x = this.data && this.data.desafio;
+      if (!x || x.semana !== sem || x.premio) return false;
+      x.premio = true; addKeys(this.data, SS.DESAFIO.premio); this.persist();
+      return true;
+    },
+
     // ---- Resultado de una partida ----
     // Devuelve el récord de tiempo de la cuenta: { record (lo ha batido), prev (el anterior), best (el actual) }.
     // res.win: aguantó hasta el jefe final (minuto 30); res.keys: las llaves ganadas (la única, al llegar al minuto 30)
@@ -600,7 +632,11 @@
       this.missionEvent('lvl', null, res.lvl);
       for (const j in s.dmgBy) this.missionEvent('dmgJutsu', j, Math.round(s.dmgBy[j]));
       if (res.win) this.missionEvent('clear', null, 1);
-      d.runs.unshift(runOf({ at: Date.now(), char: res.charId, kills: s.kills, lvl: res.lvl, win: res.win, time: secs }));
+      // (la del Desafío semanal: su resultado, en d.desafio, si sigue siendo el de esa semana; y en las partidas, con su
+      // semana, para su ranking)
+      const des = res.desafio && res.desafio.semana;
+      if (des && d.desafio && d.desafio.semana === des) d.desafio.res = { time: secs, kills: s.kills, lvl: res.lvl };
+      d.runs.unshift(runOf({ at: Date.now(), char: res.charId, kills: s.kills, lvl: res.lvl, win: res.win, time: secs, des }));
       d.runs = pruneRuns(d.runs);
       this.persist();
       return { record, prev, best: st.bestTime };
