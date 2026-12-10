@@ -223,6 +223,13 @@
   // detrás, un halo morado (glow). Se dibuja por delante de los que tenga cerca (zy: 16 px más abajo de lo que está)
   const RIKA = { img: new Image(), cell: 160, n: 10, base: 159, top: 50, h: 54, fps: 20, appear: 0.15, run: 0.3, after: 0.12, fade: 0.25, from: 52, glow: 0.45 };
   RIKA.img.src = 'assets/specials/rika/carrera.png';
+  // Sylph (Bell) (this.sylph; ver sylphTick y drawSylph): la tira de su vuelo, 8 fotogramas mirando a la derecha
+  // (vuelo.png, de la hoja de Sergio con tools/pack-especial.py tira: celdas de 160 px; base, la fila del suelo; top, lo
+  // más alto del dibujo), fps por segundo. h: su alto en px del juego. Vuela junto al jugador, por detrás de él (side px)
+  // y a up veces su altura, meciéndose (bob px), y le sigue acercándose follow veces lo que le falta por segundo. Sus
+  // cuchillas de viento usan el dibujo del proyectil de las Cuchillas de Viento (art, en js/attacks.js)
+  const SYLPH = { img: new Image(), cell: 160, n: 8, base: 159, top: 22, h: 22, fps: 14, side: 18, up: 0.88, bob: 2, follow: 6 };
+  SYLPH.img.src = 'assets/specials/sylph/vuelo.png';
   // estela del dash (los fantasmas del personaje): uno cada every s mientras dura, cada uno visible life s
   const DASH_GHOST = { every: 0.025, life: 0.22, max: 8 };
   // Campo de visión de la cámara: CAM_FAR veces más campo a lo ancho y a lo alto que el de la escala entera de la ventana
@@ -674,6 +681,7 @@
       // (09-12-2026, del Entrenamiento: SS.TRAINING) critDmg: lo que suma al ×1,5 de los críticos (Destello Negro) ·
       // dodge: probabilidad de esquivar un golpe (Ultra Instinto) · fortuna: +% de ShuriKoins al acabar (Codicia de Nami)
       S.critDmg = add.critDmg || 0;
+      S.projSpd = 1 + (add.projSpd || 0); // velocidad de los proyectiles de las técnicas (Sylph, 10-12-2026; ver addProj)
       S.dodge = Math.min(0.5, add.dodge || 0);
       S.fortuna = add.fortuna || 0;
       // dmgIn: menos daño recibido en cada golpe, después de la armadura (la Arena Protectora de Gaara; 10-12-2026); vuln,
@@ -1026,7 +1034,7 @@
       // cúpula de arena mientras dura (ver blockHit) y la Semilla del Ermitaño (seedTick)
       P.specCd = Math.max(0, P.specCd - dt);
       if (P.sand && (P.sand.t += dt) >= SAND.T) P.sand = null;
-      this.seedTick(dt); this.potTick(dt); this.chainTick(); this.rikaTick();
+      this.seedTick(dt); this.potTick(dt); this.chainTick(); this.rikaTick(); this.sylphTick(dt);
       for (const g of P.ghosts) g.t += dt;
       if (P.ghosts.length && P.ghosts[0].t > DASH_GHOST.life) P.ghosts = P.ghosts.filter((g) => g.t <= DASH_GHOST.life);
       if (P.sDashT > 0) { P.sDashT -= dt; P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = DASH_GHOST.every; P.ghosts.push({ x: P.x, y: P.y, t: 0 }); if (P.ghosts.length > DASH_GHOST.max) P.ghosts.shift(); } }
@@ -1801,6 +1809,51 @@
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a * 0.95; ctx.imageSmoothingEnabled = true;
       ctx.translate(x, y); if (f.face < 0) ctx.scale(-1, 1);
       ctx.drawImage(cv, -S / 2, 2 - R.base / k, S, S);
+      ctx.restore();
+    }
+    // Sylph (Bell) (K: SS.SPECIALS[id].sylph): el hada vuela junto al jugador (this.sylph: { x, y, face, t }) y, lista
+    // (P.specCd), lanza K.n cuchillas de viento, una a cada uno de los K.n enemigos más cercanos a menos de K.reach px (si
+    // hay menos, las que sobran van abiertas en abanico hacia el más cercano). Cada una vuela recta a K.spd px/s (con la
+    // velocidad de proyectiles, ver addProj), atraviesa a K.pierce enemigos y les hace K.dmg × la potencia del personaje,
+    // de tipo Viento; en los resultados, «Sylph». Vuelve a estar lista en K.cd s (con su cortina en el HUD)
+    sylphTick(dt) {
+      const P = this.P, sp = P.special && SS.SPECIALS[P.special], K = sp && sp.sylph;
+      if (!K) { this.sylph = null; return; }
+      const H = P.set ? this.auraH(P.set) : 40, face = P.face || 1;
+      const sy = this.sylph || (this.sylph = { x: P.x - face * SYLPH.side, y: P.y - H * SYLPH.up, face, t: 0 });
+      sy.t += dt;
+      const tx = P.x - face * SYLPH.side, ty = P.y - H * SYLPH.up, k = 1 - Math.exp(-SYLPH.follow * dt);
+      sy.x += (tx - sy.x) * k; sy.y += (ty - sy.y) * k;
+      if (Math.abs(tx - sy.x) > 2) sy.face = tx > sy.x ? 1 : -1; else sy.face = face;
+      if (P.specCd > 0 || P.hp <= 0 || this.over) return;
+      const bx = sy.x, by = sy.y + Math.sin(sy.t * 3) * SYLPH.bob;
+      const foes = this.visibleEnemies().filter((e) => !e.dead && e.hp > 0 && !e.chest && !e.prop && Math.hypot(e.x - bx, e.y - by) < K.reach)
+        .sort((a, b) => Math.hypot(a.x - bx, a.y - by) - Math.hypot(b.x - bx, b.y - by)).slice(0, K.n);
+      if (!foes.length) return;
+      P.specCd = K.cd;
+      const J = SS.JUTSU && SS.JUTSU.cuchillasdeviento, dmg = K.dmg * this.S.dmg, yb = (e) => e.y - (e.boss ? e.body : 13);
+      const a0 = Math.atan2(yb(foes[0]) - by, foes[0].x - bx);
+      for (let i = 0; i < K.n; i++) {
+        const T = foes[i], a = T ? Math.atan2(yb(T) - by, T.x - bx) : a0 + (i % 2 ? 1 : -1) * 0.3 * Math.ceil(i / 2);
+        this.addProj({ prof: 'recto', part: 'proj', src: 'sylph', tipo: 'viento', art: J && J.art, color: '#8fe05a', x: bx, y: by, a, vx: Math.cos(a) * K.spd, vy: Math.sin(a) * K.spd,
+          r: K.r, dmg, life: K.reach / K.spd, h: 12, pierce: K.pierce, onHit: (G, p, e) => { G.hitEnemy(e, p.dmg, { src: p.src, tipo: p.tipo }); G.addFx({ type: 'ring', x: e.x, y: yb(e), r0: 2, r1: 10, c: '#b6f59a', life: 0.18 }); } });
+      }
+      sy.face = foes[0].x >= bx ? 1 : -1;
+      this.addFx({ type: 'ring', x: bx, y: by, r0: 3, r1: 14, c: '#b6f59a', life: 0.22 });
+      SS.Audio && SS.Audio.sfx('swoosh');
+    }
+    // Sylph (this.sylph; SYLPH): su vuelo, girada hacia donde va, meciéndose, con un pequeño brillo verde detrás
+    drawSylph(ctx, cx, cy) {
+      const sy = this.sylph, P = this.P, im = SYLPH.img;
+      if (!sy || (this.over && P.hp <= 0) || !(im.complete && im.naturalWidth)) return;
+      const fr = Math.floor(sy.t * SYLPH.fps) % SYLPH.n, k = (SYLPH.base - SYLPH.top) / SYLPH.h, S = SYLPH.cell / k, cv = FX.pixCell(SYLPH, fr, this.rs / k);
+      const x = sy.x - cx, y = sy.y - cy + Math.sin(sy.t * 3) * SYLPH.bob;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35;
+      ctx.drawImage(halo('sylph', '230,255,200', '150,230,100', '60,160,40'), x - 13, y - 13, 26, 26);
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true;
+      ctx.translate(x, y); if (sy.face < 0) ctx.scale(-1, 1);
+      ctx.drawImage(cv, -S / 2, SYLPH.h / 2 - SYLPH.base / k, S, S);
       ctx.restore();
     }
     // dibujo de las cadenas (fx 'cadenas'; CHAINS) alrededor de su enemigo, con su base en sus pies
@@ -2680,7 +2733,13 @@
     }
 
     // ================= PROYECTILES =================
-    addProj(p) { p.hit = p.hit || new Set(); p.t = 0; this.proj.push(p); return p; }
+    // (con la velocidad de proyectiles, S.projSpd: más rápido y lo mismo de lejos, su vida y su recorrido a la misma escala;
+    // el Proyectil teledirigido la lleva en p.spd, ver homing en js/attacks.js)
+    addProj(p) {
+      const k = this.S.projSpd || 1;
+      if (k !== 1) { p.vx *= k; p.vy *= k; if (p.spd) p.spd *= k; if (p.life) p.life /= k; }
+      p.hit = p.hit || new Set(); p.t = 0; this.proj.push(p); return p;
+    }
     addFx(f) { f.t = 0; this.fx.push(f); return f; }
     // (los textos con letras, como «¡RAMEN!», en el idioma elegido: js/i18n.js)
     num(x, y, s, c, big) { if (this.nums.length > 90) this.nums.shift(); s = String(s); if (window.__ && typeof s === 'string') s = window.__(s); this.nums.push({ x, y, s, c, t: 0, big }); }
@@ -2880,7 +2939,7 @@
       if (this.save.settings.hpBars !== false) this.drawFoeBars(ctx, list, cx, cy); // (encima de los personajes y del decorado: no las tapa nada; Ajustes → Gráficos: Mostrar barras de vida)
       this.drawVaultBars(ctx, cx, cy); // (y la de apertura de los cofres malditos)
       this.drawScouter(ctx, list, cx, cy); // (y las marcas del Scouter Saiyan en élites y jefes)
-      this.drawStuns(ctx, list, cx, cy); this.drawPotclean(ctx, cx, cy); // (los aturdidos y Potclean)
+      this.drawStuns(ctx, list, cx, cy); this.drawPotclean(ctx, cx, cy); this.drawSylph(ctx, cx, cy); // (los aturdidos, Potclean y Sylph)
       // proyectiles del jugador (cada uno lo dibuja su perfil de ataque, js/attacks.js) y los efectos de sus técnicas; y
       // encima, otra vez el personaje si alguno de ellos le pilla cerca: sus propias técnicas no le tapan nunca
       // (28-11-2026, a petición; además salen fuera de su cuerpo, ver launchDist en js/attacks.js). Después, los
