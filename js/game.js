@@ -230,6 +230,13 @@
   // cuchillas de viento usan el dibujo del proyectil de las Cuchillas de Viento (art, en js/attacks.js)
   const SYLPH = { img: new Image(), cell: 160, n: 8, base: 159, top: 22, h: 22, fps: 14, side: 18, up: 0.88, bob: 2, follow: 6 };
   SYLPH.img.src = 'assets/specials/sylph/vuelo.png';
+  // Rouge, el Gato del Destino (fx 'rouge'; ver rougeHit y drawRouge): la tira de su carrera, 8 fotogramas mirando a la
+  // derecha (carrera.png, de la hoja de Sergio con tools/pack-especial.py tira: celdas de 160 px; base, la fila del
+  // suelo; top, lo más alto del dibujo, la punta de la cola), fps por segundo. h: su alto en px del juego. Al anular un
+  // golpe, cruza por delante del jugador (dy px más abajo) hacia quien se lo iba a dar: de from px detrás a to px delante
+  // en lo que dura (appear + run + fade s), apareciendo y desvaneciéndose; detrás, un halo rojo (glow)
+  const ROUGE = { img: new Image(), cell: 160, n: 8, base: 159, top: 55, h: 30, fps: 16, from: 44, to: 52, dy: 6, appear: 0.12, run: 0.5, fade: 0.22, glow: 0.5 };
+  ROUGE.img.src = 'assets/specials/rouge/carrera.png';
   // estela del dash (los fantasmas del personaje): uno cada every s mientras dura, cada uno visible life s
   const DASH_GHOST = { every: 0.025, life: 0.22, max: 8 };
   // Campo de visión de la cámara: CAM_FAR veces más campo a lo ancho y a lo alto que el de la escala entera de la ventana
@@ -1193,6 +1200,9 @@
       // con su pasiva (10-12-2026, a petición: solo ante un ataque mortal; unos minutos antes, cualquier golpe)
       const sp = P.special && SS.SPECIALS && SS.SPECIALS[P.special];
       if (d >= P.hp && sp && sp.block && P.specCd <= 0) { this.blockHit(sp.block, src); return; }
+      // Rouge, el Gato del Destino: con el gato listo, el golpe importante (el que le quitaría sp.rouge.big de su vida
+      // máxima o más, o le mataría; también el del jefe final) no le llega (rougeHit)
+      if (sp && sp.rouge && P.specCd <= 0 && (d >= P.hp || d >= P.hpMax * sp.rouge.big)) { this.rougeHit(sp.rouge, src); return; }
       if (this.pot && this.pot.hits) { this.pot.hits = 0; this.pot.debt = 0; } // (Potclean: le han pegado, la deuda vuelve a 0)
       P.hp -= d; P.inv = 0.45; P.hitT = 0.18; P.hurtT = P.set && P.set.anims.hurt ? P.set.anims.hurt.dur : 0.25; P.lastHurt = this.time;
       this.stats.dmgTaken = (this.stats.dmgTaken || 0) + d;
@@ -1218,6 +1228,33 @@
       this.cam.shake = Math.max(this.cam.shake, 2);
       SS.Audio && SS.Audio.sfx('sand');
       if (src && typeof src === 'object' && src.x !== undefined && !src.final && !src.dead && Math.hypot(src.x - P.x, src.y - P.y) < B.near) this.pushFoe(src, B.push, B.pushT);
+    }
+    // Rouge, el Gato del Destino (R: SS.SPECIALS[id].rouge; ver hurtPlayer): anula el golpe, salta «¡Destino!», queda
+    // invulnerable R.inv s y el gato cruza por delante de él hacia quien le iba a golpear (src; sin él, hacia donde mira;
+    // fx 'rouge', ROUGE). Vuelve a estar listo en R.cd s (con su cortina en el HUD)
+    rougeHit(R, src) {
+      const P = this.P, O = ROUGE;
+      P.specCd = R.cd; P.inv = Math.max(P.inv, R.inv);
+      const face = src && typeof src === 'object' && src.x !== undefined && Math.abs(src.x - P.x) > 2 ? (src.x > P.x ? 1 : -1) : P.face || 1;
+      this.num(P.x, P.y - 38, '¡Destino!', '#ff7a9a', true);
+      this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 6, r1: 28, c: '#ff4f7a', life: 0.35 });
+      this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 3, r1: 16, c: '#ffffff', life: 0.2 });
+      this.addFx({ type: 'rouge', x: P.x - face * O.from, y: P.y + O.dy, face, life: O.appear + O.run + O.fade, ysort: true, update: (G, f) => { const u = f.t / f.life; f.x = G.P.x + face * (-O.from + (O.from + O.to) * u); f.y = G.P.y + O.dy; } });
+      this.cam.shake = Math.max(this.cam.shake, 2);
+      SS.Audio && SS.Audio.sfx('swoosh');
+    }
+    // Rouge (fx 'rouge'; ROUGE): su carrera, girada hacia donde va, apareciendo y desvaneciéndose, con su halo rojo detrás
+    drawRouge(ctx, f, x, y) {
+      const O = ROUGE, im = O.img; if (!(im.complete && im.naturalWidth)) return;
+      const a = f.t < O.appear ? f.t / O.appear : f.t > f.life - O.fade ? Math.max(0, (f.life - f.t) / O.fade) : 1;
+      const fr = Math.floor(f.t * O.fps) % O.n, k = (O.base - O.top) / O.h, S = O.cell / k, cv = FX.pixCell(O, fr, this.rs / k);
+      ctx.save();
+      const G = O.h * 1.3; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * O.glow;
+      ctx.drawImage(halo('rouge', '255,170,190', '255,60,110', '150,10,50'), x - G * 0.7, y - G * 0.8, G * 1.4, G);
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a; ctx.imageSmoothingEnabled = true;
+      ctx.translate(x, y); if (f.face < 0) ctx.scale(-1, 1);
+      ctx.drawImage(cv, -S / 2, 1 - O.base / k, S, S);
+      ctx.restore();
     }
     // Semilla del Ermitaño (D: SS.SPECIALS[id].seed): con la vida por debajo de D.below de la máxima y la semilla lista,
     // se la come: recupera D.heal de su vida máxima (su número verde, como el ramen) y vuelve a estar lista en D.cd s
@@ -3557,6 +3594,7 @@
         case 'amat': this.drawAmaterasu(ctx, f, f.x - cx, f.y - cy); break;
         case 'cadenas': this.drawChains(ctx, f, f.x - cx, f.y - cy); break;
         case 'rika': this.drawRika(ctx, f, f.x - cx, f.y - cy); break;
+        case 'rouge': this.drawRouge(ctx, f, f.x - cx, f.y - cy); break;
         // la descarga del Godspeed de Killua: un rayo quebrado azul con el centro blanco que cae sobre el enemigo y se apaga
         case 'zap': {
           const x = f.x - cx, y = f.y - cy;

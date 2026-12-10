@@ -511,6 +511,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { img: 'assets/specials/rouge/icono.png', t: 'Nueva habilidad especial: Rouge, el Gato del Destino', p: 'Un nuevo compañero: Rouge, el gato rojo. Cuando un enemigo va a acertarte un golpe importante (uno que te quitaría al menos el 15 % de la vida, o te dejaría sin ella), aparece, cruza por delante de ti y el golpe no llega. Vuelve a estar listo a los 40 segundos. Y mientras lo llevas, tienes un 8 % de evasión.' },
     { img: 'assets/specials/sylph/icono.png', t: 'Nueva habilidad especial: Sylph (Bell)', p: 'Llega el tercer compañero: Sylph, una pequeña hada que vuela a tu lado. Cada 7 segundos lanza tres cuchillas de viento a los enemigos más cercanos, que atraviesan a varios a su paso. Y mientras la llevas, los proyectiles de tus técnicas van un 8 % más rápido.' },
     { img: 'assets/specials/seis-ojos/icono.png', t: 'Dos habilidades especiales nuevas: Seis Ojos y Dedo de Sukuna', p: 'Los jefes de las grietas estrenan dos reliquias más. Los Seis Ojos: tus técnicas se recargan un 10 % más rápido y tienes un 8 % más de probabilidad de crítico. Y el Dedo de Sukuna, la primera reliquia maldita: haces un 18 % más de daño, pero recibes un 8 % más.' },
     { img: 'assets/specials/rika/icono.png', t: 'Nueva habilidad especial: Rika', p: 'Llega el segundo compañero: Rika. Cada 8 segundos se manifiesta, se lanza contra el grupo de enemigos más grande que tengas cerca, golpea a todos los que pilla y vuelve a desaparecer. Mientras la llevas, tus técnicas cuerpo a cuerpo (el Ataque frontal, el Barrido horizontal y el Ataque de teletransporte) hacen un 10 % más de daño.' },
@@ -2671,7 +2672,7 @@
     // la recarga de la habilidad especial que la tiene (el bloqueo de la Arena Protectora de Gaara y la Semilla del
     // Ermitaño), sobre su icono (abajo, a la izquierda de las técnicas): una cortina oscura que se recoge a medida que se
     // recarga y los segundos que le faltan (10-12-2026)
-    const SPC = sp && (sp.block || sp.seed || sp.chains || sp.rika || sp.sylph);
+    const SPC = sp && (sp.block || sp.seed || sp.chains || sp.rika || sp.sylph || sp.rouge);
     if (specCd && SPC) {
       const h = Math.round((P.specCd / SPC.cd) * 1000) / 10 + '%', n = P.specCd > 0 ? String(Math.ceil(P.specCd)) : '';
       if (specCd.h !== h) { specCd.h = h; specCd.m.style.setProperty('--p', h); }
@@ -2723,10 +2724,10 @@
       // técnicas en su nivel máximo (el 5; desde el 28-11-2026), con un trazo blanco alrededor (.hs.max)
       const empty = Math.max(0, (SS.MAX_SLOTS || 4) - P.attacks.length), sp = P.special && SS.SPECIALS[P.special];
       const bb = $('#hud-build'); bb.classList.toggle('has-spec', !!sp);
-      bb.innerHTML = (sp ? `<div class="hs spec" style="--sc:${sp.color}" title="${sp.name}">${SS.Icons.img('s_' + P.special, 2)}${sp.block || sp.seed || sp.chains || sp.rika || sp.sylph ? '<i class="cdm"></i><b class="cds"></b>' : ''}</div>` : '')
+      bb.innerHTML = (sp ? `<div class="hs spec" style="--sc:${sp.color}" title="${sp.name}">${SS.Icons.img('s_' + P.special, 2)}${sp.block || sp.seed || sp.chains || sp.rika || sp.sylph || sp.rouge ? '<i class="cdm"></i><b class="cds"></b>' : ''}</div>` : '')
         + P.attacks.map((a) => `<div class="hs${a.lvl >= SS.JUTSU_MAX_LVL ? ' max' : ''}" title="${SS.JUTSU[a.id].name}">${SS.Icons.img('j_' + a.id, 2)}<b>${a.lvl}</b></div>`).join('')
         + '<div class="hs free"></div>'.repeat(empty);
-      specCd = sp && (sp.block || sp.seed || sp.chains || sp.rika || sp.sylph) ? { el: $('.hs.spec', bb), m: $('.cdm', bb), s: $('.cds', bb) } : null;
+      specCd = sp && (sp.block || sp.seed || sp.chains || sp.rika || sp.sylph || sp.rouge) ? { el: $('.hs.spec', bb), m: $('.cdm', bb), s: $('.cds', bb) } : null;
       // las pasivas, arriba a la izquierda, debajo de la vida (la habilidad especial iba aquí, delante, hasta el 21-11-2026)
       $('#hud-slots').innerHTML = Object.keys(P.passives).map((p) => `<div class="hs pas" title="${SS.PASSIVES[p].name}">${SS.Icons.img('p_' + p, 2)}<b>${P.passives[p]}</b></div>`).join('');
     }
