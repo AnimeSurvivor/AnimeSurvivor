@@ -511,6 +511,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { img: 'assets/specials/zeus/icono.png', t: 'Nueva habilidad especial: Zeus', p: 'Un nuevo compañero: Zeus, la pequeña nube. Flota a tu lado y, cada 8 segundos, lanza un rayo que rebota entre tres enemigos cercanos y a veces deja aturdido al primero. Y mientras lo llevas, tus golpes eléctricos hacen un 10 % más de daño.' },
     { img: 'assets/specials/union-diabolica/icono.png', t: 'Dos habilidades especiales nuevas: Unión Diabólica y Grimorio de Cuatro Hojas', p: 'Los jefes de las grietas estrenan dos más. La Unión Diabólica, una transformación: te envuelve un aura oscura con detalles rojos, haces un 15 % más de daño y los proyectiles que se paraban en el primer enemigo atraviesan a dos más. El Grimorio de Cuatro Hojas, una reliquia: un 10 % más de daño de tus técnicas y se recargan un 5 % más rápido.' },
     { img: 'assets/specials/rouge/icono.png', t: 'Nueva habilidad especial: Rouge, el Gato del Destino', p: 'Un nuevo compañero: Rouge, el gato rojo. Cuando un enemigo va a acertarte un golpe importante (uno que te quitaría al menos el 15 % de la vida, o te dejaría sin ella), aparece, cruza por delante de ti y el golpe no llega. Vuelve a estar listo a los 40 segundos. Y mientras lo llevas, tienes un 8 % de evasión.' },
     { img: 'assets/specials/sylph/icono.png', t: 'Nueva habilidad especial: Sylph (Bell)', p: 'Llega el tercer compañero: Sylph, una pequeña hada que vuela a tu lado. Cada 7 segundos lanza tres cuchillas de viento a los enemigos más cercanos, que atraviesan a varios a su paso. Y mientras la llevas, los proyectiles de tus técnicas van un 8 % más rápido.' },
@@ -2673,7 +2674,7 @@
     // la recarga de la habilidad especial que la tiene (el bloqueo de la Arena Protectora de Gaara y la Semilla del
     // Ermitaño), sobre su icono (abajo, a la izquierda de las técnicas): una cortina oscura que se recoge a medida que se
     // recarga y los segundos que le faltan (10-12-2026)
-    const SPC = sp && (sp.block || sp.seed || sp.chains || sp.rika || sp.sylph || sp.rouge);
+    const SPC = sp && (sp.block || sp.seed || sp.chains || sp.rika || sp.sylph || sp.rouge || sp.zeus);
     if (specCd && SPC) {
       const h = Math.round((P.specCd / SPC.cd) * 1000) / 10 + '%', n = P.specCd > 0 ? String(Math.ceil(P.specCd)) : '';
       if (specCd.h !== h) { specCd.h = h; specCd.m.style.setProperty('--p', h); }
@@ -2725,10 +2726,10 @@
       // técnicas en su nivel máximo (el 5; desde el 28-11-2026), con un trazo blanco alrededor (.hs.max)
       const empty = Math.max(0, (SS.MAX_SLOTS || 4) - P.attacks.length), sp = P.special && SS.SPECIALS[P.special];
       const bb = $('#hud-build'); bb.classList.toggle('has-spec', !!sp);
-      bb.innerHTML = (sp ? `<div class="hs spec" style="--sc:${sp.color}" title="${sp.name}">${SS.Icons.img('s_' + P.special, 2)}${sp.block || sp.seed || sp.chains || sp.rika || sp.sylph || sp.rouge ? '<i class="cdm"></i><b class="cds"></b>' : ''}</div>` : '')
+      bb.innerHTML = (sp ? `<div class="hs spec" style="--sc:${sp.color}" title="${sp.name}">${SS.Icons.img('s_' + P.special, 2)}${sp.block || sp.seed || sp.chains || sp.rika || sp.sylph || sp.rouge || sp.zeus ? '<i class="cdm"></i><b class="cds"></b>' : ''}</div>` : '')
         + P.attacks.map((a) => `<div class="hs${a.lvl >= SS.JUTSU_MAX_LVL ? ' max' : ''}" title="${SS.JUTSU[a.id].name}">${SS.Icons.img('j_' + a.id, 2)}<b>${a.lvl}</b></div>`).join('')
         + '<div class="hs free"></div>'.repeat(empty);
-      specCd = sp && (sp.block || sp.seed || sp.chains || sp.rika || sp.sylph || sp.rouge) ? { el: $('.hs.spec', bb), m: $('.cdm', bb), s: $('.cds', bb) } : null;
+      specCd = sp && (sp.block || sp.seed || sp.chains || sp.rika || sp.sylph || sp.rouge || sp.zeus) ? { el: $('.hs.spec', bb), m: $('.cdm', bb), s: $('.cds', bb) } : null;
       // las pasivas, arriba a la izquierda, debajo de la vida (la habilidad especial iba aquí, delante, hasta el 21-11-2026)
       $('#hud-slots').innerHTML = Object.keys(P.passives).map((p) => `<div class="hs pas" title="${SS.PASSIVES[p].name}">${SS.Icons.img('p_' + p, 2)}<b>${P.passives[p]}</b></div>`).join('');
     }
@@ -2921,14 +2922,14 @@
   function showResults(res, loadout) {
     const rec = Save.applyRun(res); // { record, prev, best }: récord de tiempo de la cuenta
     const best = Object.entries(res.stats.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 4);
-    const nm = (k) => (SS.JUTSU[k] ? SS.JUTSU[k].name : k === 'bomba' ? 'Sello explosivo gigante' : k === 'nero' ? 'Ayuda de Nero' : k === 'bunshin' ? 'Kage Bunshin' : k === 'amaterasu' ? 'Amaterasu' : k === 'godspeed' ? 'Godspeed' : k === 'potclean' ? 'Potclean' : k === 'rika' ? 'Rika' : k === 'sylph' ? 'Sylph' : k);
+    const nm = (k) => (SS.JUTSU[k] ? SS.JUTSU[k].name : k === 'bomba' ? 'Sello explosivo gigante' : k === 'nero' ? 'Ayuda de Nero' : k === 'bunshin' ? 'Kage Bunshin' : k === 'amaterasu' ? 'Amaterasu' : k === 'godspeed' ? 'Godspeed' : k === 'potclean' ? 'Potclean' : k === 'rika' ? 'Rika' : k === 'sylph' ? 'Sylph' : k === 'zeus' ? 'Zeus' : k);
     const m = modal(`<div class="panel mbox"><h2 style="color:${res.win ? '#ffd84a' : '#ff8a8a'}">${res.win ? '¡Has aguantado hasta el final!' : 'Has caído en combate'}</h2><div class="muted">${SS.CHARS[res.charId].short} · Has sobrevivido ${clock(res.time)}</div>
       <div class="res-time ${rec.record ? 'rec' : ''}"><b>${clock(res.time)}</b><span>${rec.record ? '¡Nuevo récord de tiempo!' + (rec.prev ? ' Antes: ' + clock(rec.prev) : '') : 'Récord: ' + clock(rec.best)}</span></div>
       ${res.stats.finalDmg !== undefined ? `<div class="res-fin"><b>${fmt(res.stats.finalDmg)}</b>de daño a ${SS.FINAL_BOSS.name} mientras sobrevivías</div>` : ''}
       <div class="res-stats"><div><b>${fmt(res.kills)}</b>Enemigos</div><div><b>${res.lvl}</b>Nivel</div><div><b>${res.stats.bossKills.length}</b>Jefes</div><div><b>${res.stats.riftWins.length}</b>Grietas</div><div><b>${res.stats.ramen}</b>Ramen</div></div>
       <div class="row" style="justify-content:center;gap:24px"><div class="pill t24">${ic('ryo')} +${fmt(res.ryo)}</div>${Object.keys(res.keys || {}).filter((k) => res.keys[k] > 0 && SS.KEY[k]).map((k) => `<div class="pill t24 res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${res.keys[k]}</div>`).join('')}</div>
       <div class="muted t12" style="margin-top:6px">Botín ${fmt(res.ryoParts.botin)} · Tiempo ${fmt(res.ryoParts.tiempo)} · Bajas ${fmt(res.ryoParts.bajas)}${res.ryoParts.victoria ? '<span> · Llegar al final ' + fmt(res.ryoParts.victoria) + '</span>' : ''}${res.ryoParts.fortuna ? '<span> · Codicia de Nami ' + fmt(res.ryoParts.fortuna) + '</span>' : ''}${res.ryoParts.pasiva ? '<span> · <span>' + res.ryoParts.pasivaName + '</span> ' + fmt(res.ryoParts.pasiva) + '</span>' : ''}</div>
-      ${best.length ? `<div class="jlist" style="justify-content:center;margin-top:10px">${best.map(([k, v]) => `<div class="jchip">${SS.JUTSU[k] ? ic('j_' + k) : k === 'bunshin' ? ic('s_kageBunshin') : k === 'nero' ? ic('s_nero') : k === 'amaterasu' ? ic('s_mangekyo') : k === 'godspeed' ? ic('s_godspeed') : k === 'potclean' ? ic('s_potclean') : k === 'rika' ? ic('s_rika') : k === 'sylph' ? ic('s_sylph') : ic('i_bolt')}${nm(k)}: <b class="yellow">${fmt(v)}</b></div>`).join('')}</div>` : ''}
+      ${best.length ? `<div class="jlist" style="justify-content:center;margin-top:10px">${best.map(([k, v]) => `<div class="jchip">${SS.JUTSU[k] ? ic('j_' + k) : k === 'bunshin' ? ic('s_kageBunshin') : k === 'nero' ? ic('s_nero') : k === 'amaterasu' ? ic('s_mangekyo') : k === 'godspeed' ? ic('s_godspeed') : k === 'potclean' ? ic('s_potclean') : k === 'rika' ? ic('s_rika') : k === 'sylph' ? ic('s_sylph') : k === 'zeus' ? ic('s_zeus') : ic('i_bolt')}${nm(k)}: <b class="yellow">${fmt(v)}</b></div>`).join('')}</div>` : ''}
       <p class="muted t12">${res.win ? '¡Llegar al minuto 30 te da una llave única! Úsala para abrir una caja única en la Tienda.' : 'Abre cajas en la Tienda para ampliar tu Colección y usa los ShuriKoins en Entrenamiento.'}</p>
       <div class="row r-btns" style="margin-top:12px"><button class="btn big" id="r-menu">Volver al menú</button><button class="btn big blue" id="r-again">Jugar de nuevo</button></div></div>`);
     $('#r-menu', m).onclick = () => { closeModal(); exitGame(); };

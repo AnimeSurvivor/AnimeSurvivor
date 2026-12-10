@@ -19,6 +19,8 @@
 #         de abajo que los demás (en la hoja, cada fila de fotogramas acaba a una altura distinta: así no salta al pasar
 #         de una a otra). Dice la fila del suelo y lo más alto que llega el dibujo, para anclarlo en el juego.
 #     python tools/pack-especial.py tira assets/specials/arena-gaara/src/barrera.png assets/specials/arena-gaara/barrera.png --cols 5 --rows 2 --cell 200
+#         --sin-amarillo: para buscar dónde se apoya cada fotograma no cuenta los píxeles amarillos (rayos y chispas que
+#         salen por debajo del dibujo en algunos fotogramas: así no lo suben en esos; la nube de Zeus, 10-12-2026)
 import argparse, math
 from PIL import Image
 import numpy as np
@@ -59,11 +61,17 @@ def recorte(src, out, size):
     print(f'{out}: {size} x {h}')
 
 
-def tira(src, out, cols, rows, cell, pad):
+def tira(src, out, cols, rows, cell, pad, no_yellow=False):
     im = clean(Image.open(src))
     W, H = im.size
     cw, ch = W / cols, H / rows
-    al = np.array(im)[..., 3]
+    px = np.array(im).astype(int)
+    al = px[..., 3]
+    # dónde se apoya: lo más bajo del dibujo (sin los amarillos, con --sin-amarillo)
+    body = al > 0
+    if no_yellow:
+        r, g, b = px[..., 0], px[..., 1], px[..., 2]
+        body &= ~((r - b > 50) & (g - b > 40))  # (amarillos, también los oscuros del borde)
     side = math.ceil(max(cw, ch)) + 2 * pad
     base = side - pad  # la fila del suelo en la celda grande
     frames, top = [], side
@@ -74,7 +82,8 @@ def tira(src, out, cols, rows, cell, pad):
             ys, xs = np.nonzero(al[gy0:gy1, gx0:gx1])
             if not len(ys):
                 continue
-            bottom = ys.max()
+            yb, _ = np.nonzero(body[gy0:gy1, gx0:gx1])
+            bottom = yb.max() if len(yb) else ys.max()
             big = Image.new('RGBA', (side, side), (0, 0, 0, 0))
             dx = (side - (gx1 - gx0)) // 2
             dy = base - 1 - bottom
@@ -100,10 +109,11 @@ ap.add_argument('--cols', type=int, default=5)
 ap.add_argument('--rows', type=int, default=2)
 ap.add_argument('--cell', type=int, default=200)
 ap.add_argument('--pad', type=int, default=4)
+ap.add_argument('--sin-amarillo', dest='no_yellow', action='store_true')
 a = ap.parse_args()
 if a.modo == 'icono':
     icono(a.src, a.out, a.size, a.margin)
 elif a.modo == 'recorte':
     recorte(a.src, a.out, a.size)
 else:
-    tira(a.src, a.out, a.cols, a.rows, a.cell, a.pad)
+    tira(a.src, a.out, a.cols, a.rows, a.cell, a.pad, a.no_yellow)
