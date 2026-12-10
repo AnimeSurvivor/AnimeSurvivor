@@ -511,6 +511,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { img: 'assets/specials/arena-gaara/icono.png', t: 'Nueva habilidad especial: Arena Protectora de Gaara', p: 'Los jefes de las grietas ya pueden darte la primera reliquia: la Arena Protectora de Gaara. Recibes un 10 % menos de daño y, cada 35 segundos, un escudo de arena bloquea por completo un golpe: la arena se levanta en una cúpula a tu alrededor y empuja un poco al que te ha atacado. Su icono, abajo junto a tus técnicas, se oscurece mientras se recarga y te dice los segundos que le faltan.' },
     { img: 'assets/tienda/voluntad/voluntad-icono.png', t: '¡Llegan las Voluntades!', p: 'Cada personaje tiene ahora una voluntad innata, según su personalidad en el anime, que sube una de sus estadísticas y baja otra: Destrucción, por ejemplo, da +10 % de daño a cambio de −10 % de vida. Hay 18 voluntades y una neutral, Equilibrio, y todas valen para cualquier personaje. Para cambiarla, compra Sellos de Voluntad en la Tienda y úsalos en su ficha de la Colección: antes de confirmar verás cómo quedan sus estadísticas.' },
     { ic: 'i_gear', t: 'Iconos nuevos en los menús', p: 'Los menús estrenan iconos pixel art: las pestañas de Ajustes y de la pausa (Sonido, Gráficos, Controles, Accesibilidad, Acerca de y Partida), el candado de los personajes y las técnicas que aún no tienes, el álbum de «Todos» en la Colección y en la Tienda, el pergamino de las misiones, el luchador de Grupo en Récords, el ojo de Puntos Vitales y el dado de Estrategia Nara en el Entrenamiento, y el rayo del resumen de la partida. Y en la partida, las flechas del borde de la pantalla estrenan diseño: blanca hacia la grieta dimensional, del color de cada llave hacia las llaves del suelo y roja hacia Shenron, cuando quedan fuera de la vista.' },
     { img: 'assets/attacks/onigiri/icono.png', t: 'El Oni Giri vuelve como remolino de viento', p: 'El Oni Giri vuelve con un diseño nuevo, ahora como Ataque en círculo a distancia de tipo Viento: un remolino de viento verde se abre en el suelo, atrae a los enemigos cercanos hacia su centro y les hace daño cada segundo. Y el Destello Negro pasa a ser de tipo Oscuro: si lo habías comprado para un personaje que no es de Oscuro, recuperas lo que costó.' },
@@ -2644,7 +2645,7 @@
     UI.home();
     prepNext(); // (el mundo de la siguiente)
   }
-  let slotSig = '', hudT = 0;
+  let slotSig = '', hudT = 0, specCd = null; // (specCd: el icono de la habilidad especial con recarga, ver abajo)
   // Barras del HUD en cada fotograma: los elementos se buscan una sola vez y su ancho o alto solo se escribe cuando cambia
   // (en décimas de %): cada escritura obliga al navegador a recalcular la página (28-11-2026, para que no baje la fluidez)
   const hudEl = {}, hudQ = (s) => hudEl[s] || (hudEl[s] = $(s));
@@ -2660,6 +2661,13 @@
     const sp = P.special && SS.SPECIALS[P.special], DS = sp && sp.dash, dsh = hudQ('#btn-dash');
     dsh.classList.toggle('hidden', !DS);
     if (DS) { hudSet('#btn-dash .charge', 'height', (1 - P.dashCd / DS.cd) * 100); dsh.classList.toggle('cd', P.dashCd > 0); }
+    // la recarga del bloqueo de la Arena Protectora de Gaara, sobre su icono (abajo, a la izquierda de las técnicas): una
+    // cortina oscura que se recoge a medida que se recarga y los segundos que le faltan (10-12-2026)
+    if (specCd && sp && sp.block) {
+      const h = Math.round((P.blockCd / sp.block.cd) * 1000) / 10 + '%', n = P.blockCd > 0 ? String(Math.ceil(P.blockCd)) : '';
+      if (specCd.h !== h) { specCd.h = h; specCd.m.style.setProperty('--p', h); }
+      if (specCd.n !== n) { specCd.n = n; specCd.s.textContent = n; specCd.el.classList.toggle('cd', !!n); }
+    }
     if (G.boss && !G.finalBoss) hudSet('#bossbar .fill', 'width', Math.max(0, (G.boss.hp / G.boss.hpMax) * 100));
     if (hudT > 0) return;
     hudT = 0.12;
@@ -2706,9 +2714,10 @@
       // técnicas en su nivel máximo (el 5; desde el 28-11-2026), con un trazo blanco alrededor (.hs.max)
       const empty = Math.max(0, (SS.MAX_SLOTS || 4) - P.attacks.length), sp = P.special && SS.SPECIALS[P.special];
       const bb = $('#hud-build'); bb.classList.toggle('has-spec', !!sp);
-      bb.innerHTML = (sp ? `<div class="hs spec" style="--sc:${sp.color}" title="${sp.name}">${SS.Icons.img('s_' + P.special, 2)}</div>` : '')
+      bb.innerHTML = (sp ? `<div class="hs spec" style="--sc:${sp.color}" title="${sp.name}">${SS.Icons.img('s_' + P.special, 2)}${sp.block ? '<i class="cdm"></i><b class="cds"></b>' : ''}</div>` : '')
         + P.attacks.map((a) => `<div class="hs${a.lvl >= SS.JUTSU_MAX_LVL ? ' max' : ''}" title="${SS.JUTSU[a.id].name}">${SS.Icons.img('j_' + a.id, 2)}<b>${a.lvl}</b></div>`).join('')
         + '<div class="hs free"></div>'.repeat(empty);
+      specCd = sp && sp.block ? { el: $('.hs.spec', bb), m: $('.cdm', bb), s: $('.cds', bb) } : null;
       // las pasivas, arriba a la izquierda, debajo de la vida (la habilidad especial iba aquí, delante, hasta el 21-11-2026)
       $('#hud-slots').innerHTML = Object.keys(P.passives).map((p) => `<div class="hs pas" title="${SS.PASSIVES[p].name}">${SS.Icons.img('p_' + p, 2)}<b>${P.passives[p]}</b></div>`).join('');
     }
@@ -2858,7 +2867,8 @@
   // eligen (Intro: la de la izquierda del todo, quedarse o continuar)
   UI.specialGain = (G, id, cur, cb) => {
     G.paused = true;
-    const card = (k, tag) => { const X = SS.SPECIALS[k]; return `<div class="panel lvc spc" style="border-color:${X.color}"><div class="h">${ic('s_' + k)}<div><div class="n" style="color:${X.color}">${X.name}</div><div class="k">${tag}</div></div></div><p>${X.desc}</p></div>`; };
+    // (con su clase, si la tiene: «Reliquia», la Arena Protectora de Gaara; 10-12-2026)
+    const card = (k, tag) => { const X = SS.SPECIALS[k]; return `<div class="panel lvc spc" style="border-color:${X.color}"><div class="h">${ic('s_' + k)}<div><div class="n" style="color:${X.color}">${X.name}</div><div class="k">${tag}${X.kind ? ' · ' + X.kind : ''}</div></div></div><p>${X.desc}</p></div>`; };
     const S = SS.SPECIALS[id], C = cur && SS.SPECIALS[cur];
     const m = modal(C
       ? `<div class="panel mbox"><h2 style="color:${S.color}">Nueva habilidad especial</h2><div class="muted">Solo puedes llevar una. ¿Te quedas con la tuya o la cambias?</div><div class="lvcards">${card(cur, 'La tuya')}${card(id, 'Nueva')}</div><div class="row" style="justify-content:center"><button class="btn" id="sp-keep">Quedarme con ${C.name}</button><button class="btn big" id="sp-swap">Cambiar por ${S.name}</button></div></div>`
