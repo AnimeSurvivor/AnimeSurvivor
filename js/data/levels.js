@@ -296,6 +296,12 @@
   //    su cortina en el HUD), lanza un rayo que rebota entre tres enemigos cercanos (zeusTick en js/game.js; la nube,
   //    ZEUS). +10 % de daño eléctrico (zeus.elec: los golpes de tipo eléctrico, en hitEnemy) y, al primero, con
   //    zeus.stun de probabilidad, un aturdimiento (e.stunT; los números de daño, alcance y aturdimiento, de Claude).
+  //  - Enma (10-12-2026, Sergio; Reliquia): +12 % de potencia (s.dmg) y sangrado acumulable (bleed: cada golpe suma un
+  //    stack, hasta 5, y lo renueva 3 s; cada stack hace un 4 % del último golpe por segundo; bleedOn en js/game.js;
+  //    los números, de Claude). Sin espada flotando (lo pidió Sergio): solo las gotas de sangre en los enemigos.
+  //  - Gear 5 (10-12-2026, Sergio; Transformación): +15 % de área (s.area) y +15 % de potencia (s.dmg), siempre (Sergio lo
+  //    pensó para 12 s; como con el Modo Sabio, siempre activo), un aura blanca (aura 'gear5', drawGear5) y, a veces
+  //    (gear5.chance), el golpe hace rebotar al enemigo (no a los jefes): sale empujado dando dos botes (gear5Bounce).
   SS.SPECIALS = {
     mantoKyubi: { name: 'Manto del Kyubi', desc: '+50 % de potencia (daño de tus técnicas) y +10 % de velocidad de casteo', s: { dmg: 0.5, cast: 0.1 }, icon: 'assets/specials/manto-kyubi/icono.png', color: '#ff8a1a', aura: 'kyubi' },
     superSaiyan: { name: 'Super Saiyan', desc: '+50 % de velocidad de movimiento y un dash (Espacio o su botón) que se recarga cada 10 s', s: { spd: 0.5 }, icon: 'assets/specials/super-saiyan/icono.png', color: '#ffd23a', aura: 'ssj', dash: { cd: 10, dist: 78, time: 0.16 } },
@@ -317,5 +323,7 @@
     unionDiabolica: { name: 'Unión Diabólica', kind: 'Transformación', desc: 'Aura oscura con detalles rojos; los ataques atraviesan más enemigos: +15 % de daño y +2 perforaciones adicionales', s: { dmg: 0.15, pierce: 2 }, icon: 'assets/specials/union-diabolica/icono.png', color: '#e0263a', aura: 'diabolica' },
     grimorio: { name: 'Grimorio de Cuatro Hojas', kind: 'Reliquia', desc: 'Potencia el rendimiento mágico del jugador y aumenta la frecuencia de habilidades: +10 % de daño de habilidades y −5 % de recarga', s: { dmg: 0.1, cdr: 0.05 }, icon: 'assets/specials/grimorio-cuatro-hojas/icono.png', color: '#5fd07a' },
     zeus: { name: 'Zeus', kind: 'Compañero', desc: 'La pequeña nube lanza un rayo que rebota entre tres enemigos cercanos cada 8 segundos: +10 % de daño eléctrico y posibilidad de aturdir al primer objetivo', s: {}, icon: 'assets/specials/zeus/icono.png', color: '#ffd23f', zeus: { cd: 8, n: 3, dmg: 50, reach: 230, jump: 130, elec: 0.1, stun: 0.35, stunT: 1, stunBoss: 0.5 } },
+    enma: { name: 'Enma', kind: 'Reliquia', desc: 'La energía de la espada provoca heridas persistentes: +12 % de daño y sangrado acumulable en golpes consecutivos', s: { dmg: 0.12 }, icon: 'assets/specials/enma/icono.png', color: '#b15cff', bleed: { k: 0.04, max: 5, dur: 3, tick: 0.5 } },
+    gear5: { name: 'Gear 5', kind: 'Transformación', desc: 'El personaje obtiene un aura blanca y sus golpes ocasionalmente hacen rebotar a los enemigos: +15 % de área de ataque y +15 % de daño', s: { area: 0.15, dmg: 0.15 }, icon: 'assets/specials/gear-5/icono.png', color: '#f4f0ff', aura: 'gear5', gear5: { chance: 0.1, dist: 46, time: 0.45 } },
   };
 })();

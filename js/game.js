@@ -222,6 +222,14 @@
   // arriba se estira en lenguas de llama hasta flame) con el borde rojo; detrás, un halo rojo que suma luz (glow);
   // delante, wisps jirones negros que suben y se deshacen (cada uno en rise s, al azar entre los dos valores) y sparks
   // chispas rojas que suben por dentro
+  // El aura del Gear 5 (drawGear5; como la de la Unión Diabólica, en fracciones de la altura del personaje): una llama
+  // blanca y suave alrededor de él con el borde blanco; detrás, un halo blanco que suma luz (glow); delante, puffs
+  // nubecillas blancas que suben por su borde, crecen y se deshacen (cada una en rise s). Los enemigos que rebotan
+  // (gear5Bounce): saltan hop px dos veces (el segundo bote, más bajo) en hopT s mientras salen empujados
+  const GEAR5 = { cy: 0.47, rx: 0.36, ry: 0.56, n: 36, wob: 0.08, flame: 0.3, glow: 0.4, puffs: 10, rise: [0.9, 1.6], hop: 11, hopT: 0.45 };
+  // Sangrado de Enma (fx 'sangre'; ver bleedOn y bleedTick): gotas que caen de su cuerpo (base, más una por cada
+  // stack de sangrado), cada una en fall s; y el enemigo parpadea en rojo (tint, como FOE_BURN)
+  const BLEED = { base: 2, fall: 0.55, tint: { c: '#e0101e', a: 0.38 } };
   const DIABOLICA = { cy: 0.47, rx: 0.34, ry: 0.55, n: 36, wob: 0.07, flame: 0.36, glow: 0.32, wisps: 10, sparks: 7, rise: [0.7, 1.3] };
   // Potclean (APR) (SS.SPECIALS.potclean; ver potTick y drawPotclean): la tira de sus 8 fotogramas (apr.png, de la hoja
   // que mandó Sergio, con tools/pack-especial.py tira: celdas de 160 px; base, la fila del suelo; top, lo más alto del
@@ -1301,10 +1309,10 @@
     }
     // Empujón de un enemigo o de un jefe (e.push: lo mueven updateEnemies y updateBoss con pushStep): dist px alejándose
     // del personaje en time s, deprisa al principio y frenando; con un anillo de arena donde estaba
-    pushFoe(e, dist, time) {
+    pushFoe(e, dist, time, c) {
       const P = this.P, dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1, v = (2 * dist) / time;
       e.push = { vx: (dx / d) * v, vy: (dy / d) * v, t: time, T: time };
-      this.addFx({ type: 'ring', x: e.x, y: e.y - 10, r0: 4, r1: 22, c: '#e8c48a', life: 0.3 });
+      this.addFx({ type: 'ring', x: e.x, y: e.y - 10, r0: 4, r1: 22, c: c || '#e8c48a', life: 0.3 });
     }
     // lo que el empujón (e.push) mueve al enemigo en este fotograma ([x, y], px), y se va acabando
     pushStep(e, dt) {
@@ -1713,10 +1721,13 @@
       const dealt = Math.min(dmg, e.hp);
       e.hp -= dmg; e.flash = 0.08;
       // Mangekyō Sharingan: un crítico (no de un daño continuo) a veces prende Amaterasu en el que sigue en pie. Godspeed
-      // de Killua: un golpe (tampoco de daño continuo, ni otra descarga) a veces le electrocuta
+      // de Killua: un golpe (tampoco de daño continuo, ni otra descarga) a veces le electrocuta. Gear 5: a veces le hace
+      // rebotar. Enma: le suma un stack de sangrado
       if (sp && !o.dot && e.hp > 0) {
         if (crit && sp.amaterasu && Math.random() < sp.amaterasu.chance) this.amaterasuOn(e, dmg, sp.amaterasu);
         if (sp.shock && !o.shock && Math.random() < sp.shock.chance) this.shockHit(e, dmg, sp.shock);
+        if (sp.gear5 && !e.boss && !e.final && !e.push && Math.random() < sp.gear5.chance) this.gear5Bounce(e, sp.gear5);
+        if (sp.bleed) this.bleedOn(e, dmg, sp.bleed);
       }
       // (cada golpe al marcado sube la deuda de Nen de Potclean; no los de daño continuo ni su propia explosión)
       if (pot && !o.dot && !o.pot) this.potHit(e, dealt, pot);
@@ -1754,6 +1765,47 @@
       for (let i = 0; i <= 5; i++) pts.push([(i && i < 5 ? rand(-4, 4) : 0) + (i === 0 ? rand(-6, 6) : 0), -L + (L * i) / 5]);
       this.addFx({ type: 'zap', x: e.x, y, pts, life: GODSPEED.zap.life });
       this.hitEnemy(e, hit * K.k, { src: 'godspeed', tipo: K.tipo, noCrit: true, shock: true, color: '#9fd8ff' });
+    }
+    // Gear 5 (K: SS.SPECIALS[id].gear5): el golpe hace rebotar al enemigo (no a los jefes): sale empujado K.dist px en
+    // K.time s, alejándose del jugador, dando dos botes (e.bounce: cuándo empezó; ver GEAR5 y drawEnemy)
+    gear5Bounce(e, K) {
+      if (e.chest || e.prop || e.dead) return;
+      this.pushFoe(e, K.dist, K.time, '#ffffff'); e.bounce = this.time;
+    }
+    // Sangrado de Enma (B: SS.SPECIALS[id].bleed): cada golpe (no los de daño continuo) suma un stack de sangrado al
+    // enemigo, hasta B.max, y lo renueva B.dur s; si pasan B.dur s sin golpearle, se le acaba. Mientras sangra, cada
+    // B.tick s le hace stacks × B.k × el último golpe que le dio por segundo, sin tipo ni crítico; en los resultados,
+    // «Enma». Se ve: gotas de sangre que le caen (fx 'sangre', una por stack)
+    bleedOn(e, hit, B) {
+      if (e.chest || e.prop || e.dead || e.hp <= 0) return;
+      const f = e.bleed && e.bleed.host === e && e.bleed.t < e.bleed.life ? e.bleed : null;
+      if (f) { f.n = Math.min(B.max, f.n + 1); f.hit = hit; f.life = f.t + B.dur; return; }
+      e.bleed = this.addFx({ type: 'sangre', host: e, x: e.x, y: e.y, life: B.dur, n: 1, hit, k: B.k, tick: B.tick, next: B.tick, ysort: true, zy: 0.5, update: (G, f) => G.bleedTick(f) });
+    }
+    bleedTick(f) {
+      const e = f.host; if (!e) return;
+      if (e.dead || e.hp <= 0) { f.host = null; f.life = Math.min(f.life, f.t + 0.2); return; }
+      f.x = e.x; f.y = e.y;
+      while (f.t >= f.next - 1e-6 && f.next <= f.life + 1e-6) {
+        f.next += f.tick;
+        this.hitEnemy(e, f.n * f.k * f.hit * f.tick, { src: 'enma', dot: true, noCrit: true, tipo: null, color: '#ff5a64' });
+        if (e.dead || e.hp <= 0) break;
+      }
+    }
+    // gotas de sangre (fx 'sangre'): una por stack, cayendo de su cuerpo al suelo una y otra vez, con una manchita al llegar
+    drawBleed(ctx, f, x, y) {
+      const e = f.host, n = BLEED.base + f.n, h = PX.hash2, t = f.t, H = e && e.boss ? e.body || 36 : 24, w = e && e.boss ? 16 : 7;
+      const a = !e ? Math.max(0, (f.life - f.t) / 0.2) : f.life - f.t < 0.3 ? (f.life - f.t) / 0.3 : 1;
+      ctx.save(); ctx.globalAlpha = a;
+      for (let i = 0; i < n; i++) {
+        const T = BLEED.fall * (0.8 + 0.4 * h(i, 1, 93)), u = ((t + h(i, 2, 93) * T) % T) / T, px = x + (h(i, 3, 93) * 2 - 1) * w, y0 = y - H * (0.5 + 0.4 * h(i, 4, 93));
+        const py = y0 + (y - 1 - y0) * u * u;
+        ctx.fillStyle = '#5a0010'; ctx.fillRect(px - 0.9, py - 2.6, 1.8, 3.8); ctx.fillRect(px - 0.45, py - 3.3, 0.9, 0.8);
+        ctx.fillStyle = '#d0001e'; ctx.fillRect(px - 0.55, py - 2.2, 1.1, 3);
+        ctx.fillStyle = '#ff6a72'; ctx.fillRect(px - 0.35, py - 1.8, 0.5, 0.8);
+        if (u > 0.85) { ctx.fillStyle = 'rgba(150,0,20,0.75)'; ctx.fillRect(px - 2, y - 1.2, 4, 1.2); }
+      }
+      ctx.restore();
     }
     // Potclean (APR) (habilidad especial, Compañero; K: SS.SPECIALS[id].potclean). Se pega al enemigo más fuerte de los
     // que están a menos de K.range px (un jefe antes que un élite, y un élite antes que uno normal; entre iguales, el de
@@ -3291,6 +3343,7 @@
       if (sp.aura === 'ssj') return this.drawSsjAura(ctx, cx, cy, front, this.auraH(set));
       if (sp.aura === 'godspeed') return this.drawGodspeed(ctx, cx, cy, front, this.auraH(set));
       if (sp.aura === 'diabolica') return this.drawDiabolica(ctx, cx, cy, front, this.auraH(set));
+      if (sp.aura === 'gear5') return this.drawGear5(ctx, cx, cy, front, this.auraH(set));
       if (sp.aura !== 'kyubi') return;
       const A = KYUBI_AURA, t = this.realTime;
       const H = this.auraH(set), mx = P.x - cx, my = P.y - cy - H * A.cy, rx = H * A.rx, ry = H * A.ry;
@@ -3351,6 +3404,37 @@
       }
       ctx.fillStyle = 'rgba(220,240,255,0.9)';
       for (let i = 0; i < 3; i++) { if (h(fi, i + 20, 63) < 0.5) continue; const a = h(fi, i + 30, 63) * TAU; ctx.fillRect(mx + Math.sin(a) * rx * 1.25 - 0.4, my - Math.cos(a) * ry * 1.15 - 0.4, 0.8, 0.8); }
+      ctx.restore();
+    }
+    // Aura del Gear 5 (GEAR5): detrás, un halo blanco que suma luz y late y la llama blanca, suave, con el borde blanco;
+    // delante, la llama muy suave y nubecillas blancas que suben por su borde, crecen y se deshacen
+    drawGear5(ctx, cx, cy, front, H) {
+      const A = GEAR5, P = this.P, t = this.realTime, h = PX.hash2;
+      const mx = P.x - cx, my = P.y - cy - H * A.cy, rx = H * A.rx, ry = H * A.ry;
+      ctx.save();
+      if (!front) {
+        const pu = 0.5 + 0.5 * Math.sin(t * 4), R = ry * 1.5;
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = A.glow * (0.75 + 0.25 * pu);
+        ctx.drawImage(halo('gear5', '255,255,255', '236,232,255', '170,160,230'), mx - R * (rx / ry) * 1.15, my - R, R * 2 * (rx / ry) * 1.15, R * 2);
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+        const g = ctx.createRadialGradient(mx, my + ry * 0.1, 0, mx, my, ry * 1.15);
+        g.addColorStop(0, 'rgba(255,255,255,0.12)'); g.addColorStop(0.7, 'rgba(250,248,255,0.3)'); g.addColorStop(1, 'rgba(240,236,255,0.55)');
+        auraPath(ctx, A, mx, my, rx, ry, t); ctx.fillStyle = g; ctx.fill();
+        ctx.lineJoin = 'round'; ctx.lineWidth = 2.4; ctx.strokeStyle = 'rgba(215,205,255,0.4)'; ctx.stroke();
+        ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,' + (0.75 + 0.25 * pu).toFixed(2) + ')'; ctx.stroke();
+      } else {
+        auraPath(ctx, A, mx, my, rx, ry, t); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fill();
+        // nubecillas: suben por el borde del aura, crecen y se deshacen
+        for (let i = 0; i < A.puffs; i++) {
+          const T = A.rise[0] + h(i, 1, 87) * (A.rise[1] - A.rise[0]), u = ((t + h(i, 2, 87) * T) % T) / T;
+          const side = h(i, 3, 87) < 0.5 ? -1 : 1, y = my + ry * 0.75 - u * ry * 1.9, dy = Math.max(-1, Math.min(1, (y - my) / ry));
+          const x = mx + side * rx * (0.75 + 0.25 * h(i, 4, 87)) * Math.sqrt(Math.max(0.05, 1 - dy * dy)) + Math.sin(t * 3 + i) * 1;
+          const r = (1.2 + h(i, 5, 87) * 1.6) * (0.7 + u * 0.8);
+          ctx.globalAlpha = Math.min(1, u / 0.15) * (1 - u) * 0.9;
+          ctx.fillStyle = 'rgb(255,255,255)'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+          ctx.fillStyle = 'rgb(214,206,246)'; ctx.beginPath(); ctx.arc(x + r * 0.3, y + r * 0.35, r * 0.55, 0, TAU); ctx.fill();
+        }
+      }
       ctx.restore();
     }
     // Aura de la Unión Diabólica (DIABOLICA): detrás, un halo rojo que suma luz y late y la llama oscura con el borde
@@ -3444,7 +3528,10 @@
     drawEnemy(ctx, e, cx, cy) {
       if (e.boss) return this.drawBoss(ctx, e, cx, cy);
       if (!e.foe || !e.set) return;
-      const set = e.set, K = FOE.scale, x = Math.round((e.x - cx) * this.rs) / this.rs, y = Math.round((e.y - cy) * this.rs) / this.rs;
+      const set = e.set, K = FOE.scale, x = Math.round((e.x - cx) * this.rs) / this.rs;
+      // (rebotando, por el Gear 5: dos botes, el segundo más bajo; su mancha se queda en el suelo)
+      const bu = e.bounce !== undefined ? (this.time - e.bounce) / GEAR5.hopT : 1, hop = bu < 1 ? GEAR5.hop * Math.abs(Math.sin(bu * Math.PI * 2)) * (bu < 0.5 ? 1 : 0.45) : 0;
+      const y = Math.round((e.y - hop - cy) * this.rs) / this.rs;
       const rs = this.foeRsOf(e.type); // (la de sus fotogramas preparados: tras cambiar el tamaño de la ventana, la anterior un rato)
       const fade = e.dead ? clamp((e.deadDur - e.deadT) / 0.35, 0, 1) : 1;
       const name = e.dead ? 'dead' : e.act ? e.act.name : e.an, t = e.dead ? e.deadT : e.act ? e.act.t : e.at;
@@ -3452,7 +3539,9 @@
       // exact: copiado píxel a píxel, sin suavizar (si ya está preparado a la resolución de ahora; ver SS.Anim.draw)
       // tint: ardiendo, un parpadeo naranja (las quemaduras del Ataque frontal)
       // (y Amaterasu, del Mangekyō Sharingan: oscurecido, parpadeando)
-      const tint = e.dead ? null : e.amaT > this.time && Math.floor(this.time * 8) % 2 ? AMAT.tint : e.burnT > this.time && Math.floor(this.time * 8) % 2 ? FOE_BURN : null;
+      // (y sangrando, por Enma: un parpadeo rojo)
+      const bleeding = e.bleed && e.bleed.host === e && e.bleed.t < e.bleed.life;
+      const tint = e.dead ? null : e.amaT > this.time && Math.floor(this.time * 8) % 2 ? AMAT.tint : e.burnT > this.time && Math.floor(this.time * 8) % 2 ? FOE_BURN : bleeding && Math.floor(this.time * 6) % 2 ? BLEED.tint : null;
       SS.Anim.draw(ctx, set, SS.Anim.frame(set, name, t), x, y, e.face, { rs, scale: K, flash: e.flash > 0.02, alpha: fade, outline: this.foeOutline(rs), exact: rs === this.rs, tint });
     }
     // Las manchas del suelo de los enemigos (roja; dorada, los élite), todas de una vez antes que los personajes y el
@@ -3730,6 +3819,7 @@
         case 'rouge': this.drawRouge(ctx, f, f.x - cx, f.y - cy); break;
         // la descarga del Godspeed de Killua: un rayo quebrado azul con el centro blanco que cae sobre el enemigo y se apaga
         case 'zeus': this.drawZeusBolt(ctx, f, cx, cy, k); break;
+        case 'sangre': this.drawBleed(ctx, f, f.x - cx, f.y - cy); break;
         case 'zap': {
           const x = f.x - cx, y = f.y - cy;
           ctx.save(); ctx.globalAlpha = 1 - k; ctx.lineJoin = 'round';
