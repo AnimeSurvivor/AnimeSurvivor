@@ -259,6 +259,14 @@
   // en lo que dura (appear + run + fade s), apareciendo y desvaneciéndose; detrás, un halo rojo (glow)
   const ROUGE = { img: new Image(), cell: 160, n: 8, base: 159, top: 55, h: 30, fps: 16, from: 44, to: 52, dy: 6, appear: 0.12, run: 0.5, fade: 0.22, glow: 0.5 };
   ROUGE.img.src = 'assets/specials/rouge/carrera.png';
+  // Zeus (this.zeus; ver zeusTick y drawZeus): la tira de su vuelo, 8 fotogramas mirando a la derecha (vuelo.png, de la
+  // hoja de Sergio con tools/pack-especial.py tira --sin-amarillo: celdas de 160 px; base, la fila donde se apoya la nube;
+  // top, lo más alto del dibujo). h: su alto en px del juego. Flota detrás del jugador (side px) y a up veces su altura,
+  // meciéndose (bob px), y le sigue acercándose follow veces lo que le falta por segundo. En reposo pasa por los
+  // fotogramas idle (fps por segundo); al lanzar el rayo, por los de fire, con las chispas (fireFps por segundo). El
+  // rayo que rebota (fx 'zeus'): life s, que se apaga, con sus tramos quebrados (cambian de forma jag veces por segundo)
+  const ZEUS = { img: new Image(), cell: 160, n: 8, base: 149, top: 66, h: 26, fps: 7, side: 24, up: 1.08, bob: 2, follow: 5, idle: [0, 1, 5, 6, 7, 6, 5, 1], fire: [2, 3, 4, 3], fireFps: 11, bolt: { life: 0.32, jag: 30 } };
+  ZEUS.img.src = 'assets/specials/zeus/vuelo.png';
   // estela del dash (los fantasmas del personaje): uno cada every s mientras dura, cada uno visible life s
   const DASH_GHOST = { every: 0.025, life: 0.22, max: 8 };
   // Campo de visión de la cámara: CAM_FAR veces más campo a lo ancho y a lo alto que el de la escala entera de la ventana
@@ -1064,7 +1072,7 @@
       // cúpula de arena mientras dura (ver blockHit) y la Semilla del Ermitaño (seedTick)
       P.specCd = Math.max(0, P.specCd - dt);
       if (P.sand && (P.sand.t += dt) >= SAND.T) P.sand = null;
-      this.seedTick(dt); this.potTick(dt); this.chainTick(); this.rikaTick(); this.sylphTick(dt);
+      this.seedTick(dt); this.potTick(dt); this.chainTick(); this.rikaTick(); this.sylphTick(dt); this.zeusTick(dt);
       for (const g of P.ghosts) g.t += dt;
       if (P.ghosts.length && P.ghosts[0].t > DASH_GHOST.life) P.ghosts = P.ghosts.filter((g) => g.t <= DASH_GHOST.life);
       if (P.sDashT > 0) { P.sDashT -= dt; P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = DASH_GHOST.every; P.ghosts.push({ x: P.x, y: P.y, t: 0 }); if (P.ghosts.length > DASH_GHOST.max) P.ghosts.shift(); } }
@@ -1694,6 +1702,8 @@
       if (sp && sp.chains && e.boss) dmg *= 1 + sp.chains.boss;
       // Rika: más daño con las técnicas cuerpo a cuerpo (las de los perfiles de rika.prof)
       if (sp && sp.rika && o.src && SS.JUTSU && SS.JUTSU[o.src] && sp.rika.prof.includes(SS.JUTSU[o.src].prof)) dmg *= 1 + sp.rika.melee;
+      // Zeus: más daño eléctrico (los golpes de tipo eléctrico, también su rayo)
+      if (sp && sp.zeus && tp === 'electrico') dmg *= 1 + sp.zeus.elec;
       const pot = sp && sp.potclean && this.pot && this.pot.e === e ? sp.potclean : null;
       if (pot) dmg *= 1 + pot.mark;
       if (o.dot) e.dotT = this.time + 0.75; // (con daño continuo encima: las Trampas y el Círculo a distancia lo renuevan cada 0,5 s)
@@ -1901,6 +1911,81 @@
       sy.face = foes[0].x >= bx ? 1 : -1;
       this.addFx({ type: 'ring', x: bx, y: by, r0: 3, r1: 14, c: '#b6f59a', life: 0.22 });
       SS.Audio && SS.Audio.sfx('swoosh');
+    }
+    // Zeus (K: SS.SPECIALS[id].zeus; this.zeus, la nube): sigue al jugador y, lista (P.specCd), lanza un rayo al enemigo
+    // más cercano a menos de K.reach px de ella, que rebota al más cercano a ese (a menos de K.jump px) que no haya
+    // recibido, hasta K.n enemigos: a cada uno, K.dmg × la potencia del personaje (S.dmg), eléctrico (con la tabla de
+    // tipos y el +K.elec de daño eléctrico de Zeus; en los resultados, «Zeus»). Al primero, con K.stun de probabilidad,
+    // le aturde K.stunT s (K.stunBoss los jefes; el jefe final, no). Vuelve a estar lista en K.cd s (con su cortina en el
+    // HUD). Sin enemigos cerca, espera lista
+    zeusTick(dt) {
+      const P = this.P, sp = P.special && SS.SPECIALS[P.special], K = sp && sp.zeus;
+      if (!K) { this.zeus = null; return; }
+      const H = P.set ? this.auraH(P.set) : 40, face = P.face || 1, Z = ZEUS;
+      const z = this.zeus || (this.zeus = { x: P.x - face * Z.side, y: P.y - H * Z.up, face, t: 0, fire: -1 });
+      z.t += dt; if (z.fire >= 0) { z.fire += dt; if (z.fire >= Z.fire.length / Z.fireFps) z.fire = -1; }
+      const tx = P.x - face * Z.side, ty = P.y - H * Z.up, k = 1 - Math.exp(-Z.follow * dt);
+      z.x += (tx - z.x) * k; z.y += (ty - z.y) * k;
+      if (z.fire < 0) { if (Math.abs(tx - z.x) > 2) z.face = tx > z.x ? 1 : -1; else z.face = face; }
+      if (P.specCd > 0 || P.hp <= 0 || this.over) return;
+      const bx = z.x, by = z.y + Math.sin(z.t * 2.5) * Z.bob + 4, yb = (e) => e.y - (e.boss ? e.body : 16);
+      const ok = (e) => !e.dead && e.hp > 0 && !e.chest && !e.prop;
+      const vis = this.visibleEnemies().filter(ok), chain = [];
+      let from = { x: bx, y: by + 13 }, range = K.reach;
+      while (chain.length < K.n) {
+        let best = null, bd = range;
+        for (const e of vis) { if (chain.includes(e)) continue; const d = Math.hypot(e.x - from.x, e.y - from.y); if (d < bd) { bd = d; best = e; } }
+        if (!best) break;
+        chain.push(best); from = best; range = K.jump;
+      }
+      if (!chain.length) return;
+      P.specCd = K.cd; z.fire = 0; z.face = chain[0].x >= bx ? 1 : -1;
+      const pts = [[bx + z.face * 6, by]].concat(chain.map((e) => [e.x, yb(e)]));
+      this.addFx({ type: 'zeus', pts, seed: Math.random() * 1000, life: Z.bolt.life });
+      const dmg = K.dmg * this.S.dmg;
+      chain.forEach((e, i) => {
+        this.addFx({ type: 'ring', x: e.x, y: yb(e), r0: 3, r1: 14, c: '#ffe36a', life: 0.22 });
+        if (i === 0 && !e.final && Math.random() < K.stun) e.stunT = Math.max(e.stunT || 0, this.time + (e.boss ? K.stunBoss : K.stunT));
+        this.hitEnemy(e, dmg, { src: 'zeus', tipo: 'electrico', color: '#ffe36a' });
+      });
+      this.cam.shake = Math.max(this.cam.shake, 1.5);
+      SS.Audio && SS.Audio.sfx('burst');
+    }
+    // Zeus (this.zeus; ZEUS): la nube, girada hacia donde va, meciéndose; al lanzar el rayo, con sus chispas
+    drawZeus(ctx, cx, cy) {
+      const z = this.zeus, P = this.P, Z = ZEUS, im = Z.img;
+      if (!z || (this.over && P.hp <= 0) || !(im.complete && im.naturalWidth)) return;
+      const fr = z.fire >= 0 ? Z.fire[Math.min(Z.fire.length - 1, Math.floor(z.fire * Z.fireFps))] : Z.idle[Math.floor(z.t * Z.fps) % Z.idle.length];
+      const k = (Z.base - Z.top) / Z.h, S = Z.cell / k, cv = FX.pixCell(Z, fr, this.rs / k);
+      const x = z.x - cx, y = z.y - cy + Math.sin(z.t * 2.5) * Z.bob;
+      ctx.save();
+      if (z.fire >= 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; ctx.drawImage(halo('zeus', '255,250,210', '255,220,80', '200,150,0'), x - 18, y - 16, 36, 32); }
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true;
+      ctx.translate(x, y); if (z.face < 0) ctx.scale(-1, 1);
+      ctx.drawImage(cv, -S / 2, Z.h / 2 - Z.base / k, S, S);
+      ctx.restore();
+    }
+    // el rayo de Zeus (fx 'zeus'): de la nube al primer enemigo y de uno a otro (f.pts), en tramos quebrados que cambian de
+    // forma ZEUS.bolt.jag veces por segundo; amarillo con el centro casi blanco, y un destello en cada enemigo
+    drawZeusBolt(ctx, f, cx, cy, k) {
+      const h = PX.hash2, fi = Math.floor(f.t * ZEUS.bolt.jag), pts = f.pts;
+      ctx.save(); ctx.globalAlpha = 1 - k * k; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      const path = [];
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], L = Math.hypot(x1 - x0, y1 - y0), m = Math.max(3, Math.round(L / 12)), nx = -(y1 - y0) / (L || 1), ny = (x1 - x0) / (L || 1);
+        for (let j = i ? 1 : 0; j <= m; j++) {
+          const u = j / m, off = j && j < m ? (h(fi + f.seed, i * 31 + j, 71) * 2 - 1) * Math.min(7, L * 0.12) : 0;
+          path.push([x0 + (x1 - x0) * u + nx * off - cx, y0 + (y1 - y0) * u + ny * off - cy]);
+        }
+      }
+      for (const [lw, c] of [[4.6, 'rgba(255,190,20,0.45)'], [2.2, 'rgba(255,226,80,0.9)'], [0.9, 'rgba(255,255,240,1)']]) {
+        ctx.lineWidth = lw; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(path[0][0], path[0][1]);
+        for (const p of path.slice(1)) ctx.lineTo(p[0], p[1]);
+        ctx.stroke();
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      for (const [x, y] of pts.slice(1)) ctx.drawImage(halo('zeus', '255,250,210', '255,220,80', '200,150,0'), x - cx - 11, y - cy - 11, 22, 22);
+      ctx.restore();
     }
     // Sylph (this.sylph; SYLPH): su vuelo, girada hacia donde va, meciéndose, con un pequeño brillo verde detrás
     drawSylph(ctx, cx, cy) {
@@ -3001,7 +3086,7 @@
       if (this.save.settings.hpBars !== false) this.drawFoeBars(ctx, list, cx, cy); // (encima de los personajes y del decorado: no las tapa nada; Ajustes → Gráficos: Mostrar barras de vida)
       this.drawVaultBars(ctx, cx, cy); // (y la de apertura de los cofres malditos)
       this.drawScouter(ctx, list, cx, cy); // (y las marcas del Scouter Saiyan en élites y jefes)
-      this.drawStuns(ctx, list, cx, cy); this.drawPotclean(ctx, cx, cy); this.drawSylph(ctx, cx, cy); // (los aturdidos, Potclean y Sylph)
+      this.drawStuns(ctx, list, cx, cy); this.drawPotclean(ctx, cx, cy); this.drawSylph(ctx, cx, cy); this.drawZeus(ctx, cx, cy); // (los aturdidos, Potclean, Sylph y Zeus)
       // proyectiles del jugador (cada uno lo dibuja su perfil de ataque, js/attacks.js) y los efectos de sus técnicas; y
       // encima, otra vez el personaje si alguno de ellos le pilla cerca: sus propias técnicas no le tapan nunca
       // (28-11-2026, a petición; además salen fuera de su cuerpo, ver launchDist en js/attacks.js). Después, los
@@ -3644,6 +3729,7 @@
         case 'rika': this.drawRika(ctx, f, f.x - cx, f.y - cy); break;
         case 'rouge': this.drawRouge(ctx, f, f.x - cx, f.y - cy); break;
         // la descarga del Godspeed de Killua: un rayo quebrado azul con el centro blanco que cae sobre el enemigo y se apaga
+        case 'zeus': this.drawZeusBolt(ctx, f, cx, cy, k); break;
         case 'zap': {
           const x = f.x - cx, y = f.y - cy;
           ctx.save(); ctx.globalAlpha = 1 - k; ctx.lineJoin = 'round';

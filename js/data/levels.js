@@ -292,6 +292,10 @@
   //    un aura oscura con detalles rojos (aura 'diabolica', drawDiabolica).
   //  - Grimorio de Cuatro Hojas (10-12-2026, Sergio; Reliquia): +10 % de potencia (s.dmg: el daño de las técnicas) y
   //    −5 % de recarga (s.cdr).
+  //  - Zeus (10-12-2026, Sergio; Compañero): una pequeña nube vuela junto al jugador y, cada zeus.cd s (8; P.specCd, con
+  //    su cortina en el HUD), lanza un rayo que rebota entre tres enemigos cercanos (zeusTick en js/game.js; la nube,
+  //    ZEUS). +10 % de daño eléctrico (zeus.elec: los golpes de tipo eléctrico, en hitEnemy) y, al primero, con
+  //    zeus.stun de probabilidad, un aturdimiento (e.stunT; los números de daño, alcance y aturdimiento, de Claude).
   SS.SPECIALS = {
     mantoKyubi: { name: 'Manto del Kyubi', desc: '+50 % de potencia (daño de tus técnicas) y +10 % de velocidad de casteo', s: { dmg: 0.5, cast: 0.1 }, icon: 'assets/specials/manto-kyubi/icono.png', color: '#ff8a1a', aura: 'kyubi' },
     superSaiyan: { name: 'Super Saiyan', desc: '+50 % de velocidad de movimiento y un dash (Espacio o su botón) que se recarga cada 10 s', s: { spd: 0.5 }, icon: 'assets/specials/super-saiyan/icono.png', color: '#ffd23a', aura: 'ssj', dash: { cd: 10, dist: 78, time: 0.16 } },
@@ -312,5 +316,6 @@
     rouge: { name: 'Rouge, el Gato del Destino', kind: 'Compañero', desc: 'El gato rojo aparece cuando un enemigo va a acertar un golpe importante y cambia el destino para evitarlo: +8 % de evasión y anulación de un golpe cada 40 segundos', s: { dodge: 0.08 }, icon: 'assets/specials/rouge/icono.png', color: '#e0305a', rouge: { cd: 40, big: 0.15, inv: 0.6 } },
     unionDiabolica: { name: 'Unión Diabólica', kind: 'Transformación', desc: 'Aura oscura con detalles rojos; los ataques atraviesan más enemigos: +15 % de daño y +2 perforaciones adicionales', s: { dmg: 0.15, pierce: 2 }, icon: 'assets/specials/union-diabolica/icono.png', color: '#e0263a', aura: 'diabolica' },
     grimorio: { name: 'Grimorio de Cuatro Hojas', kind: 'Reliquia', desc: 'Potencia el rendimiento mágico del jugador y aumenta la frecuencia de habilidades: +10 % de daño de habilidades y −5 % de recarga', s: { dmg: 0.1, cdr: 0.05 }, icon: 'assets/specials/grimorio-cuatro-hojas/icono.png', color: '#5fd07a' },
+    zeus: { name: 'Zeus', kind: 'Compañero', desc: 'La pequeña nube lanza un rayo que rebota entre tres enemigos cercanos cada 8 segundos: +10 % de daño eléctrico y posibilidad de aturdir al primer objetivo', s: {}, icon: 'assets/specials/zeus/icono.png', color: '#ffd23f', zeus: { cd: 8, n: 3, dmg: 50, reach: 230, jump: 130, elec: 0.1, stun: 0.35, stunT: 1, stunBoss: 0.5 } },
   };
 })();
