@@ -742,13 +742,14 @@ table { border-collapse: collapse; }
 #hud-build .hs img { width: calc(var(--hs) * .86); height: calc(var(--hs) * .86); }
 #hud-build .hs b { right: -4px; bottom: -6px; font-size: 12px; font-family: var(--galmuri11); font-weight: 700; padding: 0 4px; }
 #hud-build .hs.free { background: rgba(36,8,66,.3); border-color: rgba(200,144,240,.3); box-shadow: none; }
-/* la habilidad especial, a la izquierda de las técnicas, algo apartada (su borde y su brillo de color: .hs.spec) */
-#hud-build .hs.spec { margin-right: 7px; }
+/* la habilidad especial, a la izquierda de las técnicas, algo apartada (su borde y su brillo de color: .hs.spec). Con el
+   Segundo y el Tercer objeto (10-12-2026), hasta tres, una al lado de otra: la última (.last), la apartada */
+#hud-build .hs.spec.last { margin-right: 7px; }
 /* en el móvil, los 4 huecos tienen que caber a lo ancho (con 16 px de margen a cada lado y 9 entre ellos): si no caben,
    se encogen lo justo. El botón del dash, si lo tiene, sube a justo encima de la build (no la pisa) */
 @media (max-width: 720px) {
   #hud-build { --hs: min(51px, calc((100vw - 32px - 27px) / 4)); }
-  #hud-build.has-spec { --hs: min(51px, calc((100vw - 32px - 43px) / 5)); } /* (con la habilidad especial, 5 huecos) */
+  #hud-build.has-spec { --hs: min(51px, calc((100vw - 32px - 34px - var(--nsp, 1) * 9px) / (4 + var(--nsp, 1)))); } /* (con las habilidades especiales, --nsp, un hueco más cada una) */
   #hud #hud-actions { bottom: calc(26px + env(safe-area-inset-bottom, 0px) + min(51px, calc((100vw - 59px) / 4))); }
 }
 .hs { position: relative; width: 30px; height: 30px; background: rgba(36,8,66,.82); border: 2px solid #c890f0; border-radius: 6px; }

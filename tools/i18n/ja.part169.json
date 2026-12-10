@@ -1,0 +1,15 @@
+{
+ "Cambiarla": "入れ替える",
+ "Dos mejoras nuevas, debajo del Objeto inicial: el Segundo objeto y el Tercer objeto. Con ellas llevas uno o dos objetos más en cada partida. No se eligen: al empezar te toca uno al azar entre todos, distinto de los que ya llevas, y no gastas los de la Tienda. Funcionan todos a la vez, cada uno con su recarga, y cuando un jefe de grieta te ofrezca otro, eliges cuál de los tuyos cambias.": "「初期アイテム」の下に新しい強化が2つ:「2つ目のアイテム」と「3つ目のアイテム」。これで毎回のプレイでアイテムを1つか2つ多く持てます。選ぶことはできません。開始時に、すでに持っているものとは違うアイテムが全アイテムの中からランダムで1つ手に入り、ショップのアイテムは消費しません。すべて同時に発動し、それぞれ自分のクールダウンを持ちます。裂け目のボスが別のものを差し出したら、自分のどれと入れ替えるかを選べます。",
+ "Habilidades especiales": "特殊能力",
+ "Las tuyas": "現在の能力",
+ "Llevas un segundo objeto: te toca uno al azar en cada partida": "2つ目のアイテムを持てる:毎回ランダムで1つ手に入る",
+ "Llevas un tercer objeto: te toca otro al azar en cada partida": "3つ目のアイテムを持てる:毎回ランダムでもう1つ手に入る",
+ "No se elige: en cada partida te toca uno al azar entre todos los objetos, distinto de los que ya llevas. No gasta los de la Tienda.": "選ぶことはできません:毎回、すでに持っているものとは違うアイテムが全アイテムの中からランダムで1つ手に入ります。ショップのアイテムは消費しません。",
+ "Puedes llevar {}. ¿Te quedas con las tuyas o cambias una por la nueva?": "{}つまで持てます。今のままにする?それとも1つを新しいものと入れ替える?",
+ "Quedarme con las mías": "今のままにする",
+ "Segundo objeto": "2つ目のアイテム",
+ "Segundo y Tercer objeto en el Entrenamiento": "修行に「2つ目のアイテム」と「3つ目のアイテム」",
+ "Su poder se queda contigo durante esta partida. Puedes llevar {}: los próximos jefes te ofrecerán cambiar una por otra.": "その力はこのプレイ中ずっと続きます。{}つまで持てます:次のボスたちが1つを別のものと入れ替えるか聞いてきます。",
+ "Tercer objeto": "3つ目のアイテム"
+}

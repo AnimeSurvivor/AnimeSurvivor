@@ -1,0 +1,15 @@
+{
+ "Cambiarla": "替换它",
+ "Dos mejoras nuevas, debajo del Objeto inicial: el Segundo objeto y el Tercer objeto. Con ellas llevas uno o dos objetos más en cada partida. No se eligen: al empezar te toca uno al azar entre todos, distinto de los que ya llevas, y no gastas los de la Tienda. Funcionan todos a la vez, cada uno con su recarga, y cuando un jefe de grieta te ofrezca otro, eliges cuál de los tuyos cambias.": "「初始道具」下方新增两项强化:「第二件道具」和「第三件道具」。有了它们,每局可以多带一到两件道具。无法自选:开局时会从所有道具中随机获得一件,与你已携带的不同,而且不会消耗商店里买的道具。它们同时生效,各自有冷却时间;当裂隙首领给你另一件时,你可以选择替换掉自己的哪一件。",
+ "Habilidades especiales": "特殊能力",
+ "Las tuyas": "现有的",
+ "Llevas un segundo objeto: te toca uno al azar en cada partida": "携带第二件道具:每局随机获得一件",
+ "Llevas un tercer objeto: te toca otro al azar en cada partida": "携带第三件道具:每局再随机获得一件",
+ "No se elige: en cada partida te toca uno al azar entre todos los objetos, distinto de los que ya llevas. No gasta los de la Tienda.": "无法自选:每局都会从所有道具中随机获得一件,与你已携带的不同。不会消耗商店里买的道具。",
+ "Puedes llevar {}. ¿Te quedas con las tuyas o cambias una por la nueva?": "你最多可以携带{}件。保留你的,还是用新的替换其中一件?",
+ "Quedarme con las mías": "保留我的",
+ "Segundo objeto": "第二件道具",
+ "Segundo y Tercer objeto en el Entrenamiento": "修行新增第二件和第三件道具",
+ "Su poder se queda contigo durante esta partida. Puedes llevar {}: los próximos jefes te ofrecerán cambiar una por otra.": "它的力量在本局中一直伴随你。你最多可以携带{}件:接下来的首领会问你是否用一件替换另一件。",
+ "Tercer objeto": "第三件道具"
+}

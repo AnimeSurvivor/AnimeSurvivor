@@ -1,0 +1,15 @@
+{
+ "Cambiarla": "L'échanger",
+ "Dos mejoras nuevas, debajo del Objeto inicial: el Segundo objeto y el Tercer objeto. Con ellas llevas uno o dos objetos más en cada partida. No se eligen: al empezar te toca uno al azar entre todos, distinto de los que ya llevas, y no gastas los de la Tienda. Funcionan todos a la vez, cada uno con su recarga, y cuando un jefe de grieta te ofrezca otro, eliges cuál de los tuyos cambias.": "Deux nouvelles améliorations, sous Objet initial : Deuxième objet et Troisième objet. Avec elles, tu portes un ou deux objets de plus à chaque partie. Tu ne les choisis pas : au début, tu en reçois un au hasard parmi tous, différent de ceux que tu portes déjà, et tu ne dépenses pas ceux de la Boutique. Ils fonctionnent tous en même temps, chacun avec sa recharge, et quand un boss de faille t'en propose un autre, tu choisis lequel des tiens échanger.",
+ "Habilidades especiales": "Capacités spéciales",
+ "Las tuyas": "Les tiennes",
+ "Llevas un segundo objeto: te toca uno al azar en cada partida": "Tu portes un deuxième objet : tu en reçois un au hasard à chaque partie",
+ "Llevas un tercer objeto: te toca otro al azar en cada partida": "Tu portes un troisième objet : tu en reçois un autre au hasard à chaque partie",
+ "No se elige: en cada partida te toca uno al azar entre todos los objetos, distinto de los que ya llevas. No gasta los de la Tienda.": "Il ne se choisit pas : à chaque partie, tu en reçois un au hasard parmi tous les objets, différent de ceux que tu portes déjà. Il ne dépense pas ceux de la Boutique.",
+ "Puedes llevar {}. ¿Te quedas con las tuyas o cambias una por la nueva?": "Tu peux en porter {}. Tu gardes les tiennes ou tu en échanges une contre la nouvelle ?",
+ "Quedarme con las mías": "Garder les miennes",
+ "Segundo objeto": "Deuxième objet",
+ "Segundo y Tercer objeto en el Entrenamiento": "Deuxième et Troisième objet dans l'Entraînement",
+ "Su poder se queda contigo durante esta partida. Puedes llevar {}: los próximos jefes te ofrecerán cambiar una por otra.": "Son pouvoir reste avec toi pendant cette partie. Tu peux en porter {} : les prochains boss te proposeront d'en échanger une contre une autre.",
+ "Tercer objeto": "Troisième objet"
+}

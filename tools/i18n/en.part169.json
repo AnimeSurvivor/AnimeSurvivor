@@ -1,0 +1,15 @@
+{
+ "Cambiarla": "Swap it",
+ "Dos mejoras nuevas, debajo del Objeto inicial: el Segundo objeto y el Tercer objeto. Con ellas llevas uno o dos objetos más en cada partida. No se eligen: al empezar te toca uno al azar entre todos, distinto de los que ya llevas, y no gastas los de la Tienda. Funcionan todos a la vez, cada uno con su recarga, y cuando un jefe de grieta te ofrezca otro, eliges cuál de los tuyos cambias.": "Two new upgrades, below Starting Item: Second Item and Third Item. With them you carry one or two more items in every run. You don't choose them: when the run starts you get a random one out of all of them, different from the ones you already carry, and you don't use up the ones from the Shop. They all work at the same time, each with its own cooldown, and when a rift boss offers you another one, you choose which of yours to swap.",
+ "Habilidades especiales": "Special abilities",
+ "Las tuyas": "Yours",
+ "Llevas un segundo objeto: te toca uno al azar en cada partida": "You carry a second item: you get a random one every run",
+ "Llevas un tercer objeto: te toca otro al azar en cada partida": "You carry a third item: you get another random one every run",
+ "No se elige: en cada partida te toca uno al azar entre todos los objetos, distinto de los que ya llevas. No gasta los de la Tienda.": "You don't choose it: every run you get a random one out of all the items, different from the ones you already carry. It doesn't use up the ones from the Shop.",
+ "Puedes llevar {}. ¿Te quedas con las tuyas o cambias una por la nueva?": "You can carry {}. Keep yours or swap one for the new one?",
+ "Quedarme con las mías": "Keep mine",
+ "Segundo objeto": "Second Item",
+ "Segundo y Tercer objeto en el Entrenamiento": "Second Item and Third Item in Training",
+ "Su poder se queda contigo durante esta partida. Puedes llevar {}: los próximos jefes te ofrecerán cambiar una por otra.": "Its power stays with you for this run. You can carry {}: the next bosses will offer to swap one for another.",
+ "Tercer objeto": "Third Item"
+}

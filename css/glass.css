@@ -1325,3 +1325,32 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
   .pu-grid { margin: 4px 0 8px; } .pu-c { padding: 8px 6px 6px; } .pu-c > .face, .pu-c > .emblem.face { width: 42px; height: 42px; }
   .pu-note { margin-bottom: 8px; font-size: 12.5px; }
 }
+
+/* ===== SEGUNDO Y TERCER OBJETO (10-12-2026) =====
+   En el Entrenamiento, sus dos tarjetas debajo del Objeto inicial (.tr-objx) y una nota centrada. En la ventana de la
+   habilidad especial de un jefe de grieta, con varias (.sp-multi): la nueva arriba, «Las tuyas» debajo y, en cada una de
+   las tuyas, «Cambiarla» (toda la tarjeta se puede tocar) */
+.tr-objx-note { margin: 0; text-align: center; }
+.sp-multi .lvcards { margin: 10px 0; }
+.sp-mine-t { margin-top: 4px; font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--tan); }
+.sp-mine .lvc { display: flex; flex-direction: column; }
+.sp-mine .lvc p { flex: 1; }
+.sp-mine .sp-out { align-self: center; margin-top: 10px; }
+/* (en ventanas bajas, como un móvil tumbado: las cuatro en una fila, la nueva a la izquierda, y más recogidas, para que
+   quepa entera sin desplazar) */
+@media (max-height: 500px) {
+  .mbox.sp-multi { padding: 12px 14px 14px; }
+  .sp-multi h2 { font-size: 18px; margin-bottom: 0; }
+  .sp-all { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 8px; margin: 8px 0 6px; }
+  .sp-multi .lvcards { margin: 0; gap: 8px; }
+  .sp-new { display: flex; } .sp-new .lvc { flex: 1; }
+  .sp-mine-w { display: flex; flex-direction: column; gap: 4px; }
+  .sp-mine-t { margin: 0; font-size: 11px; }
+  .sp-mine { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1; }
+  .sp-multi .lvc { width: auto; padding: 8px; }
+  .sp-multi .lvc .h { gap: 6px; }
+  .sp-multi .lvc img { width: 32px; height: 32px; }
+  .sp-multi .lvc p { margin-top: 5px; font-size: 10.5px; line-height: 13px; }
+  .sp-mine .sp-out { margin-top: 6px; padding: 2px 12px; }
+  .sp-multi .btn.big { padding-top: 6px; padding-bottom: 6px; font-size: 16px; }
+}

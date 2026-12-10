@@ -66,9 +66,18 @@
     // ganado a un jefe. Cada partida que empieza con él gasta uno (Save.useStartObj, al empezarla). Va aparte (obj), con
     // los objetos que tienes para elegir cuál (d.chars[id].objeto)
     { id: 'objeto', name: 'Objeto inicial', desc: 'Empiezas con el objeto que elijas (se gasta uno)', max: 1, base: 2000, obj: true, icon: 'i_objeto' },
+    // Segundo y Tercer objeto (10-12-2026, a petición): llevar un objeto más en cada partida. No se elige cuál: solo se
+    // desbloquea y, al empezar cada partida, le toca uno al azar entre todas las habilidades especiales (distinto de los
+    // demás que lleva; no gasta los de la Tienda). Van aparte (extra), debajo del Objeto inicial, con el mismo icono, la
+    // mochila. El segundo necesita el Objeto inicial, y el tercero, el segundo (need). En la partida: js/game.js →
+    // initPlayer (P.extras). Precios de Claude (una partida entera da unos 4.000-5.000 ShuriKoins)
+    { id: 'objeto2', name: 'Segundo objeto', desc: 'Llevas un segundo objeto: te toca uno al azar en cada partida', max: 1, base: 5000, extra: true, need: 'objeto', icon: 'i_objeto' },
+    { id: 'objeto3', name: 'Tercer objeto', desc: 'Llevas un tercer objeto: te toca otro al azar en cada partida', max: 1, base: 8000, extra: true, need: 'objeto2', icon: 'i_objeto' },
   ]);
   // las que van aparte, cada una en su apartado, y no en la rejilla de las mejoras (js/ui.js → trRender)
-  SS.trainApart = (t) => !!(t.pick || t.pick2 || t.seal || t.obj);
+  SS.trainApart = (t) => !!(t.pick || t.pick2 || t.seal || t.obj || t.extra);
+  // cuántos objetos al azar más lleva en la partida (los del Segundo y el Tercer objeto) con el entrenamiento tr (su ficha)
+  SS.extraObjs = (tr) => SS.TRAINING.filter((t) => t.extra && tr && tr[t.id] > 0).length;
   SS.trainCost = (t, lvl) => Math.round(t.base * Math.pow(1.45, lvl) / 10) * 10;
   // Las habilidades que le pueden salir a un personaje en las cartas de la partida (las de su `pool` y las demás de su
   // tipo: las mismas que ofrece js/game.js → choices). Son las que se pueden sellar con el Fūinjutsu

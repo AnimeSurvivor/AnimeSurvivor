@@ -569,11 +569,13 @@
       requestAnimationFrame((t) => this.frame(t));
       // (la partida de prueba, sin la música ni el aviso del primer terreno: empieza directamente la cinemática)
       if (!this.prueba) { SS.Audio && SS.Audio.music('partida'); this.terrainIntro(0); } // aviso con el nombre del primer terreno
-      // el objeto con el que empieza (Objeto inicial, 10-12-2026): su nombre y un anillo de su color, como al ganarlo
-      if (this.cfg.special && this.P.special === this.cfg.special) {
-        const X = SS.SPECIALS[this.P.special];
-        this.addFx({ type: 'ring', x: this.P.x, y: this.P.y - 14, r0: 6, r1: 46, c: X.color, life: 0.6 });
-        this.banner(X.name, X.color, 2);
+      // el objeto con el que empieza (Objeto inicial, 10-12-2026): su nombre y un anillo de su color, como al ganarlo. Con
+      // el Segundo y el Tercer objeto (P.extras), los de todos: sus nombres juntos y un anillo de cada color, uno detrás
+      // de otro
+      const ini = this.spIds();
+      if (ini.length) {
+        ini.forEach((k, i) => this.addFx({ type: 'ring', x: this.P.x, y: this.P.y - 14, r0: 6 + i * 5, r1: 46 + i * 14, c: SS.SPECIALS[k].color, life: 0.6 + i * 0.15 }));
+        this.banner(ini.map((k) => SS.SPECIALS[k].name).join(' · '), SS.SPECIALS[ini[0]].color, 2 + 0.5 * (ini.length - 1));
       }
     }
     destroy() {
@@ -608,7 +610,7 @@
       }
     }
     // cuánto se aleja la cámara: CAM_FAR (la de siempre) por el zoom de la habilidad especial que lleva (sin ella, 1)
-    camZoom() { const P = this.P, sp = P && P.special && SS.SPECIALS && SS.SPECIALS[P.special]; return CAM_FAR * ((sp && sp.zoom) || 1); }
+    camZoom() { const sp = this.spWith('zoom'); return CAM_FAR * ((sp && sp.zoom) || 1); }
     // Teclas: las de cada acción, las de Ajustes → Controles (SS.Input.keysOf; las de siempre: WASD o flechas,
     // Espacio/Mayús dash, Esc/P pausa). (Hasta el 30-11-2026, fijas aquí.)
     onKey(e) {
@@ -659,16 +661,18 @@
         // estadísticas permanentes (recalc) y no cambia en toda la partida
         will: SS.willOf ? SS.willOf(this.cfg.charId, cs) : null,
         tipos: (ch && ch.tipos) || [], // sus tipos (tabla de tipos): cuánto daño le hace cada golpe, en hurtPlayer
-        attacks: [], passives: {}, special: null, hp: 1, hitT: 0, rerolls: 1, regenAcc: 0,
+        // (special: la habilidad especial del hueco principal; extras: las del Segundo y el Tercer objeto, ver abajo)
+        attacks: [], passives: {}, special: null, extras: [], hp: 1, hitT: 0, rerolls: 1, regenAcc: 0,
         // las habilidades que tiene selladas con el Fūinjutsu del Entrenamiento (09-12-2026): no salen en las cartas
         sealed: SS.sealedOf ? SS.sealedOf(cs, this.cfg.charId) : [],
         // (su habilidad pasiva, 09-12-2026: cuándo recibió daño por última vez, nunca al empezar, y si ya ha usado la de
         // volver a la vida)
         lastHurt: -Infinity, revived: false,
-        // (la recarga de su habilidad especial, 10-12-2026: lo que le falta al bloqueo de la Arena Protectora de Gaara o
-        // a la Semilla del Ermitaño para estar listos; y la cúpula de arena que lo cubre al bloquear, { t }: blockHit;
-        // la semilla que se come, { t }: seedTick)
-        specCd: 0, sand: null, seedFx: null,
+        // (la recarga de sus habilidades especiales, 10-12-2026: lo que le falta al bloqueo de la Arena Protectora de
+        // Gaara, a la Semilla del Ermitaño… para estar listos, cada una con la suya, por su efecto: cds.block, cds.seed…,
+        // ver SS.spCdKey; hasta que se pudieron llevar varias, una sola, specCd. Y la cúpula de arena que lo cubre al
+        // bloquear, { t }: blockHit; la semilla que se come, { t }: seedTick)
+        cds: {}, sand: null, seedFx: null,
       };
       this.pasInit();
       // (solo si es de su tipo: SS.jutsuFits, desde el 05-12-2026)
@@ -700,6 +704,13 @@
       // Save.useStartObj): empieza con esa habilidad especial ya puesta, como si se la hubiera ganado a un jefe de grieta
       // (y el siguiente jefe le ofrece cambiarla, como siempre: grantSpecial)
       if (this.cfg.special && SS.SPECIALS && SS.SPECIALS[this.cfg.special]) this.P.special = this.cfg.special;
+      // Segundo y Tercer objeto (Entrenamiento, 10-12-2026, a petición): con cada uno, otra habilidad especial al azar
+      // (todas con la misma probabilidad) distinta de las que ya lleva. No se elige ni gasta objetos de la Tienda. Se
+      // quedan toda la partida (P.extras), salvo que la cambie por la de un jefe de grieta (grantSpecial)
+      for (let i = SS.extraObjs ? SS.extraObjs(tr) : 0; i > 0; i--) {
+        const pool = Object.keys(SS.SPECIALS || {}).filter((k) => k !== this.P.special && !this.P.extras.includes(k));
+        if (pool.length) this.P.extras.push(pool[Math.floor(Math.random() * pool.length)]);
+      }
       this.recalc(true);
       this.P.hp = this.P.hpMax;
       this.P.rerolls = 1 + (this.S.reroll || 0);
@@ -715,7 +726,7 @@
       const tr = (sv.chars && sv.chars[P.charId] && sv.chars[P.charId].training) || {};
       for (const t of SS.TRAINING) { const l = tr[t.id] || 0; if (l && t.s) put(t.s, l); } // (los niveles base de las pasivas ya van en P.passives)
       for (const pid in P.passives) { const pp = SS.PASSIVES[pid], l = P.passives[pid]; put(pp.s, l); if (pp.top && l >= pp.max) put(pp.top); }
-      if (P.special && SS.SPECIALS && SS.SPECIALS[P.special]) put(SS.SPECIALS[P.special].s); // su habilidad especial
+      for (const k of this.spIds()) put(SS.SPECIALS[k].s); // sus habilidades especiales (con el Segundo y el Tercer objeto, varias)
       // sus estadísticas permanentes: las de su ficha con el rango (+7 % de vida y daño cada uno) y su voluntad
       // (09-12-2026: sube una y baja otra; SS.willBase, js/data/voluntades.js). Todo lo demás va encima
       const rk = 1 + P.rank * SS.RANK_BONUS;
@@ -865,7 +876,7 @@
     // disparado hacia donde se mueve (quieto, hacia donde mira), sin recibir daño mientras dura, dejando una estela de
     // fantasmas (DASH_GHOST); los edificios y objetos le paran. Con Espacio / Mayús o el botón «Dash» (#btn-dash)
     dash() {
-      const P = this.P, sp = P.special && SS.SPECIALS && SS.SPECIALS[P.special], D = sp && sp.dash;
+      const P = this.P, sp = this.spWith('dash'), D = sp && sp.dash;
       if (!D || this.paused || this.over || P.hp <= 0 || P.dashCd > 0 || P.dashT > 0 || P.warp) return; // (ni en mitad de un teletransporte encadenado)
       let dx = this.moveX || 0, dy = this.moveY || 0;
       const L = Math.hypot(dx, dy);
@@ -884,7 +895,7 @@
     // habilidad, no está. Acompaña al personaje a su espalda; cada every s, si hay un enemigo (o cofre) a menos de range
     // px del personaje, se lanza contra él, lo atraviesa (y a todos los que pilla por el camino) y vuelve
     updateNero(dt) {
-      const P = this.P, sp = P.special && SS.SPECIALS && SS.SPECIALS[P.special];
+      const P = this.P, sp = this.spWith('pet');
       if (!sp || sp.pet !== 'nero' || P.hp <= 0) { if (!sp || sp.pet !== 'nero') this.nero = null; return; }
       const C = NERO, fx = P.x - P.face * C.follow[0], fy = P.y + C.follow[1];
       let N = this.nero;
@@ -929,7 +940,7 @@
     // sitio, a su nivel, con clones.dmg × el daño y clones.cast × la velocidad de casteo del personaje
     // (SS.Weapons.castFrom); su daño se apunta a «Kage Bunshin» (bunshin) en los resultados
     updateClones(dt) {
-      const P = this.P, sp = P.special && SS.SPECIALS && SS.SPECIALS[P.special], C = sp && sp.clones;
+      const P = this.P, sp = this.spWith('clones'), C = sp && sp.clones;
       const puff = (c) => this.addFx({ type: 'smoke', x: c.x, y: c.y - 14, life: 0.45, size: 1.1 });
       if (!C) { if (this.clones) { for (const c of this.clones) puff(c); this.clones = null; } return; }
       if (!this.clones) {
@@ -1087,9 +1098,9 @@
       P.inv = Math.max(0, P.inv - dt); P.actT = Math.max(0, P.actT - dt); P.hitT = Math.max(0, P.hitT - dt);
       // dash de la habilidad especial: su recarga y, mientras dura, su estela de fantasmas (ver dash)
       P.dashCd = Math.max(0, P.dashCd - dt);
-      // la recarga de la habilidad especial (el bloqueo de la Arena Protectora de Gaara, la Semilla del Ermitaño), la
-      // cúpula de arena mientras dura (ver blockHit) y la Semilla del Ermitaño (seedTick)
-      P.specCd = Math.max(0, P.specCd - dt);
+      // la recarga de las habilidades especiales (el bloqueo de la Arena Protectora de Gaara, la Semilla del Ermitaño…,
+      // cada una la suya: P.cds), la cúpula de arena mientras dura (ver blockHit) y la Semilla del Ermitaño (seedTick)
+      for (const k in P.cds) if (P.cds[k] > 0) P.cds[k] = Math.max(0, P.cds[k] - dt);
       if (P.sand && (P.sand.t += dt) >= SAND.T) P.sand = null;
       this.seedTick(dt); this.potTick(dt); this.chainTick(); this.rikaTick(); this.sylphTick(dt); this.zeusTick(dt);
       for (const g of P.ghosts) g.t += dt;
@@ -1248,11 +1259,11 @@
       // Arena Protectora de Gaara (habilidad especial con block): con su bloqueo listo, el ataque que le dejaría sin vida
       // no hace nada (blockHit). También el mordisco y el contacto del jefe final (lethal), y antes que volver a la vida
       // con su pasiva (10-12-2026, a petición: solo ante un ataque mortal; unos minutos antes, cualquier golpe)
-      const sp = P.special && SS.SPECIALS && SS.SPECIALS[P.special];
-      if (d >= P.hp && sp && sp.block && P.specCd <= 0) { this.blockHit(sp.block, src); return; }
+      const spB = this.spWith('block'), spR = this.spWith('rouge');
+      if (d >= P.hp && spB && !(P.cds.block > 0)) { this.blockHit(spB.block, src); return; }
       // Rouge, el Gato del Destino: con el gato listo, el golpe importante (el que le quitaría sp.rouge.big de su vida
       // máxima o más, o le mataría; también el del jefe final) no le llega (rougeHit)
-      if (sp && sp.rouge && P.specCd <= 0 && (d >= P.hp || d >= P.hpMax * sp.rouge.big)) { this.rougeHit(sp.rouge, src); return; }
+      if (spR && !(P.cds.rouge > 0) && (d >= P.hp || d >= P.hpMax * spR.rouge.big)) { this.rougeHit(spR.rouge, src); return; }
       if (this.pot && this.pot.hits) { this.pot.hits = 0; this.pot.debt = 0; } // (Potclean: le han pegado, la deuda vuelve a 0)
       P.hp -= d; P.inv = 0.45; P.hitT = 0.18; P.hurtT = P.set && P.set.anims.hurt ? P.set.anims.hurt.dur : 0.25; P.lastHurt = this.time;
       this.stats.dmgTaken = (this.stats.dmgTaken || 0) + d;
@@ -1273,7 +1284,7 @@
     // enemigo o un jefe; los proyectiles no lo traen) sale empujado un poco hacia atrás, si está cerca (B.near)
     blockHit(B, src) {
       const P = this.P;
-      P.specCd = B.cd; P.sand = { t: 0 }; P.inv = Math.max(P.inv, SAND.T);
+      P.cds.block = B.cd; P.sand = { t: 0 }; P.inv = Math.max(P.inv, SAND.T);
       this.num(P.x, P.y - 38, '¡Bloqueo!', '#f0c878', true);
       this.cam.shake = Math.max(this.cam.shake, 2);
       SS.Audio && SS.Audio.sfx('sand');
@@ -1284,7 +1295,7 @@
     // fx 'rouge', ROUGE). Vuelve a estar listo en R.cd s (con su cortina en el HUD)
     rougeHit(R, src) {
       const P = this.P, O = ROUGE;
-      P.specCd = R.cd; P.inv = Math.max(P.inv, R.inv);
+      P.cds.rouge = R.cd; P.inv = Math.max(P.inv, R.inv);
       const face = src && typeof src === 'object' && src.x !== undefined && Math.abs(src.x - P.x) > 2 ? (src.x > P.x ? 1 : -1) : P.face || 1;
       this.num(P.x, P.y - 38, '¡Destino!', '#ff7a9a', true);
       this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 6, r1: 28, c: '#ff4f7a', life: 0.35 });
@@ -1308,12 +1319,12 @@
     }
     // Semilla del Ermitaño (D: SS.SPECIALS[id].seed): con la vida por debajo de D.below de la máxima y la semilla lista,
     // se la come: recupera D.heal de su vida máxima (su número verde, como el ramen) y vuelve a estar lista en D.cd s
-    // (P.specCd). Al comerla, la semilla sube un momento sobre su cabeza (P.seedFx, drawSeed) con un anillo verde
+    // (P.cds.seed). Al comerla, la semilla sube un momento sobre su cabeza (P.seedFx, drawSeed) con un anillo verde
     seedTick(dt) {
-      const P = this.P, sp = P.special && SS.SPECIALS[P.special], D = sp && sp.seed;
+      const P = this.P, sp = this.spWith('seed'), D = sp && sp.seed;
       if (P.seedFx && (P.seedFx.t += dt) >= SEED_FX.life) P.seedFx = null;
-      if (!D || P.hp <= 0 || this.over || P.specCd > 0 || P.hp >= P.hpMax * D.below) return;
-      P.specCd = D.cd; P.seedFx = { t: 0 };
+      if (!D || P.hp <= 0 || this.over || P.cds.seed > 0 || P.hp >= P.hpMax * D.below) return;
+      P.cds.seed = D.cd; P.seedFx = { t: 0 };
       this.heal(P.hpMax * D.heal);
       this.addFx({ type: 'ring', x: P.x, y: P.y - 14, r0: 6, r1: 34, c: sp.color, life: 0.45 });
       SS.Audio && SS.Audio.sfx('ramen');
@@ -1714,8 +1725,8 @@
       dmg *= tm;
       // la habilidad pasiva del personaje (pasDmg; no en el Sello explosivo, que ya mata o quita un trozo fijo)
       if (this.pas && o.src !== 'bomba') dmg *= this.pasDmg(e, tp, tm, o);
-      // su habilidad especial: el Scouter Saiyan, más daño contra élites y jefes
-      const sp = this.P.special && SS.SPECIALS[this.P.special];
+      // sus habilidades especiales (todas juntas: spMix): el Scouter Saiyan, más daño contra élites y jefes
+      const sp = this.spMix();
       if (sp && sp.scouter && (e.elite || e.boss)) dmg *= 1 + sp.scouter;
       // las Cadenas de Kurapika, más contra los jefes; y Potclean (APR), más al enemigo marcado (al que se ha pegado)
       if (sp && sp.chains && e.boss) dmg *= 1 + sp.chains.boss;
@@ -1827,7 +1838,7 @@
     // this.pot: { e: el marcado, hits, debt, x, y: dónde se dibuja (va volando hacia su sitio), look: cuándo vuelve a
     // buscar, happy, boom: el tiempo de sus fotogramas de contento y de explosión, t }
     potTick(dt) {
-      const P = this.P, sp = P.special && SS.SPECIALS[P.special], K = sp && sp.potclean;
+      const P = this.P, sp = this.spWith('potclean'), K = sp && sp.potclean;
       if (!K) { this.pot = null; return; }
       const pt = this.pot || (this.pot = { e: null, hits: 0, debt: 0, x: P.x, y: P.y - 40, look: 0, happy: 0, boom: 0, t: 0 });
       pt.t += dt; pt.happy = Math.max(0, pt.happy - dt); pt.boom = Math.max(0, pt.boom - dt);
@@ -1877,14 +1888,14 @@
         this.hitEnemy(o, dmg, { src: 'potclean', noCrit: true, pot: true, color: '#ffe066' });
       }
     }
-    // Cadenas de Kurapika (C: SS.SPECIALS[id].chains): con la cadena lista (P.specCd), atrapa al enemigo más peligroso a
+    // Cadenas de Kurapika (C: SS.SPECIALS[id].chains): con la cadena lista (P.cds.chains), atrapa al enemigo más peligroso a
     // menos de C.range px: un élite antes que uno normal; entre iguales, el que más daño hace y, si no, el más cercano. Los
     // jefes no se dejan (no son «vulnerables»). Queda inmovilizado C.dur s (e.bindT: ni anda, ni le apartan, ni ataca;
     // ver foeAI y updateEnemies), envuelto en cadenas (fx 'cadenas'), y la cadena vuelve a estar lista en C.cd s. Sin
     // ninguno cerca, espera lista
     chainTick() {
-      const P = this.P, sp = P.special && SS.SPECIALS[P.special], C = sp && sp.chains;
-      if (!C || P.specCd > 0 || P.hp <= 0 || this.over) return;
+      const P = this.P, sp = this.spWith('chains'), C = sp && sp.chains;
+      if (!C || P.cds.chains > 0 || P.hp <= 0 || this.over) return;
       let best = null, bs = -Infinity;
       for (const e of this.visibleEnemies()) {
         if (e.dead || e.hp <= 0 || e.chest || e.prop || e.boss || e.bindT > this.time) continue;
@@ -1893,18 +1904,18 @@
         if (sc > bs) { bs = sc; best = e; }
       }
       if (!best) return;
-      P.specCd = C.cd; best.bindT = this.time + C.dur;
+      P.cds.chains = C.cd; best.bindT = this.time + C.dur;
       this.addFx({ type: 'cadenas', host: best, x: best.x, y: best.y, life: C.dur + CHAINS.fade, hold: C.dur, ysort: true, zy: 0.5, update: (G, f) => { const h = f.host; if (!h) return; if (h.dead || h.hp <= 0) { f.host = null; f.life = Math.min(f.life, f.t + CHAINS.fade); return; } f.x = h.x; f.y = h.y; } });
       SS.Audio && SS.Audio.sfx('swoosh');
     }
-    // Rika (K: SS.SPECIALS[id].rika): lista (P.specCd), se manifiesta contra el grupo más grande de enemigos a menos de
+    // Rika (K: SS.SPECIALS[id].rika): lista (P.cds.rika), se manifiesta contra el grupo más grande de enemigos a menos de
     // K.range px: el enemigo con más enemigos a menos de K.r px de él (con un jefe, cuenta por tres). Aparece entre el
     // jugador y ellos, se lanza a por ellos y, al llegar, golpea a todos los que estén a menos de K.r px: K.dmg × la
     // potencia del personaje (S.dmg), sin tipo; en los resultados, «Rika». Luego desaparece, y vuelve a estar lista en
     // K.cd s (con su cortina en el HUD). Sin enemigos cerca, espera lista
     rikaTick() {
-      const P = this.P, sp = P.special && SS.SPECIALS[P.special], K = sp && sp.rika;
-      if (!K || P.specCd > 0 || P.hp <= 0 || this.over) return;
+      const P = this.P, sp = this.spWith('rika'), K = sp && sp.rika;
+      if (!K || P.cds.rika > 0 || P.hp <= 0 || this.over) return;
       const vis = this.visibleEnemies().filter((e) => !e.dead && e.hp > 0 && !e.chest && !e.prop && Math.hypot(e.x - P.x, e.y - P.y) < K.range);
       let best = null, bs = 0;
       for (const e of vis) {
@@ -1912,7 +1923,7 @@
         if (n > bs) { bs = n; best = e; }
       }
       if (!best) return;
-      P.specCd = K.cd;
+      P.cds.rika = K.cd;
       const ix = best.x, iy = best.y, dx = ix - P.x, dy = iy - P.y, d = Math.hypot(dx, dy) || 1, back = Math.min(RIKA.from, d);
       const x0 = ix - (dx / d) * back, y0 = iy - (dy / d) * back, R = RIKA;
       this.addFx({ type: 'rika', x: x0, y: y0, x0, y0, x1: ix, y1: iy, face: dx >= 0 ? 1 : -1, K, hit: false, life: R.appear + R.run + R.after + R.fade, ysort: true, zy: 16, update: (G, f) => G.rikaStep(f) });
@@ -1945,25 +1956,27 @@
       ctx.restore();
     }
     // Sylph (Bell) (K: SS.SPECIALS[id].sylph): el hada vuela junto al jugador (this.sylph: { x, y, face, t }) y, lista
-    // (P.specCd), lanza K.n cuchillas de viento, una a cada uno de los K.n enemigos más cercanos a menos de K.reach px (si
+    // (P.cds.sylph), lanza K.n cuchillas de viento, una a cada uno de los K.n enemigos más cercanos a menos de K.reach px (si
     // hay menos, las que sobran van abiertas en abanico hacia el más cercano). Cada una vuela recta a K.spd px/s (con la
     // velocidad de proyectiles, ver addProj), atraviesa a K.pierce enemigos y les hace K.dmg × la potencia del personaje,
     // de tipo Viento; en los resultados, «Sylph». Vuelve a estar lista en K.cd s (con su cortina en el HUD)
     sylphTick(dt) {
-      const P = this.P, sp = P.special && SS.SPECIALS[P.special], K = sp && sp.sylph;
+      const P = this.P, sp = this.spWith('sylph'), K = sp && sp.sylph;
       if (!K) { this.sylph = null; return; }
       const H = P.set ? this.auraH(P.set) : 40, face = P.face || 1;
-      const sy = this.sylph || (this.sylph = { x: P.x - face * SYLPH.side, y: P.y - H * SYLPH.up, face, t: 0 });
+      // (a su espalda; con Zeus también, 10-12-2026, delante, para no taparse: Zeus va a la espalda)
+      const sd = this.spWith('zeus') ? -SYLPH.side : SYLPH.side;
+      const sy = this.sylph || (this.sylph = { x: P.x - face * sd, y: P.y - H * SYLPH.up, face, t: 0 });
       sy.t += dt;
-      const tx = P.x - face * SYLPH.side, ty = P.y - H * SYLPH.up, k = 1 - Math.exp(-SYLPH.follow * dt);
+      const tx = P.x - face * sd, ty = P.y - H * SYLPH.up, k = 1 - Math.exp(-SYLPH.follow * dt);
       sy.x += (tx - sy.x) * k; sy.y += (ty - sy.y) * k;
       if (Math.abs(tx - sy.x) > 2) sy.face = tx > sy.x ? 1 : -1; else sy.face = face;
-      if (P.specCd > 0 || P.hp <= 0 || this.over) return;
+      if (P.cds.sylph > 0 || P.hp <= 0 || this.over) return;
       const bx = sy.x, by = sy.y + Math.sin(sy.t * 3) * SYLPH.bob;
       const foes = this.visibleEnemies().filter((e) => !e.dead && e.hp > 0 && !e.chest && !e.prop && Math.hypot(e.x - bx, e.y - by) < K.reach)
         .sort((a, b) => Math.hypot(a.x - bx, a.y - by) - Math.hypot(b.x - bx, b.y - by)).slice(0, K.n);
       if (!foes.length) return;
-      P.specCd = K.cd;
+      P.cds.sylph = K.cd;
       const J = SS.JUTSU && SS.JUTSU.cuchillasdeviento, dmg = K.dmg * this.S.dmg, yb = (e) => e.y - (e.boss ? e.body : 13);
       const a0 = Math.atan2(yb(foes[0]) - by, foes[0].x - bx);
       for (let i = 0; i < K.n; i++) {
@@ -1975,14 +1988,14 @@
       this.addFx({ type: 'ring', x: bx, y: by, r0: 3, r1: 14, c: '#b6f59a', life: 0.22 });
       SS.Audio && SS.Audio.sfx('swoosh');
     }
-    // Zeus (K: SS.SPECIALS[id].zeus; this.zeus, la nube): sigue al jugador y, lista (P.specCd), lanza un rayo al enemigo
+    // Zeus (K: SS.SPECIALS[id].zeus; this.zeus, la nube): sigue al jugador y, lista (P.cds.zeus), lanza un rayo al enemigo
     // más cercano a menos de K.reach px de ella, que rebota al más cercano a ese (a menos de K.jump px) que no haya
     // recibido, hasta K.n enemigos: a cada uno, K.dmg × la potencia del personaje (S.dmg), eléctrico (con la tabla de
     // tipos y el +K.elec de daño eléctrico de Zeus; en los resultados, «Zeus»). Al primero, con K.stun de probabilidad,
     // le aturde K.stunT s (K.stunBoss los jefes; el jefe final, no). Vuelve a estar lista en K.cd s (con su cortina en el
     // HUD). Sin enemigos cerca, espera lista
     zeusTick(dt) {
-      const P = this.P, sp = P.special && SS.SPECIALS[P.special], K = sp && sp.zeus;
+      const P = this.P, sp = this.spWith('zeus'), K = sp && sp.zeus;
       if (!K) { this.zeus = null; return; }
       const H = P.set ? this.auraH(P.set) : 40, face = P.face || 1, Z = ZEUS;
       const z = this.zeus || (this.zeus = { x: P.x - face * Z.side, y: P.y - H * Z.up, face, t: 0, fire: -1 });
@@ -1990,7 +2003,7 @@
       const tx = P.x - face * Z.side, ty = P.y - H * Z.up, k = 1 - Math.exp(-Z.follow * dt);
       z.x += (tx - z.x) * k; z.y += (ty - z.y) * k;
       if (z.fire < 0) { if (Math.abs(tx - z.x) > 2) z.face = tx > z.x ? 1 : -1; else z.face = face; }
-      if (P.specCd > 0 || P.hp <= 0 || this.over) return;
+      if (P.cds.zeus > 0 || P.hp <= 0 || this.over) return;
       const bx = z.x, by = z.y + Math.sin(z.t * 2.5) * Z.bob + 4, yb = (e) => e.y - (e.boss ? e.body : 16);
       const ok = (e) => !e.dead && e.hp > 0 && !e.chest && !e.prop;
       const vis = this.visibleEnemies().filter(ok), chain = [];
@@ -2002,7 +2015,7 @@
         chain.push(best); from = best; range = K.jump;
       }
       if (!chain.length) return;
-      P.specCd = K.cd; z.fire = 0; z.face = chain[0].x >= bx ? 1 : -1;
+      P.cds.zeus = K.cd; z.fire = 0; z.face = chain[0].x >= bx ? 1 : -1;
       const pts = [[bx + z.face * 6, by]].concat(chain.map((e) => [e.x, yb(e)]));
       this.addFx({ type: 'zeus', pts, seed: Math.random() * 1000, life: Z.bolt.life });
       const dmg = K.dmg * this.S.dmg;
@@ -2157,20 +2170,44 @@
       this.banner(e.B.name + ' derrotado', '#ffd84a', 2);
       // (los jefes del mapa no dan habilidad especial: solo los de las grietas, en riftWon)
     }
-    // al ponerse otra habilidad especial: sus estadísticas y, si cambia, la cámara (su zoom)
-    // (y el bloqueo de la Arena Protectora de Gaara, listo desde el primer momento)
-    specialChanged() { this.P.specCd = 0; this.recalc(); if (this.camZoom() !== this.zoomNow) this.resize(); }
-    // Habilidad especial de un jefe derrotado (SS.SPECIALS): una al azar, todas con la misma probabilidad, menos la que ya
-    // lleva (las que le salieron antes y dejó pueden volver a salir; hasta el 21-11-2026 cada una salía una sola vez por
-    // partida). Sin ninguna, se la queda; con una, decide si la cambia por la nueva (UI.specialGain). done: al acabar
+    // Las habilidades especiales que lleva (desde el 10-12-2026, con el Segundo y el Tercer objeto del Entrenamiento,
+    // hasta tres): la del hueco principal (P.special: la del Objeto inicial o la que gana a los jefes de las grietas) y
+    // las que le tocaron al azar al empezar (P.extras), en ese orden. Cada efecto (dash, pet, clones, block, seed…) lo
+    // trae una sola: spWith(k) da la que lo tiene (o null) y spMix(), todas juntas en un objeto, para hitEnemy, que mira
+    // varios a la vez. Se rehacen solas cuando cambian (_spSig)
+    spIds() {
+      const P = this.P; if (!P) return [];
+      const sig = (P.special || '') + '|' + (P.extras ? P.extras.join() : '');
+      if (this._spSig !== sig) {
+        this._spSig = sig;
+        this._spIds = [P.special].concat(P.extras || []).filter((k, i, a) => k && SS.SPECIALS && SS.SPECIALS[k] && a.indexOf(k) === i);
+        this._spMix = this._spIds.length ? Object.assign({}, ...this._spIds.map((k) => SS.SPECIALS[k])) : null;
+      }
+      return this._spIds;
+    }
+    spWith(k) { for (const id of this.spIds()) if (SS.SPECIALS[id][k]) return SS.SPECIALS[id]; return null; }
+    spMix() { this.spIds(); return this._spMix; }
+    // al ponerse otra habilidad especial (id): sus estadísticas y, si cambia, la cámara (su zoom)
+    // (y su recarga, la del bloqueo de la Arena Protectora de Gaara…, lista desde el primer momento)
+    specialChanged(id) {
+      const k = id && SS.spCdKey ? SS.spCdKey(SS.SPECIALS[id]) : null; if (k) this.P.cds[k] = 0;
+      this.recalc(); if (this.camZoom() !== this.zoomNow) this.resize();
+    }
+    // Habilidad especial de un jefe derrotado (SS.SPECIALS): una al azar, todas con la misma probabilidad, menos las que
+    // ya lleva (las que le salieron antes y dejó pueden volver a salir; hasta el 21-11-2026 cada una salía una sola vez
+    // por partida). Con el hueco principal libre (P.special), se la queda; si no, decide si cambia una de las suyas por
+    // la nueva (UI.specialGain; con el Segundo y el Tercer objeto, cualquiera de ellas). done: al acabar
     grantSpecial(done) {
-      const P = this.P, cur = P.special, pool = Object.keys(SS.SPECIALS || {}).filter((k) => k !== cur);
+      const P = this.P, held = this.spIds().slice(), pool = Object.keys(SS.SPECIALS || {}).filter((k) => !held.includes(k));
       if (!pool.length || !this.cfg.ui.specialGain) { if (done) done(); return; }
       const id = pool[Math.floor(Math.random() * pool.length)];
-      if (!cur) { P.special = id; this.specialChanged(); }
-      this.cfg.ui.specialGain(this, id, cur, (swap) => {
-        if (cur && swap) { P.special = id; this.specialChanged(); }
-        if (P.special === id) { this.addFx({ type: 'ring', x: P.x, y: P.y - 14, r0: 6, r1: 46, c: SS.SPECIALS[id].color, life: 0.5 }); this.banner(SS.SPECIALS[id].name, SS.SPECIALS[id].color, 1.6); }
+      const cur = P.special ? held : []; // (las que puede cambiar por ella: ninguna si va al hueco libre)
+      if (!P.special) { P.special = id; this.specialChanged(id); }
+      // i: cuál de las suyas (cur[i]) deja por la nueva; -1, ninguna
+      this.cfg.ui.specialGain(this, id, cur, (i) => {
+        const out = i >= 0 ? cur[i] : null;
+        if (out) { if (out === P.special) P.special = id; else { const j = P.extras.indexOf(out); if (j >= 0) P.extras[j] = id; } this.specialChanged(id); }
+        if (this.spIds().includes(id)) { this.addFx({ type: 'ring', x: P.x, y: P.y - 14, r0: 6, r1: 46, c: SS.SPECIALS[id].color, life: 0.5 }); this.banner(SS.SPECIALS[id].name, SS.SPECIALS[id].color, 1.6); }
         if (done) done();
       });
     }
@@ -3279,8 +3316,8 @@
     // Las marcas del Scouter Saiyan (SCOUTER): una mira verde en el centro del cuerpo de cada élite y cada jefe de la
     // lista (los que se ven), girando y latiendo, con un borde oscuro para que se vea sobre cualquier color
     drawScouter(ctx, list, cx, cy) {
-      const P = this.P, sp = P.special && SS.SPECIALS[P.special];
-      if (!sp || !sp.scouter) return;
+      const sp = this.spWith('scouter');
+      if (!sp) return;
       const C = SCOUTER, t = this.realTime;
       ctx.save(); ctx.lineCap = 'round';
       for (const it of list) {
@@ -3300,7 +3337,7 @@
     // Potclean (this.pot; POT): el fotograma que toca (quieto, contento, cargando según la deuda o explotando), flotando
     // donde lo ha dejado potTick, y debajo la barrita de la deuda (los golpes de la racha sobre los que hacen falta)
     drawPotclean(ctx, cx, cy) {
-      const pt = this.pot, P = this.P, sp = P.special && SS.SPECIALS[P.special], K = sp && sp.potclean, im = POT.img;
+      const pt = this.pot, P = this.P, sp = this.spWith('potclean'), K = sp && sp.potclean, im = POT.img;
       if (!pt || !K || (this.over && P.hp <= 0) || !(im.complete && im.naturalWidth)) return;
       const u = pt.hits / K.hits;
       let f;
@@ -3337,20 +3374,33 @@
       ctx.restore();
     }
     // Los ojos de su habilidad especial encima de la cabeza (EYES), flotando
+    // (con el Segundo y el Tercer objeto, 10-12-2026, puede llevar las dos que los tienen, el Modo Sabio y el Mangekyō:
+    // unos encima de otros)
     drawEyes(ctx, cx, cy) {
-      const P = this.P, sp = P.special && SS.SPECIALS && SS.SPECIALS[P.special], E = sp && EYES[sp.eyes];
-      if (!E || !P.set || (this.over && P.hp <= 0) || (P.warp && P.warp.hide > 0) || !(E.img.complete && E.img.naturalWidth)) return;
-      const w = E.w, h = (w * E.img.naturalHeight) / E.img.naturalWidth;
-      const x = P.x - cx, y = P.y - cy - this.auraH(P.set) - EYES_POS.gap + Math.sin(this.realTime * 3) * EYES_POS.bob;
-      ctx.save(); ctx.imageSmoothingEnabled = true;
-      const step = E.n > 1 ? w + (E.gap || 0) : 0;
-      for (let i = 0; i < E.n; i++) ctx.drawImage(E.img, x - w / 2 + (i - (E.n - 1) / 2) * step, y - h / 2, w, h);
-      ctx.restore();
+      const P = this.P;
+      if (!P.set || (this.over && P.hp <= 0) || (P.warp && P.warp.hide > 0)) return;
+      let y = P.y - cy - this.auraH(P.set) - EYES_POS.gap + Math.sin(this.realTime * 3) * EYES_POS.bob;
+      const x = P.x - cx;
+      for (const id of this.spIds()) {
+        const E = EYES[SS.SPECIALS[id].eyes];
+        if (!E || !(E.img.complete && E.img.naturalWidth)) continue;
+        const w = E.w, h = (w * E.img.naturalHeight) / E.img.naturalWidth;
+        ctx.save(); ctx.imageSmoothingEnabled = true;
+        const step = E.n > 1 ? w + (E.gap || 0) : 0;
+        for (let i = 0; i < E.n; i++) ctx.drawImage(E.img, x - w / 2 + (i - (E.n - 1) / 2) * step, y - h / 2, w, h);
+        ctx.restore();
+        y -= h + 2;
+      }
     }
+    // las auras de las que la tienen (con el Segundo y el Tercer objeto, 10-12-2026, puede llevar varias: todas, en el
+    // orden de sus huecos)
     drawAura(ctx, cx, cy, front) {
-      const P = this.P, sp = P.special && SS.SPECIALS && SS.SPECIALS[P.special];
-      if (!sp || !sp.aura || !P.set || (this.over && P.hp <= 0)) return;
-      const set = P.set;
+      const P = this.P;
+      if (!P.set || (this.over && P.hp <= 0)) return;
+      for (const id of this.spIds()) if (SS.SPECIALS[id].aura) this.drawAuraOf(ctx, cx, cy, front, SS.SPECIALS[id]);
+    }
+    drawAuraOf(ctx, cx, cy, front, sp) {
+      const P = this.P, set = P.set;
       if (sp.aura === 'ssj') return this.drawSsjAura(ctx, cx, cy, front, this.auraH(set));
       if (sp.aura === 'godspeed') return this.drawGodspeed(ctx, cx, cy, front, this.auraH(set));
       if (sp.aura === 'diabolica') return this.drawDiabolica(ctx, cx, cy, front, this.auraH(set));
