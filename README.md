@@ -272,7 +272,7 @@ resistencias. Datos en `js/data/pergaminos.js`.
   personalidad o forma de pelear aunque no las usen en su anime). La segunda lista también amplió los compatibles de
   los 15 primeros.
 - **Precio**: todos 3.600 ShuriKoins (`SS.PERG_PRECIO`). Sin rarezas (las hubo unas horas, a petición se quitaron).
-- **Tienda de 24 horas** (`SS.pergHoy`): cada día vende `SS.PERG_DIARIOS` (6) pergaminos al azar, con la fecha como
+- **Tienda de 24 horas** (`SS.pergHoy`): cada día vende `SS.PERG_DIARIOS` (8) pergaminos al azar, con la fecha como
   semilla: son los mismos todo el día y cambian a medianoche (hora del dispositivo, como las misiones diarias), con una
   cuenta atrás en la Tienda. Solo se compran los del día (`Save.buyPerg`); los que ya tienes se usan cuando quieras.
 - **La técnica no cambia**: su tipo, sus efectividades, sus estadísticas, su diseño y sus 5 niveles son los suyos.

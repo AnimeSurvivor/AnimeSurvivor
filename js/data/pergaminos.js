@@ -23,8 +23,8 @@
   // Precio de cada pergamino, en ShuriKoins: el mismo para todos (desde la tarde del 10-12-2026, a petición; hasta
   // entonces, según su rareza: Común 600, Raro 1.200, Épico 2.400 y Legendario 3.600. Las rarezas se quitaron)
   SS.PERG_PRECIO = 3600;
-  // Cuántos vende la Tienda cada día (de Claude; se cambia aquí)
-  SS.PERG_DIARIOS = 6;
+  // Cuántos vende la Tienda cada día (8 desde la noche del 10-12-2026, a petición, con los 70 pergaminos; antes 6)
+  SS.PERG_DIARIOS = 8;
 
   // ---------- Pergaminos ----------
   // id, jutsu (la técnica que enseña) y chars (sus personajes compatibles). Opcionales: name, icon, precio.
