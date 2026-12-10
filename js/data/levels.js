@@ -326,4 +326,9 @@
     enma: { name: 'Enma', kind: 'Reliquia', desc: 'La energía de la espada provoca heridas persistentes: +12 % de daño y sangrado acumulable en golpes consecutivos', s: { dmg: 0.12 }, icon: 'assets/specials/enma/icono.png', color: '#b15cff', bleed: { k: 0.04, max: 5, dur: 3, tick: 0.5 } },
     gear5: { name: 'Gear 5', kind: 'Transformación', desc: 'El personaje obtiene un aura blanca y sus golpes ocasionalmente hacen rebotar a los enemigos: +15 % de área de ataque y +15 % de daño', s: { area: 0.15, dmg: 0.15 }, icon: 'assets/specials/gear-5/icono.png', color: '#f4f0ff', aura: 'gear5', gear5: { chance: 0.1, dist: 46, time: 0.45 } },
   };
+  // Las que tienen recarga (P.cds en js/game.js, con su cortina en el HUD): cuál es (su efecto, que da nombre a la
+  // recarga), o undefined. Desde el 10-12-2026 cada una lleva la suya: con el Segundo y el Tercer objeto se pueden llevar
+  // varias a la vez (antes, una sola recarga, P.specCd)
+  const SP_CD = ['block', 'seed', 'chains', 'rika', 'sylph', 'rouge', 'zeus'];
+  SS.spCdKey = (X) => (X ? SP_CD.find((k) => X[k] && X[k].cd) : undefined);
 })();

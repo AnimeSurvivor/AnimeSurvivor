@@ -1,0 +1,16 @@
+{
+ "Cambiarla": "替换它",
+ "Dos mejoras nuevas, debajo del Objeto inicial: el Segundo objeto y el Tercer objeto. Cada una te da un hueco más para llevar objetos en la partida. Los que te tocan al derrotar a los jefes de las grietas van llenando los huecos libres y funcionan todos a la vez, cada uno con su recarga. Con todos llenos, cuando un jefe te ofrezca otro, eliges cuál de los tuyos cambias.": "「初始道具」下方新增两项强化:「第二件道具」和「第三件道具」。每项都让你在对局中多一个携带道具的栏位。击败裂隙首领获得的道具会放进空栏位,它们同时生效,各自有冷却时间。栏位全满时,首领再给你新道具,你可以选择替换掉自己的哪一件。",
+ "Habilidades especiales": "特殊能力",
+ "Hueco libre": "空栏位",
+ "Las tuyas": "现有的",
+ "No se elige ningún objeto: son huecos para los que te tocan durante la partida al derrotar a los jefes de las grietas.": "无法选择道具:这些是栏位,用来放对局中击败裂隙首领获得的道具。",
+ "Otro hueco más: puedes llevar tres objetos a la vez en la partida": "再多一个栏位:对局中可同时携带三件道具",
+ "Puedes llevar {}. ¿Te quedas con las tuyas o cambias una por la nueva?": "你最多可以携带{}件。保留你的,还是用新的替换其中一件?",
+ "Quedarme con las mías": "保留我的",
+ "Segundo objeto": "第二件道具",
+ "Segundo y Tercer objeto en el Entrenamiento": "修行新增第二件和第三件道具",
+ "Su poder se queda contigo durante esta partida. Llevas {} de {}: con todos los huecos llenos, los próximos jefes te ofrecerán cambiar una por otra.": "它的力量在本局中一直伴随你。已携带{0}/{1}件:栏位全满后,接下来的首领会问你是否用一件替换另一件。",
+ "Tercer objeto": "第三件道具",
+ "Un hueco más: puedes llevar dos objetos a la vez en la partida": "多一个栏位:对局中可同时携带两件道具"
+}

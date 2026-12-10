@@ -1,0 +1,16 @@
+{
+ "Cambiarla": "入れ替える",
+ "Dos mejoras nuevas, debajo del Objeto inicial: el Segundo objeto y el Tercer objeto. Cada una te da un hueco más para llevar objetos en la partida. Los que te tocan al derrotar a los jefes de las grietas van llenando los huecos libres y funcionan todos a la vez, cada uno con su recarga. Con todos llenos, cuando un jefe te ofrezca otro, eliges cuál de los tuyos cambias.": "「初期アイテム」の下に新しい強化が2つ:「2つ目のアイテム」と「3つ目のアイテム」。それぞれ、プレイ中にアイテムを持てる枠が1つ増えます。裂け目のボスを倒して手に入れたアイテムが空いている枠に入り、すべて同時に発動し、それぞれ自分のクールダウンを持ちます。枠がすべて埋まっているときにボスが別のものを差し出したら、自分のどれと入れ替えるかを選べます。",
+ "Habilidades especiales": "特殊能力",
+ "Hueco libre": "空き枠",
+ "Las tuyas": "現在の能力",
+ "No se elige ningún objeto: son huecos para los que te tocan durante la partida al derrotar a los jefes de las grietas.": "アイテムを選ぶことはできません:プレイ中に裂け目のボスを倒して手に入れるアイテムのための枠です。",
+ "Otro hueco más: puedes llevar tres objetos a la vez en la partida": "さらに1枠:プレイ中にアイテムを3つ同時に持てる",
+ "Puedes llevar {}. ¿Te quedas con las tuyas o cambias una por la nueva?": "{}つまで持てます。今のままにする?それとも1つを新しいものと入れ替える?",
+ "Quedarme con las mías": "今のままにする",
+ "Segundo objeto": "2つ目のアイテム",
+ "Segundo y Tercer objeto en el Entrenamiento": "修行に「2つ目のアイテム」と「3つ目のアイテム」",
+ "Su poder se queda contigo durante esta partida. Llevas {} de {}: con todos los huecos llenos, los próximos jefes te ofrecerán cambiar una por otra.": "その力はこのプレイ中ずっと続きます。{1}枠中{0}つ所持:枠がすべて埋まると、次のボスたちが1つを別のものと入れ替えるか聞いてきます。",
+ "Tercer objeto": "3つ目のアイテム",
+ "Un hueco más: puedes llevar dos objetos a la vez en la partida": "枠が1つ増える:プレイ中にアイテムを2つ同時に持てる"
+}

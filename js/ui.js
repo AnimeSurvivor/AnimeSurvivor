@@ -511,6 +511,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { ic: 'i_objeto', t: 'Segundo y Tercer objeto en el Entrenamiento', p: 'Dos mejoras nuevas, debajo del Objeto inicial: el Segundo objeto y el Tercer objeto. Cada una te da un hueco más para llevar objetos en la partida. Los que te tocan al derrotar a los jefes de las grietas van llenando los huecos libres y funcionan todos a la vez, cada uno con su recarga. Con todos llenos, cuando un jefe te ofrezca otro, eliges cuál de los tuyos cambias.' },
     { ic: 'i_objeto', t: 'Objetos en la Tienda y dos mejoras nuevas en el Entrenamiento', p: 'La Tienda tiene una sección nueva, Objetos: compra con ShuriKoins la habilidad especial que quieras de las que dan los jefes de las grietas. Se acumulan, y con la nueva mejora Objeto inicial del Entrenamiento eliges con cuál empieza la partida tu personaje, ya puesto desde el primer segundo; cada partida con él gasta uno. Y con Mil Técnicas ya puedes desbloquear el Segundo movimiento inicial: eliges tú la segunda habilidad con la que empiezas en vez de que salga al azar.' },
     { img: 'assets/specials/gear-5/icono.png', t: 'Dos habilidades especiales nuevas: Enma y Gear 5', p: 'Los jefes de las grietas estrenan dos más. Enma, una reliquia: un 12 % más de daño y tus golpes hacen sangrar; cada golpe seguido al mismo enemigo suma sangrado (hasta 5 veces) y le sigue quitando vida unos segundos. Gear 5, una transformación: te envuelve un aura blanca, tienes un 15 % más de área y de daño y, a veces, tus golpes hacen rebotar a los enemigos.' },
     { img: 'assets/specials/zeus/icono.png', t: 'Nueva habilidad especial: Zeus', p: 'Un nuevo compañero: Zeus, la pequeña nube. Flota a tu lado y, cada 8 segundos, lanza un rayo que rebota entre tres enemigos cercanos y a veces deja aturdido al primero. Y mientras lo llevas, tus golpes eléctricos hacen un 10 % más de daño.' },
@@ -2111,6 +2112,19 @@
     const tmp = document.createElement('div'); tmp.innerHTML = trObjHtml(id);
     box.replaceWith(tmp.firstElementChild); trBindObj(id);
   }
+  // Segundo y Tercer objeto (10-12-2026, a petición): debajo del Objeto inicial, sus dos tarjetas (como las demás mejoras,
+  // con la mochila). No se elige nada: solo se desbloquean, y son huecos para los objetos que le toquen durante la
+  // partida (js/game.js → grantSpecial). El tercero necesita el segundo (`need`: hasta tenerlo, «Necesita …»)
+  function trObjXHtml(id) {
+    const list = SS.TRAINING.filter((t) => t.extra); if (!list.length) return '';
+    return `<section class="tr-start tr-objx">${list.map((t) => upCard(id, t)).join('')}<p class="muted t12 tr-objx-note">No se elige ningún objeto: son huecos para los que te tocan durante la partida al derrotar a los jefes de las grietas.</p></section>`;
+  }
+  function trBindObjX(id) { const box = $('.tr-objx'); if (box) trBindUp(id, box, () => trRenderObjX(id)); }
+  function trRenderObjX(id) {
+    const box = $('.tr-objx'); if (!box) return;
+    const tmp = document.createElement('div'); tmp.innerHTML = trObjXHtml(id);
+    box.replaceWith(tmp.firstElementChild); trBindObjX(id);
+  }
   // ---- Selector de personaje (09-12-2026, a petición: como el de las mejoras de otro juego) ----
   // Arriba del todo, un desplegable con los personajes que tienes para elegir cuál mejorar: el elegido pasa a ser el
   // personaje en uso (d.selected), así que cambia también el de la izquierda (el protagonista del menú) y el de la
@@ -2210,12 +2224,14 @@
     skTipHide();
     if (trTab === 'tipos') { body.innerHTML = `<div class="panel tr-tipos">${tiposTableHtml(ch.tipos)}</div>`; return; }
     // primero las pasivas y debajo el Movimiento Inicial (09-12-2026, a petición; el 08-12-2026 iba arriba)
-    // (y, desde el 10-12-2026, debajo del Movimiento Inicial, el Segundo movimiento inicial y el Objeto inicial)
+    // (y, desde el 10-12-2026, debajo del Movimiento Inicial, el Segundo movimiento inicial, el Objeto inicial y, debajo
+    // de él, el Segundo y el Tercer objeto)
     body.innerHTML = `<p class="muted tr-intro">Sube su nivel base: ${ch.short} empezará cada partida con ellas ya a ese nivel, y al subir de nivel podrás seguir mejorándolas desde ahí.</p><div class="grid train">${SS.TRAINING.filter((t) => !SS.trainApart(t)).map((t) => upCard(id, t)).join('')}</div>`
-      + trStartHtml(id) + trSecondHtml(id) + trObjHtml(id) + trSealHtml(id);
+      + trStartHtml(id) + trSecondHtml(id) + trObjHtml(id) + trObjXHtml(id) + trSealHtml(id);
     trBindStart(id);
     trBindSecond(id);
     trBindObj(id);
+    trBindObjX(id);
     trBindSeal(id);
     trBindUp(id, $('.grid.train', body));
   }
@@ -2231,8 +2247,9 @@
       trWhoSync(id); // (sus niveles, arriba, en el selector)
       if (after) after();
       else { const card = b.closest('.tcard'), tmp = document.createElement('div'); tmp.innerHTML = upCard(id, t); const nc = tmp.firstElementChild; card.replaceWith(nc); trBindUp(id, nc); }
-      // (Mil Técnicas desbloquea el Segundo movimiento inicial: su apartado, al día)
-      if (SS.TRAINING.some((x) => x.need === t.id)) trRenderSecond(id);
+      // (Mil Técnicas desbloquea el Segundo movimiento inicial, y el Objeto inicial, el Segundo objeto: sus apartados,
+      // al día)
+      if (SS.TRAINING.some((x) => x.need === t.id)) { trRenderSecond(id); trRenderObjX(id); }
       topbar(); if (docked()) renderMenu();
     }));
   }
@@ -3060,7 +3077,7 @@
     UI.home();
     prepNext(); // (el mundo de la siguiente)
   }
-  let slotSig = '', hudT = 0, specCd = null; // (specCd: el icono de la habilidad especial con recarga, ver abajo)
+  let slotSig = '', hudT = 0, specCd = []; // (specCd: los iconos de las habilidades especiales con recarga, ver abajo)
   // Barras del HUD en cada fotograma: los elementos se buscan una sola vez y su ancho o alto solo se escribe cuando cambia
   // (en décimas de %): cada escritura obliga al navegador a recalcular la página (28-11-2026, para que no baje la fluidez)
   const hudEl = {}, hudQ = (s) => hudEl[s] || (hudEl[s] = $(s));
@@ -3073,17 +3090,16 @@
     hudSet('#hud-hp .fill', 'width', Math.max(0, (P.hp / P.hpMax) * 100));
     hudQ('#hud-hp').classList.toggle('low', P.hp < P.hpMax * 0.3);
     // botón del dash: solo con una habilidad especial que lo trae (el Super Saiyan); se llena mientras se recarga
-    const sp = P.special && SS.SPECIALS[P.special], DS = sp && sp.dash, dsh = hudQ('#btn-dash');
+    const spD = G.spWith('dash'), DS = spD && spD.dash, dsh = hudQ('#btn-dash');
     dsh.classList.toggle('hidden', !DS);
     if (DS) { hudSet('#btn-dash .charge', 'height', (1 - P.dashCd / DS.cd) * 100); dsh.classList.toggle('cd', P.dashCd > 0); }
-    // la recarga de la habilidad especial que la tiene (el bloqueo de la Arena Protectora de Gaara y la Semilla del
-    // Ermitaño), sobre su icono (abajo, a la izquierda de las técnicas): una cortina oscura que se recoge a medida que se
-    // recarga y los segundos que le faltan (10-12-2026)
-    const SPC = sp && (sp.block || sp.seed || sp.chains || sp.rika || sp.sylph || sp.rouge || sp.zeus);
-    if (specCd && SPC) {
-      const h = Math.round((P.specCd / SPC.cd) * 1000) / 10 + '%', n = P.specCd > 0 ? String(Math.ceil(P.specCd)) : '';
-      if (specCd.h !== h) { specCd.h = h; specCd.m.style.setProperty('--p', h); }
-      if (specCd.n !== n) { specCd.n = n; specCd.s.textContent = n; specCd.el.classList.toggle('cd', !!n); }
+    // la recarga de cada habilidad especial que la tiene (el bloqueo de la Arena Protectora de Gaara, la Semilla del
+    // Ermitaño…: SS.spCdKey), sobre su icono (abajo, a la izquierda de las técnicas): una cortina oscura que se recoge a
+    // medida que se recarga y los segundos que le faltan (10-12-2026; con el Segundo y el Tercer objeto, una en cada una)
+    for (const c of specCd) {
+      const left = P.cds[c.k] || 0, h = Math.round((left / c.cd) * 1000) / 10 + '%', n = left > 0 ? String(Math.ceil(left)) : '';
+      if (c.h !== h) { c.h = h; c.m.style.setProperty('--p', h); }
+      if (c.n !== n) { c.n = n; c.s.textContent = n; c.el.classList.toggle('cd', !!n); }
     }
     if (G.boss && !G.finalBoss) hudSet('#bossbar .fill', 'width', Math.max(0, (G.boss.hp / G.boss.hpMax) * 100));
     if (hudT > 0) return;
@@ -3123,18 +3139,21 @@
     const gk = G.stats.keys || {};
     const loot = ic('ryo') + fmt(G.stats.ryo) + SS.KEYS.filter((K) => gk[K.id] > 0).map((K) => ' <span class="lk">' + ic('k_' + K.id) + gk[K.id] + '</span>').join(''), lootEl = hudQ('#hud-loot');
     if (lootEl._v !== loot) { lootEl._v = loot; lootEl.innerHTML = loot; } // (solo si ha cambiado)
-    const sig = P.attacks.map((a) => a.id + a.lvl).join() + '|' + Object.entries(P.passives).join() + '|' + (P.special || '');
+    const sps = G.spIds(), sig = P.attacks.map((a) => a.id + a.lvl).join() + '|' + Object.entries(P.passives).join() + '|' + sps.join() + '|' + P.slots;
     if (sig !== slotSig) {
       slotSig = sig;
       // abajo en el centro: la habilidad especial (si se lleva; a la izquierda, con el borde y el brillo de su color y un
       // poco apartada) y la build de ataques, sus SS.MAX_SLOTS huecos (4), los que aún están libres apenas marcados. Las
       // técnicas en su nivel máximo (el 5; desde el 28-11-2026), con un trazo blanco alrededor (.hs.max)
-      const empty = Math.max(0, (SS.MAX_SLOTS || 4) - P.attacks.length), sp = P.special && SS.SPECIALS[P.special];
-      const bb = $('#hud-build'); bb.classList.toggle('has-spec', !!sp);
-      bb.innerHTML = (sp ? `<div class="hs spec" style="--sc:${sp.color}" title="${sp.name}">${SS.Icons.img('s_' + P.special, 2)}${sp.block || sp.seed || sp.chains || sp.rika || sp.sylph || sp.rouge || sp.zeus ? '<i class="cdm"></i><b class="cds"></b>' : ''}</div>` : '')
+      // (con el Segundo y el Tercer objeto, 10-12-2026, hasta tres huecos de especiales, uno al lado de otro, los libres
+      // apenas marcados, con la mochila apagada: --nsp, cuántos, para que en el móvil quepan todos; el último, apartado
+      // de las técnicas: .last. Con un solo hueco, como siempre: solo si lo lleva)
+      const empty = Math.max(0, (SS.MAX_SLOTS || 4) - P.attacks.length), nsp = (P.slots || 1) > 1 ? P.slots : sps.length;
+      const bb = $('#hud-build'); bb.classList.toggle('has-spec', nsp > 0); bb.style.setProperty('--nsp', nsp);
+      bb.innerHTML = Array.from({ length: nsp }, (_, i) => { const k = sps[i], X = k && SS.SPECIALS[k], last = i === nsp - 1 ? ' last' : ''; return X ? `<div class="hs spec${last}" data-sp="${k}" style="--sc:${X.color}" title="${X.name}">${SS.Icons.img('s_' + k, 2)}${SS.spCdKey(X) ? '<i class="cdm"></i><b class="cds"></b>' : ''}</div>` : `<div class="hs spec free${last}" title="Hueco libre">${SS.Icons.img('i_objeto', 2)}</div>`; }).join('')
         + P.attacks.map((a) => `<div class="hs${a.lvl >= SS.JUTSU_MAX_LVL ? ' max' : ''}" title="${SS.JUTSU[a.id].name}">${SS.Icons.img('j_' + a.id, 2)}<b>${a.lvl}</b></div>`).join('')
         + '<div class="hs free"></div>'.repeat(empty);
-      specCd = sp && (sp.block || sp.seed || sp.chains || sp.rika || sp.sylph || sp.rouge || sp.zeus) ? { el: $('.hs.spec', bb), m: $('.cdm', bb), s: $('.cds', bb) } : null;
+      specCd = $$('.hs.spec[data-sp]', bb).map((el) => { const X = SS.SPECIALS[el.dataset.sp], k = SS.spCdKey(X); return k ? { k, cd: X[k].cd, el, m: $('.cdm', el), s: $('.cds', el) } : null; }).filter(Boolean);
       // las pasivas, arriba a la izquierda, debajo de la vida (la habilidad especial iba aquí, delante, hasta el 21-11-2026)
       $('#hud-slots').innerHTML = Object.keys(P.passives).map((p) => `<div class="hs pas" title="${SS.PASSIVES[p].name}">${SS.Icons.img('p_' + p, 2)}<b>${P.passives[p]}</b></div>`).join('');
     }
@@ -3279,23 +3298,35 @@
   };
   // (UI.relicChoice, la ventana para elegir una reliquia al ganar una grieta, se quitó el 21-11-2026 con las reliquias:
   // está en _retirado/reliquias-dimensionales/)
-  // Habilidad especial de un jefe derrotado (Game.grantSpecial; SS.SPECIALS). Sin ninguna (cur vacío), la que te llevas, ya
-  // puesta. Con una, la tuya y la nueva: cb(true) si la cambias, cb(false) si te quedas con la tuya. 1 / 2 o Intro también
-  // eligen (Intro: la de la izquierda del todo, quedarse o continuar)
+  // Habilidad especial de un jefe derrotado (Game.grantSpecial; SS.SPECIALS). cur: las que puedes cambiar por ella (las
+  // que llevas). Sin ninguna (cur vacío), la que te llevas, ya puesta. Con una, la tuya y la nueva: cb(0) si la cambias,
+  // cb(-1) si te quedas con la tuya. 1 / 2 o Intro también eligen (Intro: la de la izquierda del todo, quedarse o
+  // continuar). Con varias (los huecos del Segundo y el Tercer objeto del Entrenamiento, 10-12-2026, llenos), la nueva arriba y las tuyas
+  // debajo, cada una con su botón para cambiarla por la nueva (también al tocarla): cb(i), la que dejas (cur[i]); o
+  // «Quedarme con las mías», cb(-1). Teclas: 1, quedarte; 2, 3, 4, cambiar la primera, la segunda o la tercera
   UI.specialGain = (G, id, cur, cb) => {
     G.paused = true;
+    cur = Array.isArray(cur) ? cur : cur ? [cur] : [];
     // (con su clase, si la tiene: «Reliquia», la Arena Protectora de Gaara; 10-12-2026)
-    const card = (k, tag) => { const X = SS.SPECIALS[k]; return `<div class="panel lvc spc" style="border-color:${X.color}"><div class="h">${ic('s_' + k)}<div><div class="n" style="color:${X.color}">${X.name}</div><div class="k">${tag}${X.kind ? ' · ' + X.kind : ''}</div></div></div><p>${X.desc}</p></div>`; };
-    const S = SS.SPECIALS[id], C = cur && SS.SPECIALS[cur];
-    const m = modal(C
-      ? `<div class="panel mbox"><h2 style="color:${S.color}">Nueva habilidad especial</h2><div class="muted">Solo puedes llevar una. ¿Te quedas con la tuya o la cambias?</div><div class="lvcards">${card(cur, 'La tuya')}${card(id, 'Nueva')}</div><div class="row" style="justify-content:center"><button class="btn" id="sp-keep">Quedarme con ${C.name}</button><button class="btn big" id="sp-swap">Cambiar por ${S.name}</button></div></div>`
-      : `<div class="panel mbox"><h2 style="color:${S.color}">¡Habilidad especial!</h2><div class="muted">Su poder se queda contigo durante esta partida. Solo puedes llevar una: los próximos jefes te ofrecerán cambiarla por otra.</div><div class="lvcards">${card(id, 'Habilidad especial')}</div><div class="row" style="justify-content:center"><button class="btn big" id="sp-ok">¡Genial!</button></div></div>`);
+    const card = (k, tag, i) => { const X = SS.SPECIALS[k]; return `<div class="panel lvc spc" style="border-color:${X.color}"${i !== undefined ? ` data-i="${i}"` : ''}><div class="h">${ic('s_' + k)}<div><div class="n" style="color:${X.color}">${X.name}</div><div class="k">${tag}${X.kind ? ' · ' + X.kind : ''}</div></div></div><p>${X.desc}</p>${i !== undefined ? `<button class="btn small sp-out" data-i="${i}">Cambiarla</button>` : ''}</div>`; };
+    const S = SS.SPECIALS[id], C = cur.length === 1 && SS.SPECIALS[cur[0]], slots = (G.P && G.P.slots) || 1, have = G.spIds ? G.spIds().length : 1;
+    const m = modal(cur.length > 1
+      ? `<div class="panel mbox sp-multi"><h2 style="color:${S.color}">Nueva habilidad especial</h2><div class="muted">Puedes llevar ${cur.length}. ¿Te quedas con las tuyas o cambias una por la nueva?</div><div class="sp-all"><div class="lvcards sp-new">${card(id, 'Nueva')}</div><div class="sp-mine-w"><div class="sp-mine-t">Las tuyas</div><div class="lvcards sp-mine">${cur.map((k, i) => card(k, 'La tuya', i)).join('')}</div></div></div><div class="row" style="justify-content:center"><button class="btn big" id="sp-keep">Quedarme con las mías</button></div></div>`
+      : C
+        ? `<div class="panel mbox"><h2 style="color:${S.color}">Nueva habilidad especial</h2><div class="muted">Solo puedes llevar una. ¿Te quedas con la tuya o la cambias?</div><div class="lvcards">${card(cur[0], 'La tuya')}${card(id, 'Nueva')}</div><div class="row" style="justify-content:center"><button class="btn" id="sp-keep">Quedarme con ${C.name}</button><button class="btn big" id="sp-swap">Cambiar por ${S.name}</button></div></div>`
+        : `<div class="panel mbox"><h2 style="color:${S.color}">¡Habilidad especial!</h2><div class="muted">${slots > 1 ? `Su poder se queda contigo durante esta partida. Llevas ${have} de ${slots}: con todos los huecos llenos, los próximos jefes te ofrecerán cambiar una por otra.` : 'Su poder se queda contigo durante esta partida. Solo puedes llevar una: los próximos jefes te ofrecerán cambiarla por otra.'}</div><div class="lvcards">${card(id, 'Habilidad especial')}</div><div class="row" style="justify-content:center"><button class="btn big" id="sp-ok">¡Genial!</button></div></div>`);
     SS.Audio.sfx('epic');
-    const done = (swap) => { document.removeEventListener('keydown', key); closeModal(); G.paused = false; click(); cb(swap); };
-    const key = (e) => { if (C && e.key === '1') done(false); else if (C && e.key === '2') done(true); else if (e.key === 'Enter') done(false); };
+    const done = (i) => { document.removeEventListener('keydown', key); closeModal(); G.paused = false; click(); cb(i); };
+    const key = (e) => {
+      const n = +e.key;
+      if (cur.length && n === 1) done(-1);
+      else if (cur.length && n >= 2 && n <= cur.length + 1) done(n - 2);
+      else if (e.key === 'Enter') done(-1);
+    };
     document.addEventListener('keydown', key);
-    if (C) { $('#sp-keep', m).onclick = () => done(false); $('#sp-swap', m).onclick = () => done(true); }
-    else $('#sp-ok', m).onclick = () => done(false);
+    if (cur.length > 1) { $('#sp-keep', m).onclick = () => done(-1); for (const c of $$('.sp-mine .lvc', m)) c.onclick = () => done(+c.dataset.i); }
+    else if (C) { $('#sp-keep', m).onclick = () => done(-1); $('#sp-swap', m).onclick = () => done(0); }
+    else $('#sp-ok', m).onclick = () => done(-1);
   };
   UI.togglePause = (G) => {
     if (!$('#modal').classList.contains('hidden')) { if (G.paused && $('#pause-box')) { closeModal(); G.paused = false; } return; }
@@ -3317,10 +3348,11 @@
   // habilidad pasiva del personaje: SS.PASIVAS)
   function pauseGameHtml(G) {
     const P = G.P, pv = SS.pasivaOf && SS.pasivaOf(P.charId), wv = SS.VOL && SS.VOL[P.will]; // (y su voluntad, 09-12-2026)
+    const sps = G.spIds(); // (sus habilidades especiales: con el Segundo y el Tercer objeto, 10-12-2026, hasta tres)
     // (con el tipo de cada técnica: tabla de tipos; la tabla entera, en su pestaña)
     return `<div class="pz-sum"><div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${P.attacks.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}${tiposHtml(jTipos(SS.JUTSU[a.id]), 'xs')}</div>`).join('') || '<span class="muted">Ninguna</span>'}</div>
       <div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${Object.keys(P.passives).map((p) => `<div class="jchip">${ic('p_' + p)}${SS.PASSIVES[p].name} ${P.passives[p]}</div>`).join('') || '<span class="muted">Ninguna todavía</span>'}</div>
-      <div class="pz-kind k-spec">Habilidad especial</div><div class="jlist">${P.special && SS.SPECIALS[P.special] ? `<div class="jchip pz-spec" data-tobj="${P.special}" tabindex="0">${ic('s_' + P.special)}${SS.SPECIALS[P.special].name}</div>` : '<span class="muted">Derrota a un jefe para conseguir una</span>'}</div>
+      <div class="pz-kind k-spec">${sps.length > 1 ? 'Habilidades especiales' : 'Habilidad especial'}</div><div class="jlist">${sps.map((k) => `<div class="jchip pz-spec" data-tobj="${k}" tabindex="0">${ic('s_' + k)}${SS.SPECIALS[k].name}</div>`).join('') || '<span class="muted">Derrota a un jefe para conseguir una</span>'}</div>
       ${pv ? `<div class="pz-kind k-own">Pasiva del personaje</div><div class="jlist"><div class="jchip pz-pas"><b>${pv.name}</b><span>${pasDesc(pv.desc)}</span></div></div>` : ''}
       ${wv ? `<div class="pz-kind k-own">Voluntad</div><div class="jlist"><div class="jchip pz-pas pz-will"><div class="cw-name"><b>${wv.name}</b></div><div class="cw-mods">${willModsHtml(wv)}</div></div></div>` : ''}</div>`;
   }
