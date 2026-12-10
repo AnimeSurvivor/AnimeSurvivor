@@ -210,6 +210,12 @@
   // que giran sobre la cabeza del aturdido (n de r px, spin vueltas por segundo)
   const POT = { img: new Image(), cell: 160, n: 8, base: 159, top: 18, h: 19, side: 8, fly: 8, idle: 2.2, happy: 0.14, load: 0.8, boom: 0.6, bob: 1.2, bar: { w: 13, h: 1.6 }, stars: { n: 3, r: 5, spin: 1.2 } };
   POT.img.src = 'assets/specials/potclean/apr.png';
+  // Las Cadenas de Kurapika al atrapar a un enemigo (fx 'cadenas', ver chainTick y drawChains): la tira de sus 10
+  // fotogramas (cadenas.png, de la hoja de Sergio con tools/pack-especial.py tira: celdas de 160 px; base, la fila del
+  // suelo; top, lo más alto del dibujo): llegan y se cruzan (0-4) y le envuelven (5-9), fps por segundo; después se
+  // quedan en el último hasta que lo sueltan, y se desvanecen en fade s. h: su alto, en veces el del enemigo
+  const CHAINS = { img: new Image(), cell: 160, n: 10, base: 159, top: 47, h: 1, fps: 24, fade: 0.15, drop: 2 };
+  CHAINS.img.src = 'assets/specials/cadenas/cadenas.png';
   // estela del dash (los fantasmas del personaje): uno cada every s mientras dura, cada uno visible life s
   const DASH_GHOST = { every: 0.025, life: 0.22, max: 8 };
   // Campo de visión de la cámara: CAM_FAR veces más campo a lo ancho y a lo alto que el de la escala entera de la ventana
@@ -1010,7 +1016,7 @@
       // cúpula de arena mientras dura (ver blockHit) y la Semilla del Ermitaño (seedTick)
       P.specCd = Math.max(0, P.specCd - dt);
       if (P.sand && (P.sand.t += dt) >= SAND.T) P.sand = null;
-      this.seedTick(dt); this.potTick(dt);
+      this.seedTick(dt); this.potTick(dt); this.chainTick();
       for (const g of P.ghosts) g.t += dt;
       if (P.ghosts.length && P.ghosts[0].t > DASH_GHOST.life) P.ghosts = P.ghosts.filter((g) => g.t <= DASH_GHOST.life);
       if (P.sDashT > 0) { P.sDashT -= dt; P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = DASH_GHOST.every; P.ghosts.push({ x: P.x, y: P.y, t: 0 }); if (P.ghosts.length > DASH_GHOST.max) P.ghosts.shift(); } }
@@ -1455,7 +1461,8 @@
       // (aturdido o congelado, el Thunderbolt y Soul Parade del Barrido horizontal, se quitó la noche del 05-12-2026 con
       // los efectos de los barridos, a petición). Desde el 10-12-2026 aturde la explosión de Potclean (potBoom): quieto,
       // sin golpear ni lanzar nada, y lo que estaba haciendo se corta
-      if (e.stunT > this.time) { e.act = null; if (e.an !== 'idle') { e.an = 'idle'; e.at = 0; } return 1; }
+      // (y las Cadenas de Kurapika, chainTick: e.bindT, igual)
+      if (e.stunT > this.time || e.bindT > this.time) { e.act = null; if (e.an !== 'idle') { e.an = 'idle'; e.at = 0; } return 1; }
       if (e.act) {
         const c = e.act; c.t += dt;
         if (!c.hit && c.t >= c.ht) { c.hit = true; if (c.onHit) c.onHit(); else if (c.name === 'punch' && dn < FOE.reach + P.r + 6) this.hurtPlayer(e.dmg, e); }
@@ -1554,7 +1561,7 @@
         // inmovilizado por una trampa (las de `hold` en su diseño, como la Costura de Sombras y la Atadura del Árbol, que
         // lo renuevan cada fotograma: e.held; js/attacks.js): no anda ni le apartan los demás. Sigue golpeando y lanzando
         // su técnica si puede (foeAI)
-        const held = e.held > this.time;
+        const held = e.held > this.time || e.bindT > this.time; // (o atrapado por las Cadenas de Kurapika, chainTick)
         if (held) { vx = 0; vy = 0; }
         // (empujado, el Kiai del Barrido horizontal, se quitó la noche del 05-12-2026 con los efectos de los barridos)
         let mvx = vx * dt, mvy = vy * dt;
@@ -1605,7 +1612,8 @@
       // su habilidad especial: el Scouter Saiyan, más daño contra élites y jefes
       const sp = this.P.special && SS.SPECIALS[this.P.special];
       if (sp && sp.scouter && (e.elite || e.boss)) dmg *= 1 + sp.scouter;
-      // y Potclean (APR): más daño al enemigo marcado (al que se ha pegado)
+      // las Cadenas de Kurapika, más contra los jefes; y Potclean (APR), más al enemigo marcado (al que se ha pegado)
+      if (sp && sp.chains && e.boss) dmg *= 1 + sp.chains.boss;
       const pot = sp && sp.potclean && this.pot && this.pot.e === e ? sp.potclean : null;
       if (pot) dmg *= 1 + pot.mark;
       if (o.dot) e.dotT = this.time + 0.75; // (con daño continuo encima: las Trampas y el Círculo a distancia lo renuevan cada 0,5 s)
@@ -1715,6 +1723,37 @@
         if (!o.final) o.stunT = Math.max(o.stunT || 0, this.time + (o.boss ? K.stunBoss : K.stun));
         this.hitEnemy(o, dmg, { src: 'potclean', noCrit: true, pot: true, color: '#ffe066' });
       }
+    }
+    // Cadenas de Kurapika (C: SS.SPECIALS[id].chains): con la cadena lista (P.specCd), atrapa al enemigo más peligroso a
+    // menos de C.range px: un élite antes que uno normal; entre iguales, el que más daño hace y, si no, el más cercano. Los
+    // jefes no se dejan (no son «vulnerables»). Queda inmovilizado C.dur s (e.bindT: ni anda, ni le apartan, ni ataca;
+    // ver foeAI y updateEnemies), envuelto en cadenas (fx 'cadenas'), y la cadena vuelve a estar lista en C.cd s. Sin
+    // ninguno cerca, espera lista
+    chainTick() {
+      const P = this.P, sp = P.special && SS.SPECIALS[P.special], C = sp && sp.chains;
+      if (!C || P.specCd > 0 || P.hp <= 0 || this.over) return;
+      let best = null, bs = -Infinity;
+      for (const e of this.visibleEnemies()) {
+        if (e.dead || e.hp <= 0 || e.chest || e.prop || e.boss || e.bindT > this.time) continue;
+        const d = Math.hypot(e.x - P.x, e.y - P.y); if (d > C.range) continue;
+        const sc = (e.elite ? 1e12 : 0) + Math.min(1e9, e.dmg || 0) * 1000 - d;
+        if (sc > bs) { bs = sc; best = e; }
+      }
+      if (!best) return;
+      P.specCd = C.cd; best.bindT = this.time + C.dur;
+      this.addFx({ type: 'cadenas', host: best, x: best.x, y: best.y, life: C.dur + CHAINS.fade, hold: C.dur, ysort: true, zy: 0.5, update: (G, f) => { const h = f.host; if (!h) return; if (h.dead || h.hp <= 0) { f.host = null; f.life = Math.min(f.life, f.t + CHAINS.fade); return; } f.x = h.x; f.y = h.y; } });
+      SS.Audio && SS.Audio.sfx('swoosh');
+    }
+    // dibujo de las cadenas (fx 'cadenas'; CHAINS) alrededor de su enemigo, con su base en sus pies
+    drawChains(ctx, f, x, y) {
+      const im = CHAINS.img; if (!(im.complete && im.naturalWidth)) return;
+      const h = f.host, H = (h && h.set ? this.auraH(h.set) : f.H || 36) * CHAINS.h; f.H = H / CHAINS.h;
+      const fr = Math.min(CHAINS.n - 1, Math.floor(f.t * CHAINS.fps)), k = (CHAINS.base - CHAINS.top) / H, S = CHAINS.cell / k;
+      const a = f.t > f.hold ? Math.max(0, 1 - (f.t - f.hold) / CHAINS.fade) : !h ? Math.max(0, (f.life - f.t) / CHAINS.fade) : 1;
+      const cv = FX.pixCell(CHAINS, fr, this.rs / k);
+      ctx.save(); ctx.globalAlpha *= a; ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(cv, x - S / 2, y + CHAINS.drop - CHAINS.base / k, S, S);
+      ctx.restore();
     }
     amatTick(f) {
       const e = f.host; if (!e) return;
@@ -3398,6 +3437,7 @@
       switch (f.type) {
         case 'smoke': { const fr = FX.smoke(f.tint || '#f2f0ea', f.size || 1); const s = fr[Math.min(fr.length - 1, Math.floor(k * fr.length))]; ctx.drawImage(s, Math.round(f.x - s.width / 2 - cx), Math.round(f.y - s.height / 2 - cy)); break; }
         case 'amat': this.drawAmaterasu(ctx, f, f.x - cx, f.y - cy); break;
+        case 'cadenas': this.drawChains(ctx, f, f.x - cx, f.y - cy); break;
         // la descarga del Godspeed de Killua: un rayo quebrado azul con el centro blanco que cae sobre el enemigo y se apaga
         case 'zap': {
           const x = f.x - cx, y = f.y - cy;

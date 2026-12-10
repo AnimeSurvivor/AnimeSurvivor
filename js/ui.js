@@ -511,6 +511,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { img: 'assets/specials/cadenas/icono.png', t: 'Nueva habilidad especial: Cadenas de Kurapika', p: 'Los jefes de las grietas estrenan otra reliquia: las Cadenas de Kurapika. Cada 6 segundos, una cadena envuelve al enemigo más peligroso que tengas cerca y lo deja inmovilizado 1 segundo, sin moverse ni atacar. Los jefes no se dejan atrapar, pero contra ellos haces un 12 % más de daño. Su icono, abajo junto a tus técnicas, te dice cuánto le falta a la próxima cadena.' },
     { img: 'assets/specials/potclean/icono.png', t: 'Nueva habilidad especial: Potclean (APR)', p: 'Los jefes de las grietas ya pueden darte el primer compañero: Potclean. Se pega al enemigo más fuerte que tengas cerca y le haces un 10 % más de daño. Cada golpe que le das sin que te peguen sube su deuda de Nen, y la barrita bajo Potclean se va llenando: cuando se llena, la deuda explota, hace daño al enemigo marcado y a los de su alrededor y los deja aturdidos un momento. Si te pegan, la deuda vuelve a cero.' },
     { img: 'assets/specials/semilla/icono.png', t: 'Tres habilidades especiales nuevas', p: 'Los jefes de las grietas estrenan tres más. La Semilla del Ermitaño, una reliquia: cuando tu vida baja del 35 %, te la comes sola y recuperas un 20 % de vida; tarda 75 segundos en volver. El Scouter Saiyan, otra reliquia: marca el punto débil de los élites y los jefes con una mira verde y les haces un 18 % más de daño. Y el Godspeed de Killua, una transformación: una pequeña aura eléctrica te rodea, te mueves un 20 % más rápido, atacas un 10 % más rápido y tus golpes a veces electrocutan al enemigo con un rayo.' },
     { img: 'assets/specials/mangekyo/icono.png', t: 'Nuevas habilidades especiales: Modo Sabio y Mangekyō Sharingan', p: 'Los jefes de las grietas estrenan dos habilidades especiales más. El Modo Sabio, una transformación: +15 % de área de ataque y +10 % de probabilidad de crítico, con los ojos del Modo Sabio sobre tu cabeza. Y el Mangekyō Sharingan, una reliquia: +15 % de daño crítico y, a veces, tus golpes críticos prenden en el enemigo las llamas negras de Amaterasu, que le queman durante 2 segundos. Mientras lo llevas, sus ojos te acompañan sobre la cabeza.' },
@@ -2667,7 +2668,7 @@
     // la recarga de la habilidad especial que la tiene (el bloqueo de la Arena Protectora de Gaara y la Semilla del
     // Ermitaño), sobre su icono (abajo, a la izquierda de las técnicas): una cortina oscura que se recoge a medida que se
     // recarga y los segundos que le faltan (10-12-2026)
-    const SPC = sp && (sp.block || sp.seed);
+    const SPC = sp && (sp.block || sp.seed || sp.chains);
     if (specCd && SPC) {
       const h = Math.round((P.specCd / SPC.cd) * 1000) / 10 + '%', n = P.specCd > 0 ? String(Math.ceil(P.specCd)) : '';
       if (specCd.h !== h) { specCd.h = h; specCd.m.style.setProperty('--p', h); }
@@ -2719,10 +2720,10 @@
       // técnicas en su nivel máximo (el 5; desde el 28-11-2026), con un trazo blanco alrededor (.hs.max)
       const empty = Math.max(0, (SS.MAX_SLOTS || 4) - P.attacks.length), sp = P.special && SS.SPECIALS[P.special];
       const bb = $('#hud-build'); bb.classList.toggle('has-spec', !!sp);
-      bb.innerHTML = (sp ? `<div class="hs spec" style="--sc:${sp.color}" title="${sp.name}">${SS.Icons.img('s_' + P.special, 2)}${sp.block || sp.seed ? '<i class="cdm"></i><b class="cds"></b>' : ''}</div>` : '')
+      bb.innerHTML = (sp ? `<div class="hs spec" style="--sc:${sp.color}" title="${sp.name}">${SS.Icons.img('s_' + P.special, 2)}${sp.block || sp.seed || sp.chains ? '<i class="cdm"></i><b class="cds"></b>' : ''}</div>` : '')
         + P.attacks.map((a) => `<div class="hs${a.lvl >= SS.JUTSU_MAX_LVL ? ' max' : ''}" title="${SS.JUTSU[a.id].name}">${SS.Icons.img('j_' + a.id, 2)}<b>${a.lvl}</b></div>`).join('')
         + '<div class="hs free"></div>'.repeat(empty);
-      specCd = sp && (sp.block || sp.seed) ? { el: $('.hs.spec', bb), m: $('.cdm', bb), s: $('.cds', bb) } : null;
+      specCd = sp && (sp.block || sp.seed || sp.chains) ? { el: $('.hs.spec', bb), m: $('.cdm', bb), s: $('.cds', bb) } : null;
       // las pasivas, arriba a la izquierda, debajo de la vida (la habilidad especial iba aquí, delante, hasta el 21-11-2026)
       $('#hud-slots').innerHTML = Object.keys(P.passives).map((p) => `<div class="hs pas" title="${SS.PASSIVES[p].name}">${SS.Icons.img('p_' + p, 2)}<b>${P.passives[p]}</b></div>`).join('');
     }
