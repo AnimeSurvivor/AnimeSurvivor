@@ -251,6 +251,16 @@
   //  - Mangekyō Sharingan (10-12-2026, Sergio; Reliquia): +15 % de daño crítico (s.critDmg, se suma al ×1,5) y, en un
   //    crítico, a veces (amaterasu.chance) llamas negras de Amaterasu sobre el enemigo: arde dur s y cada tick s recibe
   //    k × el daño del crítico por segundo (amaterasuOn). Siempre, los ojos del Mangekyō encima del personaje.
+  //  - Semilla del Ermitaño (10-12-2026, Sergio; Reliquia): con la vida por debajo de seed.below (35 %) y la semilla
+  //    lista, se la come sola: recupera seed.heal (20 %) de su vida máxima y vuelve a tenerla seed.cd s después (75; la
+  //    misma recarga, P.specCd, que el bloqueo de Gaara, con su cortina en el HUD; ver seedTick en js/game.js).
+  //  - Scouter Saiyan (10-12-2026, Sergio; Reliquia): +scouter (18 %) de daño contra élites y jefes, que llevan encima
+  //    su marca de punto débil (drawScouter).
+  //  - Godspeed de Killua (10-12-2026, Sergio; Transformación): +20 % de velocidad de movimiento (s.spd) y +10 % de
+  //    velocidad de ataque (s.cast), siempre (Sergio lo pensó para 10 s; como con el Modo Sabio, siempre activo), un aura
+  //    eléctrica pequeña (aura 'godspeed', drawGodspeed) y descargas: cada golpe (no los de daño continuo) tiene
+  //    shock.chance de electrocutar al enemigo, un rayo que le hace shock.k × el daño del golpe, de tipo Eléctrico
+  //    (shockHit).
   SS.SPECIALS = {
     mantoKyubi: { name: 'Manto del Kyubi', desc: '+50 % de potencia (daño de tus técnicas) y +10 % de velocidad de casteo', s: { dmg: 0.5, cast: 0.1 }, icon: 'assets/specials/manto-kyubi/icono.png', color: '#ff8a1a', aura: 'kyubi' },
     superSaiyan: { name: 'Super Saiyan', desc: '+50 % de velocidad de movimiento y un dash (Espacio o su botón) que se recarga cada 10 s', s: { spd: 0.5 }, icon: 'assets/specials/super-saiyan/icono.png', color: '#ffd23a', aura: 'ssj', dash: { cd: 10, dist: 78, time: 0.16 } },
@@ -259,5 +269,8 @@
     arenaGaara: { name: 'Arena Protectora de Gaara', kind: 'Reliquia', desc: 'Un escudo de arena bloquea periódicamente un golpe y empuja ligeramente al atacante: −10 % de daño recibido y un bloqueo automático de un ataque mortal cada 1 minuto', s: { dmgIn: 0.1 }, icon: 'assets/specials/arena-gaara/icono.png', color: '#e8b45a', block: { cd: 60, push: 34, pushT: 0.25, near: 120 } },
     modoSabio: { name: 'Modo Sabio', kind: 'Transformación', desc: 'Aumenta la percepción y el alcance del personaje: +15 % de área de ataque y +10 % de probabilidad de crítico', s: { area: 0.15, crit: 0.1 }, icon: 'assets/specials/modo-sabio/icono.png', color: '#f5932a', eyes: 'sabio' },
     mangekyo: { name: 'Mangekyō Sharingan', kind: 'Reliquia', desc: 'Los golpes críticos ocasionalmente generan pequeñas llamas negras de Amaterasu sobre el enemigo: +15 % de daño crítico y quemadura durante 2 segundos', s: { critDmg: 0.15 }, icon: 'assets/specials/mangekyo/icono.png', color: '#e3122c', eyes: 'mangekyo', amaterasu: { chance: 0.25, dur: 2, k: 0.25, tick: 0.4 } },
+    semilla: { name: 'Semilla del Ermitaño', kind: 'Reliquia', desc: 'Se consume automáticamente cuando la salud cae por debajo del 35 %, regenerándose después de un tiempo: recupera 20 % de vida. Recarga de 75 segundos', s: {}, icon: 'assets/specials/semilla/icono.png', color: '#5fd83a', seed: { below: 0.35, heal: 0.2, cd: 75 } },
+    scouter: { name: 'Scouter Saiyan', kind: 'Reliquia', desc: 'Detecta puntos débiles de enemigos élite y jefes, marcándolos con un pequeño símbolo: +18 % de daño contra élites y jefes', s: {}, icon: 'assets/specials/scouter/icono.png', color: '#6cf03a', scouter: 0.18 },
+    godspeed: { name: 'Godspeed de Killua', kind: 'Transformación', desc: 'Una pequeña aura eléctrica rodea al personaje y añade descargas a sus ataques: +20 % de movimiento, +10 % de velocidad de ataque y posibilidad de electrocutar', s: { spd: 0.2, cast: 0.1 }, icon: 'assets/specials/godspeed/icono.png', color: '#7cc4ff', aura: 'godspeed', shock: { chance: 0.15, k: 0.4, tipo: 'electrico' } },
   };
 })();

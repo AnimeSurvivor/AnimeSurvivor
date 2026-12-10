@@ -511,6 +511,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { img: 'assets/specials/semilla/icono.png', t: 'Tres habilidades especiales nuevas', p: 'Los jefes de las grietas estrenan tres más. La Semilla del Ermitaño, una reliquia: cuando tu vida baja del 35 %, te la comes sola y recuperas un 20 % de vida; tarda 75 segundos en volver. El Scouter Saiyan, otra reliquia: marca el punto débil de los élites y los jefes con una mira verde y les haces un 18 % más de daño. Y el Godspeed de Killua, una transformación: una pequeña aura eléctrica te rodea, te mueves un 20 % más rápido, atacas un 10 % más rápido y tus golpes a veces electrocutan al enemigo con un rayo.' },
     { img: 'assets/specials/mangekyo/icono.png', t: 'Nuevas habilidades especiales: Modo Sabio y Mangekyō Sharingan', p: 'Los jefes de las grietas estrenan dos habilidades especiales más. El Modo Sabio, una transformación: +15 % de área de ataque y +10 % de probabilidad de crítico, con los ojos del Modo Sabio sobre tu cabeza. Y el Mangekyō Sharingan, una reliquia: +15 % de daño crítico y, a veces, tus golpes críticos prenden en el enemigo las llamas negras de Amaterasu, que le queman durante 2 segundos. Mientras lo llevas, sus ojos te acompañan sobre la cabeza.' },
     { img: 'assets/specials/arena-gaara/icono.png', t: 'Nueva habilidad especial: Arena Protectora de Gaara', p: 'Los jefes de las grietas ya pueden darte la primera reliquia: la Arena Protectora de Gaara. Recibes un 10 % menos de daño y, una vez por minuto, un escudo de arena bloquea el ataque que te habría derrotado: la arena se levanta en una cúpula a tu alrededor y empuja un poco al que te ha atacado. Funciona incluso contra el jefe final. Su icono, abajo junto a tus técnicas, se oscurece mientras se recarga y te dice los segundos que le faltan.' },
     { img: 'assets/tienda/voluntad/voluntad-icono.png', t: '¡Llegan las Voluntades!', p: 'Cada personaje tiene ahora una voluntad innata, según su personalidad en el anime, que sube una de sus estadísticas y baja otra: Destrucción, por ejemplo, da +10 % de daño a cambio de −10 % de vida. Hay 18 voluntades y una neutral, Equilibrio, y todas valen para cualquier personaje. Para cambiarla, compra Sellos de Voluntad en la Tienda y úsalos en su ficha de la Colección: antes de confirmar verás cómo quedan sus estadísticas.' },
@@ -2662,10 +2663,12 @@
     const sp = P.special && SS.SPECIALS[P.special], DS = sp && sp.dash, dsh = hudQ('#btn-dash');
     dsh.classList.toggle('hidden', !DS);
     if (DS) { hudSet('#btn-dash .charge', 'height', (1 - P.dashCd / DS.cd) * 100); dsh.classList.toggle('cd', P.dashCd > 0); }
-    // la recarga del bloqueo de la Arena Protectora de Gaara, sobre su icono (abajo, a la izquierda de las técnicas): una
-    // cortina oscura que se recoge a medida que se recarga y los segundos que le faltan (10-12-2026)
-    if (specCd && sp && sp.block) {
-      const h = Math.round((P.blockCd / sp.block.cd) * 1000) / 10 + '%', n = P.blockCd > 0 ? String(Math.ceil(P.blockCd)) : '';
+    // la recarga de la habilidad especial que la tiene (el bloqueo de la Arena Protectora de Gaara y la Semilla del
+    // Ermitaño), sobre su icono (abajo, a la izquierda de las técnicas): una cortina oscura que se recoge a medida que se
+    // recarga y los segundos que le faltan (10-12-2026)
+    const SPC = sp && (sp.block || sp.seed);
+    if (specCd && SPC) {
+      const h = Math.round((P.specCd / SPC.cd) * 1000) / 10 + '%', n = P.specCd > 0 ? String(Math.ceil(P.specCd)) : '';
       if (specCd.h !== h) { specCd.h = h; specCd.m.style.setProperty('--p', h); }
       if (specCd.n !== n) { specCd.n = n; specCd.s.textContent = n; specCd.el.classList.toggle('cd', !!n); }
     }
@@ -2715,10 +2718,10 @@
       // técnicas en su nivel máximo (el 5; desde el 28-11-2026), con un trazo blanco alrededor (.hs.max)
       const empty = Math.max(0, (SS.MAX_SLOTS || 4) - P.attacks.length), sp = P.special && SS.SPECIALS[P.special];
       const bb = $('#hud-build'); bb.classList.toggle('has-spec', !!sp);
-      bb.innerHTML = (sp ? `<div class="hs spec" style="--sc:${sp.color}" title="${sp.name}">${SS.Icons.img('s_' + P.special, 2)}${sp.block ? '<i class="cdm"></i><b class="cds"></b>' : ''}</div>` : '')
+      bb.innerHTML = (sp ? `<div class="hs spec" style="--sc:${sp.color}" title="${sp.name}">${SS.Icons.img('s_' + P.special, 2)}${sp.block || sp.seed ? '<i class="cdm"></i><b class="cds"></b>' : ''}</div>` : '')
         + P.attacks.map((a) => `<div class="hs${a.lvl >= SS.JUTSU_MAX_LVL ? ' max' : ''}" title="${SS.JUTSU[a.id].name}">${SS.Icons.img('j_' + a.id, 2)}<b>${a.lvl}</b></div>`).join('')
         + '<div class="hs free"></div>'.repeat(empty);
-      specCd = sp && sp.block ? { el: $('.hs.spec', bb), m: $('.cdm', bb), s: $('.cds', bb) } : null;
+      specCd = sp && (sp.block || sp.seed) ? { el: $('.hs.spec', bb), m: $('.cdm', bb), s: $('.cds', bb) } : null;
       // las pasivas, arriba a la izquierda, debajo de la vida (la habilidad especial iba aquí, delante, hasta el 21-11-2026)
       $('#hud-slots').innerHTML = Object.keys(P.passives).map((p) => `<div class="hs pas" title="${SS.PASSIVES[p].name}">${SS.Icons.img('p_' + p, 2)}<b>${P.passives[p]}</b></div>`).join('');
     }
@@ -2911,14 +2914,14 @@
   function showResults(res, loadout) {
     const rec = Save.applyRun(res); // { record, prev, best }: récord de tiempo de la cuenta
     const best = Object.entries(res.stats.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 4);
-    const nm = (k) => (SS.JUTSU[k] ? SS.JUTSU[k].name : k === 'bomba' ? 'Sello explosivo gigante' : k === 'nero' ? 'Ayuda de Nero' : k === 'bunshin' ? 'Kage Bunshin' : k === 'amaterasu' ? 'Amaterasu' : k);
+    const nm = (k) => (SS.JUTSU[k] ? SS.JUTSU[k].name : k === 'bomba' ? 'Sello explosivo gigante' : k === 'nero' ? 'Ayuda de Nero' : k === 'bunshin' ? 'Kage Bunshin' : k === 'amaterasu' ? 'Amaterasu' : k === 'godspeed' ? 'Godspeed' : k);
     const m = modal(`<div class="panel mbox"><h2 style="color:${res.win ? '#ffd84a' : '#ff8a8a'}">${res.win ? '¡Has aguantado hasta el final!' : 'Has caído en combate'}</h2><div class="muted">${SS.CHARS[res.charId].short} · Has sobrevivido ${clock(res.time)}</div>
       <div class="res-time ${rec.record ? 'rec' : ''}"><b>${clock(res.time)}</b><span>${rec.record ? '¡Nuevo récord de tiempo!' + (rec.prev ? ' Antes: ' + clock(rec.prev) : '') : 'Récord: ' + clock(rec.best)}</span></div>
       ${res.stats.finalDmg !== undefined ? `<div class="res-fin"><b>${fmt(res.stats.finalDmg)}</b>de daño a ${SS.FINAL_BOSS.name} mientras sobrevivías</div>` : ''}
       <div class="res-stats"><div><b>${fmt(res.kills)}</b>Enemigos</div><div><b>${res.lvl}</b>Nivel</div><div><b>${res.stats.bossKills.length}</b>Jefes</div><div><b>${res.stats.riftWins.length}</b>Grietas</div><div><b>${res.stats.ramen}</b>Ramen</div></div>
       <div class="row" style="justify-content:center;gap:24px"><div class="pill t24">${ic('ryo')} +${fmt(res.ryo)}</div>${Object.keys(res.keys || {}).filter((k) => res.keys[k] > 0 && SS.KEY[k]).map((k) => `<div class="pill t24 res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${res.keys[k]}</div>`).join('')}</div>
       <div class="muted t12" style="margin-top:6px">Botín ${fmt(res.ryoParts.botin)} · Tiempo ${fmt(res.ryoParts.tiempo)} · Bajas ${fmt(res.ryoParts.bajas)}${res.ryoParts.victoria ? '<span> · Llegar al final ' + fmt(res.ryoParts.victoria) + '</span>' : ''}${res.ryoParts.fortuna ? '<span> · Codicia de Nami ' + fmt(res.ryoParts.fortuna) + '</span>' : ''}${res.ryoParts.pasiva ? '<span> · <span>' + res.ryoParts.pasivaName + '</span> ' + fmt(res.ryoParts.pasiva) + '</span>' : ''}</div>
-      ${best.length ? `<div class="jlist" style="justify-content:center;margin-top:10px">${best.map(([k, v]) => `<div class="jchip">${SS.JUTSU[k] ? ic('j_' + k) : k === 'bunshin' ? ic('s_kageBunshin') : k === 'nero' ? ic('s_nero') : k === 'amaterasu' ? ic('s_mangekyo') : ic('i_bolt')}${nm(k)}: <b class="yellow">${fmt(v)}</b></div>`).join('')}</div>` : ''}
+      ${best.length ? `<div class="jlist" style="justify-content:center;margin-top:10px">${best.map(([k, v]) => `<div class="jchip">${SS.JUTSU[k] ? ic('j_' + k) : k === 'bunshin' ? ic('s_kageBunshin') : k === 'nero' ? ic('s_nero') : k === 'amaterasu' ? ic('s_mangekyo') : k === 'godspeed' ? ic('s_godspeed') : ic('i_bolt')}${nm(k)}: <b class="yellow">${fmt(v)}</b></div>`).join('')}</div>` : ''}
       <p class="muted t12">${res.win ? '¡Llegar al minuto 30 te da una llave única! Úsala para abrir una caja única en la Tienda.' : 'Abre cajas en la Tienda para ampliar tu Colección y usa los ShuriKoins en Entrenamiento.'}</p>
       <div class="row r-btns" style="margin-top:12px"><button class="btn big" id="r-menu">Volver al menú</button><button class="btn big blue" id="r-again">Jugar de nuevo</button></div></div>`);
     $('#r-menu', m).onclick = () => { closeModal(); exitGame(); };
