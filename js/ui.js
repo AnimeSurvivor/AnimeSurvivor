@@ -476,8 +476,6 @@
     star: '<path d="m12 3.8 2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.6-5.1 2.6 1-5.6-4-3.9 5.6-.8L12 3.8z"/>',
     trophy: '<path d="M8 4h8v5.5a4 4 0 0 1-8 0V4z"/><path d="M8 6.2H5.6A1.6 1.6 0 0 0 4 7.8 3.6 3.6 0 0 0 7.6 11.4H8M16 6.2h2.4A1.6 1.6 0 0 1 20 7.8a3.6 3.6 0 0 1-3.6 3.6H16"/><path d="M12 13.5V17M8.5 20.5h7M9.8 17h4.4"/>',
     chevron: '<path d="m9.5 6 6 6-6 6"/>',
-    // (la bandera del Desafío semanal, 10-12-2026)
-    flag: '<path d="M6 21V4.5"/><path d="M6 5h11.2a.6.6 0 0 1 .5.9L15.6 9.5l2.1 3.6a.6.6 0 0 1-.5.9H6"/>',
   };
   const gi = (k, cls = '') => `<svg class="gi ${cls}" viewBox="0 0 24 24" aria-hidden="true">${GI_PATHS[k] || ''}</svg>`;
   UI.gi = gi;
@@ -518,7 +516,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
-    { img: 'assets/tienda/llaves/legendaria.png', t: '¡Llega el Desafío semanal!', p: 'Cada semana, todos juegan la misma partida: el mismo personaje prestado, sin mejoras, el mismo mapa toda la partida y las mismas condiciones, un clima que potencia unos tipos y debilita los demás y una regla especial. Aguanta 10 minutos y ganas 10 llaves legendarias. Solo hay un intento por semana, y se gasta al empezar. Lo encontrarás con la bandera de la barra de arriba, y su ranking, en Récords.' },
+    { ic: 'i_reto', t: '¡Llega el Desafío semanal!', p: 'Cada semana, todos juegan la misma partida: el mismo personaje prestado, sin mejoras, el mismo mapa toda la partida y las mismas condiciones, un clima que potencia unos tipos y debilita los demás y una regla especial. Aguanta 10 minutos y ganas 10 llaves legendarias. Solo hay un intento por semana, y se gasta al empezar. Lo encontrarás con el calendario de la barra de arriba, y su ranking, en Récords.' },
     { ic: 'i_objeto', t: 'Segundo y Tercer objeto en el Entrenamiento', p: 'Dos mejoras nuevas, debajo del Objeto inicial: el Segundo objeto y el Tercer objeto. Cada una te da un hueco más para llevar objetos en la partida. Los que te tocan al derrotar a los jefes de las grietas van llenando los huecos libres y funcionan todos a la vez, cada uno con su recarga. Con todos llenos, cuando un jefe te ofrezca otro, eliges cuál de los tuyos cambias.' },
     { ic: 'i_objeto', t: 'Objetos en la Tienda y dos mejoras nuevas en el Entrenamiento', p: 'La Tienda tiene una sección nueva, Objetos: compra con ShuriKoins la habilidad especial que quieras de las que dan los jefes de las grietas. Se acumulan, y con la nueva mejora Objeto inicial del Entrenamiento eliges con cuál empieza la partida tu personaje, ya puesto desde el primer segundo; cada partida con él gasta uno. Y con Mil Técnicas ya puedes desbloquear el Segundo movimiento inicial: eliges tú la segunda habilidad con la que empiezas en vez de que salga al azar.' },
     { img: 'assets/specials/gear-5/icono.png', t: 'Dos habilidades especiales nuevas: Enma y Gear 5', p: 'Los jefes de las grietas estrenan dos más. Enma, una reliquia: un 12 % más de daño y tus golpes hacen sangrar; cada golpe seguido al mismo enemigo suma sangrado (hasta 5 veces) y le sigue quitando vida unos segundos. Gear 5, una transformación: te envuelve un aura blanca, tienes un 15 % más de área y de daño y, a veces, tus golpes hacen rebotar a los enemigos.' },
@@ -2738,7 +2736,7 @@
       ? `<p class="rt-done${st.premio ? ' ok' : ''}"><span>${st.premio ? '¡Desafío superado! Ya tienes el premio de esta semana.' : 'Esta vez no has llegado a la meta.'}</span> <span>Aguantaste ${clock(st.res.time)} · Nivel ${st.res.lvl} · ${fmt(st.res.kills)} derrotados</span></p>`
       : st.jugado ? `<p class="rt-done${st.premio ? ' ok' : ''}">${st.premio ? '¡Desafío superado! Ya tienes el premio de esta semana.' : 'Ya has gastado el intento de esta semana.'}</p>` : '';
     const m = dialog(`<div class="panel mbox rt-box">
-      <div class="rt-head"><h2>${gi('flag')}<span>Desafío semanal</span></h2><button class="btn ghost small" id="rt-close">Volver</button></div>
+      <div class="rt-head"><h2>${ic('i_reto')}<span>Desafío semanal</span></h2><button class="btn ghost small" id="rt-close">Volver</button></div>
       <p class="rt-intro">Todos juegan esta semana la misma partida: el mismo personaje prestado (sin mejoras), el mismo mapa y las mismas condiciones.</p>
       <div class="rt-main">
         <div class="rt-art frame rar${ch.rarity}">${showArt(R.char, '', 'idle')}</div>
@@ -2857,7 +2855,7 @@
   function rkRetoHtml(R) {
     const ch = SS.CHARS[R.char], T = SS.TERRAINS[R.mapa], C = SS.CLIMAS[R.clima], G = SS.REGLAS[R.regla], st = Save.desafio(R);
     return `<span class="rk-av rar${ch.rarity}">${hasPortrait(R.char) ? `<canvas class="rk-face" data-face="${R.char}"></canvas>` : noArt()}</span>
-      <div class="rkr-t"><b>${gi('flag')}<span>Desafío de esta semana</span></b><span><span class="rkr-ch">${ch.short}</span> · <span style="color:${T.color}">${T.name}</span> · <span class="rkr-cond">${C.name} · ${G.name}</span></span><small>${retoLeft(R)}</small></div>
+      <div class="rkr-t"><b>${ic('i_reto')}<span>Desafío de esta semana</span></b><span><span class="rkr-ch">${ch.short}</span> · <span style="color:${T.color}">${T.name}</span> · <span class="rkr-cond">${C.name} · ${G.name}</span></span><small>${retoLeft(R)}</small></div>
       <button class="btn small${st.jugado ? ' ghost' : ' gold'}" id="rk-reto-go">${st.jugado ? 'Ver el desafío' : 'Jugar el desafío'}</button>`;
   }
   // (arg 'desafio': abre con el ranking del Desafío semanal, desde su ventana o los resultados de su partida)
@@ -2874,7 +2872,7 @@
     setScreen('Récords', `<div class="rkx">
       <div class="rk-bar panel">
         <div class="rk-modes"><button class="atab on" data-mode="solo">${ic('i_user')}<span class="an">Solo</span></button><button class="atab" disabled title="Próximamente">${ic('i_ninja')}<span class="at-t"><span class="an">Grupo</span><small>Próximamente</small></span></button></div>
-        <div class="cx-chips">${RK_PERIODS.map(([k, t]) => chip(`data-per="${k}"`, (k === 'desafio' ? gi('flag') : '') + t, rkF.period === k)).join('')}</div>
+        <div class="cx-chips">${RK_PERIODS.map(([k, t]) => chip(`data-per="${k}"`, (k === 'desafio' ? ic('i_reto') : '') + t, rkF.period === k)).join('')}</div>
         <div class="cx-row"><div class="cx-chips">${chip('data-who="all"', 'Todos', rkF.who === 'all')}${chip('data-who="me"', 'Solo yo', rkF.who === 'me')}</div>
           <label class="cx-search">${SVG_FIND}<input type="text" id="rk-q" placeholder="Filtrar por personaje…" value="${esc(rkF.q)}" autocomplete="off" spellcheck="false" aria-label="Filtrar por personaje"><button class="cx-x" type="button" title="Borrar el filtro" ${rkF.q ? '' : 'hidden'}>✕</button></label></div>
       </div>
@@ -3457,7 +3455,7 @@
   // ranking: solo hay un intento)
   function showResults(res, loadout) {
     const rec = Save.applyRun(res); // { record, prev, best }: récord de tiempo de la cuenta
-    const RD = res.desafio, retoHtml = RD ? `<div class="res-reto${RD.meta ? ' ok' : ''}">${gi('flag')}<span>${RD.premio ? '¡Desafío semanal superado!' : RD.meta ? 'Desafío semanal superado (el premio de esta semana ya era tuyo)' : 'Desafío semanal: no has llegado a la meta (' + clock(SS.DESAFIO.meta) + ')'}</span>${RD.premio ? Object.keys(SS.DESAFIO.premio).map((k) => `<b class="pill res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${SS.DESAFIO.premio[k]}</b>`).join('') : ''}</div>` : '';
+    const RD = res.desafio, retoHtml = RD ? `<div class="res-reto${RD.meta ? ' ok' : ''}">${ic('i_reto')}<span>${RD.premio ? '¡Desafío semanal superado!' : RD.meta ? 'Desafío semanal superado (el premio de esta semana ya era tuyo)' : 'Desafío semanal: no has llegado a la meta (' + clock(SS.DESAFIO.meta) + ')'}</span>${RD.premio ? Object.keys(SS.DESAFIO.premio).map((k) => `<b class="pill res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${SS.DESAFIO.premio[k]}</b>`).join('') : ''}</div>` : '';
     const best = Object.entries(res.stats.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 4);
     const nm = (k) => (SS.JUTSU[k] ? SS.JUTSU[k].name : k === 'bomba' ? 'Sello explosivo gigante' : k === 'nero' ? 'Ayuda de Nero' : k === 'bunshin' ? 'Kage Bunshin' : k === 'amaterasu' ? 'Amaterasu' : k === 'godspeed' ? 'Godspeed' : k === 'potclean' ? 'Potclean' : k === 'rika' ? 'Rika' : k === 'sylph' ? 'Sylph' : k === 'zeus' ? 'Zeus' : k === 'enma' ? 'Enma' : k);
     const m = modal(`<div class="panel mbox"><h2 style="color:${res.win ? '#ffd84a' : '#ff8a8a'}">${res.win ? '¡Has aguantado hasta el final!' : 'Has caído en combate'}</h2><div class="muted">${SS.CHARS[res.charId].short} · Has sobrevivido ${clock(res.time)}</div>${retoHtml}
