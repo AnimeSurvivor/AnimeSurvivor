@@ -1331,6 +1331,9 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
    habilidad especial de un jefe de grieta, con varias (.sp-multi): la nueva arriba, «Las tuyas» debajo y, en cada una de
    las tuyas, «Cambiarla» (toda la tarjeta se puede tocar) */
 .tr-objx-note { margin: 0; text-align: center; }
+/* (en el HUD, los huecos de especiales libres: como los de las técnicas, apenas marcados, con la mochila apagada) */
+#hud-build .hs.spec.free { background: rgba(36,8,66,.3); border-color: rgba(255,176,74,.45); box-shadow: none; }
+#hud-build .hs.spec.free img { opacity: .38; filter: grayscale(.6); }
 .sp-multi .lvcards { margin: 10px 0; }
 .sp-mine-t { margin-top: 4px; font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--tan); }
 .sp-mine .lvc { display: flex; flex-direction: column; }

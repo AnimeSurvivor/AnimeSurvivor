@@ -1,15 +1,16 @@
 {
  "Cambiarla": "Trocar",
- "Dos mejoras nuevas, debajo del Objeto inicial: el Segundo objeto y el Tercer objeto. Con ellas llevas uno o dos objetos más en cada partida. No se eligen: al empezar te toca uno al azar entre todos, distinto de los que ya llevas, y no gastas los de la Tienda. Funcionan todos a la vez, cada uno con su recarga, y cuando un jefe de grieta te ofrezca otro, eliges cuál de los tuyos cambias.": "Duas melhorias novas, abaixo do Objeto inicial: Segundo objeto e Terceiro objeto. Com elas você leva um ou dois objetos a mais em cada partida. Eles não são escolhidos: ao começar, você recebe um aleatório entre todos, diferente dos que você já leva, e não gasta os da Loja. Todos funcionam ao mesmo tempo, cada um com sua recarga, e quando um chefe de fenda oferecer outro, você escolhe qual dos seus trocar.",
+ "Dos mejoras nuevas, debajo del Objeto inicial: el Segundo objeto y el Tercer objeto. Cada una te da un hueco más para llevar objetos en la partida. Los que te tocan al derrotar a los jefes de las grietas van llenando los huecos libres y funcionan todos a la vez, cada uno con su recarga. Con todos llenos, cuando un jefe te ofrezca otro, eliges cuál de los tuyos cambias.": "Duas melhorias novas, abaixo do Objeto inicial: Segundo objeto e Terceiro objeto. Cada uma te dá um espaço a mais para levar objetos na partida. Os que você ganha ao derrotar os chefes das fendas vão ocupando os espaços livres e funcionam todos ao mesmo tempo, cada um com sua recarga. Com todos cheios, quando um chefe oferecer outro, você escolhe qual dos seus trocar.",
  "Habilidades especiales": "Habilidades especiais",
+ "Hueco libre": "Espaço livre",
  "Las tuyas": "As suas",
- "Llevas un segundo objeto: te toca uno al azar en cada partida": "Você leva um segundo objeto: recebe um aleatório em cada partida",
- "Llevas un tercer objeto: te toca otro al azar en cada partida": "Você leva um terceiro objeto: recebe outro aleatório em cada partida",
- "No se elige: en cada partida te toca uno al azar entre todos los objetos, distinto de los que ya llevas. No gasta los de la Tienda.": "Não é escolhido: em cada partida você recebe um aleatório entre todos os objetos, diferente dos que você já leva. Não gasta os da Loja.",
+ "No se elige ningún objeto: son huecos para los que te tocan durante la partida al derrotar a los jefes de las grietas.": "Nenhum objeto é escolhido: são espaços para os que você ganha durante a partida ao derrotar os chefes das fendas.",
+ "Otro hueco más: puedes llevar tres objetos a la vez en la partida": "Mais um espaço: você pode levar três objetos ao mesmo tempo na partida",
  "Puedes llevar {}. ¿Te quedas con las tuyas o cambias una por la nueva?": "Você pode levar {}. Fica com as suas ou troca uma pela nova?",
  "Quedarme con las mías": "Ficar com as minhas",
  "Segundo objeto": "Segundo objeto",
  "Segundo y Tercer objeto en el Entrenamiento": "Segundo e Terceiro objeto no Treino",
- "Su poder se queda contigo durante esta partida. Puedes llevar {}: los próximos jefes te ofrecerán cambiar una por otra.": "O poder dela fica com você durante esta partida. Você pode levar {}: os próximos chefes vão oferecer trocar uma por outra.",
- "Tercer objeto": "Terceiro objeto"
+ "Su poder se queda contigo durante esta partida. Llevas {} de {}: con todos los huecos llenos, los próximos jefes te ofrecerán cambiar una por otra.": "O poder dela fica com você durante esta partida. Você leva {} de {}: com todos os espaços cheios, os próximos chefes vão oferecer trocar uma por outra.",
+ "Tercer objeto": "Terceiro objeto",
+ "Un hueco más: puedes llevar dos objetos a la vez en la partida": "Um espaço a mais: você pode levar dois objetos ao mesmo tempo na partida"
 }

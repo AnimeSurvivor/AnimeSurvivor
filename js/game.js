@@ -661,8 +661,9 @@
         // estadísticas permanentes (recalc) y no cambia en toda la partida
         will: SS.willOf ? SS.willOf(this.cfg.charId, cs) : null,
         tipos: (ch && ch.tipos) || [], // sus tipos (tabla de tipos): cuánto daño le hace cada golpe, en hurtPlayer
-        // (special: la habilidad especial del hueco principal; extras: las del Segundo y el Tercer objeto, ver abajo)
-        attacks: [], passives: {}, special: null, extras: [], hp: 1, hitT: 0, rerolls: 1, regenAcc: 0,
+        // (special: la habilidad especial del hueco principal; extras: las de los huecos del Segundo y el Tercer objeto;
+        // slots: cuántos huecos tiene, ver abajo)
+        attacks: [], passives: {}, special: null, extras: [], slots: 1, hp: 1, hitT: 0, rerolls: 1, regenAcc: 0,
         // las habilidades que tiene selladas con el Fūinjutsu del Entrenamiento (09-12-2026): no salen en las cartas
         sealed: SS.sealedOf ? SS.sealedOf(cs, this.cfg.charId) : [],
         // (su habilidad pasiva, 09-12-2026: cuándo recibió daño por última vez, nunca al empezar, y si ya ha usado la de
@@ -704,13 +705,9 @@
       // Save.useStartObj): empieza con esa habilidad especial ya puesta, como si se la hubiera ganado a un jefe de grieta
       // (y el siguiente jefe le ofrece cambiarla, como siempre: grantSpecial)
       if (this.cfg.special && SS.SPECIALS && SS.SPECIALS[this.cfg.special]) this.P.special = this.cfg.special;
-      // Segundo y Tercer objeto (Entrenamiento, 10-12-2026, a petición): con cada uno, otra habilidad especial al azar
-      // (todas con la misma probabilidad) distinta de las que ya lleva. No se elige ni gasta objetos de la Tienda. Se
-      // quedan toda la partida (P.extras), salvo que la cambie por la de un jefe de grieta (grantSpecial)
-      for (let i = SS.extraObjs ? SS.extraObjs(tr) : 0; i > 0; i--) {
-        const pool = Object.keys(SS.SPECIALS || {}).filter((k) => k !== this.P.special && !this.P.extras.includes(k));
-        if (pool.length) this.P.extras.push(pool[Math.floor(Math.random() * pool.length)]);
-      }
+      // Segundo y Tercer objeto (Entrenamiento, 10-12-2026, a petición): un hueco más cada uno para las habilidades
+      // especiales. Empiezan vacíos: se llenan con las que gane durante la partida (grantSpecial; P.extras)
+      this.P.slots = 1 + (SS.extraObjs ? SS.extraObjs(tr) : 0);
       this.recalc(true);
       this.P.hp = this.P.hpMax;
       this.P.rerolls = 1 + (this.S.reroll || 0);
@@ -2195,14 +2192,15 @@
     }
     // Habilidad especial de un jefe derrotado (SS.SPECIALS): una al azar, todas con la misma probabilidad, menos las que
     // ya lleva (las que le salieron antes y dejó pueden volver a salir; hasta el 21-11-2026 cada una salía una sola vez
-    // por partida). Con el hueco principal libre (P.special), se la queda; si no, decide si cambia una de las suyas por
-    // la nueva (UI.specialGain; con el Segundo y el Tercer objeto, cualquiera de ellas). done: al acabar
+    // por partida). Con un hueco libre (el principal, P.special, o uno del Segundo y el Tercer objeto, P.slots), se la
+    // queda ahí; con todos llenos, decide si cambia una de las suyas por la nueva (UI.specialGain; con varias, cualquiera
+    // de ellas). done: al acabar
     grantSpecial(done) {
       const P = this.P, held = this.spIds().slice(), pool = Object.keys(SS.SPECIALS || {}).filter((k) => !held.includes(k));
       if (!pool.length || !this.cfg.ui.specialGain) { if (done) done(); return; }
       const id = pool[Math.floor(Math.random() * pool.length)];
-      const cur = P.special ? held : []; // (las que puede cambiar por ella: ninguna si va al hueco libre)
-      if (!P.special) { P.special = id; this.specialChanged(id); }
+      const free = held.length < (P.slots || 1), cur = free ? [] : held; // (las que puede cambiar por ella: ninguna si va a un hueco libre)
+      if (free) { if (!P.special) P.special = id; else P.extras.push(id); this.specialChanged(id); }
       // i: cuál de las suyas (cur[i]) deja por la nueva; -1, ninguna
       this.cfg.ui.specialGain(this, id, cur, (i) => {
         const out = i >= 0 ? cur[i] : null;

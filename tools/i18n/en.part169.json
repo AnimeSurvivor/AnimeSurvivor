@@ -1,15 +1,16 @@
 {
  "Cambiarla": "Swap it",
- "Dos mejoras nuevas, debajo del Objeto inicial: el Segundo objeto y el Tercer objeto. Con ellas llevas uno o dos objetos más en cada partida. No se eligen: al empezar te toca uno al azar entre todos, distinto de los que ya llevas, y no gastas los de la Tienda. Funcionan todos a la vez, cada uno con su recarga, y cuando un jefe de grieta te ofrezca otro, eliges cuál de los tuyos cambias.": "Two new upgrades, below Starting Item: Second Item and Third Item. With them you carry one or two more items in every run. You don't choose them: when the run starts you get a random one out of all of them, different from the ones you already carry, and you don't use up the ones from the Shop. They all work at the same time, each with its own cooldown, and when a rift boss offers you another one, you choose which of yours to swap.",
+ "Dos mejoras nuevas, debajo del Objeto inicial: el Segundo objeto y el Tercer objeto. Cada una te da un hueco más para llevar objetos en la partida. Los que te tocan al derrotar a los jefes de las grietas van llenando los huecos libres y funcionan todos a la vez, cada uno con su recarga. Con todos llenos, cuando un jefe te ofrezca otro, eliges cuál de los tuyos cambias.": "Two new upgrades, below Starting Item: Second Item and Third Item. Each one gives you one more slot to carry items in a run. The ones you get by defeating rift bosses fill your free slots and they all work at the same time, each with its own cooldown. When every slot is full and a boss offers you another one, you choose which of yours to swap.",
  "Habilidades especiales": "Special abilities",
+ "Hueco libre": "Free slot",
  "Las tuyas": "Yours",
- "Llevas un segundo objeto: te toca uno al azar en cada partida": "You carry a second item: you get a random one every run",
- "Llevas un tercer objeto: te toca otro al azar en cada partida": "You carry a third item: you get another random one every run",
- "No se elige: en cada partida te toca uno al azar entre todos los objetos, distinto de los que ya llevas. No gasta los de la Tienda.": "You don't choose it: every run you get a random one out of all the items, different from the ones you already carry. It doesn't use up the ones from the Shop.",
+ "No se elige ningún objeto: son huecos para los que te tocan durante la partida al derrotar a los jefes de las grietas.": "You don't choose any item: these are slots for the ones you get during the run by defeating rift bosses.",
+ "Otro hueco más: puedes llevar tres objetos a la vez en la partida": "One more slot: you can carry three items at once in a run",
  "Puedes llevar {}. ¿Te quedas con las tuyas o cambias una por la nueva?": "You can carry {}. Keep yours or swap one for the new one?",
  "Quedarme con las mías": "Keep mine",
  "Segundo objeto": "Second Item",
  "Segundo y Tercer objeto en el Entrenamiento": "Second Item and Third Item in Training",
- "Su poder se queda contigo durante esta partida. Puedes llevar {}: los próximos jefes te ofrecerán cambiar una por otra.": "Its power stays with you for this run. You can carry {}: the next bosses will offer to swap one for another.",
- "Tercer objeto": "Third Item"
+ "Su poder se queda contigo durante esta partida. Llevas {} de {}: con todos los huecos llenos, los próximos jefes te ofrecerán cambiar una por otra.": "Its power stays with you for this run. You carry {} of {}: once every slot is full, the next bosses will offer to swap one for another.",
+ "Tercer objeto": "Third Item",
+ "Un hueco más: puedes llevar dos objetos a la vez en la partida": "One more slot: you can carry two items at once in a run"
 }
