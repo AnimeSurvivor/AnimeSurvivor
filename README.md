@@ -258,6 +258,33 @@ voluntad**: su mentalidad y su forma de combatir, que **sube una estadística y 
 - Dibujos del usuario en `assets/tienda/voluntad/`: `voluntad.png` (el emblema), `sello.png` (el sello) y
   `sellos-x3.png` (el pack), con sus iconos `*-icono.png` (`v_voluntad`, `v_sello`, `v_pack` en `js/sprites/icons.js`).
 
+## Pergaminos de Técnicas
+
+Desde el 10-12-2026 (el sistema que propuso el usuario, inspirado en las MT de Pokémon) un personaje puede **aprender para
+siempre una técnica que no es de su tipo** con un Pergamino de Técnicas, sin cambiar sus tipos, estadísticas, pasiva ni
+resistencias. Datos en `js/data/pergaminos.js`.
+
+- **Cada pergamino** (`SS.PERGAMINOS`): id (`PT-001`…), la técnica que enseña (id de `SS.JUTSU`) y sus personajes
+  compatibles. El nombre, el tipo, el dibujo y el precio salen solos (los de la técnica, el del tipo y `SS.PERG_PRECIO`)
+  y se pueden cambiar en su línea. Para añadir uno basta una línea; la lógica no cambia.
+- **Precio**: todos 3.600 ShuriKoins (`SS.PERG_PRECIO`). Sin rarezas (las hubo unas horas, a petición se quitaron).
+- **Tienda de 24 horas** (`SS.pergHoy`): cada día vende `SS.PERG_DIARIOS` (6) pergaminos al azar, con la fecha como
+  semilla: son los mismos todo el día y cambian a medianoche (hora del dispositivo, como las misiones diarias), con una
+  cuenta atrás en la Tienda. Solo se compran los del día (`Save.buyPerg`); los que ya tienes se usan cuando quieras.
+- **La técnica no cambia**: su tipo, sus efectividades, sus estadísticas, su diseño y sus 5 niveles son los suyos.
+- **Regla** (`SS.jutsuFits` en `js/data/tipos.js`): un personaje puede usar una técnica si es de uno de sus tipos
+  (`SS.jutsuFitsTipo`) o si la ha aprendido con un pergamino (`d.chars[id].tecnicas`, que lee `SS.learnedOf` de
+  `js/save.js`). Así sale en las cartas al subir de nivel, en el Movimiento Inicial, en el Segundo movimiento, en el
+  Fūinjutsu y en «Habilidades disponibles». Los compatibles que ya la usan por su tipo no lo necesitan (`SS.pergChars`).
+- **Tienda → «Técnicas»**: vistas Tienda (los del día), Inventario y Aprendidas, la ventana de cada pergamino
+  (`pergInfo`) y la de usarlo (`pergUse`: se elige a quién y se confirma). Se guardan en la cuenta (`d.pergaminos`).
+- **Usar uno** (`Save.usePerg`): solo fuera de las partidas, con uno en el inventario, en un personaje tuyo, compatible y
+  que aún no la use. Gasta uno y la añade a `d.chars[id].tecnicas`.
+- **Ficha de la Colección**: «Técnicas de pergamino» (`colPergHtml`), con las aprendidas y las que faltan (usar o ir a la
+  Tienda); en «Habilidades disponibles», las aprendidas llevan un pergamino pequeño en la esquina.
+- Dibujos del usuario, uno por tipo, en `assets/tienda/pergaminos/<tipo>.png` (192 px). El marco de la tarjeta es del
+  color del tipo.
+
 ## Tabla de tipos
 
 Desde el 03-12-2026 (la «V3» del usuario) **cada técnica tiene un tipo, y cada personaje y cada jefe, uno o dos**, y el
@@ -5414,6 +5441,7 @@ js/save.js             cuentas, colección, misiones, logros y la Tienda (llaves
 js/ui.js               interfaz (la Tienda: SCREENS.shop)
 js/tienda.js           la apertura de una caja (SS.Cajas; hasta el 01-12-2026, js/gacha.js: la animación de invocación)
 js/data/shop.js        cajas, llaves y sus probabilidades (SS.BOXES, SS.KEYS, SS.boxOdds, SS.boxRoll)
+js/data/pergaminos.js  Pergaminos de Técnicas: pergaminos, compatibles y la Tienda del día (SS.PERGAMINOS, SS.pergHoy)
 js/logotext.js         letra del menú principal al estilo del logo (títulos dibujados en pixel art: SS.LogoText)
 js/input.js            controles: teclas de cada acción (cambiables en Ajustes → Controles) y mando (SS.Input)
 js/perf.js             contador de FPS y ping de arriba a la derecha (Ajustes → Gráficos: SS.Perf)

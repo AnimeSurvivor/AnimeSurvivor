@@ -23,12 +23,16 @@
       // objetos: los objetos de la Tienda que tiene ({ id: cuántos }, 10-12-2026; las habilidades especiales que se
       // compran con ShuriKoins para empezar la partida con ellas: ver SS.OBJ_PRICE en js/data/shop.js y Save.buyObj)
       objetos: {},
+      // pergaminos: los Pergaminos de Técnicas que tiene sin usar ({ id: cuántos }, 10-12-2026; se compran en la Tienda y
+      // cada uno enseña para siempre su técnica a un personaje compatible: ver js/data/pergaminos.js y Save.usePerg)
+      pergaminos: {},
       // cada personaje: owned, rank, loadout (su técnica inicial elegida, [id]; con el Segundo movimiento inicial, la
       // segunda va en second, desde el 10-12-2026), veto (las habilidades que tiene selladas con el Fūinjutsu, desde el
       // 09-12-2026; ver Save.sealed), objeto (el objeto con el que empieza la partida, con el Objeto inicial, desde el
       // 10-12-2026; ver Save.startObj), training (sus mejoras del Entrenamiento,
-      // { id: nivel }), techs (las técnicas iniciales que ha comprado; la gratis no va aquí) y will (la voluntad que le
-      // ha despertado con un Sello de Voluntad, desde el 09-12-2026; sin ella, la innata: SS.willOf): ver charState
+      // { id: nivel }), techs (las técnicas iniciales que ha comprado; la gratis no va aquí), will (la voluntad que le
+      // ha despertado con un Sello de Voluntad, desde el 09-12-2026; sin ella, la innata: SS.willOf) y tecnicas (las
+      // técnicas que ha aprendido con Pergaminos de Técnicas, desde el 10-12-2026; ver Save.usePerg): ver charState
       chars: SS.STARTER && SS.CHARS[SS.STARTER] ? { [SS.STARTER]: { owned: true, rank: 0, loadout: SS.CHARS[SS.STARTER].start.slice(), training: {}, techs: [] } } : {},
       selected: SS.STARTER && SS.CHARS[SS.STARTER] ? SS.STARTER : null,
       // stats.bestTime: récord de tiempo (segundos); stats.cleared: partidas en que aguantó hasta el minuto 30;
@@ -81,7 +85,11 @@
   }
   // las llaves de la mision o el logro (llaves: { llave: cuántas }) en la cuenta d
   function addKeys(d, llaves) { for (const k in llaves || {}) if (SS.KEY[k] && llaves[k] > 0) d.keys[k] = (d.keys[k] || 0) + llaves[k]; }
+  // la cuenta que se está poniendo al día (migrate): las técnicas aprendidas con pergaminos (SS.learnedOf) se leen de ella
+  // mientras tanto, y no de la que esté abierta
+  let MIG = null;
   function migrate(d) {
+    MIG = d;
     const f = fresh(d.name);
     // La Invocación se quitó el 01-12-2026 (ahora hay cajas en la Tienda): los tickets que quedaban pasan a ser llaves
     // normales, una por ticket (un ticket era una invocación y una llave normal es una caja: nadie pierde tiradas). Las
@@ -102,6 +110,16 @@
       if (SS.SPECIALS && !SS.SPECIALS[k]) { d.ryo = (d.ryo || 0) + n * SS.objPrice(k); delete d.objetos[k]; } else if (!n) delete d.objetos[k]; else d.objetos[k] = n;
     }
     for (const id in d.chars || {}) { const c = d.chars[id]; if (c && c.objeto !== undefined && !(SS.SPECIALS && SS.SPECIALS[c.objeto])) delete c.objeto; }
+    // (Pergaminos de Técnicas, 10-12-2026: las cuentas de antes empiezan sin ninguno. Los de un pergamino que deje de
+    // existir se guardan igual, sin enseñarse, por si vuelve; las técnicas aprendidas son para siempre: si una deja de
+    // salir en partida, no se usa, pero no se olvida)
+    if (!d.pergaminos || typeof d.pergaminos !== 'object') d.pergaminos = {};
+    for (const k in d.pergaminos) { const n = Math.max(0, Math.floor(+d.pergaminos[k] || 0)); if (n) d.pergaminos[k] = n; else delete d.pergaminos[k]; }
+    for (const id in d.chars || {}) {
+      const c = d.chars[id]; if (!c || c.tecnicas === undefined) continue;
+      c.tecnicas = Array.isArray(c.tecnicas) ? c.tecnicas.filter((j, i, a) => typeof j === 'string' && a.indexOf(j) === i) : [];
+      if (!c.tecnicas.length) delete c.tecnicas;
+    }
     // Hasta el 29-11-2026 solo se guardaban las 30 últimas partidas (d.history, para «Últimas partidas»): pasan a d.runs
     if (!Array.isArray(d.runs) && Array.isArray(d.history)) d.runs = d.history.map(runOf);
     delete d.history;
@@ -236,8 +254,13 @@
       // (y las de una técnica que ninguno de sus personajes puede usar: desde el 05-12-2026, solo las de su tipo)
       || (o.type === 'dmgJutsu' && SS.jutsuFits && !Object.keys(d.chars).some((id) => d.chars[id].owned && SS.CHARS[id] && SS.jutsuFits(SS.CHARS[id], o.key)));
     if (d.daily) { d.daily.offers = d.daily.offers.filter((o) => !gone(o)); d.daily.active = d.daily.active.filter((id) => d.daily.offers.some((o) => o.id === id)); }
+    MIG = null;
     return d;
   }
+  // las técnicas que el personaje id ha aprendido con Pergaminos de Técnicas (lista de id de SS.JUTSU; vacía si ninguna):
+  // las lee SS.jutsuFits (js/data/tipos.js) para que cuenten como las de su tipo
+  const NONE = [];
+  SS.learnedOf = (id) => { const d = MIG || (SS.Save && SS.Save.data), c = d && d.chars && d.chars[id]; return (c && Array.isArray(c.tecnicas) && c.tecnicas) || NONE; };
 
   const Save = {
     data: null,
@@ -374,6 +397,54 @@
       const o = this.data.objetos; if (--o[oid] <= 0) delete o[oid];
       this.persist();
       return oid;
+    },
+    // ---- Pergaminos de Técnicas (10-12-2026; ver js/data/pergaminos.js) ----
+    // cuántos tiene sin usar del pergamino pid (o de todos los que se venden, sin pid)
+    pergCount(pid) {
+      const o = (this.data && this.data.pergaminos) || {};
+      return pid ? o[pid] || 0 : SS.pergList().reduce((s, p) => s + (o[p.id] || 0), 0);
+    },
+    // compra n del pergamino pid con ShuriKoins, si se vende hoy (SS.pergOnSale). Devuelve cuántos ha recibido (0 si no se
+    // vende hoy o no le llega)
+    buyPerg(pid, n = 1) {
+      const p = SS.PERG[pid];
+      if (!p || !(n > 0) || !SS.pergOnSale(pid) || !this.spend(SS.pergPrecio(p) * n)) return 0;
+      const o = this.data.pergaminos || (this.data.pergaminos = {});
+      o[pid] = (o[pid] || 0) + n; this.persist();
+      return n;
+    },
+    // las técnicas que el personaje id ha aprendido con pergaminos (las que salen en partida)
+    learned(id) { return SS.learnedOf(id).filter((j) => SS.jutsuReady(j)); },
+    // cómo está el personaje id con el pergamino pid:
+    //   'learned' ya la ha aprendido · 'tipo' ya la usa por su tipo · 'nope' no es compatible · 'notOwned' no es tuyo ·
+    //   'ok' se la puede enseñar
+    pergState(pid, id) {
+      const p = SS.PERG[pid], ch = SS.CHARS[id];
+      if (!p || !ch) return 'nope';
+      if (SS.learnedOf(id).includes(p.jutsu)) return 'learned';
+      if (SS.jutsuFitsTipo(ch, p.jutsu)) return 'tipo';
+      if (!(p.chars || []).includes(id)) return 'nope';
+      const c = this.data.chars[id];
+      return c && c.owned ? 'ok' : 'notOwned';
+    },
+    // los personajes a los que ahora mismo se lo puede enseñar
+    pergTargets(pid) { const p = SS.PERG[pid]; return p ? SS.pergChars(p).filter((id) => this.pergState(pid, id) === 'ok') : []; },
+    // usa el pergamino pid con el personaje id: gasta uno y la técnica queda aprendida para siempre en su ficha. Solo
+    // fuera de las partidas, con uno en la mochila y en un personaje tuyo, compatible y que aún no la use
+    usePerg(pid, id) {
+      const p = SS.PERG[pid], ch = SS.CHARS[id];
+      if (!p || !ch) return { ok: false, msg: 'Ese pergamino no existe.' };
+      if (SS.UI && SS.UI.game && SS.UI.game()) return { ok: false, msg: 'Los pergaminos solo se pueden usar fuera de las partidas.' };
+      if (this.pergCount(pid) < 1) return { ok: false, msg: 'No te queda ningún pergamino de esta técnica.' };
+      const st = this.pergState(pid, id);
+      if (st === 'learned') return { ok: false, msg: ch.short + ' ya ha aprendido esta técnica.' };
+      if (st === 'tipo') return { ok: false, msg: ch.short + ' ya usa esta técnica por su tipo.' };
+      if (st === 'nope') return { ok: false, msg: ch.short + ' no puede aprender esta técnica.' };
+      if (st === 'notOwned') return { ok: false, msg: 'Aún no tienes a ' + ch.short + '.' };
+      const o = this.data.pergaminos; if (--o[pid] <= 0) delete o[pid];
+      const c = this.charState(id); c.tecnicas = (Array.isArray(c.tecnicas) ? c.tecnicas : []).concat(p.jutsu);
+      this.persist();
+      return { ok: true };
     },
     ownChar(id) {
       const d = this.data, st = this.charState(id);
