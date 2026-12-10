@@ -201,6 +201,15 @@
   // segundo cambian de sitio; detrás, un halo azul que suma luz (glow). Las descargas en los enemigos (shockHit): un
   // rayo que cae sobre ellos (zap) en life s
   const GODSPEED = { n: 3, cy: 0.45, rx: 0.3, ry: 0.5, fps: 14, glow: 0.38, zap: { len: 26, life: 0.18 } };
+  // Potclean (APR) (SS.SPECIALS.potclean; ver potTick y drawPotclean): la tira de sus 8 fotogramas (apr.png, de la hoja
+  // que mandó Sergio, con tools/pack-especial.py tira: celdas de 160 px; base, la fila del suelo; top, lo más alto del
+  // dibujo). 0 y 7: quieto (se alternan, idle veces por segundo); 1: contento, happy s cada vez que un golpe sube la
+  // deuda; 2: cargando, desde la mitad de la deuda; 3: a punto, desde load; 4-6: la explosión (boom s entre los tres).
+  // h: su alto en px del juego; flota a un lado de la cabeza del enemigo marcado (side px más allá de su cuerpo) y va de
+  // uno a otro volando (fly: lo que se acerca por segundo). bar: la barrita de la deuda, debajo. stars: las estrellas
+  // que giran sobre la cabeza del aturdido (n de r px, spin vueltas por segundo)
+  const POT = { img: new Image(), cell: 160, n: 8, base: 159, top: 18, h: 19, side: 8, fly: 8, idle: 2.2, happy: 0.14, load: 0.8, boom: 0.6, bob: 1.2, bar: { w: 13, h: 1.6 }, stars: { n: 3, r: 5, spin: 1.2 } };
+  POT.img.src = 'assets/specials/potclean/apr.png';
   // estela del dash (los fantasmas del personaje): uno cada every s mientras dura, cada uno visible life s
   const DASH_GHOST = { every: 0.025, life: 0.22, max: 8 };
   // Campo de visión de la cámara: CAM_FAR veces más campo a lo ancho y a lo alto que el de la escala entera de la ventana
@@ -1001,7 +1010,7 @@
       // cúpula de arena mientras dura (ver blockHit) y la Semilla del Ermitaño (seedTick)
       P.specCd = Math.max(0, P.specCd - dt);
       if (P.sand && (P.sand.t += dt) >= SAND.T) P.sand = null;
-      this.seedTick(dt);
+      this.seedTick(dt); this.potTick(dt);
       for (const g of P.ghosts) g.t += dt;
       if (P.ghosts.length && P.ghosts[0].t > DASH_GHOST.life) P.ghosts = P.ghosts.filter((g) => g.t <= DASH_GHOST.life);
       if (P.sDashT > 0) { P.sDashT -= dt; P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = DASH_GHOST.every; P.ghosts.push({ x: P.x, y: P.y, t: 0 }); if (P.ghosts.length > DASH_GHOST.max) P.ghosts.shift(); } }
@@ -1160,6 +1169,7 @@
       // con su pasiva (10-12-2026, a petición: solo ante un ataque mortal; unos minutos antes, cualquier golpe)
       const sp = P.special && SS.SPECIALS && SS.SPECIALS[P.special];
       if (d >= P.hp && sp && sp.block && P.specCd <= 0) { this.blockHit(sp.block, src); return; }
+      if (this.pot && this.pot.hits) { this.pot.hits = 0; this.pot.debt = 0; } // (Potclean: le han pegado, la deuda vuelve a 0)
       P.hp -= d; P.inv = 0.45; P.hitT = 0.18; P.hurtT = P.set && P.set.anims.hurt ? P.set.anims.hurt.dur : 0.25; P.lastHurt = this.time;
       this.stats.dmgTaken = (this.stats.dmgTaken || 0) + d;
       this.num(P.x, P.y - 38, Math.round(d), tm > 1 ? TIPO_NUM.hurtEff : tm < 1 ? TIPO_NUM.hurtWeak : '#ff5a5a', tm > 1);
@@ -1443,7 +1453,9 @@
       const sk = e.skill && SS.ATTACKS && SS.ATTACKS[e.skill];
       e.cd -= dt; e.rcd -= dt;
       // (aturdido o congelado, el Thunderbolt y Soul Parade del Barrido horizontal, se quitó la noche del 05-12-2026 con
-      // los efectos de los barridos, a petición)
+      // los efectos de los barridos, a petición). Desde el 10-12-2026 aturde la explosión de Potclean (potBoom): quieto,
+      // sin golpear ni lanzar nada, y lo que estaba haciendo se corta
+      if (e.stunT > this.time) { e.act = null; if (e.an !== 'idle') { e.an = 'idle'; e.at = 0; } return 1; }
       if (e.act) {
         const c = e.act; c.t += dt;
         if (!c.hit && c.t >= c.ht) { c.hit = true; if (c.onHit) c.onHit(); else if (c.name === 'punch' && dn < FOE.reach + P.r + 6) this.hurtPlayer(e.dmg, e); }
@@ -1593,6 +1605,9 @@
       // su habilidad especial: el Scouter Saiyan, más daño contra élites y jefes
       const sp = this.P.special && SS.SPECIALS[this.P.special];
       if (sp && sp.scouter && (e.elite || e.boss)) dmg *= 1 + sp.scouter;
+      // y Potclean (APR): más daño al enemigo marcado (al que se ha pegado)
+      const pot = sp && sp.potclean && this.pot && this.pot.e === e ? sp.potclean : null;
+      if (pot) dmg *= 1 + pot.mark;
       if (o.dot) e.dotT = this.time + 0.75; // (con daño continuo encima: las Trampas y el Círculo a distancia lo renuevan cada 0,5 s)
       let crit = false;
       if (!o.noCrit && Math.random() < S.crit) { dmg *= 1.5 + (S.critDmg || 0) + (this.pas && this.pas.critDmg ? this.pasCritDmg(tp) : 0); crit = true; } // (el crítico: ×1,5; más con el Destello Negro y la pasiva)
@@ -1605,6 +1620,8 @@
         if (crit && sp.amaterasu && Math.random() < sp.amaterasu.chance) this.amaterasuOn(e, dmg, sp.amaterasu);
         if (sp.shock && !o.shock && Math.random() < sp.shock.chance) this.shockHit(e, dmg, sp.shock);
       }
+      // (cada golpe al marcado sube la deuda de Nen de Potclean; no los de daño continuo ni su propia explosión)
+      if (pot && !o.dot && !o.pot) this.potHit(e, dealt, pot);
       if (e.final) this.stats.finalDmg = (this.stats.finalDmg || 0) + dmg; // (el jefe final: lo que se le hace, ver finalTarget)
       // (los empujones, kb y pull, y el aturdimiento, la ralentización y las quemaduras de los enemigos se quitaron el
       // 02-12-2026: ya no los daba nada. Desde el 05-12-2026, las quemaduras las da el Ataque frontal, por su cuenta, al
@@ -1639,6 +1656,65 @@
       for (let i = 0; i <= 5; i++) pts.push([(i && i < 5 ? rand(-4, 4) : 0) + (i === 0 ? rand(-6, 6) : 0), -L + (L * i) / 5]);
       this.addFx({ type: 'zap', x: e.x, y, pts, life: GODSPEED.zap.life });
       this.hitEnemy(e, hit * K.k, { src: 'godspeed', tipo: K.tipo, noCrit: true, shock: true, color: '#9fd8ff' });
+    }
+    // Potclean (APR) (habilidad especial, Compañero; K: SS.SPECIALS[id].potclean). Se pega al enemigo más fuerte de los
+    // que están a menos de K.range px (un jefe antes que un élite, y un élite antes que uno normal; entre iguales, el de
+    // más vida máxima) y le marca: le haces K.mark más de daño. Cada golpe que le das sin que te peguen sube la deuda de
+    // Nen (pot.hits y, en pot.debt, el daño de esos golpes); a K.hits golpes, explota (potBoom). Si te pegan, la deuda
+    // vuelve a 0 (hurtPlayer). Cuando el marcado muere o se queda lejos, busca otro (y la deuda empieza de 0); si aparece
+    // uno más fuerte (de una clase más alta), se cambia a él. Sin ninguno, vuelve a flotar junto al jugador
+    // this.pot: { e: el marcado, hits, debt, x, y: dónde se dibuja (va volando hacia su sitio), look: cuándo vuelve a
+    // buscar, happy, boom: el tiempo de sus fotogramas de contento y de explosión, t }
+    potTick(dt) {
+      const P = this.P, sp = P.special && SS.SPECIALS[P.special], K = sp && sp.potclean;
+      if (!K) { this.pot = null; return; }
+      const pt = this.pot || (this.pot = { e: null, hits: 0, debt: 0, x: P.x, y: P.y - 40, look: 0, happy: 0, boom: 0, t: 0 });
+      pt.t += dt; pt.happy = Math.max(0, pt.happy - dt); pt.boom = Math.max(0, pt.boom - dt);
+      const cls = (e) => (e.boss ? 2 : e.elite ? 1 : 0), ok = (e) => e && !e.dead && e.hp > 0 && !e.chest && !e.prop && (!e.final || this.finalTarget() === e);
+      let e = pt.e;
+      if (e && (!ok(e) || Math.hypot(e.x - P.x, e.y - P.y) > K.range * 1.5)) e = null;
+      if ((pt.look -= dt) <= 0 || !e) {
+        pt.look = 0.4;
+        let best = null, bs = -1;
+        for (const o of this.visibleEnemies()) {
+          if (!ok(o) || Math.hypot(o.x - P.x, o.y - P.y) > K.range) continue;
+          const sc = cls(o) * 1e12 + Math.min(1e11, o.hpMax);
+          if (sc > bs) { bs = sc; best = o; }
+        }
+        if (best && (!e || cls(best) > cls(e))) e = best;
+      }
+      if (e !== pt.e) { pt.e = e; pt.hits = 0; pt.debt = 0; }
+      // su sitio: a un lado de la cabeza del marcado (del lado del jugador) o, sin ninguno, junto al jugador
+      let tx, ty;
+      if (e) { const s = P.x < e.x ? -1 : 1, h = this.potTop(e); tx = e.x + s * ((e.boss ? e.r * 0.8 : 9) + POT.side); ty = e.y - h * 0.8; }
+      else { tx = P.x - (P.face || 1) * 16; ty = P.y - (P.set ? this.auraH(P.set) : 40) * 0.85; }
+      const k = 1 - Math.exp(-POT.fly * dt); pt.x += (tx - pt.x) * k; pt.y += (ty - pt.y) * k;
+    }
+    // la altura de la cabeza de un enemigo (lo alto de su dibujo) o de un jefe (su boca: su dibujo llega mucho más arriba,
+    // con las colas o el cuerpo), en px del juego
+    potTop(e) { return e.boss ? (e.mouth || e.body || 40) + 8 : e.set ? this.auraH(e.set) : 36; }
+    potHit(e, dealt, K) {
+      const pt = this.pot; if (!pt || pt.boom > 0) return;
+      pt.hits++; pt.debt += dealt; pt.happy = POT.happy;
+      if (pt.hits >= K.hits) this.potBoom(e, K);
+    }
+    // Cobro de la deuda: explota sobre el marcado, que recibe K.k × la deuda (el daño de los golpes de la racha), sin
+    // crítico, igual que los que estén a menos de K.r px de él; y todos quedan aturdidos (e.stunT: quietos, sin atacar)
+    // K.stun s (los jefes, K.stunBoss s; el jefe final, no). En los resultados, «Potclean»
+    potBoom(e, K) {
+      const pt = this.pot, dmg = Math.max(1, pt.debt * K.k);
+      pt.hits = 0; pt.debt = 0; pt.boom = POT.boom;
+      const y = e.y - (e.boss ? e.body : 16);
+      this.addFx({ type: 'ring', x: e.x, y, r0: 6, r1: K.r, c: '#ffe066', life: 0.4 });
+      this.addFx({ type: 'ring', x: e.x, y, r0: 4, r1: K.r * 0.7, c: '#5ff0ff', life: 0.3 });
+      this.cam.shake = Math.max(this.cam.shake, 3);
+      SS.Audio && SS.Audio.sfx('boom');
+      const hit = [e];
+      for (const o of this.visibleEnemies()) if (o !== e && !o.dead && !o.chest && !o.prop && !o.final && Math.hypot(o.x - e.x, o.y - e.y) < K.r + (o.r || 0)) hit.push(o);
+      for (const o of hit) {
+        if (!o.final) o.stunT = Math.max(o.stunT || 0, this.time + (o.boss ? K.stunBoss : K.stun));
+        this.hitEnemy(o, dmg, { src: 'potclean', noCrit: true, pot: true, color: '#ffe066' });
+      }
     }
     amatTick(f) {
       const e = f.host; if (!e) return;
@@ -1743,6 +1819,8 @@
       const e = this.boss, P = this.P;
       e.at += dt; e.flash = Math.max(0, e.flash - dt);
       if (e.push) { const [px, py] = this.pushStep(e, dt); this.world.move(e, px, py); } // (la Arena Protectora de Gaara)
+      // aturdido por la explosión de Potclean (potBoom): quieto, sin atacar (lo que estaba haciendo se corta)
+      if (e.stunT > this.time) { e.act = null; e.dashT = 0; e.pat = null; if (e.an !== 'idle') { e.an = 'idle'; e.wt = 0; } this.world.collide(e); return; }
       if (e.phase === 1 && e.hp < e.hpMax * 0.5) { e.phase = 2; this.banner(e.B.name + ' se enfurece', '#ff5a5a', 1.4); this.addFx({ type: 'ring', x: e.x, y: e.y - e.body, r0: 10, r1: 90, c: '#ff3a3a', life: 0.5 }); }
       const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
       e.face = dx > 0 ? 1 : -1;
@@ -2704,6 +2782,7 @@
       if (this.save.settings.hpBars !== false) this.drawFoeBars(ctx, list, cx, cy); // (encima de los personajes y del decorado: no las tapa nada; Ajustes → Gráficos: Mostrar barras de vida)
       this.drawVaultBars(ctx, cx, cy); // (y la de apertura de los cofres malditos)
       this.drawScouter(ctx, list, cx, cy); // (y las marcas del Scouter Saiyan en élites y jefes)
+      this.drawStuns(ctx, list, cx, cy); this.drawPotclean(ctx, cx, cy); // (los aturdidos y Potclean)
       // proyectiles del jugador (cada uno lo dibuja su perfil de ataque, js/attacks.js) y los efectos de sus técnicas; y
       // encima, otra vez el personaje si alguno de ellos le pilla cerca: sus propias técnicas no le tapan nunca
       // (28-11-2026, a petición; además salen fuera de su cuerpo, ver launchDist en js/attacks.js). Después, los
@@ -2848,6 +2927,45 @@
           ctx.stroke();
         }
         ctx.fillStyle = C.c; ctx.fillRect(x - 0.4, y - 0.4, 0.8, 0.8);
+      }
+      ctx.restore();
+    }
+    // Potclean (this.pot; POT): el fotograma que toca (quieto, contento, cargando según la deuda o explotando), flotando
+    // donde lo ha dejado potTick, y debajo la barrita de la deuda (los golpes de la racha sobre los que hacen falta)
+    drawPotclean(ctx, cx, cy) {
+      const pt = this.pot, P = this.P, sp = P.special && SS.SPECIALS[P.special], K = sp && sp.potclean, im = POT.img;
+      if (!pt || !K || (this.over && P.hp <= 0) || !(im.complete && im.naturalWidth)) return;
+      const u = pt.hits / K.hits;
+      let f;
+      if (pt.boom > 0) f = 4 + Math.min(2, Math.floor((1 - pt.boom / POT.boom) * 3));
+      else if (pt.happy > 0) f = 1;
+      else if (pt.e && u >= POT.load) f = 3;
+      else if (pt.e && u >= 0.5) f = 2;
+      else f = Math.floor(pt.t * POT.idle) % 2 ? 7 : 0;
+      const k = (POT.base - POT.top) / POT.h, S = POT.cell / k, cv = FX.pixCell(POT, f, this.rs / k);
+      const x = pt.x - cx, y = pt.y - cy + Math.sin(pt.t * 3) * POT.bob;
+      ctx.save(); ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(cv, x - S / 2, y + POT.h / 2 - POT.base / k, S, S);
+      if (pt.e && pt.boom <= 0) {
+        const B = POT.bar, bx = x - B.w / 2, by = y + POT.h / 2 + 1.5;
+        ctx.fillStyle = 'rgba(10,12,20,0.75)'; ctx.fillRect(bx - 0.5, by - 0.5, B.w + 1, B.h + 1);
+        ctx.fillStyle = u >= POT.load ? '#ffe066' : '#f2c230'; ctx.fillRect(bx, by, B.w * Math.min(1, u), B.h);
+      }
+      ctx.restore();
+    }
+    // Estrellas que giran sobre la cabeza de los aturdidos (e.stunT; los aturde la explosión de Potclean)
+    drawStuns(ctx, list, cx, cy) {
+      const T = this.time, t = this.realTime, St = POT.stars;
+      ctx.save();
+      for (const it of list) {
+        const e = it.o; if ((it.k !== 1 && it.k !== 6) || e.dead || !(e.stunT > T)) continue;
+        const R = St.r * (e.boss ? 1.6 : 1), x = e.x - cx, y = e.y - cy - this.potTop(e) - 3;
+        for (let i = 0; i < St.n; i++) {
+          const a = t * St.spin * TAU + (i * TAU) / St.n, sx = x + Math.cos(a) * R, sy = y + Math.sin(a) * R * 0.35, s = Math.sin(a) > 0 ? 1.6 : 1.2;
+          ctx.fillStyle = 'rgba(40,30,0,0.6)'; ctx.fillRect(sx - s / 2 - 0.4, sy - s / 2 - 0.4, s + 0.8, s + 0.8);
+          ctx.fillStyle = '#ffe24a'; ctx.fillRect(sx - s / 2, sy - s / 2, s, s);
+          ctx.fillRect(sx - s, sy - 0.25, s * 2, 0.5); ctx.fillRect(sx - 0.25, sy - s, 0.5, s * 2);
+        }
       }
       ctx.restore();
     }
