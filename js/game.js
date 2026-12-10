@@ -131,6 +131,8 @@
   // Luz del personaje en los mapas oscuros (drawPlayerLight): radio en px del juego, cuánto aclara su centro (glow),
   // cuánto se oscurece lo lejano (dark) y en cuántos s aparece o se va (fade)
   const LIGHT = { r: 150, glow: 0.35, dark: 0.45, fade: 0.8 };
+  // (la de la regla Noche cerrada del Desafío semanal, 10-12-2026: la misma luz, con lo lejano mucho más oscuro)
+  const NIGHT = Object.assign({}, LIGHT, { r: 140, dark: 0.82 });
   const ZONES = { spd: 1.4, burn: { dur: 3, every: 0.5, pct: 0.03, min: 2 }, heal: { every: 1, pct: 0.04, min: 2 } };
   // Elementos pequeños y medianos del mapa (js/terrain.js, def.brk; 02-12-2026; los medianos, desde esa noche): las
   // técnicas los rompen de un golpe y, al romperse, con probabilidad chance sueltan un objeto (drops: sus pesos). Se
@@ -510,10 +512,19 @@
       this.ctx = this.cv.getContext('2d', { alpha: false }); // opaco (el suelo lo cubre entero): el navegador lo compone más deprisa
       // terreno: toda partida empieza en el primero de SS.TERRAINS y cambia cada 5 minutos (setTerrain). Con el mundo que
       // ya dejó preparado el menú, si lo hay (Game.prepareNext, al final), con su semilla
-      const pre = nextRun && nextRun.biome === SS.TERRAINS[0].biome ? nextRun : null; nextRun = null;
-      this.seed = pre ? pre.seed : (Math.random() * 1e9) | 0;
-      this.world = this.mainWorld = pre ? pre.world : new SS.World(SS.TERRAINS[0].biome, this.seed, { origin: { x: 0, y: 30 } });
-      this.terrainDef = SS.TERRAINS[0];
+      // Desafío semanal (cfg.reto, 10-12-2026; ver js/data/desafio.js): toda la partida en el mapa de la semana (reto.mapa,
+      // no cambia cada 5 minutos: ver updateTime), con su semilla (el mismo mapa para todos), su clima y su regla. El
+      // mundo preparado por el menú, que es el del primer terreno, se queda para la siguiente partida normal
+      const R = cfg.reto || null;
+      this.reto = R; this.clima = R ? SS.CLIMAS[R.clima] || null : null; this.regla = R ? SS.REGLAS[R.regla] || {} : {};
+      this.retoMeta = false; // (si ya ha llegado a la meta del desafío: ver retoTick)
+      const T0 = R ? SS.TERRAINS[R.mapa] || SS.TERRAINS[0] : SS.TERRAINS[0];
+      const pre = !R && nextRun && nextRun.biome === T0.biome ? nextRun : null; if (!R) nextRun = null;
+      this.seed = R ? R.seed : pre ? pre.seed : (Math.random() * 1e9) | 0;
+      this.world = this.mainWorld = pre ? pre.world : new SS.World(T0.biome, this.seed, { origin: { x: 0, y: 30 } });
+      this.terrainDef = T0;
+      // (el personaje prestado del desafío, sin sus técnicas de pergamino: ver SS.learnedOf en js/save.js)
+      SS.prestado = R ? cfg.charId : null;
       this.enemies = []; this.eproj = []; this.proj = []; this.fx = []; this.picks = []; this.tele = []; this.nums = [];
       this.chests = []; this.vaults = []; this.chestScan = 0; this.openChests = []; // (openChests: los que se están abriendo tras romperlos, normales y malditos: solo se dibujan)
       this.breakables = []; this.propScan = 0; // elementos pequeños del mapa cerca del personaje (ver PROP_BREAK)
@@ -580,6 +591,7 @@
     }
     destroy() {
       this.running = false;
+      if (this.reto && SS.prestado === this.cfg.charId) SS.prestado = null;
       if (SS.Perf) SS.Perf.gameFps(null); // (el contador de FPS vuelve a contar los del menú)
       window.removeEventListener('keydown', this._onKey); window.removeEventListener('keyup', this._onKey); window.removeEventListener('resize', this._onResize);
       window.removeEventListener('pointermove', this._onMouse);
@@ -647,7 +659,10 @@
 
     // ================= JUGADOR =================
     initPlayer() {
-      const sv = this.save, ch = SS.CHARS[this.cfg.charId], cs = sv.chars[this.cfg.charId] || {};
+      // (cs: lo suyo de la cuenta: rango, entrenamiento, voluntad, sellos… En el Desafío semanal, el personaje va prestado y
+      // sin mejoras: nada de eso, como recién conseguido. Lo lee también recalc: this.cs)
+      const sv = this.save, ch = SS.CHARS[this.cfg.charId], cs = this.reto ? {} : sv.chars[this.cfg.charId] || {};
+      this.cs = cs;
       const set = SS.Anim ? SS.Anim.get(this.cfg.charId) : null; // animaciones de su hoja (js/sprites/anim.js)
       this.P = {
         x: 0, y: 30, r: 6, face: 1, dir: 0, anim: 'idle', at: 0, actT: 0, actAnim: 'cast', inv: 1.5, dashT: 0, dvx: 0, dvy: 0, dashCd: 0, sDashT: 0, ghosts: [], ghostT: 0,
@@ -718,9 +733,9 @@
     // Recalcula todas las estadísticas (personaje + rango + su entrenamiento + equipo + pasivas + habilidad especial). El
     // entrenamiento es el de este personaje (el de su ficha en la cuenta: cada uno tiene el suyo)
     recalc(first) {
-      const P = this.P, ch = P.ch, b = ch.stats, sv = this.save, add = {};
+      const P = this.P, ch = P.ch, b = ch.stats, add = {};
       const put = (s, m = 1) => { for (const k in s) add[k] = (add[k] || 0) + s[k] * m; };
-      const tr = (sv.chars && sv.chars[P.charId] && sv.chars[P.charId].training) || {};
+      const tr = (this.cs && this.cs.training) || {};
       for (const t of SS.TRAINING) { const l = tr[t.id] || 0; if (l && t.s) put(t.s, l); } // (los niveles base de las pasivas ya van en P.passives)
       for (const pid in P.passives) { const pp = SS.PASSIVES[pid], l = P.passives[pid]; put(pp.s, l); if (pp.top && l >= pp.max) put(pp.top); }
       for (const k of this.spIds()) put(SS.SPECIALS[k].s); // sus habilidades especiales (con el Segundo y el Tercer objeto, varias)
@@ -768,6 +783,9 @@
         S.regen += S.hpMax * ps('regen');
         S.gold = ps('gold'); S.luck = ps('luck');
       }
+      // (la regla Cañón de cristal del Desafío semanal: más daño y menos vida)
+      if (this.regla.hp) S.hpMax = Math.max(1, Math.round(S.hpMax * this.regla.hp));
+      if (this.regla.dmg) S.dmg *= this.regla.dmg;
       S.crit = Math.min(1, S.crit); // (el crítico nunca pasa del 100 %: regla de las voluntades)
       const old = this.S;
       this.S = S;
@@ -1153,6 +1171,7 @@
     // (item: un consumible, el ramen. La habilidad pasiva del personaje puede curar más: heal, todo; healItem, el ramen)
     heal(n, show = true, item) {
       const P = this.P; if (P.hp <= 0) return;
+      if (this.reto && this.reto.regla === 'sinCura') return; // (la regla Sin curación del Desafío semanal: nada cura)
       if (this.pas) n *= 1 + this.pasSum('heal', (f) => this.pasHp(f)) + (item ? this.pasSum('healItem') : 0);
       const before = P.hp; P.hp = Math.min(P.hpMax, P.hp + n);
       if (show && P.hp - before >= 1) this.num(P.x, P.y - 42, '+' + Math.round(P.hp - before), '#7aff8a');
@@ -1187,7 +1206,8 @@
     // js/terrain.js): ilumina su alrededor con una luz cálida (LIGHT.r px de radio, con un leve parpadeo) y lo de más
     // lejos queda en penumbra. Aparece y se va poco a poco al entrar o salir de esos mapas (this.lightK)
     drawPlayerLight(ctx, cx, cy, vw, vh) {
-      const L = LIGHT, P = this.P, on = !!this.world.b.dark && !this.over;
+      // (con la regla Noche cerrada del Desafío semanal, en todos los mapas y más oscuro)
+      const noche = !!this.reto && this.reto.regla === 'noche', L = noche ? NIGHT : LIGHT, P = this.P, on = (!!this.world.b.dark || noche) && !this.over;
       const now = this.realTime || 0, dt = clamp(now - (this.lightT === undefined ? now : this.lightT), 0, 0.1); this.lightT = now;
       this.lightK = clamp((this.lightK || 0) + ((on ? 1 : -1) * dt) / L.fade, 0, 1);
       const k = this.lightK; if (k <= 0) return;
@@ -1244,7 +1264,7 @@
         return;
       }
       const red = S.armor / (S.armor + 15);
-      let d = lethal ? P.hp : Math.max(1, dmg * tm * (1 - red));
+      let d = lethal ? P.hp : Math.max(1, dmg * tm * (this.clima ? SS.climaMul(this.clima, tp) : 1) * (1 - red)); // (y el clima del Desafío semanal)
       if (!lethal && S.dmgIn) d = Math.max(1, d * (1 - S.dmgIn)); // (−10 % de la Arena Protectora de Gaara; +8 % del Dedo de Sukuna)
       // menos daño por su habilidad pasiva (dmgIn: según el tipo del golpe, su vida, si viene de cerca o si es eficaz
       // contra él; hasta un 60 % entre todo)
@@ -1365,8 +1385,9 @@
         const mb = Math.floor(t / MAP_BOSS.every); if (mb > this.mapBossMark) { this.mapBossMark = mb; if (!this.boss) this.callMapBoss(); }
       }
       // cada 5 minutos: cambia el terreno (con su aviso)
+      // (en el Desafío semanal, no: toda la partida en el mapa de la semana)
       const mk = Math.floor(t / 300);
-      if (mk > this.mark && t < FINAL_T) {
+      if (mk > this.mark && t < FINAL_T && !this.reto) {
         this.mark = mk;
         // (si es el mismo terreno, no cambia: desde el 09-12-2026 solo hay uno, sin mapa)
         const n = Math.min(mk, SS.TERRAINS.length - 1);
@@ -1375,6 +1396,18 @@
       // el jefe final: aviso un minuto antes (su hoja empieza a descargarse) y llegada al minuto 30
       if (!this.finalWarn && t >= FINAL_T - 60) { this.finalWarn = true; SS.Anim.need(FINAL_SET); this.banner('Algo se acerca…', '#ff8a8a', 2.6); SS.Audio && SS.Audio.sfx('warn'); }
       if (!this.finalBoss && t >= FINAL_T) this.summonFinal();
+      if (this.reto && !this.retoMeta && t >= SS.DESAFIO.meta) this.retoTick();
+    }
+    // Desafío semanal: ha aguantado SS.DESAFIO.meta segundos. El premio va ya a la cuenta (Save.desafioPremio, una vez por
+    // semana: si se cierra el juego después, no se pierde), con su aviso y sus llaves a la derecha (UI.keyFlash)
+    retoTick() {
+      this.retoMeta = true;
+      const got = SS.Save && SS.Save.desafioPremio ? SS.Save.desafioPremio(this.reto.semana) : false;
+      this.stats.retoPremio = got;
+      this.banner('¡Desafío superado!', '#ffc531', 2.6, true);
+      SS.Audio && SS.Audio.sfx(got ? 'epic' : 'round');
+      if (got && this.cfg.ui.keyFlash) for (const k in SS.DESAFIO.premio) this.cfg.ui.keyFlash(k, SS.DESAFIO.premio[k]);
+      this.addFx({ type: 'ring', x: this.P.x, y: this.P.y - 14, r0: 6, r1: 60, c: '#ffc531', life: 0.7 });
     }
     // Oleada n (WAVES): aviso, un anillo de enemigos alrededor del personaje (justo fuera de la pantalla, repartidos por
     // igual; de los tipos que hay ahora) y un rato con más enemigos (surgeT)
@@ -1439,6 +1472,8 @@
     terrainIntro(n) {
       const T = n === 'final' ? SS.FINAL_TERRAIN : SS.TERRAINS[n]; if (!T || !T.name || !this.cfg.ui.terrainPop) return; // (sin nombre, sin aviso)
       const sub = n === 'final' ? 'Minuto 30 · Batalla final' : (n ? n * 5 + ' minutos · ' : '') + 'Terreno ' + (n + 1) + ' de ' + SS.TERRAINS.length;
+      // (en el Desafío semanal, al empezar: su mapa y, debajo, el clima y la regla de la semana)
+      if (this.reto && n !== 'final') { this.cfg.ui.terrainPop(this.terrainDef.name, 'Desafío semanal · ' + (this.clima ? this.clima.name + ' · ' : '') + (this.regla.name || ''), this.terrainDef.color || '#ffd84a'); return; }
       this.cfg.ui.terrainPop(T.name, sub, T.color || '#ffd84a');
     }
     // Deja preparados (decodificados) los dibujos de los objetos del próximo terreno, uno por paso: en los 30 s antes del
@@ -1448,7 +1483,8 @@
     warmNext() {
       if (!SS.World.warmSprites || this.inRift) return;
       const next = Math.floor(this.time / 300) + 1;
-      const T = this.portal ? SS.RIFT_TERRAIN : next * 300 - this.time > 30 ? this.terrainDef : next >= SS.TERRAINS.length ? SS.FINAL_TERRAIN : SS.TERRAINS[next];
+      // (en el Desafío semanal no cambia: el siguiente es el mismo, hasta la Arena Final)
+      const T = this.portal ? SS.RIFT_TERRAIN : next * 300 - this.time > 30 ? this.terrainDef : next >= SS.TERRAINS.length ? SS.FINAL_TERRAIN : this.reto ? this.terrainDef : SS.TERRAINS[next];
       if (!T || !T.biome) return;
       SS.World.warmSprites(T.biome, 1);
     }
@@ -1526,8 +1562,10 @@
       const ids = this.foeTypes(); if (!ids.length) return; // aún preparándose
       const min = this.time / 60; // (hasta el 30-11-2026, con el modo fácil de los ajustes, × 0,75: se quitó)
       const surge = this.surgeT > 0; // (justo después de una oleada: más enemigos, ver WAVES)
-      this.spawnAcc += (FOE.rate[0] + FOE.rate[1] * min) * (this.boss ? 0.4 : 1) * (surge ? WAVES.rate : 1) * dt;
-      const cap = Math.min(FOE.cap[2], FOE.cap[0] + FOE.cap[1] * min) * (surge ? WAVES.cap : 1);
+      // (la regla Horda del Desafío semanal: más enemigos, y caben más a la vez)
+      const horda = this.regla.spawn || 1;
+      this.spawnAcc += (FOE.rate[0] + FOE.rate[1] * min) * (this.boss ? 0.4 : 1) * (surge ? WAVES.rate : 1) * horda * dt;
+      const cap = Math.min(FOE.cap[2], FOE.cap[0] + FOE.cap[1] * min) * (surge ? WAVES.cap : 1) * horda;
       let alive = 0; for (const e of this.enemies) if (!e.dead) alive++;
       let guard = 0;
       while (this.spawnAcc >= 1 && guard++ < 6) {
@@ -1547,9 +1585,10 @@
       const c = SS.CHARS[id], r = c.rarity || 0, min = this.time / 60, set = SS.Anim.get(id);
       if (!set) return null;
       // su técnica a distancia, solo si tiene diseño (si no, de momento solo golpea cuerpo a cuerpo)
-      const elite = Math.random() < FOE.elite[0] + FOE.elite[1] * min, sk0 = r >= FOE.ranged && SS.foeSkillOf ? SS.foeSkillOf(id) : null, skill = sk0 && SS.foeSkillReady(sk0) ? sk0 : null;
+      // (las reglas Élites y Enemigos veloces del Desafío semanal: más élites y más rápidos)
+      const elite = Math.random() < (FOE.elite[0] + FOE.elite[1] * min) * (this.regla.elite || 1), sk0 = r >= FOE.ranged && SS.foeSkillOf ? SS.foeSkillOf(id) : null, skill = sk0 && SS.foeSkillReady(sk0) ? sk0 : null;
       const hp = FOE.hp[r] * this.foeHpMul(min) * (elite ? 7 : 1);
-      const spd = FOE.spd * ((c.stats && c.stats.spd) || 1) * rand(0.9, 1.1) * (elite ? 0.9 : 1), dead = set.anims.dead;
+      const spd = FOE.spd * ((c.stats && c.stats.spd) || 1) * rand(0.9, 1.1) * (elite ? 0.9 : 1) * (this.regla.foeSpd || 1), dead = set.anims.dead;
       const e = {
         type: id, foe: true, skill, x, y, r: FOE.r, hp, hpMax: hp, spd,
         tipos: c.tipos || [], // sus tipos (tabla de tipos): lo eficaz que es cada técnica contra él y el tipo de sus golpes
@@ -1720,6 +1759,7 @@
       const J = o.tipo === undefined && o.src && SS.JUTSU ? SS.JUTSU[o.src] : null, tp = o.tipo || (J && J.tipo);
       const tm = tp && e.tipos && e.tipos.length ? SS.tipoMulVs(tp, e.tipos) : 1;
       dmg *= tm;
+      if (this.clima) dmg *= SS.climaMul(this.clima, tp); // (el clima del Desafío semanal: sus tipos pegan más, y los demás, menos)
       // la habilidad pasiva del personaje (pasDmg; no en el Sello explosivo, que ya mata o quita un trozo fijo)
       if (this.pas && o.src !== 'bomba') dmg *= this.pasDmg(e, tp, tm, o);
       // sus habilidades especiales (todas juntas: spMix): el Scouter Saiyan, más daño contra élites y jefes
@@ -2196,6 +2236,14 @@
     // queda ahí; con todos llenos, decide si cambia una de las suyas por la nueva (UI.specialGain; con varias, cualquiera
     // de ellas). done: al acabar
     grantSpecial(done) {
+      // (la regla Sin objetos del Desafío semanal: en su lugar, una bolsa de ShuriKoins, que viene sola hacia él)
+      if (this.reto && this.reto.regla === 'sinObjetos') {
+        const P = this.P, v = Math.round(150 + this.wave() * 25);
+        this.picks.push({ type: 'ryo', icon: 'ryo', v, x: P.x, y: P.y - 10, t: 0, pop: 0.35, vx: rand(-20, 20), vy: -70, mag: true });
+        this.banner('Sin objetos: +' + v + ' ShuriKoins', '#ffd84a', 1.8);
+        if (done) done();
+        return;
+      }
       const P = this.P, held = this.spIds().slice(), pool = Object.keys(SS.SPECIALS || {}).filter((k) => !held.includes(k));
       if (!pool.length || !this.cfg.ui.specialGain) { if (done) done(); return; }
       const id = pool[Math.floor(Math.random() * pool.length)];
@@ -3077,6 +3125,8 @@
         win, charId: this.cfg.charId, kills: this.stats.kills, time: this.time, lvl: P.lvl,
         ryo: total, ryoParts: { botin: Math.round(this.stats.ryo), tiempo: timeRyo, victoria: clearRyo, bajas: killRyo, fortuna, pasiva, pasivaName: pasiva ? this.pasName : '' },
         keys, stats: this.stats, attacks: P.attacks.map((a) => ({ id: a.id, lvl: a.lvl })), passives: Object.assign({}, P.passives), special: P.special,
+        // (Desafío semanal: su semana, si llegó a la meta y si con eso ganó el premio, que ya está en la cuenta)
+        desafio: this.reto ? { semana: this.reto.semana, meta: this.retoMeta, premio: !!this.stats.retoPremio } : null,
       };
       SS.Audio && SS.Audio.sfx('lose');
       // la música de la batalla final suena hasta que termina: se apaga poco a poco

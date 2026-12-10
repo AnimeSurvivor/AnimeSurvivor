@@ -289,6 +289,31 @@ resistencias. Datos en `js/data/pergaminos.js`.
 - Dibujos del usuario, uno por tipo, en `assets/tienda/pergaminos/<tipo>.png` (192 px). El marco de la tarjeta es del
   color del tipo.
 
+## Desafío semanal
+
+Desde el 10-12-2026 (a petición del usuario, con la ventana de otro juego como ejemplo) hay un **Desafío semanal**:
+todos juegan la misma partida durante la semana. Datos en `js/data/desafio.js`.
+
+- **Qué se juega** (`SS.desafioSemana()`): un personaje prestado, sin mejoras (sin entrenamiento, sin pasivas compradas,
+  sin objetos y solo con su técnica de inicio; conserva su pasiva única y su voluntad, que son suyas), un mapa que no
+  cambia en toda la partida, un clima y una regla. Sale de la semana (lunes a las 00:00, hora del dispositivo), así que
+  es la misma para todos sin servidor: el personaje, por sorteo con la semana como semilla (nunca el de la semana
+  anterior); el mapa, el clima y la regla, rotando.
+- **Climas** (`SS.CLIMAS`): Tormenta de arena (Tierra, Físico), Ola de calor (Fuego, Luz), Tormenta eléctrica
+  (Eléctrico, Viento), Diluvio (Agua, Natural) y Eclipse (Oscuro, Fantasmal, Psíquico). Los golpes de esos tipos, los
+  del jugador y los de los enemigos, hacen un 30 % más de daño, y los demás, un 20 % menos (`SS.CLIMA_MUL`,
+  `SS.climaMul`).
+- **Reglas** (`SS.REGLAS`): Sin objetos (los jefes de las grietas dan una bolsa de ShuriKoins en vez de una habilidad
+  especial), Horda (+50 % de enemigos), Noche cerrada (mapa a oscuras), Sin curación, Enemigos veloces (+25 % de
+  velocidad), Cañón de cristal (+50 % de daño, mitad de vida) y Élites (el triple de élites).
+- **Premio** (`SS.DESAFIO`): aguantar 10 minutos (`meta`, 600 s) da **10 llaves legendarias** (`premio`), una vez por
+  semana (`Save.desafioPremio`). La partida sigue después de la meta.
+- **Un intento por semana**: se gasta al empezar (`Save.desafioEmpezar`), aunque se abandone la partida o se cierre el
+  juego. Se guarda en la cuenta (`d.desafio`: semana, intento, premio y resultado).
+- **Dónde**: el botón de la bandera de la barra de arriba (`#tb-reto`, con un punto mientras no se ha jugado) abre la
+  ventana del desafío (`retoDialog` en `js/ui.js`); su ranking es el periodo «Desafío semanal» de Récords (solo las
+  partidas del desafío de esta semana, que no cuentan en los demás periodos). Los rankings son de este dispositivo.
+
 ## Tabla de tipos
 
 Desde el 03-12-2026 (la «V3» del usuario) **cada técnica tiene un tipo, y cada personaje y cada jefe, uno o dos**, y el
@@ -5446,6 +5471,8 @@ js/ui.js               interfaz (la Tienda: SCREENS.shop)
 js/tienda.js           la apertura de una caja (SS.Cajas; hasta el 01-12-2026, js/gacha.js: la animación de invocación)
 js/data/shop.js        cajas, llaves y sus probabilidades (SS.BOXES, SS.KEYS, SS.boxOdds, SS.boxRoll)
 js/data/pergaminos.js  Pergaminos de Técnicas: pergaminos, compatibles y la Tienda del día (SS.PERGAMINOS, SS.pergHoy)
+js/data/desafio.js     Desafío semanal: climas, reglas, premio y el desafío de cada semana (SS.CLIMAS, SS.REGLAS,
+                       SS.desafioSemana)
 js/logotext.js         letra del menú principal al estilo del logo (títulos dibujados en pixel art: SS.LogoText)
 js/input.js            controles: teclas de cada acción (cambiables en Ajustes → Controles) y mando (SS.Input)
 js/perf.js             contador de FPS y ping de arriba a la derecha (Ajustes → Gráficos: SS.Perf)
