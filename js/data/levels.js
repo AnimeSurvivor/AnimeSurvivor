@@ -245,11 +245,19 @@
   //    vida, también los del jefe final, no hace nada; sube una cúpula de arena alrededor del personaje, que es
   //    invulnerable mientras dura, y el que le ha golpeado sale empujado push px en pushT s, si está a menos de near px;
   //    ver blockHit y SAND en js/game.js).
+  //  - Modo Sabio (10-12-2026, Sergio; Transformación): +15 % de área (s.area) y +10 % de probabilidad de crítico
+  //    (s.crit), siempre (Sergio lo pensó para 12 s y eligió que fuera siempre activo). Y los ojos del Modo Sabio encima
+  //    del personaje (eyes, ver EYES y drawEyes en js/game.js).
+  //  - Mangekyō Sharingan (10-12-2026, Sergio; Reliquia): +15 % de daño crítico (s.critDmg, se suma al ×1,5) y, en un
+  //    crítico, a veces (amaterasu.chance) llamas negras de Amaterasu sobre el enemigo: arde dur s y cada tick s recibe
+  //    k × el daño del crítico por segundo (amaterasuOn). Siempre, los ojos del Mangekyō encima del personaje.
   SS.SPECIALS = {
     mantoKyubi: { name: 'Manto del Kyubi', desc: '+50 % de potencia (daño de tus técnicas) y +10 % de velocidad de casteo', s: { dmg: 0.5, cast: 0.1 }, icon: 'assets/specials/manto-kyubi/icono.png', color: '#ff8a1a', aura: 'kyubi' },
     superSaiyan: { name: 'Super Saiyan', desc: '+50 % de velocidad de movimiento y un dash (Espacio o su botón) que se recarga cada 10 s', s: { spd: 0.5 }, icon: 'assets/specials/super-saiyan/icono.png', color: '#ffd23a', aura: 'ssj', dash: { cd: 10, dist: 78, time: 0.16 } },
     nero: { name: 'Ayuda de Nero', desc: 'Nero te acompaña y ataca a los enemigos a su paso, y la cámara se aleja un 75 % (ves mucho más campo)', s: {}, icon: 'assets/specials/nero/icono.png', color: '#c8405a', pet: 'nero', zoom: 1.75 },
     kageBunshin: { name: 'Kage Bunshin', desc: 'Dos clones de sombra te acompañan, uno a cada lado. Cada uno lanza una técnica al azar de tu build, con el 20 % de tu daño y el 75 % de tu velocidad de casteo', s: {}, icon: 'assets/specials/kage-bunshin/icono.png', color: '#5aa0ff', clones: { n: 2, dmg: 0.2, cast: 0.75 } },
     arenaGaara: { name: 'Arena Protectora de Gaara', kind: 'Reliquia', desc: 'Un escudo de arena bloquea periódicamente un golpe y empuja ligeramente al atacante: −10 % de daño recibido y un bloqueo automático de un ataque mortal cada 1 minuto', s: { dmgIn: 0.1 }, icon: 'assets/specials/arena-gaara/icono.png', color: '#e8b45a', block: { cd: 60, push: 34, pushT: 0.25, near: 120 } },
+    modoSabio: { name: 'Modo Sabio', kind: 'Transformación', desc: 'Aumenta la percepción y el alcance del personaje: +15 % de área de ataque y +10 % de probabilidad de crítico', s: { area: 0.15, crit: 0.1 }, icon: 'assets/specials/modo-sabio/icono.png', color: '#f5932a', eyes: 'sabio' },
+    mangekyo: { name: 'Mangekyō Sharingan', kind: 'Reliquia', desc: 'Los golpes críticos ocasionalmente generan pequeñas llamas negras de Amaterasu sobre el enemigo: +15 % de daño crítico y quemadura durante 2 segundos', s: { critDmg: 0.15 }, icon: 'assets/specials/mangekyo/icono.png', color: '#e3122c', eyes: 'mangekyo', amaterasu: { chance: 0.25, dur: 2, k: 0.25, tick: 0.4 } },
   };
 })();
