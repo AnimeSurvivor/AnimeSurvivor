@@ -280,6 +280,9 @@
   //    aparte de la velocidad de casteo) y +8 % de probabilidad de crítico (s.crit).
   //  - Dedo de Sukuna (10-12-2026, Sergio; Reliquia maldita): +18 % de daño (s.dmg, la potencia) y +8 % de daño recibido
   //    (s.vuln: lo contrario de dmgIn, después de la armadura).
+  //  - Sylph (Bell) (10-12-2026, Sergio; Compañero): un hada vuela junto al jugador. +8 % de velocidad de proyectiles
+  //    (s.projSpd: los de las técnicas que disparan, ver addProj) y, cada sylph.cd s (7; P.specCd, con su cortina en el
+  //    HUD), tres cuchillas de viento a los enemigos más cercanos (sylphTick en js/game.js; el dibujo, SYLPH).
   SS.SPECIALS = {
     mantoKyubi: { name: 'Manto del Kyubi', desc: '+50 % de potencia (daño de tus técnicas) y +10 % de velocidad de casteo', s: { dmg: 0.5, cast: 0.1 }, icon: 'assets/specials/manto-kyubi/icono.png', color: '#ff8a1a', aura: 'kyubi' },
     superSaiyan: { name: 'Super Saiyan', desc: '+50 % de velocidad de movimiento y un dash (Espacio o su botón) que se recarga cada 10 s', s: { spd: 0.5 }, icon: 'assets/specials/super-saiyan/icono.png', color: '#ffd23a', aura: 'ssj', dash: { cd: 10, dist: 78, time: 0.16 } },
@@ -296,5 +299,6 @@
     rika: { name: 'Rika', kind: 'Compañero', desc: 'Se manifiesta brevemente cada 8 segundos para golpear a varios enemigos y vuelve a desaparecer: +10 % de daño cuerpo a cuerpo y un golpe en área periódico', s: {}, icon: 'assets/specials/rika/icono.png', color: '#b06cff', rika: { melee: 0.1, prof: ['frontal', 'barrido', 'teletransporte'], cd: 8, dmg: 60, r: 56, range: 220 } },
     seisOjos: { name: 'Seis Ojos', kind: 'Reliquia', desc: 'El jugador percibe mejor a sus enemigos y ejecuta habilidades con mayor precisión: −10 % de tiempo de recarga y +8 % de probabilidad crítica', s: { cdr: 0.1, crit: 0.08 }, icon: 'assets/specials/seis-ojos/icono.png', color: '#4ab8ff' },
     dedoSukuna: { name: 'Dedo de Sukuna', kind: 'Reliquia maldita', desc: 'Concede más poder ofensivo, pero vuelve al personaje vulnerable: +18 % de daño infligido, pero +8 % de daño recibido', s: { dmg: 0.18, vuln: 0.08 }, icon: 'assets/specials/dedo-sukuna/icono.png', color: '#e0284a' },
+    sylph: { name: 'Sylph (Bell)', kind: 'Compañero', desc: 'Una pequeña hada vuela junto al jugador y le ayuda atacando a rivales: +8 % de velocidad de proyectiles y tres cuchillas de viento cada 7 segundos', s: { projSpd: 0.08 }, icon: 'assets/specials/sylph/icono.png', color: '#8fe05a', sylph: { cd: 7, n: 3, dmg: 35, spd: 240, reach: 260, pierce: 2, r: 6 } },
   };
 })();
