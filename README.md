@@ -267,6 +267,10 @@ resistencias. Datos en `js/data/pergaminos.js`.
 - **Cada pergamino** (`SS.PERGAMINOS`): id (`PT-001`…), la técnica que enseña (id de `SS.JUTSU`) y sus personajes
   compatibles. El nombre, el tipo, el dibujo y el precio salen solos (los de la técnica, el del tipo y `SS.PERG_PRECIO`)
   y se pueden cambiar en su línea. Para añadir uno basta una línea; la lógica no cambia.
+- **70 pergaminos**: los 15 primeros (`PT-001`…`PT-015`, técnicas que los personajes usan en su anime) y 55 más
+  (`PT-016`…`PT-070`, 5 por tipo, de la segunda lista del usuario: técnicas que se parecen a sus poderes, armas,
+  personalidad o forma de pelear aunque no las usen en su anime). La segunda lista también amplió los compatibles de
+  los 15 primeros.
 - **Precio**: todos 3.600 ShuriKoins (`SS.PERG_PRECIO`). Sin rarezas (las hubo unas horas, a petición se quitaron).
 - **Tienda de 24 horas** (`SS.pergHoy`): cada día vende `SS.PERG_DIARIOS` (6) pergaminos al azar, con la fecha como
   semilla: son los mismos todo el día y cambian a medianoche (hora del dispositivo, como las misiones diarias), con una
@@ -276,7 +280,7 @@ resistencias. Datos en `js/data/pergaminos.js`.
   (`SS.jutsuFitsTipo`) o si la ha aprendido con un pergamino (`d.chars[id].tecnicas`, que lee `SS.learnedOf` de
   `js/save.js`). Así sale en las cartas al subir de nivel, en el Movimiento Inicial, en el Segundo movimiento, en el
   Fūinjutsu y en «Habilidades disponibles». Los compatibles que ya la usan por su tipo no lo necesitan (`SS.pergChars`).
-- **Tienda → «Técnicas»**: vistas Tienda (los del día), Inventario y Aprendidas, la ventana de cada pergamino
+- **Tienda → «Técnicas»**: vistas Tienda (los del día) e Inventario, la ventana de cada pergamino
   (`pergInfo`) y la de usarlo (`pergUse`: se elige a quién y se confirma). Se guardan en la cuenta (`d.pergaminos`).
 - **Usar uno** (`Save.usePerg`): solo fuera de las partidas, con uno en el inventario, en un personaje tuyo, compatible y
   que aún no la use. Gasta uno y la añade a `d.chars[id].tecnicas`.
