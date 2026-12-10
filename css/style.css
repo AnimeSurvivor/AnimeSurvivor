@@ -758,6 +758,12 @@ table { border-collapse: collapse; }
 /* habilidad especial (de los jefes): con el borde y un brillo del color de la habilidad (--sc). Va abajo, a la izquierda
    de las técnicas y de su tamaño (#hud-build .hs; hasta el 21-11-2026, arriba, delante de las pasivas, a 24 px) */
 .hs.spec { width: 24px; height: 24px; border-color: var(--sc, #ff8a1a); box-shadow: 0 0 0 2px var(--ink), 0 0 10px var(--sc, #ff8a1a); } .hs.spec img { width: 20px; height: 20px; }
+/* la recarga de la habilidad especial que la tiene (el bloqueo de la Arena Protectora de Gaara, 10-12-2026): una cortina
+   oscura de arriba abajo, --p de su alto, que se recoge a medida que se recarga, y los segundos que le faltan; mientras
+   se recarga, sin su brillo */
+.hs.spec .cdm { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(rgba(0,0,0,.62) var(--p, 0%), transparent var(--p, 0%)); }
+.hs.spec .cds { color: var(--sc, #fff); } .hs.spec .cds:empty { display: none; }
+#hud-build .hs.spec.cd { box-shadow: 0 6px 14px rgba(0,0,0,.35); }
 .k-spec { color: #ffb04a; }
 .k-own { color: #ffe27a; } /* (la habilidad pasiva del personaje, en la pausa: pauseGameHtml) */
 .pz-pas { flex-direction: column; align-items: center; gap: 1px; max-width: 360px; padding: 5px 12px; text-align: center; }

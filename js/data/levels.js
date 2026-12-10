@@ -239,10 +239,17 @@
   //  - Kage Bunshin: dos clones de sombra del personaje a su espalda, uno a cada lado, algo translúcidos (clones: n
   //    clones; cada uno lanza una sola técnica al azar de la build, con dmg × su daño y cast × su velocidad de casteo;
   //    ver KAGE y updateClones en js/game.js).
+  //  - Arena Protectora de Gaara (10-12-2026, la primera de las nuevas de Sergio; kind: su clase, «Reliquia», que sale
+  //    junto a su nombre al ganarla): −10 % de daño recibido (s.dmgIn: lo que resta a cada golpe, después de la
+  //    armadura) y un escudo de arena que bloquea un golpe entero cada block.cd s (block: el golpe no hace nada, sube
+  //    una cúpula de arena alrededor del personaje, que es invulnerable mientras dura, y el que le ha golpeado sale
+  //    empujado push px en pushT s, si está a menos de near px; ver blockHit y SAND en js/game.js). Como la esquiva, no
+  //    para los golpes mortales del jefe final.
   SS.SPECIALS = {
     mantoKyubi: { name: 'Manto del Kyubi', desc: '+50 % de potencia (daño de tus técnicas) y +10 % de velocidad de casteo', s: { dmg: 0.5, cast: 0.1 }, icon: 'assets/specials/manto-kyubi/icono.png', color: '#ff8a1a', aura: 'kyubi' },
     superSaiyan: { name: 'Super Saiyan', desc: '+50 % de velocidad de movimiento y un dash (Espacio o su botón) que se recarga cada 10 s', s: { spd: 0.5 }, icon: 'assets/specials/super-saiyan/icono.png', color: '#ffd23a', aura: 'ssj', dash: { cd: 10, dist: 78, time: 0.16 } },
     nero: { name: 'Ayuda de Nero', desc: 'Nero te acompaña y ataca a los enemigos a su paso, y la cámara se aleja un 75 % (ves mucho más campo)', s: {}, icon: 'assets/specials/nero/icono.png', color: '#c8405a', pet: 'nero', zoom: 1.75 },
     kageBunshin: { name: 'Kage Bunshin', desc: 'Dos clones de sombra te acompañan, uno a cada lado. Cada uno lanza una técnica al azar de tu build, con el 20 % de tu daño y el 75 % de tu velocidad de casteo', s: {}, icon: 'assets/specials/kage-bunshin/icono.png', color: '#5aa0ff', clones: { n: 2, dmg: 0.2, cast: 0.75 } },
+    arenaGaara: { name: 'Arena Protectora de Gaara', kind: 'Reliquia', desc: 'Un escudo de arena bloquea periódicamente un golpe y empuja ligeramente al atacante: −10 % de daño recibido y un bloqueo automático cada 35 segundos', s: { dmgIn: 0.1 }, icon: 'assets/specials/arena-gaara/icono.png', color: '#e8b45a', block: { cd: 35, push: 34, pushT: 0.25, near: 120 } },
   };
 })();

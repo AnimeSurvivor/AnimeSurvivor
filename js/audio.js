@@ -186,6 +186,9 @@
     hurt: (t) => tone(220, t, 0.14, 'square', 0.12, 70),
     boom: (t) => { noise(t, 0.45, 0.4, 600); tone(90, t, 0.3, 'sine', 0.3, 40); },
     dash: (t) => noise(t, 0.18, 0.15, 900),
+    // la cúpula de arena de la Arena Protectora de Gaara al bloquear un golpe: un siseo de arena que sube (el filtro de
+    // paso banda va de 600 a 2.400 Hz) sobre un golpe sordo (10-12-2026)
+    sand: (t) => { noiseEnv(t, [[0.05, 0.22], [0.3, 0.12], [0.55, 0.001]], 'bandpass', 600, 1.2, null, 2400); tone(120, t, 0.16, 'sine', 0.16, 55); },
     swoosh: (t) => noise(t, 0.16, 0.12, 2200, 'bandpass'),
     boss: (t) => { tone(55, t, 1.0, 'sawtooth', 0.18, 50); tone(N(45), t + 0.3, 0.6, 'square', 0.08); },
     bossDown: (t) => [72, 67, 64, 60, 55].forEach((n, i) => tone(N(n), t + i * 0.09, 0.3, 'square', 0.08)),

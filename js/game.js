@@ -163,6 +163,16 @@
   // con suavidad (follow) y hacen lo mismo que él (su misma animación y hacia el mismo lado). Se ven algo translúcidas
   // (alpha) y con un borde de chakra azul (outline, como el de los enemigos: debajo, se transparenta y las tiñe de azul)
   const KAGE = { dx: 20, dy: -7, follow: 10, alpha: 0.62, outline: { c: '#5aa0ff', w: 1, a: 0.9 } };
+  // Cúpula de la Arena Protectora de Gaara (habilidad especial, SS.SPECIALS.arenaGaara.block; ver blockHit y drawSand):
+  // al bloquear un golpe, la arena sube alrededor del personaje, lo cubre y se deshace (assets/specials/arena-gaara/
+  // barrera.png: 10 fotogramas de 200 × 200 en una tira, hecha con tools/pack-especial.py desde el original de Sergio, en
+  // src/). En la celda, el suelo está en la fila base y lo más alto de la cúpula cerrada en la top, centrada en cx; mide
+  // h veces la altura del personaje y baja drop px bajo sus pies. Cada fotograma dura lo suyo (dur, s): sube deprisa, se
+  // queda cerrada un momento y se deshace; mientras, el personaje es invulnerable. Detrás de él, entera; delante, con
+  // front de opacidad (se le intuye dentro de la arena)
+  const SAND = { img: new Image(), cell: 200, n: 10, base: 198, top: 49, cx: 100, h: 1.35, drop: 3, dur: [0.04, 0.04, 0.04, 0.04, 0.05, 0.09, 0.09, 0.09, 0.07, 0.07], front: 0.8 };
+  SAND.img.src = 'assets/specials/arena-gaara/barrera.png';
+  SAND.T = SAND.dur.reduce((a, b) => a + b, 0);
   // estela del dash (los fantasmas del personaje): uno cada every s mientras dura, cada uno visible life s
   const DASH_GHOST = { every: 0.025, life: 0.22, max: 8 };
   // Campo de visión de la cámara: CAM_FAR veces más campo a lo ancho y a lo alto que el de la escala entera de la ventana
@@ -547,6 +557,9 @@
         // (su habilidad pasiva, 09-12-2026: cuándo recibió daño por última vez, nunca al empezar, y si ya ha usado la de
         // volver a la vida)
         lastHurt: -Infinity, revived: false,
+        // (la Arena Protectora de Gaara, 10-12-2026: lo que le falta a su bloqueo para estar listo y la cúpula de arena
+        // que lo cubre al bloquear, { t }; ver blockHit)
+        blockCd: 0, sand: null,
       };
       this.pasInit();
       // (solo si es de su tipo: SS.jutsuFits, desde el 05-12-2026)
@@ -610,6 +623,8 @@
       S.critDmg = add.critDmg || 0;
       S.dodge = Math.min(0.5, add.dodge || 0);
       S.fortuna = add.fortuna || 0;
+      // dmgIn: menos daño recibido en cada golpe, después de la armadura (la Arena Protectora de Gaara; 10-12-2026)
+      S.dmgIn = Math.min(0.6, add.dmgIn || 0);
       // (hasta el 02-12-2026 había más, que nada daba ya: vida fija, recarga, daño crítico, suerte, proyectiles extra,
       // duración, esquiva, espinas, robo de vida, revivir y la reducción de daño de las evoluciones y las mejoras temporales)
       // Su habilidad pasiva (09-12-2026, js/data/pasivas.js), lo que es fijo: multiplica lo de arriba (+20 % de vida =
@@ -953,6 +968,9 @@
       P.inv = Math.max(0, P.inv - dt); P.actT = Math.max(0, P.actT - dt); P.hitT = Math.max(0, P.hitT - dt);
       // dash de la habilidad especial: su recarga y, mientras dura, su estela de fantasmas (ver dash)
       P.dashCd = Math.max(0, P.dashCd - dt);
+      // bloqueo de la Arena Protectora de Gaara: su recarga y la cúpula de arena mientras dura (ver blockHit)
+      P.blockCd = Math.max(0, P.blockCd - dt);
+      if (P.sand && (P.sand.t += dt) >= SAND.T) P.sand = null;
       for (const g of P.ghosts) g.t += dt;
       if (P.ghosts.length && P.ghosts[0].t > DASH_GHOST.life) P.ghosts = P.ghosts.filter((g) => g.t <= DASH_GHOST.life);
       if (P.sDashT > 0) { P.sDashT -= dt; P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = DASH_GHOST.every; P.ghosts.push({ x: P.x, y: P.y, t: 0 }); if (P.ghosts.length > DASH_GHOST.max) P.ghosts.shift(); } }
@@ -1096,8 +1114,13 @@
         this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 6, r1: 22, c: '#cfefff', life: 0.25 });
         return;
       }
+      // Arena Protectora de Gaara (habilidad especial con block): con su bloqueo listo, el golpe no hace nada (blockHit).
+      // Como la esquiva, no para los golpes mortales
+      const sp = P.special && SS.SPECIALS && SS.SPECIALS[P.special];
+      if (!lethal && sp && sp.block && P.blockCd <= 0) { this.blockHit(sp.block, src); return; }
       const red = S.armor / (S.armor + 15);
       let d = lethal ? P.hp : Math.max(1, dmg * tm * (1 - red));
+      if (!lethal && S.dmgIn > 0) d = Math.max(1, d * (1 - S.dmgIn)); // (−10 % de la Arena Protectora de Gaara)
       // menos daño por su habilidad pasiva (dmgIn: según el tipo del golpe, su vida, si viene de cerca o si es eficaz
       // contra él; hasta un 60 % entre todo)
       if (!lethal && this.pas && this.pas.dmgIn) {
@@ -1117,6 +1140,31 @@
         if (this.inRift) this.riftLost(); // en una grieta, solo te expulsa
         else { P.hp = 0; this.endRun(); }
       }
+    }
+
+    // Bloqueo de la Arena Protectora de Gaara (B: SS.SPECIALS[id].block): sube la cúpula de arena (P.sand, ver SAND y
+    // drawSand), invulnerable mientras dura, salta «¡Bloqueo!» y se recarga en B.cd s. El que le ha golpeado (src: un
+    // enemigo o un jefe; los proyectiles no lo traen) sale empujado un poco hacia atrás, si está cerca (B.near)
+    blockHit(B, src) {
+      const P = this.P;
+      P.blockCd = B.cd; P.sand = { t: 0 }; P.inv = Math.max(P.inv, SAND.T);
+      this.num(P.x, P.y - 38, '¡Bloqueo!', '#f0c878', true);
+      this.cam.shake = Math.max(this.cam.shake, 2);
+      SS.Audio && SS.Audio.sfx('sand');
+      if (src && typeof src === 'object' && src.x !== undefined && !src.final && !src.dead && Math.hypot(src.x - P.x, src.y - P.y) < B.near) this.pushFoe(src, B.push, B.pushT);
+    }
+    // Empujón de un enemigo o de un jefe (e.push: lo mueven updateEnemies y updateBoss con pushStep): dist px alejándose
+    // del personaje en time s, deprisa al principio y frenando; con un anillo de arena donde estaba
+    pushFoe(e, dist, time) {
+      const P = this.P, dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1, v = (2 * dist) / time;
+      e.push = { vx: (dx / d) * v, vy: (dy / d) * v, t: time, T: time };
+      this.addFx({ type: 'ring', x: e.x, y: e.y - 10, r0: 4, r1: 22, c: '#e8c48a', life: 0.3 });
+    }
+    // lo que el empujón (e.push) mueve al enemigo en este fotograma ([x, y], px), y se va acabando
+    pushStep(e, dt) {
+      const p = e.push, u = Math.max(0, p.t / p.T);
+      if ((p.t -= dt) <= 0) e.push = null;
+      return [p.vx * u * dt, p.vy * u * dt];
     }
 
     // ================= TIEMPO =================
@@ -1454,6 +1502,8 @@
         if (held) { vx = 0; vy = 0; }
         // (empujado, el Kiai del Barrido horizontal, se quitó la noche del 05-12-2026 con los efectos de los barridos)
         let mvx = vx * dt, mvy = vy * dt;
+        // empujado por la arena de la Arena Protectora de Gaara (pushFoe; no si está inmovilizado)
+        if (e.push) { const [px, py] = this.pushStep(e, dt); if (!held) { mvx += px; mvy += py; } }
         // su paso ahora (px/s): los Meteoritos apuntan a donde estará y el Ataque frontal busca al que se acerca (js/attacks.js)
         e.vx = vx; e.vy = vy;
         if (Math.abs(vx) > 1) e.face = vx > 0 ? 1 : -1;
@@ -1588,7 +1638,8 @@
       // (los jefes del mapa no dan habilidad especial: solo los de las grietas, en riftWon)
     }
     // al ponerse otra habilidad especial: sus estadísticas y, si cambia, la cámara (su zoom)
-    specialChanged() { this.recalc(); if (this.camZoom() !== this.zoomNow) this.resize(); }
+    // (y el bloqueo de la Arena Protectora de Gaara, listo desde el primer momento)
+    specialChanged() { this.P.blockCd = 0; this.recalc(); if (this.camZoom() !== this.zoomNow) this.resize(); }
     // Habilidad especial de un jefe derrotado (SS.SPECIALS): una al azar, todas con la misma probabilidad, menos la que ya
     // lleva (las que le salieron antes y dejó pueden volver a salir; hasta el 21-11-2026 cada una salía una sola vez por
     // partida). Sin ninguna, se la queda; con una, decide si la cambia por la nueva (UI.specialGain). done: al acabar
@@ -1606,6 +1657,7 @@
     updateBoss(dt) {
       const e = this.boss, P = this.P;
       e.at += dt; e.flash = Math.max(0, e.flash - dt);
+      if (e.push) { const [px, py] = this.pushStep(e, dt); this.world.move(e, px, py); } // (la Arena Protectora de Gaara)
       if (e.phase === 1 && e.hp < e.hpMax * 0.5) { e.phase = 2; this.banner(e.B.name + ' se enfurece', '#ff5a5a', 1.4); this.addFx({ type: 'ring', x: e.x, y: e.y - e.body, r0: 10, r1: 90, c: '#ff3a3a', life: 0.5 }); }
       const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
       e.face = dx > 0 ? 1 : -1;
@@ -2557,7 +2609,7 @@
       for (const it of list) {
         if (it.k === 0) { ctx.globalAlpha = na; this.world.drawProp(ctx, it.o, cx, cy); ctx.globalAlpha = 1; }
         else if (it.k === 1) this.drawEnemy(ctx, it.o, cx, cy);
-        else if (it.k === 2) { this.drawAura(ctx, cx, cy, false); this.drawPlayer(ctx, cx, cy); this.drawAura(ctx, cx, cy, true); this.drawPlayerZone(ctx, cx, cy); }
+        else if (it.k === 2) { this.drawAura(ctx, cx, cy, false); this.drawSand(ctx, cx, cy, false); this.drawPlayer(ctx, cx, cy); this.drawAura(ctx, cx, cy, true); this.drawSand(ctx, cx, cy, true); this.drawPlayerZone(ctx, cx, cy); }
         else if (it.k === 5) this.drawChest(ctx, it.o, cx, cy);
         else if (it.k === 6) this.drawFinal(ctx, it.o, cx, cy);
         else if (it.k === 7) this.drawNero(ctx, it.o, cx, cy);
@@ -2575,7 +2627,7 @@
       const near = (x, y) => Math.abs(x - P.x) < 80 && y > P.y - 110 && y < P.y + 120;
       for (const p of this.proj) { const A = p.prof && SS.ATTACKS && SS.ATTACKS[p.prof]; if (A) { A.draw(this, ctx, p, cx, cy); if (!cover && near(p.x, p.y)) cover = true; } }
       for (const f of this.fx) if (!f.under && !f.ysort && mine(f)) { this.drawFx(ctx, f, cx, cy); if (!cover && (f.part === 'beam' || near(f.x, f.y))) cover = true; }
-      if (cover && !this.over) { this.drawPlayer(ctx, cx, cy, null, true); this.drawAura(ctx, cx, cy, true); }
+      if (cover && !this.over) { this.drawPlayer(ctx, cx, cy, null, true); this.drawAura(ctx, cx, cy, true); this.drawSand(ctx, cx, cy, true); }
       if (this.eproj.length) this.drawEProjPaths(ctx, cx, cy); // (debajo de los proyectiles: su trayectoria, ver abajo)
       for (const q of this.eproj) this.drawEProj(ctx, q, cx, cy);
       for (const f of this.fx) if (!f.under && !f.ysort && !mine(f)) this.drawFx(ctx, f, cx, cy);
@@ -2665,15 +2717,30 @@
     // capas: detrás del personaje (front false: un halo rojo que suma luz, el manto relleno y su borde claro) y delante
     // (front true: un velo rojo muy suave, para que se le vea dentro del manto, y las burbujas). 'ssj' (Super Saiyan):
     // drawSsjAura. H: la altura del personaje (la de su fotograma en reposo), a la que se ajusta el aura
+    // la altura del personaje (px del juego), la de su fotograma en reposo: a ella se ajustan las auras y la cúpula de arena
+    auraH(set) {
+      if (set._auraH === undefined) { const f = SS.Anim.frame(set, 'idle', 0); set._auraH = f && f.ay ? (f.ay * this.pxScale(set)) / set.k : 46; }
+      return set._auraH;
+    }
+    // Cúpula de arena de la Arena Protectora de Gaara mientras bloquea (P.sand; SAND): el fotograma que toca según lo que
+    // dura cada uno, con su suelo bajo los pies del personaje. Detrás (front false), entera; delante, más transparente
+    drawSand(ctx, cx, cy, front) {
+      const P = this.P, sd = P.sand, im = SAND.img;
+      if (!sd || !P.set || (this.over && P.hp <= 0) || !(im.complete && im.naturalWidth)) return;
+      let f = 0, t = sd.t; while (f < SAND.n - 1 && t >= SAND.dur[f]) { t -= SAND.dur[f]; f++; }
+      const k = (SAND.base - SAND.top) / (this.auraH(P.set) * SAND.h), S = SAND.cell / k, cv = FX.pixCell(SAND, f, this.rs / k);
+      ctx.save(); ctx.globalAlpha *= front ? SAND.front : 1; ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(cv, P.x - cx - SAND.cx / k, P.y - cy + SAND.drop - SAND.base / k, S, S);
+      ctx.restore();
+    }
     drawAura(ctx, cx, cy, front) {
       const P = this.P, sp = P.special && SS.SPECIALS && SS.SPECIALS[P.special];
       if (!sp || !sp.aura || !P.set || (this.over && P.hp <= 0)) return;
       const set = P.set;
-      if (set._auraH === undefined) { const f = SS.Anim.frame(set, 'idle', 0); set._auraH = f && f.ay ? (f.ay * this.pxScale(set)) / set.k : 46; }
-      if (sp.aura === 'ssj') return this.drawSsjAura(ctx, cx, cy, front, set._auraH);
+      if (sp.aura === 'ssj') return this.drawSsjAura(ctx, cx, cy, front, this.auraH(set));
       if (sp.aura !== 'kyubi') return;
       const A = KYUBI_AURA, t = this.realTime;
-      const H = set._auraH, mx = P.x - cx, my = P.y - cy - H * A.cy, rx = H * A.rx, ry = H * A.ry;
+      const H = this.auraH(set), mx = P.x - cx, my = P.y - cy - H * A.cy, rx = H * A.rx, ry = H * A.ry;
       // su borde: n puntos alrededor del centro (a: 0 arriba), unidos con curvas suaves
       const path = () => {
         const pts = [];
