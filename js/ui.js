@@ -2209,6 +2209,12 @@
   // siempre: se abren mientras se tenga su llave. Los animes sin personajes todavía (Black Clover, Hunter x Hunter)
   // enseñan sus cajas en gris, «Próximamente».
   const shopF = { anime: 'all', cat: 'all' }; // filtros (se recuerdan mientras el juego está abierto)
+  // Secciones (10-12-2026, a petición): la Tienda va en dos pestañas (las de Ajustes y el Entrenamiento: .set-tabs .atab).
+  // «Cajas»: tus llaves y las cajas, con sus filtros. «Objetos y sellos»: los objetos y los Sellos de Voluntad. Se
+  // recuerda la abierta mientras el juego está abierto; al llegar desde otro sitio se abre la que toca (SCREENS.shop)
+  const SHOP_TABS = [['cajas', 'Cajas'], ['objetos', 'Objetos y sellos']];
+  let shopTab = 'cajas';
+  const shopTabIcon = (k) => (k === 'cajas' ? `<img class="mic" src="${SS.boxImg('naruto', 'legendaria', true)}" alt="" draggable="false">` : ic('i_objeto'));
   const SHOP_ALL = { id: 'all', name: 'Todos', icon: 'i_album', color: '#ffd84a' };
   // «¡Nuevo ninja!», «¡Nuevo pirata!»… (frases enteras, para poder traducirlas: js/i18n.js)
   const NEW_TXT = { naruto: '¡Nuevo ninja!', onepiece: '¡Nuevo pirata!', dragonball: '¡Nuevo guerrero!', jjk: '¡Nuevo hechicero!' };
@@ -2344,8 +2350,21 @@
     // desde la ficha de un personaje que falta (o su botón «Conseguir»): las cajas de su anime; desde la ventana de
     // las voluntades sin sellos ('sellos'): la Tienda, con los Sellos de Voluntad a la vista; desde el Objeto inicial
     // del Entrenamiento ('objetos'), con los objetos
+    // (y desde las llaves de la barra superior, 'cajas': las cajas)
     const toWill = anime === 'sellos', toObj = anime === 'objetos';
-    if (anime && SS.ANIMES.some((A) => A.id === anime)) { shopF.anime = anime; UI._arg = null; }
+    if (anime && SS.ANIMES.some((A) => A.id === anime)) { shopF.anime = anime; shopTab = 'cajas'; UI._arg = null; }
+    if (anime === 'cajas') { shopTab = 'cajas'; UI._arg = null; }
+    if (toWill || toObj) shopTab = 'objetos';
+    const tabsBar = `<div class="set-tabs shop-tabs" id="shop-tabs">${SHOP_TABS.map(([k, t]) => `<button class="atab ${k === shopTab ? 'on' : ''}" data-stab="${k}">${shopTabIcon(k)}<span class="an">${t}</span></button>`).join('')}</div>`;
+    if (shopTab === 'objetos') {
+      setScreen('Tienda', `${tabsBar}<div class="shop">${shopObjHtml()}${shopWillHtml()}</div>`);
+      shopBindTabs();
+      shopBindWill();
+      shopBindObj();
+      if (toWill) { UI._arg = null; const w = $('#shop-will'); if (w) w.scrollIntoView({ block: 'center' }); }
+      if (toObj) UI._arg = null;
+      return;
+    }
     const tabs = [SHOP_ALL].concat(SS.ANIMES);
     const keys = `<section class="panel shop-keys"><div class="sk-h"><h3>Tus llaves</h3><span class="muted">Cada caja se abre con su llave, que se gasta al abrirla.</span></div><div class="sk-list">${SS.KEYS.map((K) => {
       const n = Save.keyCount(K.id), B = SS.BOXES.find((b) => b.key === K.id);
@@ -2362,11 +2381,8 @@
       return `<section class="shop-sec${soon ? ' soon' : ''}" style="--ac:${A.color}"><div class="shop-sh">${ic(A.icon)}<b>${A.name}</b><span class="muted">${soon ? 'Próximamente' : `Tienes ${ids.filter(isOwned).length} de ${ids.length}`}</span></div>`
         + `<div class="shop-boxes">${boxes.map((B) => shopBox(A, B, soon)).join('')}</div></section>`;
     }).join('');
-    setScreen('Tienda', `<div class="shop">${keys}${shopWillHtml()}${shopObjHtml()}${bar}${secs}</div>`);
-    shopBindWill();
-    shopBindObj();
-    if (toWill) { UI._arg = null; const w = $('#shop-will'); if (w) w.scrollIntoView({ block: 'center' }); }
-    if (toObj) { UI._arg = null; const w = $('#shop-obj'); if (w) w.scrollIntoView({ block: 'start' }); }
+    setScreen('Tienda', `${tabsBar}<div class="shop">${keys}${bar}${secs}</div>`);
+    shopBindTabs();
     $$('[data-anime]').forEach((b) => (b.onclick = () => { if (shopF.anime === b.dataset.anime) return; click(); shopF.anime = b.dataset.anime; refresh(); }));
     $$('[data-cat]').forEach((b) => (b.onclick = () => { if (shopF.cat === b.dataset.cat) return; click(); shopF.cat = b.dataset.cat; refresh(); }));
     $$('.shop [data-open]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const [a, x] = b.dataset.open.split(':'); shopOpen(a, x, +b.dataset.n || 1); }));
@@ -2376,6 +2392,16 @@
       c.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); c.click(); } };
     });
   };
+  // cambiar de pestaña: la Tienda entera, con la otra, desde arriba
+  function shopBindTabs() {
+    for (const b of $$('#shop-tabs .atab')) b.onclick = () => {
+      if (shopTab === b.dataset.stab) return;
+      click(); shopTab = b.dataset.stab; UI._arg = null;
+      refresh();
+      $('#screen').scrollTop = 0;
+      winAnim($('#scr-body'), { opacity: 0, transform: 'none' }, 200);
+    };
+  }
   // tras abrir: la Tienda (si está abierta), la ventana de contenido (si lo está) y la barra superior
   function refreshShop() {
     if (curScreen === 'shop') refresh(); else { topbar(); if (docked()) renderMenu(); }
@@ -3590,7 +3616,7 @@
     if (SS.Terrain) { if (bg.terrain) await SS.Terrain.load([bg.terrain.biome]); SS.Terrain.load(); }
     $('#scr-back').onclick = closeScreen;
     $('#tb-profile').onclick = () => goScreen('settings');
-    $('#tb-keys').onclick = () => { click(); goScreen('shop'); };
+    $('#tb-keys').onclick = () => { click(); goScreen('shop', 'cajas'); }; // (las llaves: a las cajas)
     $('#tb-news').onclick = () => { click(); toggleNews(); };
     // el desplegable de Novedades sale de #menu (que queda debajo del panel de las pantallas) para verse por encima
     // de él; se cierra al tocar fuera, con Esc o al cambiar el tamaño de la ventana
