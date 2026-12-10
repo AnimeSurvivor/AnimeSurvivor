@@ -226,11 +226,24 @@
   // ofrecen al subir de nivel (choices en js/game.js), con las que puede empezar la partida y las que salen en la pestaña
   // Habilidades de su Entrenamiento (js/ui.js). Una técnica sin tipo no la usa nadie; un personaje sin tipos (ninguno
   // ahora), todas.
-  // jutsuFits(ch, j): si el personaje ch (su ficha, SS.CHARS[id]) puede usar la técnica j (id de SS.JUTSU)
-  SS.jutsuFits = (ch, j) => {
+  // jutsuFitsTipo(ch, j): si el personaje ch (su ficha, SS.CHARS[id]) puede usar la técnica j (id de SS.JUTSU) por su tipo
+  SS.jutsuFitsTipo = (ch, j) => {
     const J = SS.JUTSU && SS.JUTSU[j], ts = SS.tiposOf(ch);
     return !!J && (!ts.length || (!!J.tipo && ts.includes(J.tipo)));
   };
-  // charJutsus(id): las que puede usar el personaje id y salen en partida (SS.jutsuReady), en el orden de SS.GENERIC_JUTSU
+  // Desde el 10-12-2026 también las que ha aprendido con un Pergamino de Técnicas (js/data/pergaminos.js): las de su ficha
+  // de la cuenta (d.chars[id].tecnicas, SS.learnedOf, que pone js/save.js). Cuentan como una de su tipo en todo: las cartas
+  // al subir de nivel, el Movimiento Inicial, el Fūinjutsu y «Habilidades disponibles». La técnica no cambia (su tipo, sus
+  // efectividades, sus estadísticas, su diseño y sus niveles son los suyos) y el personaje tampoco (sus tipos y resistencias)
+  // jutsuFits(ch, j): si el personaje ch puede usar la técnica j (por su tipo o aprendida)
+  const CHAR_ID = new Map(); for (const id in SS.CHARS || {}) CHAR_ID.set(SS.CHARS[id], id);
+  SS.charIdOf = (ch) => CHAR_ID.get(ch) || null;
+  SS.jutsuLearned = (ch, j) => {
+    const id = CHAR_ID.get(ch), l = id && SS.learnedOf ? SS.learnedOf(id) : null;
+    return !!(l && l.length && SS.JUTSU && SS.JUTSU[j] && l.includes(j));
+  };
+  SS.jutsuFits = (ch, j) => SS.jutsuFitsTipo(ch, j) || SS.jutsuLearned(ch, j);
+  // charJutsus(id): las que puede usar el personaje id (las de su tipo y las aprendidas) y salen en partida
+  // (SS.jutsuReady), en el orden de SS.GENERIC_JUTSU
   SS.charJutsus = (id) => { const ch = SS.CHARS[id]; return (SS.GENERIC_JUTSU || []).filter((j) => SS.jutsuReady(j) && SS.jutsuFits(ch, j)); };
 })();
