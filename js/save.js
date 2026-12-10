@@ -404,10 +404,11 @@
       const o = (this.data && this.data.pergaminos) || {};
       return pid ? o[pid] || 0 : SS.pergList().reduce((s, p) => s + (o[p.id] || 0), 0);
     },
-    // compra n del pergamino pid con ShuriKoins. Devuelve cuántos ha recibido (0 si no le llega)
+    // compra n del pergamino pid con ShuriKoins, si se vende hoy (SS.pergOnSale). Devuelve cuántos ha recibido (0 si no se
+    // vende hoy o no le llega)
     buyPerg(pid, n = 1) {
       const p = SS.PERG[pid];
-      if (!p || !(n > 0) || !this.spend(SS.pergPrecio(p) * n)) return 0;
+      if (!p || !(n > 0) || !SS.pergOnSale(pid) || !this.spend(SS.pergPrecio(p) * n)) return 0;
       const o = this.data.pergaminos || (this.data.pergaminos = {});
       o[pid] = (o[pid] || 0) + n; this.persist();
       return n;

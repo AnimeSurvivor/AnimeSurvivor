@@ -1426,7 +1426,8 @@
   // ---- Técnicas de pergamino (10-12-2026, a petición; js/data/pergaminos.js) ----
   // Debajo de «Habilidades disponibles», si algún pergamino le sirve (SS.charPergs): cuántas ha aprendido de cuántas y
   // cada una (su icono, con su ficha flotante, su nombre, su tipo y cómo está): las aprendidas, «Aprendida mediante
-  // pergamino»; las demás, «Requiere pergamino» y el botón de usar uno (si es tuyo y tienes alguno) o de ir a la Tienda
+  // pergamino»; las demás, «Requiere pergamino» (y «Hoy en la Tienda» si se vende hoy) y el botón de usar uno (si es tuyo
+  // y tienes alguno) o de ir a la Tienda
   function colPergHtml(id) {
     const ps = SS.charPergs ? SS.charPergs(id) : []; if (!ps.length) return '';
     const own = isOwned(id), got = ps.filter((p) => Save.pergState(p.id, id) === 'learned').length;
@@ -1435,7 +1436,7 @@
       const act = on ? '' : own && n ? `<button class="btn small green cp-btn" data-cpuse="${p.id}">${pergImgHtml(p, 'cp-pg')}<span>Usar</span><b>x${fmt(n)}</b></button>`
         : `<button class="btn small blue cp-btn" data-cpshop="${p.id}">${pergImgHtml(p, 'cp-pg')}<span>Tienda</span></button>`;
       return `<div class="cp-row${on ? ' on' : ''}"${pergStyle(p)}><button type="button" class="sk-ic" data-sk="${p.jutsu}" aria-label="${J.name}">${ic('j_' + p.jutsu)}</button>`
-        + `<div class="cp-b"><b>${J.name}</b><span class="cp-tags">${tipoHtml(J.tipo, 'xs')}<span class="cp-st">${on ? '✓ Aprendida mediante pergamino' : 'Requiere pergamino'}</span></span></div>${act}</div>`;
+        + `<div class="cp-b"><b>${J.name}</b><span class="cp-tags">${tipoHtml(J.tipo, 'xs')}<span class="cp-st">${on ? '✓ Aprendida mediante pergamino' : 'Requiere pergamino'}</span>${!on && SS.pergOnSale(p.id) ? '<span class="pi-sale">Hoy en la Tienda</span>' : ''}</span></div>${act}</div>`;
     }).join('')}</div></section>`;
   }
   // Estadísticas de una técnica en su nivel 1 (las de su perfil con los números propios del ataque y la mejora del nivel
@@ -2392,30 +2393,34 @@
   }
   // ---- Pergaminos de Técnicas (10-12-2026, a petición; datos en js/data/pergaminos.js, lógica en js/save.js) ----
   // La pestaña «Técnicas» de la Tienda: arriba, qué son y cuántos tienes; debajo, tres vistas (pergF.view): «Tienda»
-  // (todos los que se venden), «Inventario» (los que tienes sin usar, con el botón de usarlos) y «Aprendidas» (las técnicas
-  // que ya han aprendido tus personajes), y el filtro de rareza. Cada pergamino es una tarjeta (.pg) con su dibujo (el del
-  // tipo de su técnica) en un marco del color de su rareza, cuántos tienes, su nombre, su tipo, su rareza, las caras de sus
-  // personajes compatibles y su precio (en el Inventario, «Usar»). Al tocarla, su ventana (pergInfo): la técnica, los
-  // compatibles y cómo está cada uno, comprar 1 o 5 y usarlo. Usarlo (pergUse) es elegir a quién se la enseña y confirmar
-  const pergF = { view: 'tienda', rar: 'all' }; // (se recuerdan mientras el juego está abierto)
+  // (los que se venden hoy, SS.pergHoy, con la cuenta atrás hasta que cambian a medianoche), «Inventario» (los que tienes
+  // sin usar, con el botón de usarlos, se vendan hoy o no) y «Aprendidas» (las técnicas que ya han aprendido tus
+  // personajes). Cada pergamino es una tarjeta (.pg) con su dibujo (el del tipo de su técnica) en un marco de ese color,
+  // cuántos tienes, su nombre, su tipo, las caras de sus personajes compatibles y su precio (en el Inventario, «Usar»). Al
+  // tocarla, su ventana (pergInfo): la técnica, los compatibles y cómo está cada uno, comprar 1 o 5 (si se vende hoy) y
+  // usarlo. Usarlo (pergUse) es elegir a quién se la enseña y confirmar. (Hasta la tarde del 10-12-2026 se vendían todos a
+  // la vez, con rarezas y un filtro de rareza: se quitaron a petición)
+  const pergF = { view: 'tienda' }; // (se recuerda mientras el juego está abierto)
   const PERG_VIEWS = [['tienda', 'Tienda'], ['inv', 'Inventario'], ['learned', 'Aprendidas']];
   const pergImgHtml = (p, cls = 'pg-img') => `<img class="${cls}" src="${SS.pergImg(p)}" alt="" draggable="false">`;
-  const pergR = (p) => SS.pergRareza(p).r;
-  const pergStyle = (p) => { const T = SS.TIPOS[SS.pergTipo(p)]; return T ? ` style="--tc:${T.color}"` : ''; };
+  // (su color, el de su tipo: --tc, el brillo; --rc, el marco)
+  const pergStyle = (p) => { const T = SS.TIPOS[SS.pergTipo(p)]; return T ? ` style="--tc:${T.color};--rc:${T.color}"` : ''; };
+  // lo que falta para que cambien los de la Tienda (hh:mm:ss)
+  const pergLeft = () => { const t = Math.max(0, Math.floor((SS.pergNext() - Date.now()) / 1000)); return [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map((v) => String(v).padStart(2, '0')).join(':'); };
   // las caras de los personajes (lienzos: se dibujan ya puestos, pergFaces)
   const pergFace = (id) => (hasPortrait(id) ? `<canvas class="face" data-face="${id}" title="${SS.CHARS[id].short}"></canvas>` : noArt('face'));
   function pergFaces(root) { for (const cv of $$('canvas[data-face]:not([data-drawn])', root)) { cv.dataset.drawn = 1; drawFace(cv, cv.dataset.face); } }
   // las técnicas que han aprendido todos tus personajes ([personaje, técnica]: para «Aprendidas»)
   const pergLearnedAll = () => SS.CHAR_ORDER.flatMap((id) => Save.learned(id).map((j) => [id, j]));
   function pergTile(p, inv) {
-    const n = Save.pergCount(p.id), who = SS.pergChars(p), r = pergR(p), price = SS.pergPrecio(p), can = Save.pergTargets(p.id).length;
+    const n = Save.pergCount(p.id), who = SS.pergChars(p), price = SS.pergPrecio(p), can = Save.pergTargets(p.id).length;
     const whoTxt = who.length === 1 ? SS.CHARS[who[0]].short : who.length + ' personajes compatibles';
     const act = inv
       ? `<button class="btn green pg-use${can ? '' : ' off'}" data-puse="${p.id}">Usar</button>`
       : `<button class="btn ob-buy${D().ryo < price ? ' off' : ''}" data-pbuy="${p.id}">${ic('ryo')}<b>${fmt(price)}</b></button>`;
-    return `<div class="pg rar${r}${n ? ' own' : ''}" data-pinfo="${p.id}" tabindex="0"${pergStyle(p)}>`
+    return `<div class="pg${n ? ' own' : ''}" data-pinfo="${p.id}" tabindex="0"${pergStyle(p)}>`
       + `<div class="pg-art">${pergImgHtml(p)}${n ? `<b class="ob-n">x${fmt(n)}</b>` : ''}</div>`
-      + `<div class="pg-t"><b class="pg-name">${SS.pergName(p)}</b><span class="pg-tags">${tipoHtml(SS.pergTipo(p), 'xs')}</span><small class="pg-rar rtext rar${r}">${SS.pergRareza(p).name}</small></div>`
+      + `<div class="pg-t"><b class="pg-name">${SS.pergName(p)}</b><span class="pg-tags">${tipoHtml(SS.pergTipo(p), 'xs')}</span></div>`
       + `<div class="pg-who"><span class="pg-faces">${who.slice(0, 4).map(pergFace).join('')}${who.length > 4 ? `<i>+${who.length - 4}</i>` : ''}</span><small>${whoTxt}</small></div>`
       + act + '</div>';
   }
@@ -2428,19 +2433,31 @@
     }).join('')}</div>`;
   }
   function shopPergHtml() {
-    const all = SS.pergList(), inv = pergF.view === 'inv', n = Save.pergCount(), nl = pergLearnedAll().length;
-    const cnt = { tienda: all.length, inv: n, learned: nl };
+    const hoy = SS.pergHoy(), inv = pergF.view === 'inv', n = Save.pergCount(), nl = pergLearnedAll().length;
+    const cnt = { tienda: hoy.length, inv: n, learned: nl };
     let body;
     if (pergF.view === 'learned') body = pergLearnedHtml();
     else {
-      const list = all.filter((p) => (!inv || Save.pergCount(p.id) > 0) && (pergF.rar === 'all' || p.rareza === pergF.rar));
+      const list = inv ? SS.pergList().filter((p) => Save.pergCount(p.id) > 0) : hoy;
       body = list.length ? `<div class="pg-list">${list.map((p) => pergTile(p, inv)).join('')}</div>`
-        : `<div class="pg-none muted">${inv && !n ? 'No tienes pergaminos. Cómpralos en la Tienda con ShuriKoins.' : 'Ningún pergamino de esta rareza.'}</div>`;
+        : `<div class="pg-none muted">${inv ? 'No tienes pergaminos. Cómpralos en la Tienda con ShuriKoins.' : 'Hoy no hay pergaminos a la venta.'}</div>`;
     }
     return `<section class="panel shop-perg" id="shop-perg"><div class="sk-h"><img class="pg-emb" src="assets/tienda/pergaminos/oscuro.png" alt="" draggable="false"><h3>Pergaminos de Técnicas</h3><span class="muted">Enseñan a un personaje compatible una técnica que no es de su tipo, para siempre. La técnica conserva su tipo, sus efectividades, sus estadísticas y sus niveles, y el personaje no cambia de tipo ni de resistencias. Cada pergamino se gasta al usarlo, siempre fuera de las partidas.</span><span class="sw-have"><img src="assets/tienda/pergaminos/oscuro.png" alt="" draggable="false"><span>Tienes</span><b>${fmt(n)}</b></span></div>`
       + `<div class="pg-bar"><div class="cx-chips pg-views">${PERG_VIEWS.map(([k, t]) => `<button class="chip ${pergF.view === k ? 'on' : ''}" data-pview="${k}">${t}<i class="pg-cnt">${fmt(cnt[k])}</i></button>`).join('')}</div>`
-      + (pergF.view === 'learned' ? '' : `<div class="cx-chips pg-rars">${[{ id: 'all', name: 'Todas las rarezas', r: null }].concat(SS.PERG_RAREZAS).map((R) => `<button class="chip ${R.r === null ? '' : 'rar' + R.r} ${pergF.rar === R.id ? 'on' : ''}" data-prar="${R.id}">${R.r === null ? '' : '<span class="cx-dot"></span>'}${R.name}</button>`).join('')}</div>`)
+      // (en la Tienda, cuándo cambian: la cuenta atrás, que va sola, pergTimer)
+      + (pergF.view === 'tienda' ? `<span class="pg-timer" title="Cada día, a medianoche, la Tienda vende otros pergaminos"><i aria-hidden="true">⏳</i><span>Nuevos pergaminos en</span><b data-ptimer="${SS.pergDayKey()}">${pergLeft()}</b></span>` : '')
       + `</div>${body}</section>`;
+  }
+  // la cuenta atrás de la Tienda: cada segundo mientras se ve; al llegar la medianoche, la Tienda se rehace con los nuevos
+  let pergTick = null;
+  function pergTimer() {
+    if (pergTick) return;
+    pergTick = setInterval(() => {
+      const b = $('[data-ptimer]');
+      if (!b) { clearInterval(pergTick); pergTick = null; return; }
+      if (b.dataset.ptimer !== SS.pergDayKey()) { shopPergSync(); return; }
+      b.textContent = pergLeft();
+    }, 1000);
   }
   // la pestaña entera otra vez (al comprar, usar o cambiar de vista o de filtro), en su sitio
   function shopPergSync() {
@@ -2455,7 +2472,6 @@
     const box = $('.shop .shop-perg'); if (!box) return;
     pergFaces(box);
     for (const b of $$('[data-pview]', box)) b.onclick = () => { if (pergF.view === b.dataset.pview) return; click(); pergF.view = b.dataset.pview; shopPergSync(); };
-    for (const b of $$('[data-prar]', box)) b.onclick = () => { if (pergF.rar === b.dataset.prar) return; click(); pergF.rar = b.dataset.prar; shopPergSync(); };
     for (const b of $$('[data-pbuy]', box)) b.onclick = (e) => { e.stopPropagation(); click(); pergBuy(b.dataset.pbuy, 1); };
     for (const b of $$('[data-puse]', box)) b.onclick = (e) => { e.stopPropagation(); click(); pergUse(b.dataset.puse); };
     for (const c of $$('[data-pinfo]', box)) {
@@ -2463,9 +2479,11 @@
       c.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); c.click(); } };
     }
     bindColSkills(box); // (las técnicas de «Aprendidas»: su ficha flotante)
+    pergTimer();
   }
   // compra n del pergamino pid: los que tienes y los botones se ponen al día
   function pergBuy(pid, n) {
+    if (!SS.pergOnSale(pid)) { toast('Este pergamino no está hoy en la Tienda.'); return false; }
     const p = SS.PERG[pid], got = Save.buyPerg(pid, n);
     if (!got) { toast('No tienes suficientes ShuriKoins.'); return false; }
     SS.Audio.sfx('coin');
@@ -2481,22 +2499,24 @@
   }
   // cómo está cada compatible con el pergamino (Save.pergState)
   const PERG_ST = { learned: '✓ Aprendida', tipo: 'Ya la usa por su tipo', notOwned: 'No lo tienes', ok: 'Puede aprenderla', nope: 'No compatible' };
-  // Ventana de un pergamino: su dibujo, su nombre, su tipo y su rareza, cuántos tienes; la técnica que enseña (su icono,
-  // con su ficha flotante, su clase y lo que hace); sus personajes compatibles (cara, nombre y cómo está cada uno) y los
-  // botones: comprar 1 o 5 y «Usar pergamino» (si tienes alguno y alguien puede aprenderla)
+  // Ventana de un pergamino: su dibujo, su nombre, su tipo, si se vende hoy y cuántos tienes; la técnica que enseña (su
+  // icono, con su ficha flotante, su clase y lo que hace); sus personajes compatibles (cara, nombre y cómo está cada uno) y
+  // los botones: comprar 1 o 5 (solo si se vende hoy; si no, cuándo cambia la Tienda) y «Usar pergamino» (si tienes alguno
+  // y alguien puede aprenderla)
   function pergInfo(pid) {
     const p = SS.PERG[pid]; if (!p) return;
-    const J = SS.JUTSU[p.jutsu], R = SS.pergRareza(p), n = Save.pergCount(pid), price = SS.pergPrecio(p), can = Save.pergTargets(pid).length;
+    const J = SS.JUTSU[p.jutsu], n = Save.pergCount(pid), price = SS.pergPrecio(p), can = Save.pergTargets(pid).length, sale = SS.pergOnSale(pid);
     const who = (p.chars || []).filter((id, i, a) => SS.CHARS[id] && a.indexOf(id) === i);
     const rows = who.map((id) => { const st = Save.pergState(pid, id); return `<div class="pi-c st-${st}">${pergFace(id)}<b class="rtext rar${SS.CHARS[id].rarity}">${SS.CHARS[id].short}</b><span class="pi-st">${PERG_ST[st]}</span></div>`; }).join('');
-    const note = !n ? '' : can ? '' : '<p class="pi-warn">Ninguno de tus personajes compatibles puede aprenderla ahora.</p>';
-    const m = dialog(`<div class="panel mbox pg-info rar${R.r}" data-p="${pid}"${pergStyle(p)}>
-      <div class="oi-h"><div class="pi-art">${pergImgHtml(p)}</div><div class="oi-t"><small>Pergamino de Técnica · Consumible</small><h2>${SS.pergName(p)}</h2><div class="pi-tags">${tipoHtml(SS.pergTipo(p), 'xs')}<span class="rtag rar${R.r}">${R.name}</span></div><span>Tienes <b>${fmt(n)}</b></span></div></div>
+    const note = (!sale ? `<p class="pi-off"><span>Hoy no está a la venta. La Tienda cambia sus pergaminos cada 24 horas: los próximos llegan en</span> <b>${pergLeft()}</b></p>` : '')
+      + (!n || can ? '' : '<p class="pi-warn">Ninguno de tus personajes compatibles puede aprenderla ahora.</p>');
+    const m = dialog(`<div class="panel mbox pg-info" data-p="${pid}"${pergStyle(p)}>
+      <div class="oi-h"><div class="pi-art">${pergImgHtml(p)}</div><div class="oi-t"><small>Pergamino de Técnica · Consumible</small><h2>${SS.pergName(p)}</h2><div class="pi-tags">${tipoHtml(SS.pergTipo(p), 'xs')}${sale ? '<span class="pi-sale">A la venta hoy</span>' : ''}</div><span>Tienes <b>${fmt(n)}</b></span></div></div>
       <div class="pi-tech"><button type="button" class="sk-ic" data-sk="${p.jutsu}" aria-label="${J.name}">${ic('j_' + p.jutsu)}</button><div class="pi-tb"><b>${J.name}</b><small>${tkKind(J)}</small><span>${J.desc || ''}</span></div></div>
       <div class="pi-who"><small>Personajes compatibles</small><div class="pi-list">${rows}</div></div>
       <p class="muted t12 oi-note">La técnica conserva su tipo, sus efectividades, sus estadísticas y sus 5 niveles. El personaje no cambia de tipo, de estadísticas, de pasiva ni de resistencias.</p>${note}
       <div class="row oi-btns"><button class="btn ghost" id="pi-close">Cerrar</button>`
-      + [1, 5].map((k) => `<button class="btn ob-buy${D().ryo < price * k ? ' off' : ''}" data-pbuy-n="${k}">${k > 1 ? '<span>x' + k + '</span>' : ''}${ic('ryo')}<b>${fmt(price * k)}</b></button>`).join('')
+      + (sale ? [1, 5].map((k) => `<button class="btn ob-buy${D().ryo < price * k ? ' off' : ''}" data-pbuy-n="${k}">${k > 1 ? '<span>x' + k + '</span>' : ''}${ic('ryo')}<b>${fmt(price * k)}</b></button>`).join('') : '')
       + (n ? `<button class="btn green${can ? '' : ' off'}" id="pi-use">Usar pergamino</button>` : '')
       + '</div></div>');
     pergFaces(m); bindColSkills(m);
@@ -2509,11 +2529,11 @@
   function pergUse(pid, pre) {
     const p = SS.PERG[pid]; if (!p) return;
     if (game) { toast('Los pergaminos solo se pueden usar fuera de las partidas.'); return; }
-    const n = Save.pergCount(pid), R = SS.pergRareza(p), name = SS.pergName(p);
+    const n = Save.pergCount(pid), name = SS.pergName(p);
     if (n < 1) { toast('No te queda ningún pergamino de esta técnica.'); return; }
     const who = SS.pergChars(p), ok = Save.pergTargets(pid);
     let sel = ok.includes(pre) ? pre : ok.length === 1 ? ok[0] : null;
-    const m = dialog(`<div class="panel mbox pg-info pg-use rar${R.r}" data-p="${pid}"${pergStyle(p)}>
+    const m = dialog(`<div class="panel mbox pg-info pg-use" data-p="${pid}"${pergStyle(p)}>
       <div class="oi-h"><div class="pi-art">${pergImgHtml(p)}</div><div class="oi-t"><small>Usar pergamino</small><h2>${name}</h2><span>Elige quién aprenderá esta técnica. Tienes <b>${fmt(n)}</b>.</span></div></div>
       <div class="pu-grid">${who.map((id) => { const st = Save.pergState(pid, id), on = st === 'ok'; return `<button type="button" class="pu-c${on ? '' : ' off'}" data-id="${id}"${on ? '' : ' disabled'}>${pergFace(id)}<b class="rtext rar${SS.CHARS[id].rarity}">${SS.CHARS[id].short}</b><small>${PERG_ST[st]}</small></button>`; }).join('')}</div>
       <p class="pu-note"></p>

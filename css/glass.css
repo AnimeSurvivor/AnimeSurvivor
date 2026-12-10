@@ -1218,10 +1218,12 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 /* ======================================================================================================================
    PERGAMINOS DE TÉCNICAS (10-12-2026, a petición; datos en js/data/pergaminos.js, pantallas en js/ui.js)
    - En la Tienda, pestaña «Técnicas» (.shop-perg): qué son y cuántos tienes, las vistas (Tienda, Inventario, Aprendidas)
-     y el filtro de rareza (chips), y una rejilla de tarjetas (.pg): el dibujo del pergamino (el color de su tipo, --tc) en
-     un marco del color de su rareza (--rc, de .rar0-.rar3), cuántos tienes, su nombre, su tipo, su rareza, las caras de
-     sus compatibles y su precio o «Usar». En «Aprendidas», una tarjeta por técnica aprendida (.pg-lrn).
-   - Su ventana (.pg-info) y la de usarlo (.pg-use: los compatibles como tarjetas para elegir, .pu-c).
+     y, en la Tienda, la cuenta atrás hasta que cambian los del día (.pg-timer), y una rejilla de tarjetas (.pg): el dibujo
+     del pergamino en un marco del color de su tipo (--tc y --rc), cuántos tienes, su nombre, su tipo, las caras de sus
+     compatibles y su precio o «Usar». En «Aprendidas», una tarjeta por técnica aprendida (.pg-lrn). (Hasta la tarde del
+     10-12-2026, el marco era del color de su rareza: se quitaron)
+   - Su ventana (.pg-info; .pi-sale, «A la venta hoy»; .pi-off, cuándo vuelve) y la de usarlo (.pg-use: los
+     compatibles como tarjetas para elegir, .pu-c).
    - En la ficha de la Colección: «Técnicas de pergamino» (.cd-perg) y, en «Habilidades disponibles», el pergamino
      pequeño en la esquina de las aprendidas (.sk-ic.learned .sk-pg)
    ====================================================================================================================== */
@@ -1232,6 +1234,11 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 .shop-perg .sw-have img { width: 24px; height: 24px; margin-left: 2px; object-fit: contain; }
 .pg-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 12px; }
 .pg-bar .cx-chips { margin: 0; }
+.pg-timer { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: var(--cream); background: rgba(0,0,0,.25); border: 1px solid var(--gl-line); }
+.pg-timer i { font-style: normal; font-size: 13px; font-size-adjust: none; }
+.pg-timer b { font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.pi-sale { display: inline-flex; align-items: center; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 850; color: var(--green); background: rgba(95,211,154,.12); border: 1px solid rgba(95,211,154,.4); }
+.pi-off { margin: 0 0 10px; font-size: 12.5px; font-weight: 750; color: var(--tan); } .pi-off b { color: var(--gold); font-variant-numeric: tabular-nums; }
 .pg-cnt { margin-left: 6px; padding: 0 6px; border-radius: 999px; font-style: normal; font-size: 11px; font-weight: 900; line-height: 16px; color: var(--cream); background: rgba(0,0,0,.3); }
 .chip.on .pg-cnt { color: var(--cream); background: rgba(14,19,17,.55); }
 .pg-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 10px; }
@@ -1240,14 +1247,11 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
   background: radial-gradient(70% 42% at 50% 28%, color-mix(in srgb, var(--tc, #888) 24%, transparent), transparent 72%), linear-gradient(180deg, color-mix(in srgb, var(--rc) 9%, transparent), transparent 60%), rgba(255,255,255,.04);
   transition: transform .35s var(--ease), border-color .25s, box-shadow .3s; }
 .pg:hover, .pg:focus-visible { transform: translateY(-3px); outline: none; border-color: color-mix(in srgb, var(--rc) 80%, transparent); box-shadow: 0 14px 26px -16px rgba(0,0,0,.9), 0 0 20px -6px color-mix(in srgb, var(--rc) 60%, transparent); }
-.pg.rar3 { box-shadow: inset 0 0 18px -8px color-mix(in srgb, var(--rc) 70%, transparent); }
 .pg-art { position: relative; width: 84px; height: 84px; display: grid; place-items: center; margin-bottom: 2px; }
 .pg-art > .pg-img { width: 80px; height: 80px; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0,0,0,.5)) drop-shadow(0 0 10px color-mix(in srgb, var(--tc, #888) 45%, transparent)); }
 .pg-t { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-bottom: 6px; }
 .pg-name { font-size: 13.5px; font-weight: 900; line-height: 1.15; color: #fff; text-wrap: balance; }
 .pg-tags { display: inline-flex; }
-.pg-rar { font-size: 10.5px; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; color: var(--rc); }
-.pg-rar.rar4 { color: var(--r4t); }
 .pg-who { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-bottom: 8px; }
 .pg-who small { font-size: 11px; font-weight: 750; color: var(--tan); }
 .pg-faces { display: inline-flex; align-items: center; gap: 3px; }
