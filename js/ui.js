@@ -1555,13 +1555,14 @@
     const one = (k, s) => `<span class="${s > 0 ? 'w-up' : 'w-dn'}"><i>${s > 0 ? '▲' : '▼'}</i><span>${SS.WILL_STATS[k].name}</span>${short ? '' : `<b>${SS.willAmount(k, s)}</b>`}</span>`;
     return one(V.up, 1) + one(V.down, -1);
   }
-  const willEmo = (V) => `<span class="w-emo" aria-hidden="true">${V.emoji}</span>`;
+  // (Hasta la noche del 10-12-2026, cada voluntad llevaba su emoji delante del nombre, willEmo: en la ficha, en la ventana
+  // para cambiarla, en el aviso al cambiarla y en la pausa. Se quitaron todos a petición; el `emoji` sigue en sus datos)
   // En la ficha, bajo el rango: su voluntad (la que tiene, o la innata si no es suyo), qué sube y qué baja, su frase y,
   // si es suyo, el botón para cambiarla con un Sello de Voluntad («✦ Cambiar voluntad», con los sellos que tienes)
   function colWillHtml(id, owned) {
     const wid = Save.willOf(id), V = SS.VOL[wid], innate = wid === SS.willInnate(id);
     return `<div class="cd-will"><div class="cw-h"><img class="cw-emb" src="assets/tienda/voluntad/voluntad.png" alt="" draggable="false"><small>${owned ? 'Voluntad' : 'Voluntad innata'}</small></div>
-      <div class="cw-name">${willEmo(V)}<b>${V.name}</b>${owned && innate ? '<em class="cw-tag">Innata</em>' : ''}</div>
+      <div class="cw-name"><b>${V.name}</b>${owned && innate ? '<em class="cw-tag">Innata</em>' : ''}</div>
       <div class="cw-mods">${willModsHtml(V)}</div>
       <span class="cw-d">${V.desc}</span>
       ${owned ? `<button class="btn cw-btn" id="ch-will"><i class="cw-star">✦</i><span>Cambiar voluntad</span><span class="cw-n">${ic('v_sello')}<b>×${fmt(Save.sellos())}</b></span></button>` : ''}</div>`;
@@ -1569,8 +1570,7 @@
   // Ventana para cambiarla: a la izquierda, las 19 (la actual, «Actual»; la innata, «Innata»; las que no se pueden
   // elegir, apagadas, con el porqué al pasar el ratón); a la derecha, cómo quedan sus estadísticas con la elegida (antes
   // → después, o «Sin cambios»), la actual y la nueva, su frase y el botón, que gasta un sello (sin sellos, lleva a la
-  // Tienda). Elegir otra solo rehace la derecha (la lista no se mueve). (Desde la noche del 10-12-2026, a petición, sin los
-  // emojis de las voluntades: ni en las tarjetas, ni en «Voluntad actual / Nueva voluntad», ni en el aviso al cambiarla)
+  // Tienda). Elegir otra solo rehace la derecha (la lista no se mueve)
   function willDialog(id) {
     const ch = SS.CHARS[id], cur = Save.willOf(id), inn = SS.willInnate(id);
     const card = (X) => {
@@ -3322,7 +3322,7 @@
       <div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${Object.keys(P.passives).map((p) => `<div class="jchip">${ic('p_' + p)}${SS.PASSIVES[p].name} ${P.passives[p]}</div>`).join('') || '<span class="muted">Ninguna todavía</span>'}</div>
       <div class="pz-kind k-spec">Habilidad especial</div><div class="jlist">${P.special && SS.SPECIALS[P.special] ? `<div class="jchip pz-spec" data-tobj="${P.special}" tabindex="0">${ic('s_' + P.special)}${SS.SPECIALS[P.special].name}</div>` : '<span class="muted">Derrota a un jefe para conseguir una</span>'}</div>
       ${pv ? `<div class="pz-kind k-own">Pasiva del personaje</div><div class="jlist"><div class="jchip pz-pas"><b>${pv.name}</b><span>${pasDesc(pv.desc)}</span></div></div>` : ''}
-      ${wv ? `<div class="pz-kind k-own">Voluntad</div><div class="jlist"><div class="jchip pz-pas pz-will"><div class="cw-name">${willEmo(wv)}<b>${wv.name}</b></div><div class="cw-mods">${willModsHtml(wv)}</div></div></div>` : ''}</div>`;
+      ${wv ? `<div class="pz-kind k-own">Voluntad</div><div class="jlist"><div class="jchip pz-pas pz-will"><div class="cw-name"><b>${wv.name}</b></div><div class="cw-mods">${willModsHtml(wv)}</div></div></div>` : ''}</div>`;
   }
   function showResults(res, loadout) {
     const rec = Save.applyRun(res); // { record, prev, best }: récord de tiempo de la cuenta

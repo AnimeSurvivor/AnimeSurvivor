@@ -1006,11 +1006,9 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
      derecha, cómo quedan las estadísticas (antes → después), la actual y la nueva, su frase y el botón.
    - En la Tienda (.shop-will, debajo de «Tus llaves»): los sellos que tienes y los dos que se venden, en tarjetas
      anchas con su dibujo flotando, su frase y su precio (el botón de comprar, el de .btn[data-buy]).
-   Los emojis de las voluntades, con la letra de emojis del sistema (.w-emo): en la ficha y en la pausa. (En la ventana
-   para cambiarla, desde la noche del 10-12-2026, a petición, sin emojis: las tarjetas dejan arriba el sitio de su etiqueta,
-   «Actual» o «Innata», que antes quedaba al lado del emoji)
+   (Hasta la noche del 10-12-2026, cada voluntad llevaba su emoji, .w-emo, con la letra de emojis del sistema: se quitaron
+   a petición, de todas partes. Las tarjetas de la ventana dejan arriba el sitio de su etiqueta, «Actual» o «Innata»)
    ====================================================================================================================== */
-.w-emo { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; font-weight: 400; line-height: 1; font-size-adjust: none; }
 .cw-mods { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 12px; font-size: 12px; font-weight: 800; }
 .cw-mods > span, .wv-m > span { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
 .cw-mods i, .wv-m i { font-style: normal; font-size: .78em; }
@@ -1029,7 +1027,6 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 .cw-emb { width: 34px; height: 31px; object-fit: contain; filter: drop-shadow(0 0 7px rgba(160,90,255,.55)); }
 .cw-h small { font-size: 11px; font-weight: 800; color: var(--tan); text-transform: uppercase; letter-spacing: .06em; }
 .cw-name { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 7px; }
-.cw-name .w-emo { font-size: 18px; }
 .cw-name b { font-size: 16px; font-weight: 900; color: var(--gold); }
 .cw-tag, .wv-tag { font-style: normal; font-size: 10px; font-weight: 800; line-height: 1; padding: 3px 7px; border-radius: 999px; color: var(--tan); background: rgba(255,255,255,.07); border: 1px solid var(--gl-line-2); }
 .cw-d { font-size: 12.5px; font-weight: 650; line-height: 1.35; color: var(--cream); text-wrap: pretty; }
