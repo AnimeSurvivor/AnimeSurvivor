@@ -1450,3 +1450,150 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 .res-reto.ok { color: #ffe6a0; border-color: rgba(255,197,49,.45); background: linear-gradient(90deg, rgba(255,197,49,.14), rgba(255,197,49,.04)); }
 .res-reto .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; font-size: 15px; color: #fff; }
 .res-reto .pill img { width: 24px; height: 24px; }
+
+/* ======================================================================================================================
+   DIFICULTAD Y MAESTRÍA (10-12-2026, a petición, con dos capturas de otro juego; datos en js/data/dificultad.js y
+   js/data/maestria.js, pantallas en js/ui.js)
+   - En la barra superior, la dificultad elegida (#tb-dif: su punto de color, su nombre y su multiplicador) y su
+     desplegable (#dif-drop), como el de la captura: una fila por dificultad con su punto, su nombre y su multiplicador a
+     la derecha; la elegida, en dorado con el borde dorado. Debajo, lo que hace la que tiene el ratón encima.
+   - Al lado, el botón de la Maestría (#tb-mae, cristal dorado con la medalla; en móvil, solo la medalla).
+   - La pantalla de la Maestría (.mae-scr): las cuatro recompensas en cuatro casillas, el buscador, el orden y una fila por
+     personaje con su barra dorada y los iconos de sus recompensas (encendidos, los conseguidos).
+   - Las recompensas: la foto de la cuenta (#tb-profile .tb-face), el título (.mae-tit), el marco dorado (.mae-marco:
+     el del inicio, el de la ficha y la tarjeta de la Colección) y el aura dorada del inicio (.mae-aura; la de la
+     partida la dibuja js/game.js).
+   ====================================================================================================================== */
+#topbar .pill.btn.dif { gap: 7px; padding: 0 12px 0 14px; }
+#tb-dif .dif-nm { font-weight: 850; }
+#tb-dif .dif-mul { font-size: 11px; font-weight: 850; opacity: .7; }
+#tb-dif .caret { width: 14px; height: 14px; stroke-width: 2.2; opacity: .75; transition: transform .35s var(--ease); }
+#tb-dif.on .caret { transform: rotate(180deg); }
+#tb-dif[data-dif="dificil"] { border-color: rgba(255,174,58,.45); }
+#tb-dif[data-dif="pesadilla"] { border-color: rgba(255,84,104,.5); box-shadow: var(--gl-drop-s), 0 0 16px -6px rgba(255,84,104,.7), var(--gl-hi); }
+.dif-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--dc); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dc) 25%, transparent), 0 0 8px color-mix(in srgb, var(--dc) 70%, transparent); }
+#dif-drop { position: fixed; z-index: 20; padding: 0 0 4px; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--r-lg); background: rgba(24,30,52,.92); border: 1px solid rgba(160,190,255,.22);
+  box-shadow: var(--gl-drop), var(--gl-hi); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); animation: glDrop .3s var(--ease); transform-origin: 0 0; }
+#dif-drop.hidden { display: none; }
+#dif-drop .dd-head { padding: 12px 16px 8px; font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--tan); }
+#dif-drop .dif-list { display: flex; flex-direction: column; gap: 4px; padding: 0 8px; }
+.dif-it { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border-radius: 12px; border: 1.5px solid transparent; background: rgba(255,255,255,.03);
+  font: inherit; font-size: 15px; font-weight: 900; color: #fff; text-align: left; cursor: pointer; transition: background .2s, border-color .2s, transform .3s var(--ease-pop); }
+.dif-it:hover, .dif-it:focus-visible { background: rgba(255,255,255,.09); outline: none; }
+.dif-it:active { transform: scale(.98); }
+.dif-it span { flex: 1; }
+.dif-it small { font-size: 13px; font-weight: 900; color: var(--tan); }
+.dif-it.on { color: #ffc531; border-color: #ffc531; background: linear-gradient(90deg, rgba(255,197,49,.16), rgba(255,197,49,.05)); box-shadow: 0 0 16px -6px rgba(255,197,49,.7); }
+.dif-it.on small { color: #ffd46a; }
+.dif-desc { margin: 8px 12px 8px; padding: 9px 12px; border-radius: 12px; background: rgba(0,0,0,.25); font-size: 12.5px; font-weight: 650; line-height: 1.45; color: var(--cream); text-wrap: pretty; }
+.dif-desc b { display: block; margin-bottom: 2px; font-size: 13px; font-weight: 900; }
+/* el botón de la Maestría */
+#topbar .pill.btn.mae { color: #fff2cf; border-color: rgba(242,207,106,.4);
+  background: linear-gradient(180deg, rgba(120,92,40,.5), rgba(80,60,28,.48)); box-shadow: var(--gl-drop-s), 0 0 16px -7px rgba(242,207,106,.5), inset 0 1px 0 rgba(255,236,190,.28); }
+#topbar .pill.btn.mae:hover { filter: brightness(1.1); border-color: rgba(242,207,106,.7); }
+#topbar .pill.btn.mae img { width: 24px; height: 24px; margin: -3px -1px -3px -4px; image-rendering: pixelated; filter: drop-shadow(0 1px 1px rgba(30,16,0,.5)); }
+@media (max-width: 720px) { #topbar #tb-mae { width: 36px; padding: 0; justify-content: center; } #topbar #tb-mae img { margin: 0; } #topbar .pill.btn.dif { padding: 0 9px 0 11px; gap: 6px; } #tb-dif .dif-mul, #tb-dif .caret { display: none; } }
+@media (orientation: landscape) and (max-height: 500px) { #topbar #tb-mae { width: 36px; padding: 0; justify-content: center; } #topbar #tb-mae img { margin: 0; } #topbar .pill.btn.dif { padding: 0 9px 0 11px; gap: 6px; } #tb-dif .dif-mul, #tb-dif .caret { display: none; } }
+/* la foto de la cuenta (la Foto de maestría de un personaje): su cara en un círculo con el borde dorado */
+#tb-profile .tb-face { width: 26px; height: 26px; margin: 0 0 0 -8px; border-radius: 50%; flex: none; background: rgba(0,0,0,.3); box-shadow: 0 0 0 1.5px #ffc531, 0 0 8px rgba(255,197,49,.45); }
+/* el Título de maestro: «Maestro» con la corona, en dorado */
+.mae-tit { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-weight: 900; color: #ffd24a; text-shadow: 0 0 10px rgba(255,197,49,.5); white-space: nowrap; }
+.mae-tit img { width: 14px; height: 14px; image-rendering: pixelated; }
+#hero-card .el .mae-tit { letter-spacing: .12em; }
+#hero-card .el .mae-tit img { width: 12px; height: 12px; margin-top: -2px; }
+.cd-tags .mae-tit { margin-left: 2px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+.cd-tags .mae-tit img { width: 16px; height: 16px; }
+/* el Marco de maestría: un borde dorado con un brillo que lo recorre (y, sin @property, quieto) */
+@property --mae-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes maeSpin { to { --mae-a: 360deg; } }
+#hero-card .frame.mae-marco, .cd-art.frame.mae-marco { border-color: rgba(255,210,90,.75); box-shadow: var(--gl-drop), 0 0 34px -10px rgba(255,197,49,.75), inset 0 1px 0 rgba(255,255,255,.2), inset 0 0 50px -24px rgba(255,197,49,.6); }
+#hero-card .frame.mae-marco::after, .cd-art.frame.mae-marco::after { content: ''; position: absolute; inset: -1px; z-index: 3; pointer-events: none; border-radius: inherit; padding: 3px;
+  background: conic-gradient(from var(--mae-a), #b8801a, #ffe58a, #fff8d8 8%, #ffcf4a 14%, #b8801a 30%, #ffd24a 52%, #fff2b0 58%, #c88a10 72%, #b8801a);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: maeSpin 6s linear infinite; }
+.cd-art.frame.mae-marco { position: relative; }
+.ccard.mae-marco { border-color: #ffcf4a; box-shadow: 0 0 0 1px rgba(255,207,74,.55), 0 0 18px -4px rgba(255,197,49,.65), inset 0 1px 0 rgba(255,240,190,.35); }
+.ccard.mae-marco.sel { box-shadow: 0 0 0 3px rgba(255,207,74,.75), 0 0 22px -4px rgba(255,197,49,.8); }
+/* el Aura de maestro en el inicio: el fondo animado del protagonista, en dorado */
+#hero-card .frame.mae-aura { --fx: #ffc531; --fa: 1.25; }
+/* la pantalla */
+.mae-scr { display: flex; flex-direction: column; gap: 12px; }
+.mae-intro { margin: 0; font-size: 13.5px; font-weight: 650; line-height: 1.45; color: var(--tan); text-wrap: pretty; }
+.mae-tiers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.mae-tier { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px 10px; border-radius: 16px; text-align: center; background: rgba(0,0,0,.22); border: 1px solid var(--gl-line-2); }
+.mae-tier img { width: 30px; height: 30px; margin-bottom: 2px; image-rendering: pixelated; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+.mae-tier b { font-size: 16px; font-weight: 900; color: #ffc531; }
+.mae-tier span { font-size: 12px; font-weight: 800; color: var(--cream); }
+.mae-tier small { margin-top: 3px; font-size: 11px; font-weight: 650; line-height: 1.35; color: var(--tan); text-wrap: pretty; }
+.mae-q { flex: none; display: flex; align-items: center; gap: 8px; }
+.mae-q input[type=text] { flex: 1; min-width: 0; font-size: 14px; }
+.mae-sort { display: flex; flex-wrap: wrap; gap: 6px; }
+.mae-sort .chip { --rc: #ffc531; }
+.mae-list { display: flex; flex-direction: column; gap: 8px; }
+.mae-none { padding: 24px 12px; text-align: center; font-weight: 700; }
+.mae-row { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid var(--gl-line-2); }
+.mae-row.full { border-color: rgba(255,207,74,.45); background: linear-gradient(90deg, rgba(255,197,49,.1), rgba(255,255,255,.03)); }
+.mae-row .rk-av { width: 46px; height: 46px; padding: 0; border-radius: 12px; cursor: pointer; }
+.mae-row .rk-av canvas { width: 100%; height: 100%; display: block; }
+.mae-mid { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.mae-nm { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
+.mae-nm b { font-size: 15px; font-weight: 900; color: #fff; cursor: pointer; overflow: hidden; text-overflow: ellipsis; }
+.mae-nm b:hover { text-decoration: underline; }
+.mae-nm small { font-size: 12px; font-weight: 800; color: var(--tan); }
+.mae-nm .mae-tit { margin-left: 2px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.mae-bar { height: 7px; border-radius: 99px; background: rgba(0,0,0,.4); box-shadow: inset 0 1px 2px rgba(0,0,0,.5); overflow: hidden; }
+.mae-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f5a316, #ffd24a); box-shadow: 0 0 8px rgba(255,197,49,.55); }
+.mae-sub { font-size: 12px; font-weight: 750; color: var(--tan); }
+.mae-ics { display: flex; gap: 6px; }
+.mae-ic { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border-radius: 50%; background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.08); }
+.mae-ic img { width: 18px; height: 18px; image-rendering: pixelated; filter: grayscale(1) brightness(.55); opacity: .55; }
+.mae-ic.on { background: radial-gradient(circle, rgba(255,197,49,.28), rgba(255,197,49,.06)); border-color: rgba(255,207,74,.5); }
+.mae-ic.on img { filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); opacity: 1; }
+button.mae-ic { cursor: pointer; font: inherit; transition: transform .3s var(--ease-pop), box-shadow .2s; }
+button.mae-ic:hover { transform: scale(1.1); }
+button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7); }
+/* en la ficha de la Colección */
+.cd-mae { margin: 10px 0 0; padding: 9px 12px 10px; border-radius: 16px; background: rgba(0,0,0,.2); border: 1px solid rgba(255,207,74,.25); display: flex; flex-direction: column; align-items: stretch; gap: 6px; text-align: center; }
+.cd-mae-h { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+.cd-mae-h img { width: 20px; height: 20px; image-rendering: pixelated; }
+.cd-mae-h b { flex: 1; min-width: 0; text-align: left; font-weight: 900; color: #ffd24a; }
+.cd-mae-p { font-size: 13px; font-weight: 800; color: var(--cream); }
+.cd-mae .mae-ics { justify-content: center; }
+.cd-mae .mae-ic { width: 28px; height: 28px; } .cd-mae .mae-ic img { width: 16px; height: 16px; }
+.cd-mae-n { font-size: 11.5px; font-weight: 700; line-height: 1.35; color: var(--tan); }
+/* en los resultados de la partida */
+.res-dif { font-weight: 900; }
+.res-mae { display: flex; align-items: center; gap: 10px; max-width: 460px; margin: 10px auto 0; padding: 8px 14px; border-radius: 14px; text-align: left; background: rgba(0,0,0,.25); border: 1px solid rgba(255,207,74,.3); }
+.res-mae > img { width: 30px; height: 30px; flex: none; image-rendering: pixelated; }
+.res-mae .rm-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; font-weight: 750; color: var(--cream); }
+.res-mae .rm-t b { color: #ffd24a; font-weight: 900; }
+.res-mae.new { border-color: rgba(255,207,74,.7); background: linear-gradient(90deg, rgba(255,197,49,.18), rgba(255,197,49,.05)); box-shadow: 0 0 22px -8px rgba(255,197,49,.8); }
+.rm-new { display: inline-flex; align-items: center; gap: 6px; font-weight: 900; color: #ffe27a; }
+.rm-new img { width: 20px; height: 20px; image-rendering: pixelated; }
+/* en la partida, encima del reloj */
+#hud-timer .info .hud-dif { font-weight: 900; }
+/* pantallas estrechas y móvil en horizontal */
+@media (max-width: 900px), (max-height: 500px) {
+  .mae-tiers { gap: 6px; }
+  .mae-tier { padding: 7px 4px; } .mae-tier small { display: none; }
+  .mae-tier img { width: 24px; height: 24px; } .mae-tier b { font-size: 14px; } .mae-tier span { font-size: 11px; }
+  .mae-intro { font-size: 12px; }
+  .mae-row { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 9px; padding: 7px 10px 7px 7px; }
+  .mae-row .rk-av { width: 40px; height: 40px; }
+  .mae-ic { width: 26px; height: 26px; } .mae-ic img { width: 15px; height: 15px; }
+  .mae-ics { gap: 4px; }
+}
+/* (escritorio algo estrecho: para que la barra superior siga en una fila con la dificultad y la Maestría, se quedan solo
+   con su icono, por orden, el multiplicador de la dificultad y la Maestría; luego Novedades; y luego el Desafío semanal y
+   Donaciones. Por debajo de 1101 px la barra ya iba en dos filas) */
+@media (max-width: 1440px) and (min-width: 721px) {
+  #tb-dif .dif-mul { display: none; }
+  #topbar #tb-mae { width: 40px; padding: 0; justify-content: center; } #topbar #tb-mae .tb-t { display: none; } #topbar #tb-mae img { margin: 0; }
+}
+@media (max-width: 1320px) and (min-width: 1101px) {
+  #topbar #tb-news { width: 40px; padding: 0; justify-content: center; } #topbar #tb-news .tb-t, #tb-news .caret { display: none; }
+}
+@media (max-width: 1220px) and (min-width: 1101px) {
+  #topbar #tb-reto, #topbar #tb-donate { width: 40px; padding: 0; justify-content: center; } #topbar #tb-reto .tb-t, #topbar #tb-donate .tb-t { display: none; }
+  #topbar .pill.btn.reto img.mic { margin: 0; }
+}

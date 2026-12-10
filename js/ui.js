@@ -497,7 +497,14 @@
     // llaves de la Tienda (desde el 01-12-2026; antes, los tickets): las que tiene de cada tipo, solo las que tiene (sin
     // ninguna, la normal con un 0). Al tocarlo, abre la Tienda
     setHTML($('#tb-keys'), keysPill(d));
-    setHTML($('#tb-profile'), ic('i_user') + d.name + ' <span class="dot"></span>');
+    // (con la Foto de maestría de un personaje elegida como foto de la cuenta, 10-12-2026, su cara en vez del icono)
+    const foto = d.foto && Save.maeHas(d.foto, 'foto') && hasPortrait(d.foto) ? d.foto : null, pf = $('#tb-profile');
+    setHTML(pf, (foto ? `<canvas class="tb-face" data-face="${foto}"></canvas>` : ic('i_user')) + d.name + ' <span class="dot"></span>');
+    const pfc = foto && $('canvas.tb-face', pf); if (pfc && !pfc._drawn) { pfc._drawn = true; drawFace(pfc, foto); }
+    // la dificultad elegida (10-12-2026; ver toggleDif): su punto de color, su nombre y la flecha del desplegable
+    const DF = SS.difOf(Save.dif());
+    setHTML($('#tb-dif'), `<i class="dif-dot" style="--dc:${DF.color}"></i><span class="dif-nm">${DF.name}</span>${DF.mul !== 1 ? `<small class="dif-mul">${SS.difMulTxt(DF)}</small>` : ''}<svg class="caret gi" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg>`);
+    setAttr($('#tb-dif'), 'data-dif', Save.dif());
     // Desafío semanal (10-12-2026): con el punto mientras le quede el intento de esta semana
     const R = SS.desafioSemana && SS.desafioSemana(), rb = $('#tb-reto');
     if (rb) { rb.classList.toggle('hidden', !R); rb.classList.toggle('unread', !!R && !Save.desafio(R).jugado); }
@@ -516,6 +523,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { ic: 'i_maestria', t: 'Tres dificultades y la Maestría', p: 'Elige la dificultad en la barra de arriba: Normal, Difícil (×1,5) o Pesadilla (×2). En Difícil, los enemigos y los jefes tienen un 50 % más de vida y hacen un 50 % más de daño, y ganas un 50 % más de ShuriKoins; en Pesadilla, el doble de todo. Y llega la Maestría, con su botón al lado: cada personaje sube la suya al jugar con él, un punto por cada 6 enemigos derrotados y 25 por cada minuto aguantado (también ×1,5 y ×2). A los 10.000 puntos gana la Foto de maestría (su cara como foto de tu cuenta), a los 25.000 el Título de maestro, a los 50.000 el Marco de maestría, dorado, y a los 100.000 el Aura de maestro, que le acompaña en la partida. Tus partidas de antes ya cuentan.' },
     { ic: 'i_reto', t: '¡Llega el Desafío semanal!', p: 'Cada semana, todos juegan la misma partida: el mismo personaje prestado, sin mejoras, el mismo mapa toda la partida y las mismas condiciones, un clima que potencia unos tipos y debilita los demás y una regla especial. Aguanta 10 minutos y ganas 10 llaves legendarias. Solo hay un intento por semana, y se gasta al empezar. Lo encontrarás con el calendario de la barra de arriba, y su ranking, en Récords.' },
     { ic: 'i_objeto', t: 'Segundo y Tercer objeto en el Entrenamiento', p: 'Dos mejoras nuevas, debajo del Objeto inicial: el Segundo objeto y el Tercer objeto. Cada una te da un hueco más para llevar objetos en la partida. Los que te tocan al derrotar a los jefes de las grietas van llenando los huecos libres y funcionan todos a la vez, cada uno con su recarga. Con todos llenos, cuando un jefe te ofrezca otro, eliges cuál de los tuyos cambias.' },
     { ic: 'i_objeto', t: 'Objetos en la Tienda y dos mejoras nuevas en el Entrenamiento', p: 'La Tienda tiene una sección nueva, Objetos: compra con ShuriKoins la habilidad especial que quieras de las que dan los jefes de las grietas. Se acumulan, y con la nueva mejora Objeto inicial del Entrenamiento eliges con cuál empieza la partida tu personaje, ya puesto desde el primer segundo; cada partida con él gasta uno. Y con Mil Técnicas ya puedes desbloquear el Segundo movimiento inicial: eliges tú la segunda habilidad con la que empiezas en vez de que salga al azar.' },
@@ -729,6 +737,7 @@
     const dd = $('#news-drop'), b = $('#tb-news'); if (!dd) return;
     if (open === undefined) open = dd.classList.contains('hidden');
     if (open) {
+      toggleDif(false); // (el de la dificultad, cerrado)
       // (solo si cambia: con más de 160 novedades, rehacerla cada vez que se abre costaba lo suyo; la lista vuelve arriba,
       // al final)
       setHTML(dd, `<div class="nd-head">Novedades</div><div class="nd-list">${NEWS.map((n, i) => `<div class="nd-item">${newsIcon(n)}<div><div class="nd-t">${n.t}${i === 0 ? ' <span class="tag new">Nuevo</span>' : ''}</div><p>${n.p}</p></div></div>`).join('')}</div>`);
@@ -742,6 +751,37 @@
     dd.classList.toggle('hidden', !open);
     if (open) { const ndl = $('.nd-list', dd); if (ndl && ndl.scrollTop) ndl.scrollTop = 0; }
     b.classList.toggle('on', open); b.setAttribute('aria-expanded', String(open)); b.classList.toggle('unread', !newsSeen());
+  }
+
+  // ---------- Dificultad (10-12-2026, a petición, con la captura de otro juego; datos en js/data/dificultad.js) ----------
+  // Desplegable de la barra superior, como el de la captura: una fila por dificultad, con su punto de color, su nombre y
+  // su multiplicador a la derecha; la elegida, con el borde dorado. Debajo, lo que hace la que tiene el ratón encima (o
+  // la elegida). Al tocar una, se elige (para todas las partidas, hasta que se cambie) y se cierra
+  function toggleDif(open) {
+    const dd = $('#dif-drop'), b = $('#tb-dif'); if (!dd || !b) return;
+    if (open === undefined) open = dd.classList.contains('hidden');
+    if (open) {
+      toggleNews(false);
+      const cur = Save.dif();
+      const desc = (id) => `<b style="color:${SS.difOf(id).color}">${SS.difOf(id).name}</b>${SS.difOf(id).desc}`;
+      dd.innerHTML = `<div class="dd-head">Dificultad</div><div class="dif-list">${SS.DIF_ORDER.map((id) => { const DF = SS.difOf(id); return `<button class="dif-it${id === cur ? ' on' : ''}" type="button" role="option" aria-selected="${id === cur}" data-dif="${id}"><i class="dif-dot" style="--dc:${DF.color}"></i><span>${DF.name}</span><small>${SS.difMulTxt(DF)}</small></button>`; }).join('')}</div><p class="dif-desc">${desc(cur)}</p>`;
+      const r = b.getBoundingClientRect(), w = Math.min(300, window.innerWidth - 20);
+      dd.style.width = w + 'px'; dd.style.top = Math.round(r.bottom + 8) + 'px';
+      dd.style.left = Math.round(Math.max(10, Math.min(window.innerWidth - w - 10, r.left))) + 'px';
+      dd.style.maxHeight = Math.round(Math.max(160, window.innerHeight - r.bottom - 16)) + 'px'; // (en pantallas bajas, se desliza)
+      const ds = $('.dif-desc', dd);
+      $$('.dif-it', dd).forEach((it) => {
+        it.onpointerenter = () => setHTML(ds, desc(it.dataset.dif));
+        it.onfocus = () => setHTML(ds, desc(it.dataset.dif));
+        it.onclick = () => {
+          click(); Save.setDif(it.dataset.dif); toggleDif(false); topbar();
+          const DF = SS.difOf(it.dataset.dif); toast('Dificultad: ' + DF.name + (DF.mul !== 1 ? ' (' + SS.difMulTxt(DF) + ')' : ''), 1800);
+        };
+      });
+      dd.onpointerleave = () => setHTML(ds, desc(Save.dif()));
+    }
+    dd.classList.toggle('hidden', !open);
+    b.classList.toggle('on', open); b.setAttribute('aria-expanded', String(open));
   }
 
   // ---------- Donaciones ----------
@@ -765,17 +805,23 @@
       const x = 10 + ((i * 0.618034) % 1) * 80, d = 3.4 + ((i * 7) % 5) * 0.45, dl = -((i * 1.37) % d), dx = ((i * 5) % 9) - 4;
       return `<i class="hc-sp${i % 3 ? '' : ' b'}" style="--x:${x.toFixed(1)}%;--d:${d.toFixed(2)}s;--dl:${dl.toFixed(2)}s;--dx:${dx * 3}px"></i>`;
     }).join('') + '</div>';
+  // las clases de las recompensas de Maestría del personaje id que se ven en su marco (10-12-2026): mae-marco (el Marco
+  // de maestría, dorado) y mae-aura (el Aura de maestro: el fondo animado del inicio, en dorado), con un espacio delante
+  const maeCls = (id) => { const p = Save.maestria(id).pts; return (SS.maeHas(p, 'marco') ? ' mae-marco' : '') + (SS.maeHas(p, 'aura') ? ' mae-aura' : ''); };
   function renderMenu() {
     const d = D(), ch = SS.CHARS[d.selected];
     topbar();
     // protagonista: marco grande con su animación y una placa de cristal con su nombre y rareza (solo se rehace si
     // cambia: con una pantalla abierta el menú se redibuja a menudo, y así su animación no vuelve a empezar). (Sin
     // personaje, vacío: la placa «Sin personajes · Próximamente» se quitó el 02-12-2026)
-    const hc = $('#hero-card'), hk = ch ? d.selected : '-';
+    // (con sus recompensas de Maestría, 10-12-2026: el Título de maestro junto a la rareza, el Marco de maestría, dorado,
+    // y el Aura de maestro, el fondo animado en dorado y con más chispas; ver maeCls)
+    const hc = $('#hero-card'), mt = ch ? SS.maeTier(Save.maestria(d.selected).pts) : 0, hk = ch ? d.selected + '|' + mt : '-';
     if (hc.dataset.key !== hk) {
       hc.dataset.key = hk;
+      const tit = mt >= 2 ? `<span class="mae-tit">${ic('m_titulo')}Maestro</span>` : '';
       hc.innerHTML = ch
-        ? `<div class="frame rar${ch.rarity}">${heroFx(ch.rarity)}${showArt(d.selected, '', animCycle(d.selected), false, 'idle')}</div><div class="plate glass"><div class="nm" data-txt="${ch.short}">${ch.short}</div><div class="el"><span class="rtext rar${ch.rarity}">${RN(ch.rarity).name}</span></div></div>`
+        ? `<div class="frame rar${ch.rarity}${maeCls(d.selected)}">${heroFx(mt >= 4 ? 5 : ch.rarity)}${showArt(d.selected, '', animCycle(d.selected), false, 'idle')}</div><div class="plate glass"><div class="nm" data-txt="${ch.short}">${ch.short}</div><div class="el"><span class="rtext rar${ch.rarity}">${RN(ch.rarity).name}</span>${tit}</div></div>`
         : '';
     }
     hc.onclick = () => goScreen('collection');
@@ -1395,7 +1441,8 @@
   const colAct = (id, o, use) => (!o ? `<button class="cc-act get" data-get="${id}" aria-label="Conseguir"><span class="lg">Conseguir</span><span class="sh">Obtener</span></button>` : use ? '<span class="cc-act on">En uso</span>' : `<button class="cc-act" data-use="${id}" aria-label="Seleccionar"><span class="lg">Seleccionar</span><span class="sh">Elegir</span></button>`);
   function colCard(id) {
     const d = D(), c = SS.CHARS[id], s = d.chars[id], o = !!(s && s.owned), fav = Save.isFav(id), use = d.selected === id;
-    return `<div class="ccard rar${c.rarity}${o ? '' : ' locked'}${id === colSel ? ' sel' : ''}${use ? ' inuse' : ''}" data-id="${id}" tabindex="0" aria-label="${c.name}">`
+    // (mae-marco: con el Marco de maestría, 10-12-2026, el borde dorado)
+    return `<div class="ccard rar${c.rarity}${o ? '' : ' locked'}${id === colSel ? ' sel' : ''}${use ? ' inuse' : ''}${o && Save.maeHas(id, 'marco') ? ' mae-marco' : ''}" data-id="${id}" tabindex="0" aria-label="${c.name}">`
       + `<div class="cc-art">${photo(id, 'hov')}${colAct(id, o, use)}</div><div class="cc-nm">${c.short}</div>`
       + (o && s.rank ? `<div class="rk-stars">${'★'.repeat(s.rank)}</div>` : '')
       + (use ? '<span class="cur">EN USO</span>' : '') + (o ? '' : `<img class="lock mic" src="${SS.Icons.url('i_lock', 2)}" alt="Bloqueado" draggable="false">`)
@@ -1639,10 +1686,13 @@
     const tipos = nt ? `<div class="cd-tipos"><div class="cd-tp"><small>${nt > 1 ? 'Tipos' : 'Tipo'}</small>${tiposHtml(ch.tipos)}<button class="btn small ghost" id="ch-tipos">Tabla de tipos</button></div></div>` : '';
     // (desde el 04-12-2026, a petición, sin «Cuerpo a cuerpo» / «A distancia» junto a la rareza y sin la descripción del
     // personaje; role y desc siguen en js/data/characters.js, pero ya no se enseñan)
-    return `<div class="cd-art frame rar${ch.rarity}">${showArt(id, 'big' + (owned ? '' : ' silhouette'), animCycle(id), true, true)}</div>
+    // (con el Marco de maestría, su marco dorado; con el Título de maestro, «Maestro» junto a su rareza; y, si ya ha jugado
+    // con él, su maestría: colMaeHtml. 10-12-2026)
+    return `<div class="cd-art frame rar${ch.rarity}${owned ? maeCls(id) : ''}">${showArt(id, 'big' + (owned ? '' : ' silhouette'), animCycle(id), true, true)}</div>
       <div class="cd-name"><h3>${ch.name}</h3><button class="fav big ${fav ? 'on' : ''}" id="ch-fav" title="${fav ? 'Quitar de favoritos' : 'Añadir a favoritos'}">${fav ? '★' : '☆'}</button></div>
-      <div class="cd-tags"><span class="rtag rar${ch.rarity}">${RN(ch.rarity).name}</span><span class="cd-anime" data-ctx="serie">${ic(A.icon)}${A.name}</span></div>
+      <div class="cd-tags"><span class="rtag rar${ch.rarity}">${RN(ch.rarity).name}</span><span class="cd-anime" data-ctx="serie">${ic(A.icon)}${A.name}</span>${owned && Save.maeHas(id, 'titulo') ? `<span class="mae-tit">${ic('m_titulo')}Maestro</span>` : ''}</div>
       ${tipos}
+      ${owned ? colMaeHtml(id) : ''}
       ${colPasivaHtml(id)}
       ${owned ? `<div class="cd-act">${use ? '<span class="cd-inuse">En uso</span>' : '<button class="btn" id="ch-sel">Seleccionar</button>'}</div>
         <div class="cd-stats">${stats.map(([k, v, c]) => `<div${c ? ` class="${c}" title="${c === 'w-up' ? 'Sube por su voluntad' : 'Baja por su voluntad'}"` : ''}><small>${k}</small><b>${v}${c ? `<i>${c === 'w-up' ? '▲' : '▼'}</i>` : ''}</b></div>`).join('')}</div>
@@ -1938,6 +1988,8 @@
     const rb = $('#ch-rank'); if (rb) rb.onclick = () => { if (!Save.spend(SS.rankCost(ch.rarity, st.rank))) { toast('No tienes suficientes ShuriKoins.'); return; } st.rank++; Save.persist(); SS.Audio.sfx('levelup'); toast(ch.short + ' asciende a ' + SS.RANKS[st.rank]); refresh(); };
     const fb = $('#ch-fav'); if (fb) fb.onclick = () => { click(); const on = Save.toggleFav(id); toast(on ? ch.short + ' añadido a favoritos' : ch.short + ' quitado de favoritos'); colFavSync(id, on); };
     const tb = $('#ch-tipos'); if (tb) tb.onclick = tiposDialog;
+    const mb = $('#ch-mae'); if (mb) mb.onclick = () => { click(); openScreen('maestria', { q: ch.short }); }; // (su maestría, 10-12-2026)
+    const cm = $('.cd-mae .mae-ics'); if (cm) { const re = () => { cm.innerHTML = maeIcons(id, Save.maestria(id).pts); maeFotoBind(cm, re); }; maeFotoBind(cm, re); }
     const wb = $('#ch-will'); if (wb) wb.onclick = () => { click(); willDialog(id); };
     for (const b of $$('[data-cpuse]')) b.onclick = () => { click(); pergUse(b.dataset.cpuse, id); };
     for (const b of $$('[data-cpshop]')) b.onclick = () => { click(); openScreen('shop', 'tecnicas:' + b.dataset.cpshop); };
@@ -2838,6 +2890,97 @@
     }).join('');
   }
   // pone las columnas y dibuja la cara de cada fila (recortada de su retrato, como la del HUD: drawFace)
+  // ===== Maestría (10-12-2026, a petición, con la captura de otro juego; datos en js/data/maestria.js) =====
+  // Como la de la captura: arriba, cómo se sube y las cuatro recompensas con sus puntos; debajo, el buscador, el orden
+  // (Maestría, Partidas, Tiempo, Derrotados, Llegadas al jefe final y Nombre) y una fila por cada personaje con el que
+  // se ha jugado: su cara, su nombre («en uso» si es el elegido), una barra dorada hasta su siguiente recompensa (llena
+  // del todo con las cuatro), sus puntos y partidas (y lo del orden elegido, si es otro) y los iconos de las cuatro
+  // recompensas, encendidos los conseguidos. La Foto de maestría conseguida se toca para ponerla (o quitarla) como foto
+  // de la cuenta. Al tocar la cara o el nombre, su ficha en la Colección (y «Volver» vuelve aquí).
+  // maeF: el orden y la búsqueda, que se recuerdan mientras el juego está abierto
+  const maeF = { sort: 'pts', q: '' };
+  const MAE_SORTS = [['pts', 'Maestría'], ['runs', 'Partidas'], ['time', 'Tiempo'], ['kills', 'Derrotados'], ['fin', 'Llegadas a ' + SS.FINAL_BOSS.name], ['name', 'Nombre']];
+  // tiempo aguantado entre varias partidas: «2 h 05 min» o «48 min»
+  const maeTime = (s) => { const m = Math.floor((s || 0) / 60); return m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min' : m + ' min'; };
+  // la barra: lo que lleva hasta su siguiente recompensa (contando desde 0, como en la captura), o llena con las cuatro
+  const maeNext = (p) => SS.MAE_TIERS.find((T) => p < T.pts) || null;
+  const maeBar = (p) => { const N = maeNext(p); return N ? Math.min(100, (p / N.pts) * 100) : 100; };
+  // «4.711 puntos · 11 partidas» (así, entero, para que se traduzca: «{} puntos · {}» y luego «{} partidas» o «1 partida»)
+  const maePtsTxt = (m) => fmt(m.pts) + ' puntos · ' + (m.runs === 1 ? '1 partida' : fmt(m.runs) + ' partidas');
+  // el buscador: sin mayúsculas ni tildes
+  const maeNorm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  // los iconos de las cuatro recompensas de un personaje (la foto, si la tiene, es un botón)
+  function maeIcons(id, p) {
+    const foto = D().foto;
+    return SS.MAE_TIERS.map((T) => {
+      const on = p >= T.pts, cur = T.id === 'foto' && on && foto === id;
+      const tip = T.name + ' · ' + fmt(T.pts) + ' puntos' + (on ? (T.id === 'foto' ? (cur ? ' · Es la foto de tu cuenta: toca para quitarla' : ' · Toca para ponerla como foto de tu cuenta') : ' · Conseguida') : '');
+      return T.id === 'foto' && on
+        ? `<button class="mae-ic on${cur ? ' cur' : ''}" type="button" data-foto="${id}" title="${tip}" aria-label="${tip}" aria-pressed="${cur}">${ic(T.icon)}</button>`
+        : `<span class="mae-ic${on ? ' on' : ''}" title="${tip}">${ic(T.icon)}</span>`;
+    }).join('');
+  }
+  // tocar una Foto de maestría conseguida: la pone como foto de la cuenta (o la quita, si ya lo era)
+  function maeFotoBind(root, after) {
+    $$('[data-foto]', root).forEach((b) => (b.onclick = () => {
+      click(); const id = b.dataset.foto, on = D().foto === id;
+      Save.setFoto(on ? null : id); topbar(); after();
+      toast(on ? 'Has quitado la foto de tu cuenta' : 'Ahora la foto de tu cuenta es la de ' + SS.CHARS[id].short, 2200);
+    }));
+  }
+  // en la ficha de la Colección: su maestría en un recuadro (si ya ha jugado con él), con el botón a la pantalla
+  function colMaeHtml(id) {
+    const m = Save.maestria(id); if (!m.runs) return '';
+    const N = maeNext(m.pts);
+    return `<div class="cd-mae"><div class="cd-mae-h">${ic('i_maestria')}<b>Maestría</b><button class="btn small ghost" id="ch-mae">Ver</button></div>
+      <div class="cd-mae-p">${maePtsTxt(m)}</div>
+      <div class="mae-bar"><i style="width:${maeBar(m.pts).toFixed(1)}%"></i></div>
+      <span class="mae-ics">${maeIcons(id, m.pts)}</span>
+      <small class="cd-mae-n">${N ? 'Siguiente: ' + N.name + ' (' + fmt(N.pts) + ')' : '¡Todas las recompensas conseguidas!'}</small></div>`;
+  }
+  // (arg: { q }, para abrirla ya buscando a un personaje, desde su ficha)
+  SCREENS.maestria = (arg) => {
+    if (arg && arg.q !== undefined) maeF.q = arg.q;
+    const chip = (k, label) => `<button class="chip ${maeF.sort === k ? 'on' : ''}" data-ms="${k}">${label}</button>`;
+    setScreen('Maestría', `<div class="mae-scr">
+      <p class="mae-intro">Juega con un personaje para subir su maestría: un punto por cada ${SS.MAESTRIA.kills} enemigos derrotados y ${SS.MAESTRIA.min} por cada minuto aguantado (×1,5 en Difícil y ×2 en Pesadilla). El desafío semanal no cuenta.</p>
+      <div class="mae-tiers">${SS.MAE_TIERS.map((T) => `<div class="mae-tier" title="${T.desc}">${ic(T.icon)}<b>${fmt(T.pts)}</b><span>${T.name}</span><small>${T.desc}</small></div>`).join('')}</div>
+      <label class="cx-search mae-q">${SVG_FIND}<input type="text" id="mae-q" placeholder="Buscar personaje…" value="${esc(maeF.q)}" autocomplete="off" spellcheck="false" aria-label="Buscar personaje"><button class="cx-x" type="button" title="Borrar la búsqueda" ${maeF.q ? '' : 'hidden'}>✕</button></label>
+      <div class="cx-chips mae-sort">${MAE_SORTS.map(([k, t]) => chip(k, t)).join('')}</div>
+      <div class="mae-list" id="mae-list"></div>
+    </div>`);
+    maeFill();
+    $$('[data-ms]').forEach((b) => (b.onclick = () => { click(); maeF.sort = b.dataset.ms; $$('[data-ms]').forEach((x) => x.classList.toggle('on', x === b)); maeFill(); }));
+    const inp = $('#mae-q'), x = $('.mae-q .cx-x');
+    inp.oninput = () => { maeF.q = inp.value; x.hidden = !inp.value; maeFill(); };
+    x.onclick = (e) => { e.preventDefault(); inp.value = ''; inp.oninput(); inp.focus(); };
+  };
+  function maeFill() {
+    const box = $('#mae-list'); if (!box) return;
+    const d = D(), M = d.maestria || {}, q = maeNorm(maeF.q.trim());
+    const nm = (id) => SS.CHARS[id].short, fits = (id) => !q || maeNorm(SS.CHARS[id].name + ' ' + nm(id)).includes(q);
+    const all = Object.keys(M).filter((id) => SS.CHARS[id] && M[id].runs > 0), ids = all.filter(fits), k = maeF.sort;
+    ids.sort((a, b) => (k === 'name' ? nm(a).localeCompare(nm(b), 'es') : (M[b][k] - M[a][k]) || (M[b].pts - M[a].pts) || nm(a).localeCompare(nm(b), 'es')));
+    if (!ids.length) {
+      box.innerHTML = `<div class="mae-none muted">${all.length ? 'No has jugado con ningún personaje que se llame así.' : 'Aún no has jugado con ningún personaje. ¡Juega una partida para empezar a subir su maestría!'}</div>`;
+      return;
+    }
+    // (lo del orden elegido, detrás de los puntos y las partidas)
+    const extra = (m) => (k === 'time' ? ' · ' + maeTime(m.time) + ' aguantados' : k === 'kills' ? ' · ' + fmt(m.kills) + ' derrotados' : k === 'fin' ? (m.fin === 1 ? ' · 1 llegada a ' + SS.FINAL_BOSS.name : ' · ' + fmt(m.fin) + ' llegadas a ' + SS.FINAL_BOSS.name) : '');
+    box.innerHTML = ids.map((id) => {
+      const c = SS.CHARS[id], m = M[id], N = maeNext(m.pts);
+      return `<div class="mae-row rar${c.rarity}${N ? '' : ' full'}" data-id="${id}">
+        <button class="rk-av rar${c.rarity} mae-go" type="button" data-go="${id}" title="Ver su ficha" aria-label="Ver la ficha de ${c.short}">${hasPortrait(id) ? `<canvas class="rk-face" data-face="${id}"></canvas>` : noArt()}</button>
+        <div class="mae-mid"><div class="mae-nm"><b class="mae-go" data-go="${id}">${c.short}</b>${d.selected === id ? '<small>· en uso</small>' : ''}${SS.maeHas(m.pts, 'titulo') ? `<span class="mae-tit">${ic('m_titulo')}Maestro</span>` : ''}</div>
+          <div class="mae-bar" title="${N ? fmt(m.pts) + ' de ' + fmt(N.pts) + ' para ' + N.name : '¡Todas las recompensas conseguidas!'}"><i style="width:${maeBar(m.pts).toFixed(1)}%"></i></div>
+          <div class="mae-sub">${maePtsTxt(m)}${extra(m)}</div></div>
+        <div class="mae-ics">${maeIcons(id, m.pts)}</div></div>`;
+    }).join('');
+    $$('canvas[data-face]', box).forEach((cv) => drawFace(cv, cv.dataset.face));
+    $$('[data-go]', box).forEach((b) => (b.onclick = () => { click(); openScreen('collection', b.dataset.go); }));
+    maeFotoBind(box, maeFill);
+  }
+
   function rkFill(runs) {
     const box = $('#rk-cols'); if (!box) return;
     box.innerHTML = rkColsHtml(runs);
@@ -3154,7 +3297,8 @@
     // (en el Desafío semanal, no: el personaje va prestado y sin mejoras)
     const want = reto ? null : Save.startObj(cid), special = reto ? null : Save.useStartObj(cid);
     if (want && !special) toast('No te queda ningún objeto «' + SS.SPECIALS[want].name + '»: empiezas sin él. Cómpralo en la Tienda.', 3500);
-    game = new SS.Game({ canvas: $('#game'), save: d, charId: cid, loadout, special, reto: reto || null, ui: UI, onEnd: (res) => showResults(res, loadout) });
+    // (dif: la dificultad elegida en la barra superior, 10-12-2026; el Desafío semanal, siempre en Normal)
+    game = new SS.Game({ canvas: $('#game'), save: d, charId: cid, loadout, special, reto: reto || null, dif: reto ? 'normal' : Save.dif(), ui: UI, onEnd: (res) => showResults(res, loadout) });
     // joystick táctil (tamaño y sitio de Ajustes → Controles) y, en el botón del dash, su tecla; apuntando con el ratón
     // (Ajustes → Accesibilidad), el puntero en cruz
     gameSettingsApply();
@@ -3210,10 +3354,12 @@
     const zone = G.inRift ? G.inRift.def : G.terrainDef || {}, bosses = G.stats.bossKills.length + G.stats.riftWins.length;
     // (se monta solo al cambiar de terreno; después solo cambian los dos números: con muchos derrotados, rehacer sus
     // iconos varias veces por segundo también costaba; 28-11-2026)
-    const infoEl = hudQ('#hud-timer .info'), shell = (zone.color || '') + '|' + (zone.name || '');
+    // (y, en Difícil y Pesadilla, su nombre en su color delante: 10-12-2026)
+    const GD = G.dif && G.dif.mul !== 1 ? SS.difOf(G.difId) : null;
+    const infoEl = hudQ('#hud-timer .info'), shell = (zone.color || '') + '|' + (zone.name || '') + '|' + (GD ? G.difId : '');
     if (infoEl.dataset.v !== shell) {
       infoEl.dataset.v = shell;
-      infoEl.innerHTML = `<span class="ter" style="color:${zone.color || 'var(--cream)'}">${zone.name || ''}</span><span title="Enemigos derrotados">${ic('i_skull')}<span class="n-k"></span></span><span title="Jefes derrotados">${ic('i_kurama')}<span class="n-b"></span></span>`;
+      infoEl.innerHTML = `${GD ? `<span class="hud-dif" style="color:${GD.color}" title="Dificultad">${GD.name}</span>` : ''}<span class="ter" style="color:${zone.color || 'var(--cream)'}">${zone.name || ''}</span><span title="Enemigos derrotados">${ic('i_skull')}<span class="n-k"></span></span><span title="Jefes derrotados">${ic('i_kurama')}<span class="n-b"></span></span>`;
       infoEl._k = $('.n-k', infoEl); infoEl._b = $('.n-b', infoEl); infoEl._kv = infoEl._bv = null;
     }
     const kv = fmt(G.stats.kills); if (infoEl._kv !== kv) { infoEl._kv = kv; infoEl._k.textContent = kv; }
@@ -3454,16 +3600,21 @@
   // (res.desafio: era el Desafío semanal, 10-12-2026: lo suyo arriba, con el premio, y en vez de «Jugar de nuevo», su
   // ranking: solo hay un intento)
   function showResults(res, loadout) {
-    const rec = Save.applyRun(res); // { record, prev, best }: récord de tiempo de la cuenta
+    const rec = Save.applyRun(res); // { record, prev, best, mae }: récord de tiempo de la cuenta (y la maestría ganada)
+    // (la dificultad y la maestría, 10-12-2026: en Difícil y Pesadilla, su nombre junto al personaje; y los puntos de
+    // maestría que ha ganado el personaje, con su barra y, si ha llegado a una recompensa, cuál)
+    const RF = SS.difOf(res.dif), difTag = RF.mul !== 1 ? ` · <span class="res-dif" style="color:${RF.color}">${RF.name} ${SS.difMulTxt(RF)}</span>` : '';
+    const MA = rec.mae, maeHtml = MA ? `<div class="res-mae${MA.nuevas.length ? ' new' : ''}">${ic('i_maestria')}<div class="rm-t"><span>Maestría de ${SS.CHARS[res.charId].short}: <b>+${fmt(MA.add)}</b> (${fmt(MA.pts)} puntos)</span><div class="mae-bar"><i style="width:${maeBar(MA.pts).toFixed(1)}%"></i></div>${MA.nuevas.map((T) => `<span class="rm-new">${ic(T.icon)}¡${T.name} conseguida!</span>`).join('')}</div></div>` : '';
     const RD = res.desafio, retoHtml = RD ? `<div class="res-reto${RD.meta ? ' ok' : ''}">${ic('i_reto')}<span>${RD.premio ? '¡Desafío semanal superado!' : RD.meta ? 'Desafío semanal superado (el premio de esta semana ya era tuyo)' : 'Desafío semanal: no has llegado a la meta (' + clock(SS.DESAFIO.meta) + ')'}</span>${RD.premio ? Object.keys(SS.DESAFIO.premio).map((k) => `<b class="pill res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${SS.DESAFIO.premio[k]}</b>`).join('') : ''}</div>` : '';
     const best = Object.entries(res.stats.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 4);
     const nm = (k) => (SS.JUTSU[k] ? SS.JUTSU[k].name : k === 'bomba' ? 'Sello explosivo gigante' : k === 'nero' ? 'Ayuda de Nero' : k === 'bunshin' ? 'Kage Bunshin' : k === 'amaterasu' ? 'Amaterasu' : k === 'godspeed' ? 'Godspeed' : k === 'potclean' ? 'Potclean' : k === 'rika' ? 'Rika' : k === 'sylph' ? 'Sylph' : k === 'zeus' ? 'Zeus' : k === 'enma' ? 'Enma' : k);
-    const m = modal(`<div class="panel mbox"><h2 style="color:${res.win ? '#ffd84a' : '#ff8a8a'}">${res.win ? '¡Has aguantado hasta el final!' : 'Has caído en combate'}</h2><div class="muted">${SS.CHARS[res.charId].short} · Has sobrevivido ${clock(res.time)}</div>${retoHtml}
+    const m = modal(`<div class="panel mbox"><h2 style="color:${res.win ? '#ffd84a' : '#ff8a8a'}">${res.win ? '¡Has aguantado hasta el final!' : 'Has caído en combate'}</h2><div class="muted">${SS.CHARS[res.charId].short} · Has sobrevivido ${clock(res.time)}${difTag}</div>${retoHtml}
       <div class="res-time ${rec.record ? 'rec' : ''}"><b>${clock(res.time)}</b><span>${rec.record ? '¡Nuevo récord de tiempo!' + (rec.prev ? ' Antes: ' + clock(rec.prev) : '') : 'Récord: ' + clock(rec.best)}</span></div>
       ${res.stats.finalDmg !== undefined ? `<div class="res-fin"><b>${fmt(res.stats.finalDmg)}</b>de daño a ${SS.FINAL_BOSS.name} mientras sobrevivías</div>` : ''}
       <div class="res-stats"><div><b>${fmt(res.kills)}</b>Enemigos</div><div><b>${res.lvl}</b>Nivel</div><div><b>${res.stats.bossKills.length}</b>Jefes</div><div><b>${res.stats.riftWins.length}</b>Grietas</div><div><b>${res.stats.ramen}</b>Ramen</div></div>
       <div class="row" style="justify-content:center;gap:24px"><div class="pill t24">${ic('ryo')} +${fmt(res.ryo)}</div>${Object.keys(res.keys || {}).filter((k) => res.keys[k] > 0 && SS.KEY[k]).map((k) => `<div class="pill t24 res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${res.keys[k]}</div>`).join('')}</div>
-      <div class="muted t12" style="margin-top:6px">Botín ${fmt(res.ryoParts.botin)} · Tiempo ${fmt(res.ryoParts.tiempo)} · Bajas ${fmt(res.ryoParts.bajas)}${res.ryoParts.victoria ? '<span> · Llegar al final ' + fmt(res.ryoParts.victoria) + '</span>' : ''}${res.ryoParts.fortuna ? '<span> · Codicia de Nami ' + fmt(res.ryoParts.fortuna) + '</span>' : ''}${res.ryoParts.pasiva ? '<span> · <span>' + res.ryoParts.pasivaName + '</span> ' + fmt(res.ryoParts.pasiva) + '</span>' : ''}</div>
+      <div class="muted t12" style="margin-top:6px">Botín ${fmt(res.ryoParts.botin)} · Tiempo ${fmt(res.ryoParts.tiempo)} · Bajas ${fmt(res.ryoParts.bajas)}${res.ryoParts.victoria ? '<span> · Llegar al final ' + fmt(res.ryoParts.victoria) + '</span>' : ''}${res.ryoParts.fortuna ? '<span> · Codicia de Nami ' + fmt(res.ryoParts.fortuna) + '</span>' : ''}${res.ryoParts.pasiva ? '<span> · <span>' + res.ryoParts.pasivaName + '</span> ' + fmt(res.ryoParts.pasiva) + '</span>' : ''}${res.ryoParts.dificultad ? '<span> · <span>' + RF.name + '</span> ' + fmt(res.ryoParts.dificultad) + '</span>' : ''}</div>
+      ${maeHtml}
       ${best.length ? `<div class="jlist" style="justify-content:center;margin-top:10px">${best.map(([k, v]) => `<div class="jchip">${SS.JUTSU[k] ? ic('j_' + k) : k === 'bunshin' ? ic('s_kageBunshin') : k === 'nero' ? ic('s_nero') : k === 'amaterasu' ? ic('s_mangekyo') : k === 'godspeed' ? ic('s_godspeed') : k === 'potclean' ? ic('s_potclean') : k === 'rika' ? ic('s_rika') : k === 'sylph' ? ic('s_sylph') : k === 'zeus' ? ic('s_zeus') : k === 'enma' ? ic('s_enma') : ic('i_bolt')}${nm(k)}: <b class="yellow">${fmt(v)}</b></div>`).join('')}</div>` : ''}
       <p class="muted t12">${res.win ? '¡Llegar al minuto 30 te da una llave única! Úsala para abrir una caja única en la Tienda.' : 'Abre cajas en la Tienda para ampliar tu Colección y usa los ShuriKoins en Entrenamiento.'}</p>
       <div class="row r-btns" style="margin-top:12px"><button class="btn big" id="r-menu">Volver al menú</button>${RD ? '<button class="btn big blue" id="r-rank">Ranking del desafío</button>' : '<button class="btn big blue" id="r-again">Jugar de nuevo</button>'}</div></div>`);
@@ -3959,6 +4110,14 @@
     $('#tb-profile').onclick = () => goScreen('settings');
     $('#tb-keys').onclick = () => { click(); goScreen('shop', 'cajas'); }; // (las llaves: a las cajas)
     $('#tb-reto').onclick = () => { click(); retoDialog(); }; // (el Desafío semanal, 10-12-2026)
+    // (la dificultad y la Maestría, 10-12-2026: su desplegable, que también sale de #menu para verse encima del panel, y
+    // su pantalla)
+    $('#tb-dif').onclick = () => { click(); toggleDif(); };
+    document.body.appendChild($('#dif-drop'));
+    document.addEventListener('pointerdown', (e) => { if (!(e.target.closest && e.target.closest('#tb-dif, #dif-drop'))) toggleDif(false); });
+    window.addEventListener('resize', () => toggleDif(false));
+    $('#tb-mae').onclick = () => { click(); goScreen('maestria'); };
+    $('#tb-mae-ic').src = SS.Icons.url('i_maestria', 3);
     $('#tb-news').onclick = () => { click(); toggleNews(); };
     // el desplegable de Novedades sale de #menu (que queda debajo del panel de las pantallas) para verse por encima
     // de él; se cierra al tocar fuera, con Esc o al cambiar el tamaño de la ventana
@@ -3974,6 +4133,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || e.repeat || e.defaultPrevented) return;
       if (shown('#news-drop')) { toggleNews(false); return; }
+      if (shown('#dif-drop')) { toggleDif(false); return; }
       if (shown('#dialog')) { e.preventDefault(); click(); closeDialog(); return; }
       if (shown('#game-wrap') || shown('#case-anim') || !shown('#screen')) return;
       if (!curScreen || curScreen === 'login' || $('#scr-back').style.visibility === 'hidden') return;

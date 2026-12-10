@@ -30,6 +30,14 @@
       // { semana (la clave de su lunes), at (cuándo empezó), premio (si ya ha ganado el de esa semana), res (cómo le fue:
       // { time, kills, lvl }; sin res, empezó y no llegó a terminar) }. null si nunca lo ha jugado
       desafio: null,
+      // dif: la dificultad elegida para las partidas (10-12-2026; 'normal', 'dificil' o 'pesadilla': ver
+      // js/data/dificultad.js). Se cambia en el desplegable de la barra superior
+      dif: 'normal',
+      // maestria: la maestría de cada personaje (10-12-2026; ver js/data/maestria.js): { id: { pts (sus puntos), runs (sus
+      // partidas), time (los segundos aguantados entre todas), kills (los enemigos derrotados), fin (las veces que ha
+      // llegado al jefe final) } }. Solo los que ya han jugado alguna partida. foto: el personaje cuya Foto de maestría
+      // es la foto de la cuenta (null: el icono de siempre)
+      maestria: {}, foto: null,
       // cada personaje: owned, rank, loadout (su técnica inicial elegida, [id]; con el Segundo movimiento inicial, la
       // segunda va en second, desde el 10-12-2026), veto (las habilidades que tiene selladas con el Fūinjutsu, desde el
       // 09-12-2026; ver Save.sealed), objeto (el objeto con el que empieza la partida, con el Objeto inicial, desde el
@@ -80,13 +88,26 @@
   const RUNS_MAX = 500, RUNS_TOP = 50;
   // una partida tal como se guarda: cuándo, con quién, cuánto aguantó (s), a cuántos derrotó, su nivel y si llegó al minuto 30
   // (des: la semana del Desafío semanal, si fue una partida del desafío, 10-12-2026: esas solo salen en su ranking)
-  const runOf = (h) => Object.assign({ at: h.at || 0, char: h.char, time: Math.floor(h.time || 0), kills: h.kills || 0, lvl: h.lvl || 1, win: !!h.win }, h.des ? { des: String(h.des) } : null);
+  // (y dif: la dificultad, si no fue Normal, 10-12-2026)
+  const runOf = (h) => Object.assign({ at: h.at || 0, char: h.char, time: Math.floor(h.time || 0), kills: h.kills || 0, lvl: h.lvl || 1, win: !!h.win }, h.des ? { des: String(h.des) } : null, h.dif && h.dif !== 'normal' && SS.DIFICULTADES && SS.DIFICULTADES[h.dif] ? { dif: h.dif } : null);
   function pruneRuns(runs) {
     if (runs.length <= RUNS_MAX) return runs;
     const keep = new Set();
     for (const k of ['kills', 'time']) runs.slice().sort((a, b) => b[k] - a[k]).slice(0, RUNS_TOP).forEach((r) => keep.add(r));
     let room = RUNS_MAX - keep.size;
     return runs.filter((r) => keep.has(r) || room-- > 0);
+  }
+  // la maestría de cada personaje sumando las partidas runs (las guardadas para Récords: las cuentas de antes del
+  // 10-12-2026 empiezan con ella), sin las del Desafío semanal y en Normal (aún no había dificultades)
+  function maeFromRuns(runs) {
+    const out = {};
+    for (const r of runs) {
+      if (!r || r.des || !SS.CHARS[r.char]) continue;
+      const m = out[r.char] || (out[r.char] = { pts: 0, runs: 0, time: 0, kills: 0, fin: 0 });
+      const t = Math.max(0, Math.floor(+r.time || 0)), k = Math.max(0, Math.floor(+r.kills || 0));
+      m.pts += SS.maePts(k, t); m.runs++; m.time += t; m.kills += k; if (r.win) m.fin++;
+    }
+    return out;
   }
   // las llaves de la mision o el logro (llaves: { llave: cuántas }) en la cuenta d
   function addKeys(d, llaves) { for (const k in llaves || {}) if (SS.KEY[k] && llaves[k] > 0) d.keys[k] = (d.keys[k] || 0) + llaves[k]; }
@@ -127,6 +148,12 @@
     }
     // (Desafío semanal, 10-12-2026: las cuentas de antes no lo han jugado nunca)
     if (!d.desafio || typeof d.desafio !== 'object' || typeof d.desafio.semana !== 'string') d.desafio = null;
+    // (Dificultades y Maestría, 10-12-2026: las cuentas de antes juegan en Normal y empiezan con la maestría de las
+    // partidas que siguen en Récords, en Normal, sin las del Desafío semanal: ver maeFromRuns)
+    if (!SS.DIFICULTADES || !SS.DIFICULTADES[d.dif]) d.dif = 'normal';
+    if (!d.maestria || typeof d.maestria !== 'object') d.maestria = maeFromRuns(Array.isArray(d.runs) ? d.runs : Array.isArray(d.history) ? d.history : []);
+    for (const id in d.maestria) { const m = d.maestria[id]; if (!SS.CHARS[id] || !m || typeof m !== 'object') { delete d.maestria[id]; continue; } for (const k of ['pts', 'runs', 'time', 'kills', 'fin']) m[k] = Math.max(0, Math.floor(+m[k] || 0)); }
+    if (d.foto !== null && !(d.foto && d.maestria[d.foto] && SS.maeHas(d.maestria[d.foto].pts, 'foto'))) d.foto = null;
     // Hasta el 29-11-2026 solo se guardaban las 30 últimas partidas (d.history, para «Últimas partidas»): pasan a d.runs
     if (!Array.isArray(d.runs) && Array.isArray(d.history)) d.runs = d.history.map(runOf);
     delete d.history;
@@ -636,10 +663,33 @@
       // semana, para su ranking)
       const des = res.desafio && res.desafio.semana;
       if (des && d.desafio && d.desafio.semana === des) d.desafio.res = { time: secs, kills: s.kills, lvl: res.lvl };
-      d.runs.unshift(runOf({ at: Date.now(), char: res.charId, kills: s.kills, lvl: res.lvl, win: res.win, time: secs, des }));
+      d.runs.unshift(runOf({ at: Date.now(), char: res.charId, kills: s.kills, lvl: res.lvl, win: res.win, time: secs, des, dif: res.dif }));
       d.runs = pruneRuns(d.runs);
+      // maestría del personaje (10-12-2026; ver js/data/maestria.js): sus puntos, con el premio de la dificultad, y lo
+      // demás (sin el Desafío semanal: el personaje va prestado)
+      let mae = null;
+      if (!des && SS.CHARS[res.charId]) {
+        const m = d.maestria[res.charId] || (d.maestria[res.charId] = { pts: 0, runs: 0, time: 0, kills: 0, fin: 0 });
+        const before = m.pts, add = SS.maePts(s.kills, secs, SS.difOf(res.dif).premio);
+        m.pts += add; m.runs++; m.time += secs; m.kills += s.kills; if (res.win) m.fin++;
+        // (las recompensas que acaba de ganar, para avisar en los resultados)
+        mae = { add, pts: m.pts, nuevas: SS.MAE_TIERS.filter((T) => before < T.pts && m.pts >= T.pts) };
+      }
       this.persist();
-      return { record, prev, best: st.bestTime };
+      return { record, prev, best: st.bestTime, mae };
+    },
+    // ---- Dificultad y Maestría (10-12-2026; ver js/data/dificultad.js y js/data/maestria.js) ----
+    // la dificultad elegida ('normal', 'dificil' o 'pesadilla') y elegir otra
+    dif() { return (this.data && SS.DIFICULTADES[this.data.dif]) ? this.data.dif : 'normal'; },
+    setDif(id) { if (!this.data || !SS.DIFICULTADES[id]) return false; this.data.dif = id; this.persist(); return true; },
+    // la maestría del personaje id: { pts, runs, time, kills, fin } (todo a 0 si no ha jugado con él)
+    maestria(id) { const m = this.data && this.data.maestria && this.data.maestria[id]; return m ? m : { pts: 0, runs: 0, time: 0, kills: 0, fin: 0 }; },
+    // si el personaje id tiene la recompensa de maestría t ('foto', 'titulo', 'marco' o 'aura')
+    maeHas(id, t) { return SS.maeHas(this.maestria(id).pts, t); },
+    // la foto de la cuenta: la Foto de maestría del personaje id (null: la de siempre). false si no la tiene
+    setFoto(id) {
+      if (id !== null && !this.maeHas(id, 'foto')) return false;
+      this.data.foto = id; this.persist(); return true;
     },
     // ---- Rankings de Récords ----
     // Las partidas de todas las cuentas de este dispositivo (cada una con player, el nombre de su cuenta). No hay

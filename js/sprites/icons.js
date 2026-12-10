@@ -38,6 +38,15 @@
   }
   function xpScroll(c) { return I((P) => { P.rect(4, 4, 8, 8, '#f2e6c8'); P.rect(4, 4, 8, 1, '#fff6dc'); P.rect(2, 3, 2, 10, c); P.rect(12, 3, 2, 10, c); P.line(6, 7, 10, 7, dark(c, 0.3), 1); P.line(6, 9, 9, 9, dark(c, 0.3), 1); P.set(3, 2, light(c, 0.4)); P.set(13, 2, light(c, 0.4)); }, 16, 16); }
 
+  // medalla con su cinta (las de la Maestría, 10-12-2026): la cinta en V de dos colores arriba y el disco de metal abajo,
+  // con un aro más oscuro y una estrella clara en el centro
+  function medal(P, m, md, ra, rb) {
+    P.poly([[3, 0], [7, 0], [9.5, 7], [6, 7]], ra); P.poly([[9, 0], [13, 0], [10, 7], [6.5, 7]], rb);
+    P.line(4, 0, 7, 6, light(ra, 0.35), 1);
+    P.circle(8, 10.5, 5.2, md); P.circle(8, 10.5, 4.2, m);
+    star(P, 8, 10.7, 3.2, 1.4, 5, light(m, 0.55), -Math.PI / 2);
+    P.set(6, 8, light(m, 0.7));
+  }
   const list = {
     // ---------- Jutsus ----------
     // botín (sello explosivo)
@@ -176,6 +185,28 @@
     // (Accesibilidad: hasta el 07-12-2026 era un globo, i_globe; desde entonces, el dibujo del usuario)
     i_access: I((P) => { P.circle(8, 8, 7, '#3a8dff'); P.ring(8, 8, 4, 1, '#9ad0ff'); P.line(8, 1, 8, 15, '#9ad0ff', 1); P.line(1, 8, 15, 8, '#9ad0ff', 1); }),
     i_info: I((P) => { P.circle(8, 8, 7, '#3a8dff'); P.rect(7, 7, 2, 5, '#ffffff'); P.rect(7, 4, 2, 2, '#ffffff'); }),
+    // Maestría (10-12-2026; ver js/data/maestria.js): i_maestria, su botón de la barra superior (una medalla dorada con la
+    // cinta morada y roja), y las cuatro recompensas: m_foto (una foto con un personaje sobre fondo de cielo), m_titulo
+    // (una corona dorada con joyas), m_marco (la medalla de plata, con la cinta azul) y m_aura (la medalla de oro, con la
+    // cinta roja, entre rayos de luz)
+    i_maestria: I((P) => medal(P, '#ffc531', '#c88a10', '#8a5ae0', '#e0303a')),
+    m_foto: I((P) => {
+      P.rect(1, 1, 14, 14, '#f4f0e6'); P.rect(2, 2, 12, 9, '#7cc8ff'); P.rect(2, 2, 12, 2, '#a8dcff');
+      P.circle(11.5, 4.5, 1.6, '#ffd84a'); P.rect(2, 9, 12, 2, '#5ac85a');
+      P.circle(7, 5.5, 1.8, '#f3c49c'); P.rect(6, 3.5, 2, 1, '#3a2a4a'); P.rect(5, 7, 4, 3, '#e0303a'); P.rect(5, 10, 4, 1, '#3a2a4a');
+      P.rect(1, 12, 14, 3, '#f4f0e6'); P.line(4, 13, 11, 13, '#c8c0b0', 1);
+    }),
+    m_titulo: I((P) => {
+      P.poly([[1.5, 13], [1.5, 4.5], [5, 8.5], [8, 2.5], [11, 8.5], [14.5, 4.5], [14.5, 13]], '#ffc531');
+      P.rect(2, 11, 12, 3, '#d89a18'); P.line(3, 12, 13, 12, '#ffe27a', 1);
+      P.circle(2, 4, 1.3, '#e0303a'); P.circle(8, 2, 1.3, '#3a8dff'); P.circle(14, 4, 1.3, '#e0303a');
+      P.set(5, 12, '#e0303a'); P.set(8, 12, '#3ecf5a'); P.set(11, 12, '#e0303a'); P.line(8, 5, 8, 9, '#fff2a0', 1);
+    }),
+    m_marco: I((P) => medal(P, '#d8dee8', '#8a93a3', '#3a8dff', '#2a5ab8')),
+    m_aura: I((P) => {
+      star(P, 8, 10.5, 7.8, 5, 12, '#ffe27a', 0.13);
+      medal(P, '#ffc531', '#c88a10', '#e0303a', '#a81a2a');
+    }),
     // (Reliquias dimensionales: se quitaron el 21-11-2026, sus iconos en _retirado/reliquias-dimensionales/; r_kyubi, que
     // siguió para unas entradas de Novedades, el 02-12-2026. Los símbolos de clan, c_*, de Naruto, One Piece, Dragon Ball
     // y Jujutsu Kaisen, también el 02-12-2026, con los clanes)

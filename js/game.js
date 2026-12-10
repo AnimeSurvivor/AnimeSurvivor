@@ -518,6 +518,14 @@
       const R = cfg.reto || null;
       this.reto = R; this.clima = R ? SS.CLIMAS[R.clima] || null : null; this.regla = R ? SS.REGLAS[R.regla] || {} : {};
       this.retoMeta = false; // (si ya ha llegado a la meta del desafío: ver retoTick)
+      // Dificultad (cfg.dif, 10-12-2026; ver js/data/dificultad.js): multiplica la vida de los enemigos y de los jefes
+      // (spawnFoe, spawnBoss), el daño que te hacen (hurtPlayer) y los ShuriKoins (endRun), sobre lo que ya tienen. El
+      // Desafío semanal, siempre en Normal
+      this.difId = R || !SS.DIFICULTADES || !SS.DIFICULTADES[cfg.dif] ? 'normal' : cfg.dif;
+      this.dif = SS.difOf ? SS.difOf(this.difId) : { hp: 1, dmg: 1, premio: 1 };
+      // Aura de maestro (Maestría, 10-12-2026; ver js/data/maestria.js y drawMaeAura): si el personaje la tiene (en el
+      // Desafío semanal, no: va prestado)
+      this.maeAura = !R && !!(SS.Save && SS.Save.maeHas && SS.Save.maeHas(cfg.charId, 'aura'));
       const T0 = R ? SS.TERRAINS[R.mapa] || SS.TERRAINS[0] : SS.TERRAINS[0];
       const pre = !R && nextRun && nextRun.biome === T0.biome ? nextRun : null; if (!R) nextRun = null;
       this.seed = R ? R.seed : pre ? pre.seed : (Math.random() * 1e9) | 0;
@@ -1263,6 +1271,7 @@
         this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 6, r1: 22, c: '#cfefff', life: 0.25 });
         return;
       }
+      if (!lethal && this.dif.dmg !== 1) dmg *= this.dif.dmg; // (la dificultad: ×1,5 en Difícil y ×2 en Pesadilla)
       const red = S.armor / (S.armor + 15);
       let d = lethal ? P.hp : Math.max(1, dmg * tm * (this.clima ? SS.climaMul(this.clima, tp) : 1) * (1 - red)); // (y el clima del Desafío semanal)
       if (!lethal && S.dmgIn) d = Math.max(1, d * (1 - S.dmgIn)); // (−10 % de la Arena Protectora de Gaara; +8 % del Dedo de Sukuna)
@@ -1598,6 +1607,7 @@
         set, dead: false, deadT: 0, deadDur: Math.min(1.4, dead ? dead.dur : 0.5) + 0.35,
         hitCd: new Map(), wallT: 0, side: 0,
       };
+      if (this.dif.hp !== 1) e.hp = e.hpMax = e.hp * this.dif.hp; // (la dificultad: más vida)
       this.enemies.push(e);
       return e;
     }
@@ -2177,6 +2187,7 @@
         tipos: B.tipos || [], // sus tipos (tabla de tipos; SS.BOSS_TIPOS): sus golpes y patrones son del principal
         col: B.color || (this.inRift ? this.inRift.def.color : '#ffb04a'), // su color: aura y proyectiles
       };
+      if (this.dif.hp !== 1) e.hp = e.hpMax = e.hp * this.dif.hp; // (la dificultad: más vida)
       this.boss = e;
       this.addFx({ type: 'smoke', x, y: y - 20, life: 0.7, size: 2 });
       this.cam.shake = 6;
@@ -3117,13 +3128,16 @@
       const fortuna = Math.round(base * (this.S.fortuna || 0));
       // y la habilidad pasiva que da más (Suerte del Campeón, de Mr. Satán: +20 %), también aparte (ryoParts.pasiva)
       const pasiva = Math.round(base * (this.S.gold || 0));
-      const total = base + fortuna + pasiva;
+      // y la dificultad (10-12-2026): +50 % en Difícil y el doble en Pesadilla, también aparte (ryoParts.dificultad)
+      const dificultad = Math.round(base * ((this.dif.premio || 1) - 1));
+      const total = base + fortuna + pasiva + dificultad;
       // llaves de la Tienda: las recogidas en la partida y, si llegó al minuto 30, la única que da siempre (desde el
       // 01-12-2026; antes, 2 tickets). Las dos están ya en stats.keys (collect, summonFinal)
       const keys = Object.assign({}, this.stats.keys);
       const result = {
         win, charId: this.cfg.charId, kills: this.stats.kills, time: this.time, lvl: P.lvl,
-        ryo: total, ryoParts: { botin: Math.round(this.stats.ryo), tiempo: timeRyo, victoria: clearRyo, bajas: killRyo, fortuna, pasiva, pasivaName: pasiva ? this.pasName : '' },
+        ryo: total, ryoParts: { botin: Math.round(this.stats.ryo), tiempo: timeRyo, victoria: clearRyo, bajas: killRyo, fortuna, pasiva, pasivaName: pasiva ? this.pasName : '', dificultad },
+        dif: this.difId, // (la dificultad de la partida: para los Récords y los puntos de maestría, js/save.js)
         keys, stats: this.stats, attacks: P.attacks.map((a) => ({ id: a.id, lvl: a.lvl })), passives: Object.assign({}, P.passives), special: P.special,
         // (Desafío semanal: su semana, si llegó a la meta y si con eso ganó el premio, que ya está en la cuenta)
         desafio: this.reto ? { semana: this.reto.semana, meta: this.retoMeta, premio: !!this.stats.retoPremio } : null,
@@ -3224,7 +3238,7 @@
       for (const it of list) {
         if (it.k === 0) { ctx.globalAlpha = na; this.world.drawProp(ctx, it.o, cx, cy); ctx.globalAlpha = 1; }
         else if (it.k === 1) this.drawEnemy(ctx, it.o, cx, cy);
-        else if (it.k === 2) { this.drawAura(ctx, cx, cy, false); this.drawSand(ctx, cx, cy, false); this.drawPlayer(ctx, cx, cy); this.drawAura(ctx, cx, cy, true); this.drawSand(ctx, cx, cy, true); this.drawEyes(ctx, cx, cy); this.drawSeed(ctx, cx, cy); this.drawPlayerZone(ctx, cx, cy); }
+        else if (it.k === 2) { this.drawMaeAura(ctx, cx, cy, false); this.drawAura(ctx, cx, cy, false); this.drawSand(ctx, cx, cy, false); this.drawPlayer(ctx, cx, cy); this.drawAura(ctx, cx, cy, true); this.drawSand(ctx, cx, cy, true); this.drawEyes(ctx, cx, cy); this.drawSeed(ctx, cx, cy); this.drawPlayerZone(ctx, cx, cy); this.drawMaeAura(ctx, cx, cy, true); }
         else if (it.k === 5) this.drawChest(ctx, it.o, cx, cy);
         else if (it.k === 6) this.drawFinal(ctx, it.o, cx, cy);
         else if (it.k === 7) this.drawNero(ctx, it.o, cx, cy);
@@ -3334,6 +3348,48 @@
     // capas: detrás del personaje (front false: un halo rojo que suma luz, el manto relleno y su borde claro) y delante
     // (front true: un velo rojo muy suave, para que se le vea dentro del manto, y las burbujas). 'ssj' (Super Saiyan):
     // drawSsjAura. H: la altura del personaje (la de su fotograma en reposo), a la que se ajusta el aura
+    // Aura de maestro (Maestría, 10-12-2026: la recompensa de los 100.000 puntos de un personaje; ver this.maeAura). Detrás
+    // de él (front false): un resplandor dorado que le envuelve de los pies a la cabeza y respira, un óvalo de luz a sus
+    // pies y una onda que sale de él cada 1,6 s. Y chispas doradas que suben a su alrededor, unas por detrás y otras por
+    // delante (las del lado de la cámara), con los píxeles del tamaño de los del suelo (0,5 px del juego), como el fuego
+    // de la lava (drawPlayerZone); las más rápidas, en vertical, como llamitas
+    drawMaeAura(ctx, cx, cy, front) {
+      const P = this.P; if (!this.maeAura || !P.set || P.hp <= 0 || this.over) return;
+      const t = this.realTime, x = P.x - cx, y = P.y - cy, H = this.auraH(P.set), h2 = SS.PX.hash2, u = 0.5, snap = (v) => Math.round(v / u) * u;
+      const op = ctx.globalAlpha, br = 0.8 + 0.2 * Math.sin(t * 2.4);
+      if (!front) {
+        // (el resplandor del cuerpo: un óvalo alto, más claro en el centro)
+        // (sumando luz, lighter: brilla sobre cualquier suelo)
+        const yb = y - H * 0.42, rb = H * 0.72;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(x, yb); ctx.scale(0.72, 1);
+        const gb = ctx.createRadialGradient(0, 0, 0, 0, 0, rb);
+        gb.addColorStop(0, 'rgba(255,214,90,' + 0.42 * br + ')'); gb.addColorStop(0.55, 'rgba(255,170,30,' + 0.2 * br + ')'); gb.addColorStop(1, 'rgba(255,150,20,0)');
+        ctx.fillStyle = gb; ctx.beginPath(); ctx.arc(0, 0, rb, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        // (el óvalo de los pies y la onda, que crece y se apaga)
+        const rx = 16;
+        ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.36);
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx * 1.5);
+        g.addColorStop(0, 'rgba(255,240,170,' + 0.85 * br + ')'); g.addColorStop(0.5, 'rgba(255,200,60,' + 0.45 * br + ')'); g.addColorStop(1, 'rgba(255,170,40,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx * 1.5, 0, Math.PI * 2); ctx.fill();
+        const ph = (t / 1.6) % 1;
+        ctx.globalAlpha = op * (1 - ph) * 0.9; ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(0, 0, rx * (0.55 + ph * 1.05), 0, Math.PI * 2); ctx.stroke();
+        ctx.restore(); ctx.globalAlpha = op;
+      }
+      // chispas: 14, cada una a su ritmo, subiendo desde los pies hasta algo más arriba de su cabeza
+      for (let i = 0; i < 14; i++) {
+        const sp = 0.5 + h2(i, 3, 7) * 0.5, ph = (t * sp + i * 0.37) % 1, n = Math.floor(t * sp + i * 0.37);
+        const a = h2(i, n, 11) * Math.PI * 2, inFront = Math.sin(a) > 0;
+        if (inFront !== !!front) continue;
+        const px = x + Math.cos(a) * (7 + h2(n, i, 13) * 8), py = y + Math.sin(a) * 3 - ph * (H + 12);
+        ctx.globalAlpha = op * (ph < 0.12 ? ph / 0.12 : 1 - (ph - 0.12) / 0.88);
+        ctx.fillStyle = ph < 0.3 ? '#fff2a0' : ph < 0.65 ? '#ffcf3a' : '#f59a10';
+        if (sp > 0.85) ctx.fillRect(snap(px), snap(py), 1, 3); // (llamita)
+        else { const s = ph < 0.5 ? 2 : 1.5; ctx.fillRect(snap(px), snap(py), s, s); }
+      }
+      ctx.globalAlpha = op;
+    }
     // la altura del personaje (px del juego), la de su fotograma en reposo: a ella se ajustan las auras y la cúpula de arena
     auraH(set) {
       if (set._auraH === undefined) { const f = SS.Anim.frame(set, 'idle', 0); set._auraH = f && f.ay ? (f.ay * this.pxScale(set)) / set.k : 46; }
