@@ -1569,12 +1569,13 @@
   // Ventana para cambiarla: a la izquierda, las 19 (la actual, «Actual»; la innata, «Innata»; las que no se pueden
   // elegir, apagadas, con el porqué al pasar el ratón); a la derecha, cómo quedan sus estadísticas con la elegida (antes
   // → después, o «Sin cambios»), la actual y la nueva, su frase y el botón, que gasta un sello (sin sellos, lleva a la
-  // Tienda). Elegir otra solo rehace la derecha (la lista no se mueve)
+  // Tienda). Elegir otra solo rehace la derecha (la lista no se mueve). (Desde la noche del 10-12-2026, a petición, sin los
+  // emojis de las voluntades: ni en las tarjetas, ni en «Voluntad actual / Nueva voluntad», ni en el aviso al cambiarla)
   function willDialog(id) {
     const ch = SS.CHARS[id], cur = Save.willOf(id), inn = SS.willInnate(id);
     const card = (X) => {
       const off = SS.willBlocked(id, X.id), tag = X.id === cur ? '<em class="wv-tag">Actual</em>' : X.id === inn ? '<em class="wv-tag inn">Innata</em>' : '';
-      return `<button class="wv${X.id === cur ? ' cur on' : ''}${off ? ' off' : ''}" data-w="${X.id}"${off ? ` title="${off}"` : ''}>${tag}${willEmo(X)}<b>${X.name}</b><span class="wv-m">${willModsHtml(X, true)}</span></button>`;
+      return `<button class="wv${X.id === cur ? ' cur on' : ''}${off ? ' off' : ''}" data-w="${X.id}"${off ? ` title="${off}"` : ''}>${tag}<b>${X.name}</b><span class="wv-m">${willModsHtml(X, true)}</span></button>`;
     };
     const m = dialog(`<div class="panel mbox will-box" data-id="${id}">
       <div class="wd-h"><img class="wd-emb" src="assets/tienda/voluntad/voluntad.png" alt="" draggable="false"><div class="wd-t"><small>Cambiar voluntad</small><h2>${ch.name}</h2><span class="muted">Elige la voluntad que quieres despertar: cada cambio gasta un Sello de Voluntad y dura hasta que la vuelvas a cambiar.</span></div><div class="wd-have" title="Sellos de Voluntad">${ic('v_sello')}<b>×${fmt(Save.sellos())}</b></div></div>
@@ -1589,7 +1590,7 @@
         const r = Save.setWill(id, wid);
         if (!r.ok) { toast(r.msg); return; }
         SS.Audio.sfx('levelup'); closeDialog();
-        toast(`<span>${ch.short} despierta la voluntad</span> ${willEmo(SS.VOL[wid])}<b>${SS.VOL[wid].name}</b>`);
+        toast(`<span>${ch.short} despierta la voluntad</span> <b>${SS.VOL[wid].name}</b>`);
         refresh();
       };
       const shop = $('#wd-shop', prev); if (shop) shop.onclick = () => { click(); closeDialog(); openScreen('shop', 'sellos'); };
@@ -1611,7 +1612,7 @@
     else if (n < 1) { btn = `<button class="btn blue wd-go" id="wd-shop">${ic('v_sello')}<span>Conseguir Sellos en la Tienda</span></button>`; note = 'No tienes Sellos de Voluntad.'; }
     else { btn = `<button class="btn green wd-go" id="wd-go"><i class="cw-star">✦</i><span>Cambiar voluntad</span><span class="cw-n">${ic('v_sello')}<b>×${fmt(n)}</b></span></button>`; note = n === 1 ? 'Gastarás tu único Sello de Voluntad.' : `Gastarás 1 de tus ${fmt(n)} Sellos de Voluntad.`; }
     return `<div class="wd-stats">${stats}</div>
-      <div class="wd-cmp"><div class="wd-was"><small>Voluntad actual</small><div class="wd-wn">${willEmo(C)}<b>${C.name}</b></div></div><i class="wd-arrow">→</i><div class="wd-new"><small>Nueva voluntad</small><div class="wd-wn">${willEmo(V)}<b>${V.name}</b></div><div class="cw-mods">${willModsHtml(V)}</div></div></div>
+      <div class="wd-cmp"><div class="wd-was"><small>Voluntad actual</small><div class="wd-wn"><b>${C.name}</b></div></div><i class="wd-arrow">→</i><div class="wd-new"><small>Nueva voluntad</small><div class="wd-wn"><b>${V.name}</b></div><div class="cw-mods">${willModsHtml(V)}</div></div></div>
       <p class="wd-d">${V.desc}</p>
       ${note ? `<p class="wd-note${why ? ' bad' : ''}">${note}</p>` : ''}
       <div class="row wd-btns"><button class="btn ghost" id="wd-close">Cerrar</button>${btn}</div>`;
@@ -2253,11 +2254,12 @@
   // Secciones (10-12-2026, a petición): la Tienda va en dos pestañas (las de Ajustes y el Entrenamiento: .set-tabs .atab).
   // «Cajas»: tus llaves y las cajas, con sus filtros. «Objetos y sellos»: los objetos y los Sellos de Voluntad. Se
   // recuerda la abierta mientras el juego está abierto; al llegar desde otro sitio se abre la que toca (SCREENS.shop).
-  // Desde el 10-12-2026, una tercera, «Técnicas»: los Pergaminos de Técnicas (shopPergHtml)
+  // Desde el 10-12-2026, una tercera, «Técnicas»: los Pergaminos de Técnicas (shopPergHtml). El icono de «Objetos y
+  // sellos», desde la noche del 10-12-2026, el pergamino con lazo rojo del usuario (i_objsellos; antes, el de los objetos)
   const SHOP_TABS = [['cajas', 'Cajas'], ['objetos', 'Objetos y sellos'], ['tecnicas', 'Técnicas']];
   let shopTab = 'cajas';
   const shopTabIcon = (k) => (k === 'cajas' ? `<img class="mic" src="${SS.boxImg('naruto', 'legendaria', true)}" alt="" draggable="false">`
-    : k === 'tecnicas' ? '<img class="mic" src="assets/tienda/pergaminos/oscuro.png" alt="" draggable="false">' : ic('i_objeto'));
+    : k === 'tecnicas' ? '<img class="mic" src="assets/tienda/pergaminos/oscuro.png" alt="" draggable="false">' : ic('i_objsellos'));
   const SHOP_ALL = { id: 'all', name: 'Todos', icon: 'i_album', color: '#ffd84a' };
   // «¡Nuevo ninja!», «¡Nuevo pirata!»… (frases enteras, para poder traducirlas: js/i18n.js)
   const NEW_TXT = { naruto: '¡Nuevo ninja!', onepiece: '¡Nuevo pirata!', dragonball: '¡Nuevo guerrero!', jjk: '¡Nuevo hechicero!' };
@@ -2392,16 +2394,17 @@
     const q = $('#oi-eq', m); if (q) q.onclick = () => { click(); Save.setStartObj(id, o); toast(ch.short + ' empezará con ' + X.name); shopObjSync(); shopObjInfo(o); };
   }
   // ---- Pergaminos de Técnicas (10-12-2026, a petición; datos en js/data/pergaminos.js, lógica en js/save.js) ----
-  // La pestaña «Técnicas» de la Tienda: arriba, qué son y cuántos tienes; debajo, tres vistas (pergF.view): «Tienda»
-  // (los que se venden hoy, SS.pergHoy, con la cuenta atrás hasta que cambian a medianoche), «Inventario» (los que tienes
-  // sin usar, con el botón de usarlos, se vendan hoy o no) y «Aprendidas» (las técnicas que ya han aprendido tus
-  // personajes). Cada pergamino es una tarjeta (.pg) con su dibujo (el del tipo de su técnica) en un marco de ese color,
-  // cuántos tienes, su nombre, su tipo, las caras de sus personajes compatibles y su precio (en el Inventario, «Usar»). Al
-  // tocarla, su ventana (pergInfo): la técnica, los compatibles y cómo está cada uno, comprar 1 o 5 (si se vende hoy) y
-  // usarlo. Usarlo (pergUse) es elegir a quién se la enseña y confirmar. (Hasta la tarde del 10-12-2026 se vendían todos a
-  // la vez, con rarezas y un filtro de rareza: se quitaron a petición)
+  // La pestaña «Técnicas» de la Tienda: arriba, qué son y cuántos tienes; debajo, dos vistas (pergF.view): «Tienda»
+  // (los que se venden hoy, SS.pergHoy, con la cuenta atrás hasta que cambian a medianoche) e «Inventario» (los que
+  // tienes sin usar, con el botón de usarlos, se vendan hoy o no). Cada pergamino es una tarjeta (.pg) con su dibujo (el
+  // del tipo de su técnica) en un marco de ese color, cuántos tienes, su nombre, su tipo, las caras de sus personajes
+  // compatibles y su precio (en el Inventario, «Usar»). Al tocarla, su ventana (pergInfo): la técnica, los compatibles y
+  // cómo está cada uno, comprar 1 o 5 (si se vende hoy) y usarlo. Usarlo (pergUse) es elegir a quién se la enseña y
+  // confirmar. (Hasta la tarde del 10-12-2026 se vendían todos a la vez, con rarezas y un filtro de rareza: se quitaron a
+  // petición. Hasta esa noche, una tercera vista, «Aprendidas», con las técnicas que ya habían aprendido tus personajes:
+  // se quitó a petición; se siguen viendo en la ficha de cada uno, en la Colección)
   const pergF = { view: 'tienda' }; // (se recuerda mientras el juego está abierto)
-  const PERG_VIEWS = [['tienda', 'Tienda'], ['inv', 'Inventario'], ['learned', 'Aprendidas']];
+  const PERG_VIEWS = [['tienda', 'Tienda'], ['inv', 'Inventario']];
   const pergImgHtml = (p, cls = 'pg-img') => `<img class="${cls}" src="${SS.pergImg(p)}" alt="" draggable="false">`;
   // (su color, el de su tipo: --tc, el brillo; --rc, el marco)
   const pergStyle = (p) => { const T = SS.TIPOS[SS.pergTipo(p)]; return T ? ` style="--tc:${T.color};--rc:${T.color}"` : ''; };
@@ -2410,8 +2413,6 @@
   // las caras de los personajes (lienzos: se dibujan ya puestos, pergFaces)
   const pergFace = (id) => (hasPortrait(id) ? `<canvas class="face" data-face="${id}" title="${SS.CHARS[id].short}"></canvas>` : noArt('face'));
   function pergFaces(root) { for (const cv of $$('canvas[data-face]:not([data-drawn])', root)) { cv.dataset.drawn = 1; drawFace(cv, cv.dataset.face); } }
-  // las técnicas que han aprendido todos tus personajes ([personaje, técnica]: para «Aprendidas»)
-  const pergLearnedAll = () => SS.CHAR_ORDER.flatMap((id) => Save.learned(id).map((j) => [id, j]));
   function pergTile(p, inv) {
     const n = Save.pergCount(p.id), who = SS.pergChars(p), price = SS.pergPrecio(p), can = Save.pergTargets(p.id).length;
     const whoTxt = who.length === 1 ? SS.CHARS[who[0]].short : who.length + ' personajes compatibles';
@@ -2424,24 +2425,12 @@
       + `<div class="pg-who"><span class="pg-faces">${who.slice(0, 4).map(pergFace).join('')}${who.length > 4 ? `<i>+${who.length - 4}</i>` : ''}</span><small>${whoTxt}</small></div>`
       + act + '</div>';
   }
-  function pergLearnedHtml() {
-    const l = pergLearnedAll();
-    if (!l.length) return '<div class="pg-none muted">Ninguno de tus personajes ha aprendido todavía una técnica con un pergamino.</div>';
-    return `<div class="pg-lrn-list">${l.map(([id, j]) => {
-      const J = SS.JUTSU[j], ch = SS.CHARS[id];
-      return `<div class="pg-lrn"${J.tipo && SS.TIPOS[J.tipo] ? ` style="--tc:${SS.TIPOS[J.tipo].color}"` : ''}>${pergFace(id)}<div class="pg-lrn-b"><b class="rtext rar${ch.rarity}">${ch.short}</b><span class="pg-lrn-t"><button type="button" class="sk-ic" data-sk="${j}" aria-label="${J.name}">${ic('j_' + j)}</button><span><b>${J.name}</b>${tipoHtml(J.tipo, 'xs')}</span></span><small class="pg-ok">✓ Aprendida mediante pergamino</small></div></div>`;
-    }).join('')}</div>`;
-  }
   function shopPergHtml() {
-    const hoy = SS.pergHoy(), inv = pergF.view === 'inv', n = Save.pergCount(), nl = pergLearnedAll().length;
-    const cnt = { tienda: hoy.length, inv: n, learned: nl };
-    let body;
-    if (pergF.view === 'learned') body = pergLearnedHtml();
-    else {
-      const list = inv ? SS.pergList().filter((p) => Save.pergCount(p.id) > 0) : hoy;
-      body = list.length ? `<div class="pg-list">${list.map((p) => pergTile(p, inv)).join('')}</div>`
-        : `<div class="pg-none muted">${inv ? 'No tienes pergaminos. Cómpralos en la Tienda con ShuriKoins.' : 'Hoy no hay pergaminos a la venta.'}</div>`;
-    }
+    const hoy = SS.pergHoy(), inv = pergF.view === 'inv', n = Save.pergCount();
+    const cnt = { tienda: hoy.length, inv: n };
+    const list = inv ? SS.pergList().filter((p) => Save.pergCount(p.id) > 0) : hoy;
+    const body = list.length ? `<div class="pg-list">${list.map((p) => pergTile(p, inv)).join('')}</div>`
+      : `<div class="pg-none muted">${inv ? 'No tienes pergaminos. Cómpralos en la Tienda con ShuriKoins.' : 'Hoy no hay pergaminos a la venta.'}</div>`;
     return `<section class="panel shop-perg" id="shop-perg"><div class="sk-h"><img class="pg-emb" src="assets/tienda/pergaminos/oscuro.png" alt="" draggable="false"><h3>Pergaminos de Técnicas</h3><span class="muted">Enseñan a un personaje compatible una técnica que no es de su tipo, para siempre. La técnica conserva su tipo, sus efectividades, sus estadísticas y sus niveles, y el personaje no cambia de tipo ni de resistencias. Cada pergamino se gasta al usarlo, siempre fuera de las partidas.</span><span class="sw-have"><img src="assets/tienda/pergaminos/oscuro.png" alt="" draggable="false"><span>Tienes</span><b>${fmt(n)}</b></span></div>`
       + `<div class="pg-bar"><div class="cx-chips pg-views">${PERG_VIEWS.map(([k, t]) => `<button class="chip ${pergF.view === k ? 'on' : ''}" data-pview="${k}">${t}<i class="pg-cnt">${fmt(cnt[k])}</i></button>`).join('')}</div>`
       // (en la Tienda, cuándo cambian: la cuenta atrás, que va sola, pergTimer)
@@ -2478,7 +2467,6 @@
       c.onclick = () => { click(); pergInfo(c.dataset.pinfo); };
       c.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); c.click(); } };
     }
-    bindColSkills(box); // (las técnicas de «Aprendidas»: su ficha flotante)
     pergTimer();
   }
   // compra n del pergamino pid: los que tienes y los botones se ponen al día
