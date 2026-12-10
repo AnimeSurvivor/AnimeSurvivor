@@ -1114,10 +1114,6 @@
         this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 6, r1: 22, c: '#cfefff', life: 0.25 });
         return;
       }
-      // Arena Protectora de Gaara (habilidad especial con block): con su bloqueo listo, el golpe no hace nada (blockHit).
-      // Como la esquiva, no para los golpes mortales
-      const sp = P.special && SS.SPECIALS && SS.SPECIALS[P.special];
-      if (!lethal && sp && sp.block && P.blockCd <= 0) { this.blockHit(sp.block, src); return; }
       const red = S.armor / (S.armor + 15);
       let d = lethal ? P.hp : Math.max(1, dmg * tm * (1 - red));
       if (!lethal && S.dmgIn > 0) d = Math.max(1, d * (1 - S.dmgIn)); // (−10 % de la Arena Protectora de Gaara)
@@ -1128,6 +1124,11 @@
         const k = Math.min(0.6, this.pasSum('dmgIn', (f) => (!f.from || f.from.includes(tp)) && (!f.near || near) && (!f.eff || tm > 1) && this.pasHp(f)));
         d = Math.max(1, d * (1 - k));
       }
+      // Arena Protectora de Gaara (habilidad especial con block): con su bloqueo listo, el ataque que le dejaría sin vida
+      // no hace nada (blockHit). También el mordisco y el contacto del jefe final (lethal), y antes que volver a la vida
+      // con su pasiva (10-12-2026, a petición: solo ante un ataque mortal; unos minutos antes, cualquier golpe)
+      const sp = P.special && SS.SPECIALS && SS.SPECIALS[P.special];
+      if (d >= P.hp && sp && sp.block && P.blockCd <= 0) { this.blockHit(sp.block, src); return; }
       P.hp -= d; P.inv = 0.45; P.hitT = 0.18; P.hurtT = P.set && P.set.anims.hurt ? P.set.anims.hurt.dur : 0.25; P.lastHurt = this.time;
       this.stats.dmgTaken = (this.stats.dmgTaken || 0) + d;
       this.num(P.x, P.y - 38, Math.round(d), tm > 1 ? TIPO_NUM.hurtEff : tm < 1 ? TIPO_NUM.hurtWeak : '#ff5a5a', tm > 1);
