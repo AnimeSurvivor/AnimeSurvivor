@@ -832,11 +832,12 @@
   // (el más cercano a él, dentro de su radio de detección) cada 0,1 s; mientras no hay ninguno, sigue recto
   function homing(G, p, dt) {
     let T = p.target;
-    if (T && (T.dead || T.hp <= 0)) T = p.target = null;
+    // (si atraviesa enemigos, con la Unión Diabólica: tras dar a su blanco, busca otro al que no haya dado)
+    if (T && (T.dead || T.hp <= 0 || p.hit.has(T))) T = p.target = null;
     if (!T) {
       if ((p.look -= dt) > 0) return;
       p.look = 0.1;
-      T = p.target = G.nearest(p.x, p.y + p.h, p.seek);
+      T = p.target = G.nearest(p.x, p.y + p.h, p.seek, p.hit);
       if (!T) return;
     }
     let d = Math.atan2(bodyY(T) - p.y, T.x - p.x) - p.a;
