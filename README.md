@@ -310,9 +310,12 @@ todos juegan la misma partida durante la semana. Datos en `js/data/desafio.js`.
   semana (`Save.desafioPremio`). La partida sigue después de la meta.
 - **Un intento por semana**: se gasta al empezar (`Save.desafioEmpezar`), aunque se abandone la partida o se cierre el
   juego. Se guarda en la cuenta (`d.desafio`: semana, intento, premio y resultado).
-- **Dónde**: el botón de la bandera de la barra de arriba (`#tb-reto`, con un punto mientras no se ha jugado) abre la
+- **Dónde**: el botón del calendario de la barra de arriba (`#tb-reto`, con un punto mientras no se ha jugado) abre la
   ventana del desafío (`retoDialog` en `js/ui.js`); su ranking es el periodo «Desafío semanal» de Récords (solo las
   partidas del desafío de esta semana, que no cuentan en los demás periodos). Los rankings son de este dispositivo.
+- **Icono** (`i_reto`): un calendario con una casilla marcada entre laureles dorados, diseño del usuario (original en
+  `assets/ui/src/icons/i_reto.png`, a 128 px en `assets/ui/icons/i_reto.png`). Sale en el botón, la ventana, Récords,
+  los resultados y Novedades.
 
 ## Tabla de tipos
 

@@ -1360,8 +1360,9 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 
 /* ======================================================================================================================
    DESAFÍO SEMANAL (10-12-2026, a petición; datos en js/data/desafio.js, pantallas en js/ui.js)
-   - En la barra superior, su botón (#tb-reto): cristal violeta con la bandera y, mientras queda el intento de la
-     semana, el punto rojo de aviso (.unread). En móvil, solo la bandera.
+   - En la barra superior, su botón (#tb-reto): cristal violeta con su icono (i_reto, el calendario entre laureles
+     del usuario; hasta el 10-12-2026 por la noche, una bandera) y, mientras queda el intento de la semana, el punto
+     rojo de aviso (.unread). En móvil, solo el icono.
    - Su ventana (.rt-box), como la de la referencia: el título con «Volver», qué es, el personaje prestado en su marco
      (animado) y a su lado lo de la semana, el aviso del intento único (amarillo) y los dos botones (Jugar, dorado; y el
      ranking).
@@ -1372,7 +1373,7 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
   background: linear-gradient(180deg, rgba(104,80,190,.55), rgba(70,52,140,.5));
   box-shadow: var(--gl-drop-s), 0 0 18px -6px rgba(160,130,255,.6), inset 0 1px 0 rgba(230,220,255,.3); }
 #topbar .pill.btn.reto:hover { filter: brightness(1.1); border-color: rgba(196,176,255,.7); }
-#topbar .pill.btn.reto .gi { color: #ffd76a; }
+#topbar .pill.btn.reto img.mic { width: 26px; height: 26px; margin: -4px -1px -4px -4px; filter: drop-shadow(0 1px 1px rgba(20,4,40,.5)); }
 #tb-reto.hidden { display: none; }
 @media (max-width: 720px) { #topbar #tb-reto { width: 36px; padding: 0; justify-content: center; } }
 @media (orientation: landscape) and (max-height: 500px) { #topbar #tb-reto { width: 36px; padding: 0; justify-content: center; } }
@@ -1382,7 +1383,7 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 #dialog > .rt-box { margin: auto; }
 .rt-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
 .mbox .rt-head h2 { display: flex; align-items: center; gap: 9px; margin: 0; flex: 1; min-width: 0; color: #fff; }
-.rt-head h2 .gi { width: 24px; height: 24px; color: #ffd76a; flex: none; }
+.rt-head h2 img.mic { width: 34px; height: 34px; margin: -5px 0; flex: none; filter: drop-shadow(0 2px 2px rgba(20,4,40,.5)); }
 .rt-intro { margin: 0 0 14px; font-size: 13.5px; font-weight: 650; line-height: 1.45; color: var(--tan); text-wrap: pretty; }
 .rt-main { display: flex; gap: 18px; align-items: stretch; }
 .rt-art { flex: none; width: 190px; min-height: 210px; align-self: center; display: flex; align-items: flex-end; justify-content: center; padding: 8px; border-radius: 22px;
@@ -1439,13 +1440,13 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 .rk-reto.hidden { display: none; }
 .rkr-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; font-weight: 750; color: var(--cream); }
 .rkr-t > b { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: #d9ccff; }
-.rkr-t > b .gi { width: 15px; height: 15px; color: #ffd76a; }
+.rkr-t > b img.mic { width: 18px; height: 18px; margin: -2px 0; }
 .rkr-ch { font-weight: 900; color: #fff; } .rkr-cond { color: #ffd24a; font-weight: 850; }
 .rkr-t small { font-size: 11.5px; font-weight: 750; color: var(--tan); }
-.chip .gi { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; color: #ffd76a; }
+.chip img.mic { width: 17px; height: 17px; margin: -3px 4px -3px -2px; vertical-align: -3px; }
 /* (los resultados de su partida) */
 .res-reto { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 10px auto 0; padding: 7px 14px; max-width: 560px; border-radius: 14px; font-size: 14px; font-weight: 850; color: var(--tan); background: rgba(0,0,0,.25); border: 1px solid var(--gl-line-2); }
-.res-reto .gi { width: 18px; height: 18px; color: #ffd76a; }
+.res-reto > img.mic { width: 24px; height: 24px; margin: -4px 0; }
 .res-reto.ok { color: #ffe6a0; border-color: rgba(255,197,49,.45); background: linear-gradient(90deg, rgba(255,197,49,.14), rgba(255,197,49,.04)); }
 .res-reto .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; font-size: 15px; color: #fff; }
 .res-reto .pill img { width: 24px; height: 24px; }
