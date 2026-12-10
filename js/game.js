@@ -188,6 +188,19 @@
   // rojo oscuro (edge) a los pies del enemigo, como las de las quemaduras pero negras, y su silueta oscurecida
   // parpadeando (tint: color y opacidad, como FOE_BURN)
   const AMAT = { fill: '#0c0408', edge: '#7a0a1e', core: '#3a0a2a', tint: { c: '#14000c', a: 0.45 } };
+  // La Semilla del Ermitaño al comérsela (seedTick, drawSeed): su icono, de size px del juego, sube rise px sobre la
+  // cabeza en life s, creciendo al aparecer y desvaneciéndose al final
+  const SEED_FX = { img: new Image(), size: 13, rise: 10, life: 0.9 };
+  SEED_FX.img.src = 'assets/specials/semilla/icono.png';
+  // La marca del Scouter Saiyan en el punto débil de los élites y los jefes (drawScouter): una mira verde, como la del
+  // cristal del scouter (un círculo de r px del juego con cuatro marcas, que gira despacio y late), en el centro de su
+  // cuerpo; en los jefes, big veces más grande
+  const SCOUTER = { r: 3.2, big: 2.2, c: '#7dff3a', dark: 'rgba(8,30,4,0.85)', spin: 1.2 };
+  // El aura del Godspeed de Killua (drawGodspeed; fracciones de la altura del personaje): n rayos pequeños azules y
+  // blancos que saltan alrededor de su cuerpo (una elipse de rx × ry, con su centro a cy sobre los pies), fps veces por
+  // segundo cambian de sitio; detrás, un halo azul que suma luz (glow). Las descargas en los enemigos (shockHit): un
+  // rayo que cae sobre ellos (zap) en life s
+  const GODSPEED = { n: 3, cy: 0.45, rx: 0.3, ry: 0.5, fps: 14, glow: 0.38, zap: { len: 26, life: 0.18 } };
   // estela del dash (los fantasmas del personaje): uno cada every s mientras dura, cada uno visible life s
   const DASH_GHOST = { every: 0.025, life: 0.22, max: 8 };
   // Campo de visión de la cámara: CAM_FAR veces más campo a lo ancho y a lo alto que el de la escala entera de la ventana
@@ -572,9 +585,10 @@
         // (su habilidad pasiva, 09-12-2026: cuándo recibió daño por última vez, nunca al empezar, y si ya ha usado la de
         // volver a la vida)
         lastHurt: -Infinity, revived: false,
-        // (la Arena Protectora de Gaara, 10-12-2026: lo que le falta a su bloqueo para estar listo y la cúpula de arena
-        // que lo cubre al bloquear, { t }; ver blockHit)
-        blockCd: 0, sand: null,
+        // (la recarga de su habilidad especial, 10-12-2026: lo que le falta al bloqueo de la Arena Protectora de Gaara o
+        // a la Semilla del Ermitaño para estar listos; y la cúpula de arena que lo cubre al bloquear, { t }: blockHit;
+        // la semilla que se come, { t }: seedTick)
+        specCd: 0, sand: null, seedFx: null,
       };
       this.pasInit();
       // (solo si es de su tipo: SS.jutsuFits, desde el 05-12-2026)
@@ -983,9 +997,11 @@
       P.inv = Math.max(0, P.inv - dt); P.actT = Math.max(0, P.actT - dt); P.hitT = Math.max(0, P.hitT - dt);
       // dash de la habilidad especial: su recarga y, mientras dura, su estela de fantasmas (ver dash)
       P.dashCd = Math.max(0, P.dashCd - dt);
-      // bloqueo de la Arena Protectora de Gaara: su recarga y la cúpula de arena mientras dura (ver blockHit)
-      P.blockCd = Math.max(0, P.blockCd - dt);
+      // la recarga de la habilidad especial (el bloqueo de la Arena Protectora de Gaara, la Semilla del Ermitaño), la
+      // cúpula de arena mientras dura (ver blockHit) y la Semilla del Ermitaño (seedTick)
+      P.specCd = Math.max(0, P.specCd - dt);
       if (P.sand && (P.sand.t += dt) >= SAND.T) P.sand = null;
+      this.seedTick(dt);
       for (const g of P.ghosts) g.t += dt;
       if (P.ghosts.length && P.ghosts[0].t > DASH_GHOST.life) P.ghosts = P.ghosts.filter((g) => g.t <= DASH_GHOST.life);
       if (P.sDashT > 0) { P.sDashT -= dt; P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = DASH_GHOST.every; P.ghosts.push({ x: P.x, y: P.y, t: 0 }); if (P.ghosts.length > DASH_GHOST.max) P.ghosts.shift(); } }
@@ -1143,7 +1159,7 @@
       // no hace nada (blockHit). También el mordisco y el contacto del jefe final (lethal), y antes que volver a la vida
       // con su pasiva (10-12-2026, a petición: solo ante un ataque mortal; unos minutos antes, cualquier golpe)
       const sp = P.special && SS.SPECIALS && SS.SPECIALS[P.special];
-      if (d >= P.hp && sp && sp.block && P.blockCd <= 0) { this.blockHit(sp.block, src); return; }
+      if (d >= P.hp && sp && sp.block && P.specCd <= 0) { this.blockHit(sp.block, src); return; }
       P.hp -= d; P.inv = 0.45; P.hitT = 0.18; P.hurtT = P.set && P.set.anims.hurt ? P.set.anims.hurt.dur : 0.25; P.lastHurt = this.time;
       this.stats.dmgTaken = (this.stats.dmgTaken || 0) + d;
       this.num(P.x, P.y - 38, Math.round(d), tm > 1 ? TIPO_NUM.hurtEff : tm < 1 ? TIPO_NUM.hurtWeak : '#ff5a5a', tm > 1);
@@ -1163,11 +1179,23 @@
     // enemigo o un jefe; los proyectiles no lo traen) sale empujado un poco hacia atrás, si está cerca (B.near)
     blockHit(B, src) {
       const P = this.P;
-      P.blockCd = B.cd; P.sand = { t: 0 }; P.inv = Math.max(P.inv, SAND.T);
+      P.specCd = B.cd; P.sand = { t: 0 }; P.inv = Math.max(P.inv, SAND.T);
       this.num(P.x, P.y - 38, '¡Bloqueo!', '#f0c878', true);
       this.cam.shake = Math.max(this.cam.shake, 2);
       SS.Audio && SS.Audio.sfx('sand');
       if (src && typeof src === 'object' && src.x !== undefined && !src.final && !src.dead && Math.hypot(src.x - P.x, src.y - P.y) < B.near) this.pushFoe(src, B.push, B.pushT);
+    }
+    // Semilla del Ermitaño (D: SS.SPECIALS[id].seed): con la vida por debajo de D.below de la máxima y la semilla lista,
+    // se la come: recupera D.heal de su vida máxima (su número verde, como el ramen) y vuelve a estar lista en D.cd s
+    // (P.specCd). Al comerla, la semilla sube un momento sobre su cabeza (P.seedFx, drawSeed) con un anillo verde
+    seedTick(dt) {
+      const P = this.P, sp = P.special && SS.SPECIALS[P.special], D = sp && sp.seed;
+      if (P.seedFx && (P.seedFx.t += dt) >= SEED_FX.life) P.seedFx = null;
+      if (!D || P.hp <= 0 || this.over || P.specCd > 0 || P.hp >= P.hpMax * D.below) return;
+      P.specCd = D.cd; P.seedFx = { t: 0 };
+      this.heal(P.hpMax * D.heal);
+      this.addFx({ type: 'ring', x: P.x, y: P.y - 14, r0: 6, r1: 34, c: sp.color, life: 0.45 });
+      SS.Audio && SS.Audio.sfx('ramen');
     }
     // Empujón de un enemigo o de un jefe (e.push: lo mueven updateEnemies y updateBoss con pushStep): dist px alejándose
     // del personaje en time s, deprisa al principio y frenando; con un anillo de arena donde estaba
@@ -1562,14 +1590,21 @@
       dmg *= tm;
       // la habilidad pasiva del personaje (pasDmg; no en el Sello explosivo, que ya mata o quita un trozo fijo)
       if (this.pas && o.src !== 'bomba') dmg *= this.pasDmg(e, tp, tm, o);
+      // su habilidad especial: el Scouter Saiyan, más daño contra élites y jefes
+      const sp = this.P.special && SS.SPECIALS[this.P.special];
+      if (sp && sp.scouter && (e.elite || e.boss)) dmg *= 1 + sp.scouter;
       if (o.dot) e.dotT = this.time + 0.75; // (con daño continuo encima: las Trampas y el Círculo a distancia lo renuevan cada 0,5 s)
       let crit = false;
       if (!o.noCrit && Math.random() < S.crit) { dmg *= 1.5 + (S.critDmg || 0) + (this.pas && this.pas.critDmg ? this.pasCritDmg(tp) : 0); crit = true; } // (el crítico: ×1,5; más con el Destello Negro y la pasiva)
       dmg = Math.max(1, dmg);
       const dealt = Math.min(dmg, e.hp);
       e.hp -= dmg; e.flash = 0.08;
-      // Mangekyō Sharingan: un crítico (no de un daño continuo) a veces prende Amaterasu en el que sigue en pie
-      if (crit && !o.dot && e.hp > 0) { const sp = this.P.special && SS.SPECIALS[this.P.special], A = sp && sp.amaterasu; if (A && Math.random() < A.chance) this.amaterasuOn(e, dmg, A); }
+      // Mangekyō Sharingan: un crítico (no de un daño continuo) a veces prende Amaterasu en el que sigue en pie. Godspeed
+      // de Killua: un golpe (tampoco de daño continuo, ni otra descarga) a veces le electrocuta
+      if (sp && !o.dot && e.hp > 0) {
+        if (crit && sp.amaterasu && Math.random() < sp.amaterasu.chance) this.amaterasuOn(e, dmg, sp.amaterasu);
+        if (sp.shock && !o.shock && Math.random() < sp.shock.chance) this.shockHit(e, dmg, sp.shock);
+      }
       if (e.final) this.stats.finalDmg = (this.stats.finalDmg || 0) + dmg; // (el jefe final: lo que se le hace, ver finalTarget)
       // (los empujones, kb y pull, y el aturdimiento, la ralentización y las quemaduras de los enemigos se quitaron el
       // 02-12-2026: ya no los daba nada. Desde el 05-12-2026, las quemaduras las da el Ataque frontal, por su cuenta, al
@@ -1594,6 +1629,16 @@
       if (o && o.host === e && o.t < o.life) { o.life = o.t + A.dur; o.dps = Math.max(o.dps, dps); return; }
       const sc = e.boss ? Math.min(2.6, Math.max(1.2, (e.top || 76) / 40)) : 1;
       e.amat = this.addFx({ type: 'amat', host: e, x: e.x, y: e.y, life: A.dur, dps, tick: A.tick, next: A.tick, scale: sc, ysort: true, zy: 0.5, update: (G, f) => G.amatTick(f) });
+    }
+    // Descarga del Godspeed de Killua (K: SS.SPECIALS[id].shock) en el enemigo e tras un golpe de hit de daño: un rayo
+    // que cae sobre él (fx zap) y le hace K.k × hit, de tipo K.tipo (Eléctrico), sin crítico; en los resultados,
+    // «Godspeed»
+    shockHit(e, hit, K) {
+      if (e.chest || e.prop || e.dead) return;
+      const y = e.y - (e.boss ? e.body : 18), L = GODSPEED.zap.len * (e.boss ? 1.6 : 1), pts = [];
+      for (let i = 0; i <= 5; i++) pts.push([(i && i < 5 ? rand(-4, 4) : 0) + (i === 0 ? rand(-6, 6) : 0), -L + (L * i) / 5]);
+      this.addFx({ type: 'zap', x: e.x, y, pts, life: GODSPEED.zap.life });
+      this.hitEnemy(e, hit * K.k, { src: 'godspeed', tipo: K.tipo, noCrit: true, shock: true, color: '#9fd8ff' });
     }
     amatTick(f) {
       const e = f.host; if (!e) return;
@@ -1679,7 +1724,7 @@
     }
     // al ponerse otra habilidad especial: sus estadísticas y, si cambia, la cámara (su zoom)
     // (y el bloqueo de la Arena Protectora de Gaara, listo desde el primer momento)
-    specialChanged() { this.P.blockCd = 0; this.recalc(); if (this.camZoom() !== this.zoomNow) this.resize(); }
+    specialChanged() { this.P.specCd = 0; this.recalc(); if (this.camZoom() !== this.zoomNow) this.resize(); }
     // Habilidad especial de un jefe derrotado (SS.SPECIALS): una al azar, todas con la misma probabilidad, menos la que ya
     // lleva (las que le salieron antes y dejó pueden volver a salir; hasta el 21-11-2026 cada una salía una sola vez por
     // partida). Sin ninguna, se la queda; con una, decide si la cambia por la nueva (UI.specialGain). done: al acabar
@@ -2649,7 +2694,7 @@
       for (const it of list) {
         if (it.k === 0) { ctx.globalAlpha = na; this.world.drawProp(ctx, it.o, cx, cy); ctx.globalAlpha = 1; }
         else if (it.k === 1) this.drawEnemy(ctx, it.o, cx, cy);
-        else if (it.k === 2) { this.drawAura(ctx, cx, cy, false); this.drawSand(ctx, cx, cy, false); this.drawPlayer(ctx, cx, cy); this.drawAura(ctx, cx, cy, true); this.drawSand(ctx, cx, cy, true); this.drawEyes(ctx, cx, cy); this.drawPlayerZone(ctx, cx, cy); }
+        else if (it.k === 2) { this.drawAura(ctx, cx, cy, false); this.drawSand(ctx, cx, cy, false); this.drawPlayer(ctx, cx, cy); this.drawAura(ctx, cx, cy, true); this.drawSand(ctx, cx, cy, true); this.drawEyes(ctx, cx, cy); this.drawSeed(ctx, cx, cy); this.drawPlayerZone(ctx, cx, cy); }
         else if (it.k === 5) this.drawChest(ctx, it.o, cx, cy);
         else if (it.k === 6) this.drawFinal(ctx, it.o, cx, cy);
         else if (it.k === 7) this.drawNero(ctx, it.o, cx, cy);
@@ -2658,6 +2703,7 @@
       }
       if (this.save.settings.hpBars !== false) this.drawFoeBars(ctx, list, cx, cy); // (encima de los personajes y del decorado: no las tapa nada; Ajustes → Gráficos: Mostrar barras de vida)
       this.drawVaultBars(ctx, cx, cy); // (y la de apertura de los cofres malditos)
+      this.drawScouter(ctx, list, cx, cy); // (y las marcas del Scouter Saiyan en élites y jefes)
       // proyectiles del jugador (cada uno lo dibuja su perfil de ataque, js/attacks.js) y los efectos de sus técnicas; y
       // encima, otra vez el personaje si alguno de ellos le pilla cerca: sus propias técnicas no le tapan nunca
       // (28-11-2026, a petición; además salen fuera de su cuerpo, ver launchDist en js/attacks.js). Después, los
@@ -2773,6 +2819,38 @@
       ctx.drawImage(cv, P.x - cx - SAND.cx / k, P.y - cy + SAND.drop - SAND.base / k, S, S);
       ctx.restore();
     }
+    // La Semilla del Ermitaño al comérsela (P.seedFx; SEED_FX): sube sobre su cabeza, creciendo al aparecer y
+    // desvaneciéndose al final
+    drawSeed(ctx, cx, cy) {
+      const P = this.P, f = P.seedFx, im = SEED_FX.img;
+      if (!f || !P.set || !(im.complete && im.naturalWidth)) return;
+      const u = f.t / SEED_FX.life, s = SEED_FX.size * (u < 0.15 ? 0.6 + (0.4 * u) / 0.15 : 1), a = u > 0.7 ? (1 - u) / 0.3 : 1;
+      const y = P.y - cy - this.auraH(P.set) - 6 - SEED_FX.rise * Math.sin((Math.min(1, u * 1.4) * Math.PI) / 2);
+      ctx.save(); ctx.globalAlpha *= a; ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(im, P.x - cx - s / 2, y - s / 2, s, s);
+      ctx.restore();
+    }
+    // Las marcas del Scouter Saiyan (SCOUTER): una mira verde en el centro del cuerpo de cada élite y cada jefe de la
+    // lista (los que se ven), girando y latiendo, con un borde oscuro para que se vea sobre cualquier color
+    drawScouter(ctx, list, cx, cy) {
+      const P = this.P, sp = P.special && SS.SPECIALS[P.special];
+      if (!sp || !sp.scouter) return;
+      const C = SCOUTER, t = this.realTime;
+      ctx.save(); ctx.lineCap = 'round';
+      for (const it of list) {
+        const e = it.o; if ((it.k !== 1 && it.k !== 6) || e.dead || !(e.elite || e.boss) || (e.final && e.alpha !== undefined && e.alpha < 0.5)) continue;
+        const r = C.r * (e.boss ? C.big : 1) * (1 + 0.08 * Math.sin(t * 5)), x = e.x - cx, y = e.y - cy - (e.boss ? e.body : 16), a0 = t * C.spin;
+        for (const [lw, c] of [[1.3, C.dark], [0.55, C.c]]) {
+          ctx.lineWidth = lw * (e.boss ? 1.4 : 1); ctx.strokeStyle = c;
+          ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+          ctx.beginPath();
+          for (let i = 0; i < 4; i++) { const a = a0 + (i * TAU) / 4, ca = Math.cos(a), sa = Math.sin(a); ctx.moveTo(x + ca * r * 0.55, y + sa * r * 0.55); ctx.lineTo(x + ca * r * 1.55, y + sa * r * 1.55); }
+          ctx.stroke();
+        }
+        ctx.fillStyle = C.c; ctx.fillRect(x - 0.4, y - 0.4, 0.8, 0.8);
+      }
+      ctx.restore();
+    }
     // Los ojos de su habilidad especial encima de la cabeza (EYES), flotando
     drawEyes(ctx, cx, cy) {
       const P = this.P, sp = P.special && SS.SPECIALS && SS.SPECIALS[P.special], E = sp && EYES[sp.eyes];
@@ -2789,6 +2867,7 @@
       if (!sp || !sp.aura || !P.set || (this.over && P.hp <= 0)) return;
       const set = P.set;
       if (sp.aura === 'ssj') return this.drawSsjAura(ctx, cx, cy, front, this.auraH(set));
+      if (sp.aura === 'godspeed') return this.drawGodspeed(ctx, cx, cy, front, this.auraH(set));
       if (sp.aura !== 'kyubi') return;
       const A = KYUBI_AURA, t = this.realTime;
       const H = this.auraH(set), mx = P.x - cx, my = P.y - cy - H * A.cy, rx = H * A.rx, ry = H * A.ry;
@@ -2833,6 +2912,35 @@
           ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(bx - br * 0.45, by - br * 0.5, Math.max(0.5, br * 0.3), Math.max(0.5, br * 0.3));
         }
       }
+      ctx.restore();
+    }
+    // Aura del Godspeed de Killua (GODSPEED): detrás, un halo azul que suma luz y late; delante, unos rayos pequeños que
+    // saltan alrededor de su cuerpo (cada uno, un arco quebrado sobre la elipse de su cuerpo, azul con el centro blanco)
+    // y cambian de sitio fps veces por segundo, con alguna chispa suelta
+    drawGodspeed(ctx, cx, cy, front, H) {
+      const A = GODSPEED, P = this.P, t = this.realTime, fi = Math.floor(t * A.fps), h = PX.hash2;
+      const mx = P.x - cx, my = P.y - cy - H * A.cy, rx = H * A.rx, ry = H * A.ry;
+      ctx.save();
+      if (!front) {
+        const R = ry * 1.4; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = A.glow * (0.75 + 0.25 * Math.sin(t * 9));
+        ctx.drawImage(halo('godspeed', '200,235,255', '80,160,255', '30,80,255'), mx - R * 0.8, my - R, R * 1.6, R * 2);
+        ctx.restore(); return;
+      }
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      for (let i = 0; i < A.n; i++) {
+        const a0 = h(fi, i, 61) * TAU, span = 0.6 + h(fi, i + 9, 61) * 0.7, pts = [];
+        for (let j = 0; j <= 5; j++) {
+          const a = a0 + (span * j) / 5, jit = 1 + (h(fi * 7 + j, i, 62) - 0.5) * 0.35;
+          pts.push([mx + Math.sin(a) * rx * jit, my - Math.cos(a) * ry * jit]);
+        }
+        for (const [lw, c] of [[2.2, 'rgba(70,150,255,0.5)'], [0.7, 'rgba(235,248,255,0.95)']]) {
+          ctx.lineWidth = lw; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+          for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]);
+          ctx.stroke();
+        }
+      }
+      ctx.fillStyle = 'rgba(220,240,255,0.9)';
+      for (let i = 0; i < 3; i++) { if (h(fi, i + 20, 63) < 0.5) continue; const a = h(fi, i + 30, 63) * TAU; ctx.fillRect(mx + Math.sin(a) * rx * 1.25 - 0.4, my - Math.cos(a) * ry * 1.15 - 0.4, 0.8, 0.8); }
       ctx.restore();
     }
     // Aura del Super Saiyan (SSJ_AURA): el dibujo del aura alrededor del personaje, con la base bajo sus pies y h veces su
@@ -3172,6 +3280,18 @@
       switch (f.type) {
         case 'smoke': { const fr = FX.smoke(f.tint || '#f2f0ea', f.size || 1); const s = fr[Math.min(fr.length - 1, Math.floor(k * fr.length))]; ctx.drawImage(s, Math.round(f.x - s.width / 2 - cx), Math.round(f.y - s.height / 2 - cy)); break; }
         case 'amat': this.drawAmaterasu(ctx, f, f.x - cx, f.y - cy); break;
+        // la descarga del Godspeed de Killua: un rayo quebrado azul con el centro blanco que cae sobre el enemigo y se apaga
+        case 'zap': {
+          const x = f.x - cx, y = f.y - cy;
+          ctx.save(); ctx.globalAlpha = 1 - k; ctx.lineJoin = 'round';
+          for (const [lw, c] of [[2.2, 'rgba(70,150,255,0.6)'], [0.8, 'rgba(240,250,255,0.95)']]) {
+            ctx.lineWidth = lw; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(x + f.pts[0][0], y + f.pts[0][1]);
+            for (const p of f.pts.slice(1)) ctx.lineTo(x + p[0], y + p[1]);
+            ctx.stroke();
+          }
+          ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(halo('godspeed', '200,235,255', '80,160,255', '30,80,255'), x - 9, y - 9, 18, 18);
+          ctx.restore(); break;
+        }
         case 'ring': { const r = Math.round(f.r0 + (f.r1 - f.r0) * k); ctx.globalAlpha = 1 - k; ctx.drawImage(FX.ring(r, f.w || 2, f.c), Math.round(f.x - r - 1 - cx), Math.round(f.y - r - 1 - cy)); ctx.globalAlpha = 1; break; }
         // un rayo de luz que se apaga y se estrecha (el aliento de Shenron): de (x, y) a (x2, y2), de w px, de color c con
         // el centro casi blanco
