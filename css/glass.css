@@ -1209,3 +1209,8 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 .btn.tr-toshop { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 6px; }
 .btn.tr-toshop img { width: 24px; height: 24px; image-rendering: pixelated; }
 @container scr (max-width: 520px) { .ob-list { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; } .ob-art { width: 52px; height: 52px; } .ob-art > img { width: 50px; height: 50px; } }
+/* (la ficha flotante de un objeto, #sk-tip con objTipHtml: al pasar por encima, en la Tienda, el Objeto inicial y la pausa) */
+#sk-tip .hd-ic.ot-ic img { width: 42px; height: 42px; image-rendering: auto; object-fit: contain; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--cat) 55%, transparent)); }
+.ot-k { align-self: flex-start; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 850; text-transform: uppercase; letter-spacing: .05em; color: color-mix(in srgb, var(--oc) 70%, #fff); background: color-mix(in srgb, var(--oc) 18%, transparent); border: 1px solid color-mix(in srgb, var(--oc) 55%, transparent); }
+#sk-tip .hd-nm:has(.ot-k) { display: flex; flex-direction: column; }
+.jchip.pz-spec { cursor: help; }

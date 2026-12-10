@@ -1454,13 +1454,23 @@
       + (st.length ? `<div class="sk-sec"><small>Estadísticas base (nivel 1)</small><div class="sk-st">${st.map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div></div>` : '')
       + `<div class="sk-sec"><small>Mejoras por nivel</small><ol class="hd-lv">${(J.t || []).map((t, i) => `<li><b>${i + 1}</b><span>${t}</span></li>`).join('')}</ol></div>`;
   }
+  // La ficha flotante de un objeto (10-12-2026, a petición: «cuando se pase por encima de los objetos, que salga una
+  // descripción de lo que hace»): su icono, su nombre, su clase y lo que hace. Sale en los objetos de la Tienda, en los
+  // del Objeto inicial del Entrenamiento y en la habilidad especial de la pausa (data-obj, data-oinfo o data-tobj)
+  function objTipHtml(o) {
+    const X = SS.SPECIALS[o]; if (!X) return '';
+    return `<div class="hd-head"><div class="hd-ic ot-ic" style="--cat:${X.color}">${ic('s_' + o)}</div><div class="hd-nm"><h3>${X.name}</h3><span class="ot-k" style="--oc:${X.color}">${SS.objKindTxt(o)}</span></div></div>`
+      + `<p class="hd-desc">${pasDesc(X.desc)}</p>`;
+  }
+  const tipHtml = (el) => (el.dataset.sk ? skTipHtml(el.dataset.sk) : objTipHtml(el.dataset.obj || el.dataset.oinfo || el.dataset.tobj));
+  const TIP_SEL = '.sk-ic, [data-oinfo], [data-tobj]'; // (lo que tiene ficha flotante: tocarlo no la cierra)
   // la ficha flotante: una sola, en <body>, junto al icono (encima o debajo, donde quepa, y sin salirse de la pantalla)
   let skTipEl = null, skAnchor = null;
   function skTipHide() { skAnchor = null; if (skTipEl) skTipEl.classList.remove('show'); }
   function skTipShow(el) {
     if (!skTipEl) { skTipEl = document.createElement('div'); skTipEl.id = 'sk-tip'; skTipEl.className = 'panel'; skTipEl.setAttribute('role', 'tooltip'); document.body.appendChild(skTipEl); }
     skAnchor = el;
-    skTipEl.innerHTML = skTipHtml(el.dataset.sk);
+    skTipEl.innerHTML = tipHtml(el);
     skTipEl.classList.add('show');
     const M = 8, r = el.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
     skTipEl.style.maxHeight = (vh - 2 * M) + 'px';
@@ -1491,14 +1501,23 @@
       b.onclick = (e) => {
         e.stopPropagation();
         const touch = !matchMedia('(hover: hover)').matches;
-        if (onPick && (!touch || skAnchor === b)) { skTipHide(); onPick(b.dataset.sk); return; }
+        if (onPick && (!touch || skAnchor === b)) { skTipHide(); onPick(b.dataset.sk || b.dataset.obj); return; }
         if (skAnchor === b && touch) skTipHide(); else skTipShow(b);
       };
     }
   }
+  // la de un objeto que, al tocarlo, hace otra cosa (en la Tienda, abrir su ventana) o nada: con el ratón, al pasar por
+  // encima, y con el teclado, al enfocarlo (tocarlo en pantallas táctiles la abre o la cierra si no hace otra cosa)
+  function bindObjTip(el, tapToggle) {
+    el.onpointerenter = (e) => { if (e.pointerType === 'mouse') skTipShow(el); };
+    el.onpointerleave = (e) => { if (e.pointerType === 'mouse') skTipHide(); };
+    el.onfocus = () => { if (el.matches(':focus-visible')) skTipShow(el); };
+    el.onblur = skTipHide;
+    if (tapToggle) el.onclick = () => { if (matchMedia('(hover: hover)').matches) return; if (skAnchor === el) skTipHide(); else skTipShow(el); };
+  }
   addEventListener('scroll', () => { if (skAnchor) skTipHide(); }, true);
   addEventListener('resize', () => { if (skAnchor) skTipHide(); });
-  document.addEventListener('pointerdown', (e) => { if (skAnchor && !e.target.closest('.sk-ic')) skTipHide(); }, true);
+  document.addEventListener('pointerdown', (e) => { if (skAnchor && !e.target.closest(TIP_SEL)) skTipHide(); }, true);
   // ---- Su habilidad pasiva (09-12-2026, a petición; SS.PASIVAS, js/data/pasivas.js) ----
   // Bajo sus tipos, la tenga o no: «Habilidad pasiva», su nombre y lo que hace, en una caja de cristal. (Los « %» van con
   // espacio de no separación, para que el número no se quede en una línea y el % en otra)
@@ -2046,7 +2065,7 @@
           : 'Toca un objeto para empezar la partida con él. Cada partida gasta uno.';
     return `<section class="tr-start tr-obj${on ? '' : ' locked'}">${upCard(id, t)}<div class="panel tr-pick">`
       + (on ? `<div class="sk-start"><span>Empieza con:</span> <b class="yellow">${cur ? SS.SPECIALS[cur].name : 'Ninguno'}</b>${cur ? ` <span class="tr-obj-n${n ? '' : ' none'}">${n === 1 ? 'te queda 1' : 'te quedan ' + fmt(n)}</span> <button type="button" class="btn ghost small tr-none">Ninguno</button>` : ''}</div>` : '')
-      + (have.length ? `<div class="sk-grid obj-grid">${have.map((o) => { const c = Save.objCount(o), X = SS.SPECIALS[o]; return `<button type="button" class="sk-ic obj-ic${o === cur ? ' start' : ''}${c ? '' : ' none'}" data-obj="${o}" style="--oc:${X.color}" title="${X.name}" aria-label="${X.name}" aria-pressed="${o === cur}">${ic('s_' + o)}<b class="obj-n">${fmt(c)}</b></button>`; }).join('')}</div>` : '')
+      + (have.length ? `<div class="sk-grid obj-grid">${have.map((o) => { const c = Save.objCount(o), X = SS.SPECIALS[o]; return `<button type="button" class="sk-ic obj-ic${o === cur ? ' start' : ''}${c ? '' : ' none'}" data-obj="${o}" style="--oc:${X.color}" aria-label="${X.name}" aria-pressed="${o === cur}">${ic('s_' + o)}<b class="obj-n">${fmt(c)}</b></button>`; }).join('')}</div>` : '')
       + `<p class="muted t12">${note}</p>`
       + `<button type="button" class="btn small ghost tr-toshop">${ic('i_objeto')}<span>Comprar objetos en la Tienda</span></button></div></section>`;
   }
@@ -2054,14 +2073,15 @@
     const box = $('.tr-obj'); if (!box) return;
     trBindUp(id, box, () => trRenderObj(id));
     const go = $('.tr-toshop', box); if (go) go.onclick = () => { click(); openScreen('shop', 'objetos'); };
-    if (Save.trainLevel(id, trObj().id) <= 0) return;
+    if (Save.trainLevel(id, trObj().id) <= 0) { bindColSkills(box); return; }
     const set = (o) => {
       const ch = SS.CHARS[id];
       click(); Save.setStartObj(id, o);
       toast(o ? ch.short + ' empezará con ' + SS.SPECIALS[o].name : ch.short + ' empezará sin objeto');
       trRenderObj(id);
     };
-    for (const b of $$('[data-obj]', box)) b.onclick = () => set(Save.startObj(id) === b.dataset.obj ? null : b.dataset.obj);
+    // (al pasar por encima, lo que hace; en pantallas táctiles, el primer toque lo enseña y el segundo lo elige)
+    bindColSkills(box, (o) => set(Save.startObj(id) === o ? null : o));
     const no = $('.tr-none', box); if (no) no.onclick = () => set(null);
   }
   function trRenderObj(id) {
@@ -2315,8 +2335,10 @@
   }
   function shopBindObjTiles(box) {
     for (const b of $$('[data-obuy]', box)) b.onclick = (e) => { e.stopPropagation(); click(); shopBuyObj(b.dataset.obuy, 1); };
+    if (skAnchor && !skAnchor.isConnected) skTipHide(); // (la tarjeta se ha rehecho al comprar)
     for (const c of $$('[data-oinfo]', box)) {
-      c.onclick = () => { click(); shopObjInfo(c.dataset.oinfo); };
+      bindObjTip(c); // (al pasar por encima, lo que hace)
+      c.onclick = () => { click(); skTipHide(); shopObjInfo(c.dataset.oinfo); };
       c.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); c.click(); } };
     }
   }
@@ -2740,7 +2762,7 @@
     if (pz) body.scrollTop = 0;
     // (las clases, de una en una: juntas en una cadena, el extractor de textos las tomaba por una frase)
     body.className = '';
-    if (pz && tab === 'game') { body.classList.add('pz-body', 'pz-game'); body.innerHTML = pauseGameHtml(game); return; }
+    if (pz && tab === 'game') { body.classList.add('pz-body', 'pz-game'); body.innerHTML = pauseGameHtml(game); for (const c of $$('[data-tobj]', body)) bindObjTip(c, true); return; }
     if (pz && tab === 'tipos') { body.classList.add('pz-body', 'pz-tipos'); body.innerHTML = tiposTableHtml(game && game.P ? game.P.tipos : null); return; }
     if (pz) body.classList.add('pz-body'); else body.classList.add('panel', 'box');
     body.classList.add('set-body', 'set-' + tab);
@@ -2990,7 +3012,7 @@
     if (!was) winPop(m, m.firstElementChild);
     return m;
   }
-  function closeModal() { $('#modal').classList.add('hidden'); $('#modal').innerHTML = ''; }
+  function closeModal() { skTipHide(); $('#modal').classList.add('hidden'); $('#modal').innerHTML = ''; }
   // Mando en las ventanas de la partida (subir de nivel, habilidad especial, pausa y resultados; 30-11-2026): la cruceta o
   // el joystick mueven el foco (.pad-focus) a la carta o el botón más cercano en esa dirección (en un deslizador de
   // volumen, izquierda y derecha lo mueven), A lo pulsa y B o Start, en la pausa, sigue jugando. Lo llama la partida en
@@ -3110,7 +3132,7 @@
     // (con el tipo de cada técnica: tabla de tipos; la tabla entera, en su pestaña)
     return `<div class="pz-sum"><div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${P.attacks.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}${tiposHtml(jTipos(SS.JUTSU[a.id]), 'xs')}</div>`).join('') || '<span class="muted">Ninguna</span>'}</div>
       <div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${Object.keys(P.passives).map((p) => `<div class="jchip">${ic('p_' + p)}${SS.PASSIVES[p].name} ${P.passives[p]}</div>`).join('') || '<span class="muted">Ninguna todavía</span>'}</div>
-      <div class="pz-kind k-spec">Habilidad especial</div><div class="jlist">${P.special && SS.SPECIALS[P.special] ? `<div class="jchip" title="${SS.SPECIALS[P.special].desc}">${ic('s_' + P.special)}${SS.SPECIALS[P.special].name}</div>` : '<span class="muted">Derrota a un jefe para conseguir una</span>'}</div>
+      <div class="pz-kind k-spec">Habilidad especial</div><div class="jlist">${P.special && SS.SPECIALS[P.special] ? `<div class="jchip pz-spec" data-tobj="${P.special}" tabindex="0">${ic('s_' + P.special)}${SS.SPECIALS[P.special].name}</div>` : '<span class="muted">Derrota a un jefe para conseguir una</span>'}</div>
       ${pv ? `<div class="pz-kind k-own">Pasiva del personaje</div><div class="jlist"><div class="jchip pz-pas"><b>${pv.name}</b><span>${pasDesc(pv.desc)}</span></div></div>` : ''}
       ${wv ? `<div class="pz-kind k-own">Voluntad</div><div class="jlist"><div class="jchip pz-pas pz-will"><div class="cw-name">${willEmo(wv)}<b>${wv.name}</b></div><div class="cw-mods">${willModsHtml(wv)}</div></div></div>` : ''}</div>`;
   }
