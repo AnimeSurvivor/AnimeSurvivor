@@ -9,6 +9,10 @@
 #         con un poco de aire y reducido con suavizado.
 #     python tools/pack-especial.py icono assets/specials/arena-gaara/src/icono.png assets/specials/arena-gaara/icono.png
 #
+#  recorte: el dibujo recortado a lo que ocupa y reducido a --size px de ancho, sin cuadrarlo (lo que se dibuja encima
+#         del personaje: los ojos del Modo Sabio y del Mangekyō Sharingan).
+#     python tools/pack-especial.py recorte assets/specials/modo-sabio/src/modo-sabio.png assets/specials/modo-sabio/ojos.png --size 240
+#
 #  tira:  una hoja de fotogramas en cuadrícula (cols × rows, de izquierda a derecha y de arriba abajo) pasada a una tira
 #         de celdas cuadradas de --cell px, una al lado de la otra (como las de tools/pack-strip.ps1, para FX.pixCell en
 #         js/sprites/fx.js). Cada fotograma se queda donde estaba a lo ancho en su casilla, pero apoyado en la misma fila
@@ -47,6 +51,14 @@ def icono(src, out, size, margin):
     print(f'{out}: {size} x {size} (el dibujo, {w} x {h} px del original)')
 
 
+def recorte(src, out, size):
+    im = clean(Image.open(src))
+    im = im.crop(im.getbbox())
+    h = max(1, round(im.height * size / im.width))
+    shrink(im, size, h).save(out, optimize=True)
+    print(f'{out}: {size} x {h}')
+
+
 def tira(src, out, cols, rows, cell, pad):
     im = clean(Image.open(src))
     W, H = im.size
@@ -79,7 +91,7 @@ def tira(src, out, cols, rows, cell, pad):
 
 
 ap = argparse.ArgumentParser()
-ap.add_argument('modo', choices=['icono', 'tira'])
+ap.add_argument('modo', choices=['icono', 'recorte', 'tira'])
 ap.add_argument('src')
 ap.add_argument('out')
 ap.add_argument('--size', type=int, default=128)
@@ -91,5 +103,7 @@ ap.add_argument('--pad', type=int, default=4)
 a = ap.parse_args()
 if a.modo == 'icono':
     icono(a.src, a.out, a.size, a.margin)
+elif a.modo == 'recorte':
+    recorte(a.src, a.out, a.size)
 else:
     tira(a.src, a.out, a.cols, a.rows, a.cell, a.pad)

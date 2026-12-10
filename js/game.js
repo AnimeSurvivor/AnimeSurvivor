@@ -173,6 +173,21 @@
   const SAND = { img: new Image(), cell: 200, n: 10, base: 198, top: 49, cx: 100, h: 1.35, drop: 3, dur: [0.04, 0.04, 0.04, 0.04, 0.05, 0.09, 0.09, 0.09, 0.07, 0.07], front: 0.8 };
   SAND.img.src = 'assets/specials/arena-gaara/barrera.png';
   SAND.T = SAND.dur.reduce((a, b) => a + b, 0);
+  // Los ojos de las habilidades especiales que los llevan (SS.SPECIALS[id].eyes; ver drawEyes), encima de la cabeza del
+  // personaje para que se vea que la tiene (10-12-2026, a petición): sabio, los dos ojos del Modo Sabio en una imagen;
+  // mangekyo, un ojo del Mangekyō Sharingan dibujado dos veces, uno al lado del otro (gap px entre ellos). w: ancho de
+  // cada imagen en px del juego (assets/specials/<carpeta>/, hechas con tools/pack-especial.py recorte). Flotan
+  // EYES_POS.gap px sobre la cabeza, subiendo y bajando bob px.
+  const EYES = {
+    sabio: { src: 'assets/specials/modo-sabio/ojos.png', w: 22, n: 1 },
+    mangekyo: { src: 'assets/specials/mangekyo/ojo.png', w: 8, n: 2, gap: 3 },
+  };
+  for (const k in EYES) { EYES[k].img = new Image(); EYES[k].img.src = EYES[k].src; }
+  const EYES_POS = { gap: 2, bob: 0.8 };
+  // Llamas negras de Amaterasu (Mangekyō Sharingan; ver amaterasuOn y drawAmaterasu): tres lenguas negras con el borde
+  // rojo oscuro (edge) a los pies del enemigo, como las de las quemaduras pero negras, y su silueta oscurecida
+  // parpadeando (tint: color y opacidad, como FOE_BURN)
+  const AMAT = { fill: '#0c0408', edge: '#7a0a1e', core: '#3a0a2a', tint: { c: '#14000c', a: 0.45 } };
   // estela del dash (los fantasmas del personaje): uno cada every s mientras dura, cada uno visible life s
   const DASH_GHOST = { every: 0.025, life: 0.22, max: 8 };
   // Campo de visión de la cámara: CAM_FAR veces más campo a lo ancho y a lo alto que el de la escala entera de la ventana
@@ -1553,6 +1568,8 @@
       dmg = Math.max(1, dmg);
       const dealt = Math.min(dmg, e.hp);
       e.hp -= dmg; e.flash = 0.08;
+      // Mangekyō Sharingan: un crítico (no de un daño continuo) a veces prende Amaterasu en el que sigue en pie
+      if (crit && !o.dot && e.hp > 0) { const sp = this.P.special && SS.SPECIALS[this.P.special], A = sp && sp.amaterasu; if (A && Math.random() < A.chance) this.amaterasuOn(e, dmg, A); }
       if (e.final) this.stats.finalDmg = (this.stats.finalDmg || 0) + dmg; // (el jefe final: lo que se le hace, ver finalTarget)
       // (los empujones, kb y pull, y el aturdimiento, la ralentización y las quemaduras de los enemigos se quitaron el
       // 02-12-2026: ya no los daba nada. Desde el 05-12-2026, las quemaduras las da el Ataque frontal, por su cuenta, al
@@ -1565,6 +1582,28 @@
       this.stats.dmgBy[src] = (this.stats.dmgBy[src] || 0) + dealt;
       if (e.hp <= 0) { if (e.boss) this.killBoss(e); else this.killEnemy(e); }
       return dmg;
+    }
+    // Llamas negras de Amaterasu (Mangekyō Sharingan; A: SS.SPECIALS[id].amaterasu) en el enemigo e tras un crítico de
+    // hit de daño: arde A.dur s y cada A.tick s recibe A.k × hit por segundo (sin crítico ni tabla de tipos; en los
+    // resultados, «Amaterasu»). Si ya ardía, se renueva (no se suma). Mientras, e.amaT (hasta cuándo: su silueta
+    // oscurecida, ver drawEnemy) y sus llamas (drawAmaterasu). Los jefes también arden
+    amaterasuOn(e, hit, A) {
+      if (e.chest || e.prop || e.dead) return;
+      e.amaT = Math.max(e.amaT || 0, this.time + A.dur);
+      const o = e.amat, dps = hit * A.k;
+      if (o && o.host === e && o.t < o.life) { o.life = o.t + A.dur; o.dps = Math.max(o.dps, dps); return; }
+      const sc = e.boss ? Math.min(2.6, Math.max(1.2, (e.top || 76) / 40)) : 1;
+      e.amat = this.addFx({ type: 'amat', host: e, x: e.x, y: e.y, life: A.dur, dps, tick: A.tick, next: A.tick, scale: sc, ysort: true, zy: 0.5, update: (G, f) => G.amatTick(f) });
+    }
+    amatTick(f) {
+      const e = f.host; if (!e) return;
+      if (e.dead || e.hp <= 0) { f.host = null; f.life = Math.min(f.life, f.t + 0.2); return; } // (se apaga)
+      f.x = e.x; f.y = e.y;
+      while (f.t >= f.next - 1e-6 && f.next <= f.life + 1e-6) {
+        f.next += f.tick;
+        this.hitEnemy(e, f.dps * f.tick, { src: 'amaterasu', dot: true, noCrit: true, tipo: null, color: '#c07cff' });
+        if (e.dead || e.hp <= 0) break;
+      }
     }
     killEnemy(e) {
       if (e.dead) return;
@@ -2610,7 +2649,7 @@
       for (const it of list) {
         if (it.k === 0) { ctx.globalAlpha = na; this.world.drawProp(ctx, it.o, cx, cy); ctx.globalAlpha = 1; }
         else if (it.k === 1) this.drawEnemy(ctx, it.o, cx, cy);
-        else if (it.k === 2) { this.drawAura(ctx, cx, cy, false); this.drawSand(ctx, cx, cy, false); this.drawPlayer(ctx, cx, cy); this.drawAura(ctx, cx, cy, true); this.drawSand(ctx, cx, cy, true); this.drawPlayerZone(ctx, cx, cy); }
+        else if (it.k === 2) { this.drawAura(ctx, cx, cy, false); this.drawSand(ctx, cx, cy, false); this.drawPlayer(ctx, cx, cy); this.drawAura(ctx, cx, cy, true); this.drawSand(ctx, cx, cy, true); this.drawEyes(ctx, cx, cy); this.drawPlayerZone(ctx, cx, cy); }
         else if (it.k === 5) this.drawChest(ctx, it.o, cx, cy);
         else if (it.k === 6) this.drawFinal(ctx, it.o, cx, cy);
         else if (it.k === 7) this.drawNero(ctx, it.o, cx, cy);
@@ -2628,7 +2667,7 @@
       const near = (x, y) => Math.abs(x - P.x) < 80 && y > P.y - 110 && y < P.y + 120;
       for (const p of this.proj) { const A = p.prof && SS.ATTACKS && SS.ATTACKS[p.prof]; if (A) { A.draw(this, ctx, p, cx, cy); if (!cover && near(p.x, p.y)) cover = true; } }
       for (const f of this.fx) if (!f.under && !f.ysort && mine(f)) { this.drawFx(ctx, f, cx, cy); if (!cover && (f.part === 'beam' || near(f.x, f.y))) cover = true; }
-      if (cover && !this.over) { this.drawPlayer(ctx, cx, cy, null, true); this.drawAura(ctx, cx, cy, true); this.drawSand(ctx, cx, cy, true); }
+      if (cover && !this.over) { this.drawPlayer(ctx, cx, cy, null, true); this.drawAura(ctx, cx, cy, true); this.drawSand(ctx, cx, cy, true); this.drawEyes(ctx, cx, cy); }
       if (this.eproj.length) this.drawEProjPaths(ctx, cx, cy); // (debajo de los proyectiles: su trayectoria, ver abajo)
       for (const q of this.eproj) this.drawEProj(ctx, q, cx, cy);
       for (const f of this.fx) if (!f.under && !f.ysort && !mine(f)) this.drawFx(ctx, f, cx, cy);
@@ -2732,6 +2771,17 @@
       const k = (SAND.base - SAND.top) / (this.auraH(P.set) * SAND.h), S = SAND.cell / k, cv = FX.pixCell(SAND, f, this.rs / k);
       ctx.save(); ctx.globalAlpha *= front ? SAND.front : 1; ctx.imageSmoothingEnabled = true;
       ctx.drawImage(cv, P.x - cx - SAND.cx / k, P.y - cy + SAND.drop - SAND.base / k, S, S);
+      ctx.restore();
+    }
+    // Los ojos de su habilidad especial encima de la cabeza (EYES), flotando
+    drawEyes(ctx, cx, cy) {
+      const P = this.P, sp = P.special && SS.SPECIALS && SS.SPECIALS[P.special], E = sp && EYES[sp.eyes];
+      if (!E || !P.set || (this.over && P.hp <= 0) || (P.warp && P.warp.hide > 0) || !(E.img.complete && E.img.naturalWidth)) return;
+      const w = E.w, h = (w * E.img.naturalHeight) / E.img.naturalWidth;
+      const x = P.x - cx, y = P.y - cy - this.auraH(P.set) - EYES_POS.gap + Math.sin(this.realTime * 3) * EYES_POS.bob;
+      ctx.save(); ctx.imageSmoothingEnabled = true;
+      const step = E.n > 1 ? w + (E.gap || 0) : 0;
+      for (let i = 0; i < E.n; i++) ctx.drawImage(E.img, x - w / 2 + (i - (E.n - 1) / 2) * step, y - h / 2, w, h);
       ctx.restore();
     }
     drawAura(ctx, cx, cy, front) {
@@ -2848,7 +2898,8 @@
       // (su mancha roja o dorada en el suelo, aparte y antes que todos: drawFoeShadows)
       // exact: copiado píxel a píxel, sin suavizar (si ya está preparado a la resolución de ahora; ver SS.Anim.draw)
       // tint: ardiendo, un parpadeo naranja (las quemaduras del Ataque frontal)
-      const tint = !e.dead && e.burnT > this.time && Math.floor(this.time * 8) % 2 ? FOE_BURN : null;
+      // (y Amaterasu, del Mangekyō Sharingan: oscurecido, parpadeando)
+      const tint = e.dead ? null : e.amaT > this.time && Math.floor(this.time * 8) % 2 ? AMAT.tint : e.burnT > this.time && Math.floor(this.time * 8) % 2 ? FOE_BURN : null;
       SS.Anim.draw(ctx, set, SS.Anim.frame(set, name, t), x, y, e.face, { rs, scale: K, flash: e.flash > 0.02, alpha: fade, outline: this.foeOutline(rs), exact: rs === this.rs, tint });
     }
     // Las manchas del suelo de los enemigos (roja; dorada, los élite), todas de una vez antes que los personajes y el
@@ -3102,10 +3153,25 @@
       g.addColorStop(0, 'rgba(12,6,26,0)'); g.addColorStop(1, 'rgba(12,6,26,0.3)'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
       return (this._vig = c);
     }
+    // Las llamas negras de Amaterasu (AMAT) a los pies del enemigo que arde: tres lenguas que suben y ondulan, negras con
+    // el borde rojo oscuro y el centro morado (más grandes en los jefes); se encienden y se apagan deprisa
+    drawAmaterasu(ctx, o, x, y) {
+      const k = o.scale || 1, a = Math.max(0, Math.min(1, (o.life - o.t) / 0.25, o.t / 0.1));
+      const tongue = (fx, fy, w, h, sway) => { ctx.beginPath(); ctx.moveTo(fx - w, fy); ctx.quadraticCurveTo(fx - w + sway, fy - h * 0.55, fx + sway * 1.6, fy - h); ctx.quadraticCurveTo(fx + w + sway, fy - h * 0.55, fx + w, fy); ctx.arc(fx, fy, w, 0, Math.PI); ctx.fill(); };
+      ctx.save(); ctx.globalAlpha *= a;
+      for (let i = 0; i < 3; i++) {
+        const ph = o.t * 9 + i * 2.3, h = (11 + Math.sin(ph) * 3) * k, w = 3.8 * k, sw = Math.sin(ph * 0.7) * 1.2 * k, fx = x + (i - 1) * 5 * k, fy = y - 2 + Math.abs(i - 1) * 2 * k;
+        ctx.fillStyle = AMAT.edge; tongue(fx, fy, w + 0.7 * k, h + 1.5 * k, sw);
+        ctx.fillStyle = AMAT.fill; tongue(fx, fy, w, h, sw);
+        ctx.fillStyle = AMAT.core; tongue(fx, fy, w * 0.45, h * 0.5, sw * 0.5);
+      }
+      ctx.restore();
+    }
     drawFx(ctx, f, cx, cy) {
       const k = f.t / f.life;
       switch (f.type) {
         case 'smoke': { const fr = FX.smoke(f.tint || '#f2f0ea', f.size || 1); const s = fr[Math.min(fr.length - 1, Math.floor(k * fr.length))]; ctx.drawImage(s, Math.round(f.x - s.width / 2 - cx), Math.round(f.y - s.height / 2 - cy)); break; }
+        case 'amat': this.drawAmaterasu(ctx, f, f.x - cx, f.y - cy); break;
         case 'ring': { const r = Math.round(f.r0 + (f.r1 - f.r0) * k); ctx.globalAlpha = 1 - k; ctx.drawImage(FX.ring(r, f.w || 2, f.c), Math.round(f.x - r - 1 - cx), Math.round(f.y - r - 1 - cy)); ctx.globalAlpha = 1; break; }
         // un rayo de luz que se apaga y se estrecha (el aliento de Shenron): de (x, y) a (x2, y2), de w px, de color c con
         // el centro casi blanco
