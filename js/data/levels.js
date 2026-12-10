@@ -271,6 +271,15 @@
   //    chains.range px y lo inmoviliza chains.dur s (1): ni anda ni ataca. «Vulnerables»: los enemigos normales y los
   //    élites (un élite antes que uno normal; entre iguales, el que más daño hace y, si no, el más cercano); los jefes no
   //    (chainTick en js/game.js; el dibujo, CHAINS).
+  //  - Rika (10-12-2026, Sergio; Compañero): +rika.melee (10 %) de daño con las técnicas cuerpo a cuerpo (las de los
+  //    perfiles de rika.prof: el Ataque frontal, el Barrido horizontal y el Ataque de teletransporte, que golpean al
+  //    enemigo de cerca) y, cada rika.cd s (8; P.specCd, con su cortina en el HUD), se manifiesta: se lanza contra el
+  //    grupo más grande de enemigos a menos de rika.range px y golpea a todos los que estén a menos de rika.r px, con
+  //    rika.dmg × la potencia del personaje; luego desaparece (rikaTick en js/game.js; el dibujo, RIKA).
+  //  - Seis Ojos (10-12-2026, Sergio; Reliquia): −10 % de tiempo de recarga de las técnicas (s.cdr: la recarga × 0,9,
+  //    aparte de la velocidad de casteo) y +8 % de probabilidad de crítico (s.crit).
+  //  - Dedo de Sukuna (10-12-2026, Sergio; Reliquia maldita): +18 % de daño (s.dmg, la potencia) y +8 % de daño recibido
+  //    (s.vuln: lo contrario de dmgIn, después de la armadura).
   SS.SPECIALS = {
     mantoKyubi: { name: 'Manto del Kyubi', desc: '+50 % de potencia (daño de tus técnicas) y +10 % de velocidad de casteo', s: { dmg: 0.5, cast: 0.1 }, icon: 'assets/specials/manto-kyubi/icono.png', color: '#ff8a1a', aura: 'kyubi' },
     superSaiyan: { name: 'Super Saiyan', desc: '+50 % de velocidad de movimiento y un dash (Espacio o su botón) que se recarga cada 10 s', s: { spd: 0.5 }, icon: 'assets/specials/super-saiyan/icono.png', color: '#ffd23a', aura: 'ssj', dash: { cd: 10, dist: 78, time: 0.16 } },
@@ -284,5 +293,8 @@
     godspeed: { name: 'Godspeed de Killua', kind: 'Transformación', desc: 'Una pequeña aura eléctrica rodea al personaje y añade descargas a sus ataques: +20 % de movimiento, +10 % de velocidad de ataque y posibilidad de electrocutar', s: { spd: 0.2, cast: 0.1 }, icon: 'assets/specials/godspeed/icono.png', color: '#7cc4ff', aura: 'godspeed', shock: { chance: 0.15, k: 0.4, tipo: 'electrico' } },
     potclean: { name: 'Potclean (APR)', kind: 'Compañero', desc: 'Se adhiere a un enemigo fuerte. Cada golpe sin que te peguen aumenta una deuda de Nen hasta provocar una explosión de daño y un breve aturdimiento: +10 % de daño sobre enemigos marcados', s: {}, icon: 'assets/specials/potclean/icono.png', color: '#ffd84a', potclean: { mark: 0.1, hits: 12, k: 0.5, r: 48, stun: 1, stunBoss: 0.5, range: 220 } },
     cadenas: { name: 'Cadenas de Kurapika', kind: 'Reliquia', desc: 'Una cadena inmoviliza temporalmente al enemigo más peligroso cercano: +12 % de daño contra jefes y una inmovilización periódica de 1 segundo en enemigos vulnerables', s: {}, icon: 'assets/specials/cadenas/icono.png', color: '#ff4a5e', chains: { boss: 0.12, cd: 6, dur: 1, range: 200 } },
+    rika: { name: 'Rika', kind: 'Compañero', desc: 'Se manifiesta brevemente cada 8 segundos para golpear a varios enemigos y vuelve a desaparecer: +10 % de daño cuerpo a cuerpo y un golpe en área periódico', s: {}, icon: 'assets/specials/rika/icono.png', color: '#b06cff', rika: { melee: 0.1, prof: ['frontal', 'barrido', 'teletransporte'], cd: 8, dmg: 60, r: 56, range: 220 } },
+    seisOjos: { name: 'Seis Ojos', kind: 'Reliquia', desc: 'El jugador percibe mejor a sus enemigos y ejecuta habilidades con mayor precisión: −10 % de tiempo de recarga y +8 % de probabilidad crítica', s: { cdr: 0.1, crit: 0.08 }, icon: 'assets/specials/seis-ojos/icono.png', color: '#4ab8ff' },
+    dedoSukuna: { name: 'Dedo de Sukuna', kind: 'Reliquia maldita', desc: 'Concede más poder ofensivo, pero vuelve al personaje vulnerable: +18 % de daño infligido, pero +8 % de daño recibido', s: { dmg: 0.18, vuln: 0.08 }, icon: 'assets/specials/dedo-sukuna/icono.png', color: '#e0284a' },
   };
 })();
