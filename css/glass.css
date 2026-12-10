@@ -1141,3 +1141,71 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 @keyframes swFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @container scr (max-width: 640px) { .sw-list { grid-template-columns: minmax(0, 1fr); } }
 @media (max-height: 500px) { .sw-art { width: 80px; height: 80px; } .sw-d { font-size: 11.5px; } }
+
+/* ======================================================================================================================
+   OBJETOS (10-12-2026, a petición; datos en js/data/shop.js, pantallas en js/ui.js)
+   - En la Tienda (.shop-obj, debajo de los Sellos de Voluntad): los que tienes, los filtros de su clase (chips) y una
+     rejilla de tarjetas pequeñas (.ob), cada una con su icono (con el halo de su color, --oc), cuántos tienes (x3), su
+     nombre, su clase, «Equipado» si es el que lleva el personaje en uso y su precio (el botón de comprar). Al tocarla, su
+     ventana (.ob-info): lo que hace y comprar 1 o 5 y llevarlo.
+   - En el Entrenamiento: el «Necesita Mil Técnicas» del Segundo movimiento inicial (.tr-need) y, en el Objeto inicial,
+     los objetos que tienes (.obj-ic, con cuántos te quedan abajo a la derecha)
+   ====================================================================================================================== */
+.shop-obj { padding: 12px 14px 14px; }
+.shop-obj .sk-h { align-items: center; row-gap: 4px; }
+.shop-obj .sk-h > img { width: 30px; height: 30px; image-rendering: pixelated; }
+.shop-obj .sk-h .muted { flex-basis: 100%; order: 3; }
+.shop-obj .sw-have img { width: 22px; height: 22px; margin-left: 3px; image-rendering: pixelated; }
+.ob-kinds { margin: 0 0 10px; }
+.ob-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.ob { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 10px 8px 10px; text-align: center; cursor: pointer; border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--oc) 32%, rgba(255,244,232,.1)); border-bottom: 2px solid color-mix(in srgb, var(--oc) 70%, transparent);
+  background: radial-gradient(70% 46% at 50% 30%, color-mix(in srgb, var(--oc) 22%, transparent), transparent 72%), rgba(255,255,255,.04);
+  transition: transform .35s var(--ease), border-color .25s, box-shadow .3s; }
+.ob:hover, .ob:focus-visible { transform: translateY(-3px); outline: none; border-color: color-mix(in srgb, var(--oc) 70%, transparent); box-shadow: 0 14px 26px -16px rgba(0,0,0,.9), 0 0 20px -6px color-mix(in srgb, var(--oc) 50%, transparent); }
+.ob.eq { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 16px -4px rgba(242,207,106,.55); }
+.ob-art { position: relative; width: 64px; height: 64px; display: grid; place-items: center; margin-bottom: 4px; }
+.ob-art > img { width: 60px; height: 60px; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0,0,0,.5)) drop-shadow(0 0 10px color-mix(in srgb, var(--oc) 50%, transparent)); }
+.ob-n { position: absolute; right: -10px; bottom: -4px; min-width: 24px; padding: 1px 6px; border-radius: 999px; font-size: 12px; font-weight: 900; line-height: 16px; color: var(--ink); background: var(--gold); box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.ob-name { font-size: 13px; font-weight: 900; line-height: 1.15; color: #fff; text-wrap: balance; }
+.ob-k { font-size: 10.5px; font-weight: 800; color: color-mix(in srgb, var(--oc) 70%, #fff); text-transform: uppercase; letter-spacing: .04em; }
+.ob-eq { font-size: 11px; font-weight: 850; color: var(--gold); }
+/* (el botón de comprar, en frambuesa como los demás de comprar: .btn[data-buy]; en la tarjeta, abajo del todo, todos a la
+   misma altura) */
+.btn.ob-buy { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 5px 12px 5px 7px; color: var(--buy-on); background: var(--buy-grad); border-color: var(--buy-line);
+  box-shadow: 0 10px 22px -12px rgba(40,4,18,.95), inset 0 1px 0 rgba(255,255,255,.34), inset 0 -3px 8px rgba(0,0,0,.16); }
+.btn.ob-buy:hover { box-shadow: 0 14px 26px -12px rgba(40,4,18,.95), 0 0 20px -2px var(--buy-glow), inset 0 1px 0 rgba(255,255,255,.4), inset 0 -3px 8px rgba(0,0,0,.16); }
+.btn.ob-buy:active { box-shadow: inset 0 2px 8px rgba(0,0,0,.25); }
+.ob-t { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 8px; }
+.ob .btn.ob-buy { margin-top: auto; }
+.btn.ob-buy img { width: 20px; height: 20px; }
+.btn.ob-buy b { font-size: 13.5px; font-weight: 900; }
+.btn.ob-buy span { font-weight: 800; margin-right: 2px; }
+/* (la ventana de un objeto) */
+.mbox.ob-info { max-width: 520px; text-align: left; }
+.oi-h { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.oi-art { flex: none; width: 96px; height: 96px; display: grid; place-items: center; border-radius: 22px; background: radial-gradient(circle, color-mix(in srgb, var(--oc) 30%, transparent), transparent 70%); }
+.oi-art > img { width: 84px; height: 84px; object-fit: contain; filter: drop-shadow(0 8px 12px rgba(0,0,0,.5)) drop-shadow(0 0 14px color-mix(in srgb, var(--oc) 55%, transparent)); animation: swFloat 3.4s ease-in-out infinite; }
+.oi-t { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.oi-t small { font-size: 11px; font-weight: 850; text-transform: uppercase; letter-spacing: .06em; color: color-mix(in srgb, var(--oc) 70%, #fff); }
+.mbox .oi-t h2 { margin: 0; color: #fff; }
+.oi-t span { font-size: 13px; font-weight: 750; color: var(--tan); } .oi-t span b { color: var(--gold); font-weight: 900; }
+.oi-d { margin: 0 0 8px; font-size: 14px; font-weight: 650; line-height: 1.45; color: var(--cream); text-wrap: pretty; }
+.oi-note { margin: 0 0 12px; }
+.oi-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.oi-btns #oi-close { margin-right: auto; }
+/* (Entrenamiento) */
+.tr-need { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 5px 11px 5px 7px; border-radius: 999px; font-size: 12px; font-weight: 800; color: var(--tan); background: rgba(0,0,0,.25); border: 1px solid var(--gl-line-2); }
+.tr-need img { width: 16px; height: 16px; }
+.tr-start .sk-start { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 6px; }
+.tr-start .sk-start .btn.small { padding: 2px 10px; font-size: 12px; }
+.tr-obj-n { font-size: 12px; font-weight: 800; color: var(--green); } .tr-obj-n.none { color: var(--red); }
+.obj-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.sk-ic.obj-ic { position: relative; width: 52px; height: 52px; cursor: pointer; }
+.sk-ic.obj-ic img { width: 42px; height: 42px; image-rendering: auto; object-fit: contain; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--oc) 55%, transparent)); }
+.sk-ic.obj-ic.none img { filter: grayscale(.8) brightness(.6); }
+.sk-ic.obj-ic .obj-n { position: absolute; right: -6px; bottom: -6px; min-width: 18px; padding: 0 4px; border-radius: 999px; font-size: 11px; font-weight: 900; line-height: 15px; color: var(--ink); background: var(--gold); box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.sk-ic.obj-ic.none .obj-n { background: var(--red); color: #fff; }
+.btn.tr-toshop { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 6px; }
+.btn.tr-toshop img { width: 24px; height: 24px; image-rendering: pixelated; }
+@container scr (max-width: 520px) { .ob-list { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; } .ob-art { width: 52px; height: 52px; } .ob-art > img { width: 50px; height: 50px; } }

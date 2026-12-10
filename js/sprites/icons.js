@@ -115,6 +115,24 @@
       P.ring(16, 12, 5, 1.2, '#c8282e'); P.ring(16, 12, 2.4, 1.2, '#c8282e'); P.line(16, 12, 21, 12, '#c8282e', 1);
       P.line(13, 20, 19, 20, '#1a1424', 1); P.line(16, 19, 16, 27, '#1a1424', 1); P.line(13, 24, 19, 24, '#1a1424', 1); P.line(14, 27, 18, 27, '#1a1424', 1);
     }, 32, 32),
+    // Segundo movimiento inicial (10-12-2026; provisional, de Claude): un remolino de técnica morado, como el del
+    // Movimiento Inicial, con una placa dorada con un «2»
+    i_segundo: I((P) => {
+      P.circle(14, 14, 12.5, '#5a2a9a'); P.circle(14, 14, 10.5, '#7a3ac8');
+      P.ring(14, 14, 7.5, 1.6, '#c8a0ff'); P.ring(14, 14, 4, 1.4, '#e8d8ff'); P.line(14, 14, 21, 12, '#e8d8ff', 1);
+      star(P, 14, 14, 4, 1.8, 5, GOLD, -Math.PI / 2);
+      P.circle(24, 24, 7.5, '#a8741c'); P.circle(24, 24, 6.3, GOLD); P.set(21, 20, '#fff2a0');
+      P.map(['###.', '...#', '...#', '.##.', '#...', '#...', '####'], 22, 21, { '#': '#4a2c08' });
+    }, 32, 32),
+    // Objeto inicial (10-12-2026; provisional, de Claude): una bolsa ninja de cuero con un orbe de chakra que brilla
+    // asomando por arriba
+    i_objeto: I((P) => {
+      P.circle(16, 9, 6.5, '#ffb03a'); P.circle(16, 9, 4.6, '#ffe07a'); P.circle(15, 8, 1.6, '#fffbe0');
+      P.ellipse(16, 22, 11.5, 8.5, '#8a5428'); P.ellipse(14, 20, 7, 5, '#a8693a');
+      P.rect(7, 13, 18, 4, '#6a3c1a'); P.rect(7, 13, 18, 1, '#8a5428');
+      P.rect(14, 12, 4, 6, GOLD); P.rect(15, 13, 2, 4, '#a8741c');
+      for (const [x, y] of [[5, 4], [26, 3], [27, 11], [4, 12]]) { P.set(x, y, '#fff2a0'); P.set(x + 1, y, '#ffc531'); }
+    }, 32, 32),
     // cuenta del jugador (barra superior, junto a su nombre): silueta blanca con contorno oscuro, copiada píxel a píxel
     // del dibujo que nos pasaron (cabeza octogonal y hombros escalonados). Ya trae su contorno: sin el automático (I)
     i_user: () => {
