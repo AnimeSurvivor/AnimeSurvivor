@@ -216,6 +216,13 @@
   // quedan en el último hasta que lo sueltan, y se desvanecen en fade s. h: su alto, en veces el del enemigo
   const CHAINS = { img: new Image(), cell: 160, n: 10, base: 159, top: 47, h: 1, fps: 24, fade: 0.15, drop: 2 };
   CHAINS.img.src = 'assets/specials/cadenas/cadenas.png';
+  // Rika al manifestarse (fx 'rika', ver rikaTick, rikaStep y drawRika): la tira de su carrera, 10 fotogramas mirando a
+  // la derecha (carrera.png, de la hoja de Sergio con tools/pack-especial.py tira: celdas de 160 px; base, la fila del
+  // suelo; top, lo más alto del dibujo), fps por segundo. h: su alto en px del juego. Aparece a from px del grupo (del
+  // lado del jugador) en appear s, se lanza contra él en run s, golpea al llegar, sigue after s y se desvanece en fade s;
+  // detrás, un halo morado (glow). Se dibuja por delante de los que tenga cerca (zy: 16 px más abajo de lo que está)
+  const RIKA = { img: new Image(), cell: 160, n: 10, base: 159, top: 50, h: 54, fps: 20, appear: 0.15, run: 0.3, after: 0.12, fade: 0.25, from: 52, glow: 0.45 };
+  RIKA.img.src = 'assets/specials/rika/carrera.png';
   // estela del dash (los fantasmas del personaje): uno cada every s mientras dura, cada uno visible life s
   const DASH_GHOST = { every: 0.025, life: 0.22, max: 8 };
   // Campo de visión de la cámara: CAM_FAR veces más campo a lo ancho y a lo alto que el de la escala entera de la ventana
@@ -1016,7 +1023,7 @@
       // cúpula de arena mientras dura (ver blockHit) y la Semilla del Ermitaño (seedTick)
       P.specCd = Math.max(0, P.specCd - dt);
       if (P.sand && (P.sand.t += dt) >= SAND.T) P.sand = null;
-      this.seedTick(dt); this.potTick(dt); this.chainTick();
+      this.seedTick(dt); this.potTick(dt); this.chainTick(); this.rikaTick();
       for (const g of P.ghosts) g.t += dt;
       if (P.ghosts.length && P.ghosts[0].t > DASH_GHOST.life) P.ghosts = P.ghosts.filter((g) => g.t <= DASH_GHOST.life);
       if (P.sDashT > 0) { P.sDashT -= dt; P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = DASH_GHOST.every; P.ghosts.push({ x: P.x, y: P.y, t: 0 }); if (P.ghosts.length > DASH_GHOST.max) P.ghosts.shift(); } }
@@ -1614,6 +1621,8 @@
       if (sp && sp.scouter && (e.elite || e.boss)) dmg *= 1 + sp.scouter;
       // las Cadenas de Kurapika, más contra los jefes; y Potclean (APR), más al enemigo marcado (al que se ha pegado)
       if (sp && sp.chains && e.boss) dmg *= 1 + sp.chains.boss;
+      // Rika: más daño con las técnicas cuerpo a cuerpo (las de los perfiles de rika.prof)
+      if (sp && sp.rika && o.src && SS.JUTSU && SS.JUTSU[o.src] && sp.rika.prof.includes(SS.JUTSU[o.src].prof)) dmg *= 1 + sp.rika.melee;
       const pot = sp && sp.potclean && this.pot && this.pot.e === e ? sp.potclean : null;
       if (pot) dmg *= 1 + pot.mark;
       if (o.dot) e.dotT = this.time + 0.75; // (con daño continuo encima: las Trampas y el Círculo a distancia lo renuevan cada 0,5 s)
@@ -1743,6 +1752,53 @@
       P.specCd = C.cd; best.bindT = this.time + C.dur;
       this.addFx({ type: 'cadenas', host: best, x: best.x, y: best.y, life: C.dur + CHAINS.fade, hold: C.dur, ysort: true, zy: 0.5, update: (G, f) => { const h = f.host; if (!h) return; if (h.dead || h.hp <= 0) { f.host = null; f.life = Math.min(f.life, f.t + CHAINS.fade); return; } f.x = h.x; f.y = h.y; } });
       SS.Audio && SS.Audio.sfx('swoosh');
+    }
+    // Rika (K: SS.SPECIALS[id].rika): lista (P.specCd), se manifiesta contra el grupo más grande de enemigos a menos de
+    // K.range px: el enemigo con más enemigos a menos de K.r px de él (con un jefe, cuenta por tres). Aparece entre el
+    // jugador y ellos, se lanza a por ellos y, al llegar, golpea a todos los que estén a menos de K.r px: K.dmg × la
+    // potencia del personaje (S.dmg), sin tipo; en los resultados, «Rika». Luego desaparece, y vuelve a estar lista en
+    // K.cd s (con su cortina en el HUD). Sin enemigos cerca, espera lista
+    rikaTick() {
+      const P = this.P, sp = P.special && SS.SPECIALS[P.special], K = sp && sp.rika;
+      if (!K || P.specCd > 0 || P.hp <= 0 || this.over) return;
+      const vis = this.visibleEnemies().filter((e) => !e.dead && e.hp > 0 && !e.chest && !e.prop && Math.hypot(e.x - P.x, e.y - P.y) < K.range);
+      let best = null, bs = 0;
+      for (const e of vis) {
+        let n = 0; for (const o of vis) if (Math.hypot(o.x - e.x, o.y - e.y) < K.r) n += o.boss ? 3 : 1;
+        if (n > bs) { bs = n; best = e; }
+      }
+      if (!best) return;
+      P.specCd = K.cd;
+      const ix = best.x, iy = best.y, dx = ix - P.x, dy = iy - P.y, d = Math.hypot(dx, dy) || 1, back = Math.min(RIKA.from, d);
+      const x0 = ix - (dx / d) * back, y0 = iy - (dy / d) * back, R = RIKA;
+      this.addFx({ type: 'rika', x: x0, y: y0, x0, y0, x1: ix, y1: iy, face: dx >= 0 ? 1 : -1, K, hit: false, life: R.appear + R.run + R.after + R.fade, ysort: true, zy: 16, update: (G, f) => G.rikaStep(f) });
+      this.addFx({ type: 'ring', x: x0, y: y0 - 16, r0: 4, r1: 26, c: '#b06cff', life: 0.3 });
+      SS.Audio && SS.Audio.sfx('swoosh');
+    }
+    rikaStep(f) {
+      const R = RIKA, u = Math.min(1, Math.max(0, (f.t - R.appear) / R.run)), e = u * u * (3 - 2 * u);
+      f.x = f.x0 + (f.x1 - f.x0) * e; f.y = f.y0 + (f.y1 - f.y0) * e;
+      if (f.hit || f.t < R.appear + R.run) return;
+      f.hit = true;
+      const K = f.K, dmg = K.dmg * this.S.dmg;
+      this.addFx({ type: 'ring', x: f.x1, y: f.y1 - 14, r0: 8, r1: K.r, c: '#c58cff', life: 0.35 });
+      this.addFx({ type: 'ring', x: f.x1, y: f.y1 - 14, r0: 4, r1: K.r * 0.6, c: '#ffffff', life: 0.2 });
+      this.cam.shake = Math.max(this.cam.shake, 2);
+      SS.Audio && SS.Audio.sfx('burst');
+      for (const o of this.visibleEnemies()) if (!o.dead && o.hp > 0 && !o.chest && !o.prop && Math.hypot(o.x - f.x1, o.y - f.y1) < K.r + (o.r || 0)) this.hitEnemy(o, dmg, { src: 'rika', tipo: null, color: '#d7b0ff' });
+    }
+    // Rika (fx 'rika'; RIKA): su carrera, girada hacia donde va, apareciendo y desvaneciéndose, con su halo morado detrás
+    drawRika(ctx, f, x, y) {
+      const R = RIKA, im = R.img; if (!(im.complete && im.naturalWidth)) return;
+      const a = f.t < R.appear ? f.t / R.appear : f.t > f.life - R.fade ? Math.max(0, (f.life - f.t) / R.fade) : 1;
+      const fr = Math.floor(f.t * R.fps) % R.n, k = (R.base - R.top) / R.h, S = R.cell / k, cv = FX.pixCell(R, fr, this.rs / k);
+      ctx.save(); ctx.globalAlpha *= a;
+      const G = R.h * 1.1; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * R.glow;
+      ctx.drawImage(halo('rika', '220,170,255', '170,80,255', '90,20,160'), x - G * 0.7, y - G * 0.85, G * 1.4, G);
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a * 0.95; ctx.imageSmoothingEnabled = true;
+      ctx.translate(x, y); if (f.face < 0) ctx.scale(-1, 1);
+      ctx.drawImage(cv, -S / 2, 2 - R.base / k, S, S);
+      ctx.restore();
     }
     // dibujo de las cadenas (fx 'cadenas'; CHAINS) alrededor de su enemigo, con su base en sus pies
     drawChains(ctx, f, x, y) {
@@ -3438,6 +3494,7 @@
         case 'smoke': { const fr = FX.smoke(f.tint || '#f2f0ea', f.size || 1); const s = fr[Math.min(fr.length - 1, Math.floor(k * fr.length))]; ctx.drawImage(s, Math.round(f.x - s.width / 2 - cx), Math.round(f.y - s.height / 2 - cy)); break; }
         case 'amat': this.drawAmaterasu(ctx, f, f.x - cx, f.y - cy); break;
         case 'cadenas': this.drawChains(ctx, f, f.x - cx, f.y - cy); break;
+        case 'rika': this.drawRika(ctx, f, f.x - cx, f.y - cy); break;
         // la descarga del Godspeed de Killua: un rayo quebrado azul con el centro blanco que cae sobre el enemigo y se apaga
         case 'zap': {
           const x = f.x - cx, y = f.y - cy;
