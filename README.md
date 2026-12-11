@@ -450,7 +450,8 @@ Desde el 11-12-2026 (a petición: «Nueva mecánica: Nexo Dimensional», con sus
   de cada Nexo (`.nx-key`; no en pantallas táctiles). La barra va 24 px por encima del borde de abajo (antes, 10 px; «sube
   un poco los cuadros»). En los textos ya no se dice «reserva» (las cartas: «Sin usar», «Quedará sin usar», «En otro Nexo»). Al ganar un fragmento, su dibujo (el del usuario, `assets/ui/nexo/fragmento.png`; icono `i_nexo`) sale en
   grande con el nivel nuevo (`UI.nexoFrag`), y las que entran se abren con un destello (`UI.nexoJoined`). La pausa
-  enseña el Nexo, los fragmentos, cada Nexo con sus técnicas (con varios) y las que no usa.
+  ya no enseña nada del Nexo (hasta el 11-12-2026, un bloque «Nexo Dimensional» con su nivel, los fragmentos, cada Nexo
+  con sus técnicas y las que no usa; a petición, «quita este cuadro, no hace falta esa información»).
 - **Pruebas de Dominio**: «técnicas al máximo» cuenta todas las adquiridas. Los resultados guardan todas, con `on`.
 
 ## Tabla de tipos
