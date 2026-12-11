@@ -358,7 +358,7 @@
   //    exactamente esos píxeles: su tamaño en CSS es rs / dpr por píxel del juego (es). Así el navegador no lo reescala
   //    (con una escala no entera, como en pantallas al 125 % o 150 %, lo que se movía temblaba y se veía borroso). El
   //    pixel art se amplía sin suavizado; así también caben ilustraciones en alta resolución. dpr: hasta 3; en calidad
-  //    media, 2; en baja, 1. Con la cámara alejada (CAM_FAR, × 1,2 siempre, y además la Ayuda de Nero, × 1,75) se ve zo
+  //    media, 2; en baja, 1. Con la cámara alejada (CAM_FAR, × 1,2 siempre, y además la Ayuda de Nero, × 1,5; × 1,75 hasta el 11-12-2026) se ve zo
   //    veces más campo a lo ancho y a lo alto, y rs baja en la misma proporción (ya no es entera: el pixel art se dibuja
   //    como ilustración; eso lo termina resize);
   //  - vw, vh: lo que se ve, en px del juego
@@ -776,6 +776,14 @@
       if (k === ' ') e.preventDefault(); // (el espacio no desliza la página)
       if (I.has(s, 'dash', k)) this.dash(); // dash de la habilidad especial (el Super Saiyan); sin ella, nada
       if (I.has(s, 'pause', k) && !this.over) this.cfg.ui.togglePause(this);
+      // las teclas 1 a 9 y 0 (encima de las letras o en el teclado numérico): usar lo que está en ese sitio de la barra de
+      // abajo, un Nexo o una técnica (11-12-2026, a petición: «un sistema para que puedas elegir la habilidad que tú
+      // quieras pulsando los números 1, 2, 3, 4, 5, 6…»; nexoPick_). No si esa tecla es de otra acción (Ajustes → Controles)
+      const m = /^(?:Digit|Numpad)([0-9])$/.exec(e.code || '');
+      if (m && !this.paused && !this.over && !I.ACTIONS.some(([a]) => I.has(s, a, k))) {
+        const r = this.nexoPick_((+m[1] + 9) % 10);
+        if (this.cfg.ui.nexoResult) this.cfg.ui.nexoResult(this, r);
+      }
     }
     // Apuntar con el ratón (Ajustes → Accesibilidad, 30-11-2026): dónde apunta el ratón, en coordenadas del mundo, o null
     // (desactivado, o el ratón aún no se ha movido sobre la partida). Con él, el Proyectil recto y el Ataque distante en
@@ -826,11 +834,12 @@
         // Nexo Dimensional (11-12-2026, js/data/nexo.js): owned, todas las técnicas conseguidas en la partida (attacks, las
         // activas: las mismas, en el orden de sus huecos); nexos, sus Nexos, en el orden en que los empezó ({ t: sus
         // técnicas, que no se cambian; cap: sus huecos, 2 a 4 }; 11-12-2026, a petición: «que se puedan crear más Nexos»);
-        // nxA, cuál de ellos está activo (solo uno a la vez: nexoSwitch); nxB, a cuál va lo que se elige ahora (nexoChoose);
-        // nx, las técnicas del activo, y nexo, sus huecos (1 sin Nexo todavía; los dos, de nexoSync); frags, los Fragmentos
-        // de Nexo ganados; nxPend, si ha ganado uno y aún no ha elegido qué técnicas entran (mientras, sus huecos nuevos no
-        // los llena ninguna técnica nueva: los elige él); suelta, la del hueco suelto, fuera de los Nexos (attacks = nx y la
-        // suelta: nexoSync); swapT, desde cuándo (this.time) puede volver a cambiar la suelta o de Nexo (nexoSwap, nexoSwitch)
+        // nxA, cuál de ellos está activo, o −1 si usa una técnica de fuera (la suelta: nunca juntos; nexoSwitch, nexoSwap);
+        // nxB, a cuál va lo que se elige ahora (nexoChoose); nx, las técnicas del activo, y nexo, sus huecos (1 sin Nexo
+        // activo; los dos, de nexoSync); frags, los Fragmentos de Nexo ganados; nxPend, si ha ganado uno y aún no ha elegido
+        // qué técnicas entran (mientras, sus huecos nuevos no los llena ninguna técnica nueva: los elige él); suelta, la
+        // técnica de fuera de los Nexos que usa (o usará, si vuelve a ellas) cuando no usa un Nexo (attacks = nx o la
+        // suelta: nexoSync); swapT, desde cuándo (this.time) puede volver a cambiar (nexoSwap, nexoSwitch)
         owned: [], nexo: 1, frags: 0, nxPend: false, nexos: [], nxA: 0, nxB: 0, nx: [], suelta: null, swapT: 0,
         // las habilidades que tiene selladas con el Fūinjutsu del Entrenamiento (09-12-2026): no salen en las cartas
         sealed: SS.sealedOf ? SS.sealedOf(cs, this.cfg.charId) : [],
@@ -875,7 +884,7 @@
       // minuto 30 sin pasar por las grietas, con un Nexo entero (y la quinta, si la tiene, suelta)
       const P0 = this.P;
       P0.nexos = this.prueba ? [{ t: P0.owned.slice(0, SS.MAX_SLOTS), cap: SS.MAX_SLOTS }] : [];
-      P0.nxA = P0.nxB = 0;
+      P0.nxA = this.prueba ? 0 : -1; P0.nxB = 0;
       P0.suelta = P0.owned.find((a) => !this.nexoIn_(a)) || null;
       this.nexoSync();
       for (const a of P0.owned) if (!P0.attacks.includes(a)) a.t = null;
@@ -3126,25 +3135,43 @@
       if (L.length > 36) L.splice(0, L.length - 36);
     }
     // ================= NEXO DIMENSIONAL =================
-    // (11-12-2026, a petición; ver js/data/nexo.js) Las técnicas activas son las del Nexo activo (P.nx, de 2 a 4 desde el
-    // primer Fragmento de Nexo; no se cambian) y la del hueco suelto (P.suelta; 11-12-2026, a petición: «un hueco suelto
-    // aparte del Nexo», que se cambia por una de la reserva cuando quiera: nexoSwap). Con varios Nexos (11-12-2026, a
-    // petición: «cuando ya acabes uno te podrás seguir creando otro con otras cuatro habilidades, y también podrás ir
-    // cambiando de Nexos»), solo uno está activo a la vez (P.nxA: nexoSwitch); los demás, con sus técnicas, esperan.
-    // P.attacks, las del activo y la suelta, en ese orden: lo que se lanza (nexoSync, cada vez que cambia algo de esto)
+    // (11-12-2026, a petición; ver js/data/nexo.js) Las técnicas activas son las de un Nexo (P.nx, de 2 a 4 desde el
+    // primer Fragmento de Nexo; no se cambian) o, si no usa ninguno, una de fuera (P.suelta; 11-12-2026, a petición: «no es
+    // imperativo usar el Nexo: también se puede cambiar y seguir usando otras habilidades aunque no estén dentro del Nexo,
+    // pero no se podrán usar juntas habilidades que estén dentro del Nexo y fuera de este»; hasta entonces, la suelta iba
+    // además de las del Nexo). Con varios Nexos (11-12-2026, a petición: «cuando ya acabes uno te podrás seguir creando
+    // otro con otras cuatro habilidades, y también podrás ir cambiando de Nexos»), solo uno está activo a la vez (P.nxA:
+    // nexoSwitch; −1, ninguno: la suelta, nexoSwap). P.attacks, lo que se lanza (nexoSync, cada vez que cambia algo de esto)
     nexoSync() {
       const P = this.P, A = P.nexos[P.nxA] || null;
       P.nx = A ? A.t : []; P.nexo = A ? A.cap : 1;
-      P.attacks = P.nx.concat(P.suelta ? [P.suelta] : []);
+      P.attacks = A ? P.nx.slice() : P.suelta ? [P.suelta] : [];
+    }
+    // Cambia lo que está activo (fn: cambia P.nxA, P.suelta o las técnicas de un Nexo): lo que deja de estar activo deshace
+    // lo suyo del campo (nexoOff) y lo que entra se pone (nexoIn: su recarga)
+    nexoApply(fn) {
+      const P = this.P, before = P.attacks.slice();
+      fn(); this.nexoSync();
+      for (const b of before) if (!P.attacks.includes(b)) this.nexoOff(b);
+      for (const a of P.attacks) if (!before.includes(a)) this.nexoIn(a);
+    }
+    // Lo que hay en la barra de abajo, en su orden: sus Nexos ({ nexo: i }) y detrás las técnicas de fuera ({ tech }, en el
+    // orden en que las consiguió). Las teclas 1, 2, 3… eligen por este orden (onKey → nexoPick_; js/ui.js lo dibuja igual)
+    nexoItems() { return this.P.nexos.map((X, i) => ({ nexo: i })).concat(this.nexoFree().map((a) => ({ tech: a }))); }
+    // Usar lo que está en el sitio i de la barra (las teclas 1 a 9 y 0: onKey). Devuelve lo mismo que nexoSwap
+    nexoPick_(i) {
+      const it = this.nexoItems()[i]; if (!it) return { ok: false };
+      return it.tech ? this.nexoSwap(it.tech.id) : this.nexoSwitch(it.nexo);
     }
     // si la técnica a está en alguno de sus Nexos (activo o no)
     nexoIn_(a) { return this.P.nexos.some((X) => X.t.includes(a)); }
-    // los huecos del Nexo activo (0 hasta el primer fragmento; luego, su nivel: 2 a 4)
+    // los huecos del Nexo activo (0 sin Nexo activo; si no, su nivel: 2 a 4)
     nexoCap() { const P = this.P; return P.nexos[P.nxA] ? P.nexo : 0; }
-    // si una técnica nueva tiene sitio entre las activas (un hueco libre del Nexo activo o el suelto), sin elección pendiente
-    nexoRoom() { const P = this.P; return !P.nxPend && (P.nx.length < this.nexoCap() || !P.suelta); }
-    // Las técnicas adquiridas que no están en ningún Nexo ni sueltas: la reserva, en el orden en que las consiguió
-    nexoReserve() { const P = this.P; return P.owned.filter((a) => a !== P.suelta && !this.nexoIn_(a)); }
+    // si una técnica nueva se pondrá activa (un hueco libre del Nexo activo o, sin Nexo activo, si aún no usa ninguna de
+    // fuera), sin elección pendiente
+    nexoRoom() { const P = this.P; return !P.nxPend && (P.nexos[P.nxA] ? P.nx.length < this.nexoCap() : !P.suelta); }
+    // Las técnicas adquiridas que no están en ningún Nexo ni se usan ahora, en el orden en que las consiguió
+    nexoReserve() { const P = this.P; return P.owned.filter((a) => !P.attacks.includes(a) && !this.nexoIn_(a)); }
     // las que aún pueden entrar en un Nexo: la suelta y las de la reserva
     nexoFree() { return this.P.owned.filter((a) => !this.nexoIn_(a)); }
     // A qué Nexo va el siguiente Fragmento de Nexo: { k, need } (k, su sitio en P.nexos; need, cuántas técnicas hacen
@@ -3164,7 +3191,7 @@
       if (a.t === null || a.t === undefined) a.t = SS.Weapons && SS.Weapons.cdOf ? SS.Weapons.cdOf(this, a) : 1;
       if (SS.warmJutsuArt) SS.warmJutsuArt(a.id);
     }
-    // La técnica b deja de estar activa (la suelta, al cambiarla; las de un Nexo, al cambiar de Nexo): lo que había dejado
+    // La técnica b deja de estar activa (la suelta, al cambiarla; las de un Nexo, al cambiar de Nexo; nexoApply): lo que había dejado
     // en el campo y dura (invocaciones, trampas, armas orbitales, torretas y minas, círculos a distancia) se deshace
     // enseguida, con su animación de irse (NEXO_OFF s), y sus proyectiles teledirigidos se acaban donde estén. Lo que dura
     // un instante (un rayo, un barrido, un meteorito que ya cae) termina como siempre. (Lo de los clones del Kage Bunshin
@@ -3177,12 +3204,12 @@
       }
       for (const p of this.proj) if (p.src === b.id && p.steer) p.life = Math.min(p.life, p.t);
     }
-    // Si el hueco suelto se ha quedado vacío (su técnica ha entrado en un Nexo), la de la reserva de más nivel (a igual
-    // nivel, la que consiguió antes; elegido por Claude: se cambia cuando quiera)
+    // Si la suelta se ha quedado vacía (su técnica ha entrado en un Nexo), la de fuera de más nivel (a igual nivel, la que
+    // consiguió antes; elegido por Claude: se cambia cuando quiera). Solo elige: se pone activa al llamar a nexoApply
     nexoFillSuelta() {
       const P = this.P; if (P.suelta || P.nxPend) return;
-      let best = null; for (const a of this.nexoReserve()) if (!best || a.lvl > best.lvl) best = a;
-      if (best) { P.suelta = best; this.nexoIn(best); this.nexoSync(); }
+      let best = null; for (const a of this.nexoFree()) if (!best || a.lvl > best.lvl) best = a;
+      if (best) P.suelta = best;
     }
     // Fragmento de Nexo (al derrotar al jefe de una grieta: riftWon): un hueco más en el último Nexo (el primero lo forma,
     // con 2) hasta 4, y, con ese ya completo, el siguiente empieza otro Nexo, con 2 (nexoNext), con su animación
@@ -3191,7 +3218,7 @@
     nexoFrag() {
       const P = this.P, N = SS.NEXO, nx = this.nexoNext();
       if (!nx || this.nexoFree().length < nx.need) return false;
-      if (nx.k >= P.nexos.length) { P.nexos.push({ t: [], cap: 2 }); if (P.nexos.length === 1) P.nxA = 0; }
+      if (nx.k >= P.nexos.length) P.nexos.push({ t: [], cap: 2 }); // (el primero se pone activo al formarse: nexoJoin)
       else P.nexos[nx.k].cap++;
       P.nxB = nx.k; P.frags++; P.nxPend = true; this.stats.frags = P.frags;
       this.nexoSync();
@@ -3219,15 +3246,16 @@
     nexoRefill() {
       const P = this.P;
       if (this.over || P.hp <= 0 || P.nx.length >= this.nexoCap()) return;
-      if (!this.nexoFree().length) { this.recalc(); return; }
+      if (!this.nexoFree().length || P.nxA < 0) { this.recalc(); return; }
       P.nxB = P.nxA; this.nexoChoose(null, false, true);
     }
-    // Cambiar la técnica suelta (11-12-2026, a petición: «haz que se pueda cambiar entre las habilidades que tienes en
-    // reserva», con «un hueco suelto aparte del Nexo»): una de la reserva pasa a ser la suelta, tocándola en la barra de
-    // abajo (js/ui.js → nexoTap), y la que había, a la reserva (lo suyo que dura en el campo se deshace: nexoOff; su
-    // recarga se queda como estaba), con SS.NEXO.swapCd s entre cambio y cambio (también de Nexo: nexoSwitch). Las de los
-    // Nexos, no. nexoCanSwap: si ahora se puede (no mientras elige por un fragmento); nexoWait: lo que falta para poder
-    // volver a cambiar. Devuelve { ok } o, si aún no puede, { ok: false, wait }
+    // Usar una técnica de fuera de los Nexos (11-12-2026, a petición: «haz que se pueda cambiar entre las habilidades que
+    // tienes en reserva»; y luego, «no es imperativo usar el Nexo… pero no se podrán usar juntas habilidades que estén
+    // dentro del Nexo y fuera de este»): pasa a ser la suelta y la única activa, tocándola en la barra de abajo (js/ui.js →
+    // nexoTap) o con su tecla (onKey); lo que se usaba (la suelta de antes o el Nexo activo) deja de estarlo (lo suyo que
+    // dura en el campo se deshace: nexoOff; su recarga se queda como estaba). SS.NEXO.swapCd s entre cambio y cambio
+    // (también de Nexo: nexoSwitch). Las de los Nexos no se cambian. nexoCanSwap: si ahora se puede (no mientras elige por
+    // un fragmento); nexoWait: lo que falta para poder volver a cambiar. Devuelve { ok } o, si aún no puede, { ok: false, wait }
     nexoCanSwap() { const P = this.P; return !!SS.NEXO && !P.nxPend && !this.over && P.hp > 0; }
     nexoWait() { return Math.max(0, (this.P.swapT || 0) - this.time); }
     nexoSwap(inId) {
@@ -3235,22 +3263,20 @@
       if (!this.nexoCanSwap()) return { ok: false };
       const a = this.nexoReserve().find((x) => x.id === inId); if (!a) return { ok: false };
       const w = this.nexoWait(); if (w > 0) return { ok: false, wait: w };
-      const b = P.suelta; P.suelta = a; if (b) this.nexoOff(b);
-      this.nexoIn(a); this.nexoSync();
+      this.nexoApply(() => { P.suelta = a; P.nxA = -1; });
       this.nexoSwapped(34);
       return { ok: true };
     }
     // Cambiar de Nexo (11-12-2026, a petición: «podrás ir cambiando de Nexos»): el Nexo i pasa a ser el activo, con todas
-    // sus técnicas, tocándolo en la barra de abajo (js/ui.js → nexoTap), y las del que lo era dejan de estar activas (lo
-    // suyo que dura en el campo se deshace: nexoOff; sus recargas se quedan como estaban, y las que entran siguen las
-    // suyas). La suelta se queda. La misma espera que al cambiar la suelta (SS.NEXO.swapCd). Devuelve lo mismo que nexoSwap
+    // sus técnicas, tocándolo en la barra de abajo (js/ui.js → nexoTap) o con su tecla (onKey), y lo que se usaba (el
+    // Nexo de antes o la técnica de fuera) deja de estar activo (lo suyo que dura en el campo se deshace: nexoOff; sus
+    // recargas se quedan como estaban, y las que entran siguen las suyas). La misma espera que con las de fuera
+    // (SS.NEXO.swapCd). Devuelve lo mismo que nexoSwap
     nexoSwitch(i) {
       const P = this.P;
-      if (!this.nexoCanSwap() || i === P.nxA || !P.nexos[i]) return { ok: false };
+      if (!this.nexoCanSwap() || i === P.nxA || !P.nexos[i] || !P.nexos[i].t.length) return { ok: false };
       const w = this.nexoWait(); if (w > 0) return { ok: false, wait: w };
-      for (const b of P.nx) this.nexoOff(b);
-      P.nxA = i; this.nexoSync();
-      for (const a of P.nx) this.nexoIn(a);
+      this.nexoApply(() => { P.nxA = i; });
       this.nexoSwapped(56);
       return { ok: true };
     }
@@ -3263,19 +3289,24 @@
       this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 4, r1, c: N.color, life: 0.35 });
       SS.Audio && SS.Audio.sfx('nexo');
     }
-    // Las técnicas ids entran en el Nexo P.nxB, detrás de las que ya están (si una es la suelta, su hueco lo llena la de
-    // la reserva de más nivel: nexoFillSuelta). Si ese Nexo no es el activo, las que entran se quedan esperando con él (la
-    // suelta, al irse, deshace lo suyo del campo: nexoOff)
+    // Las técnicas ids entran en el Nexo P.nxB, detrás de las que ya están (si una es la suelta, la sustituye la de fuera
+    // de más nivel: nexoFillSuelta). El primer Nexo, al formarse, pasa a ser el activo; los siguientes, no (se cambia a
+    // ellos tocándolos). Si no usa ningún Nexo y ya no le queda ninguna técnica de fuera, pasa a usar este
     nexoJoin(ids) {
-      const P = this.P, N = SS.NEXO, B = P.nexos[P.nxB], act = P.nxB === P.nxA;
+      const P = this.P, N = SS.NEXO, B = P.nexos[P.nxB];
       const add = ids.map((id) => P.owned.find((a) => a.id === id)).filter(Boolean);
       P.nxPend = false;
-      if (B) for (const a of add) {
-        if (B.t.length >= B.cap || this.nexoIn_(a)) continue;
-        if (P.suelta === a) { P.suelta = null; if (!act) this.nexoOff(a); }
-        B.t.push(a); if (act) this.nexoIn(a);
-      }
-      this.nexoSync(); this.nexoFillSuelta();
+      this.nexoApply(() => {
+        if (!B) return;
+        const first = P.nexos.length === 1 && !B.t.length;
+        for (const a of add) {
+          if (B.t.length >= B.cap || this.nexoIn_(a)) continue;
+          if (P.suelta === a) P.suelta = null;
+          B.t.push(a);
+        }
+        this.nexoFillSuelta();
+        if ((first || (P.nxA < 0 && !P.suelta)) && B.t.length) P.nxA = P.nxB;
+      });
       this.recalc(); // (las técnicas pasivas: lo suyo, desde ya o ya no)
       for (let i = 0; i < 2; i++) this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 4 + i * 8, r1: 40 + i * 20, c: N.color, life: 0.4 + i * 0.15 });
       if (add.length) SS.Audio && SS.Audio.sfx('nexo');
@@ -3622,10 +3653,13 @@
       for (const a of P.owned) if (a.lvl < (SS.isTecPasiva(a.id) ? SS.TEC_PASIVA_MAX : ML)) opts.push({ kind: 'up', id: a.id, w: on.has(a.id) ? 3 : 1.5 });
       const nFull = P.nexos.filter((X) => X.cap >= SS.MAX_SLOTS).length, nMax = (SS.NEXO && SS.NEXO.maxNexos) || 1;
       const nw = P.owned.length < SS.MAX_SLOTS * Math.min(nMax, nFull + 1) + 1 ? 1 : NEXO_NEW_W;
-      for (const id of pool) if (!owned.has(id)) opts.push({ kind: 'new', id, w: (own.includes(id) ? 2.6 : 1.3) * nw });
+      // (y un tope de técnicas por partida, SS.NEXO.maxTec: 11-12-2026, a petición: «añade un tope de ataques que se pueden
+      // conseguir: el límite en 12». Cuentan todas, las pasivas también. Con él, ya no salen técnicas nuevas)
+      const roomTec = P.owned.length < ((SS.NEXO && SS.NEXO.maxTec) || Infinity);
+      if (roomTec) for (const id of pool) if (!owned.has(id)) opts.push({ kind: 'new', id, w: (own.includes(id) ? 2.6 : 1.3) * nw });
       // las técnicas pasivas (11-12-2026: Impulso, Robustez, Concentración y Frenesí; js/data/jutsus.js), a cualquier
       // personaje, sea cual sea su tipo: ocupan un hueco, como un ataque
-      for (const id in SS.TEC_PASIVAS || {}) if (!owned.has(id) && !P.sealed.includes(id)) opts.push({ kind: 'new', id, w: TEC_PASIVA_W * nw });
+      if (roomTec) for (const id in SS.TEC_PASIVAS || {}) if (!owned.has(id) && !P.sealed.includes(id)) opts.push({ kind: 'new', id, w: TEC_PASIVA_W * nw });
       const np = Object.keys(P.passives).length;
       for (const pid in P.passives) if (P.passives[pid] < SS.PASSIVES[pid].max) opts.push({ kind: 'pup', id: pid, w: 2.2 }); // hasta su nivel máximo (su tope: ver SS.PASSIVES)
       if (np < (SS.MAX_PASSIVES || SS.MAX_SLOTS)) for (const pid in SS.PASSIVES) if (!P.passives[pid]) opts.push({ kind: 'pnew', id: pid, w: 1.4 });
@@ -3643,14 +3677,14 @@
     applyChoice(c) {
       const P = this.P;
       if (!c) return;
-      // (una técnica nueva, con el Nexo Dimensional: activa si le queda un hueco libre, primero los del Nexo activo y luego
-      // el suelto, y si no, a la reserva, sin haber estado activa nunca: t null, ver nexoIn. Si acaba de ganar un Fragmento de
+      // (una técnica nueva, con el Nexo Dimensional: activa si le queda un hueco libre en el Nexo activo o, sin Nexo
+      // activo, si aún no usa ninguna de fuera (si usa un Nexo, pasa a ser la de fuera que usará, pero apagada), y si no, a la reserva, sin haber estado activa nunca: t null, ver nexoIn. Si acaba de ganar un Fragmento de
       // Nexo y aún no ha elegido, P.nxPend, a la reserva: así también se puede elegir)
       // (una técnica pasiva: sin cargas hasta que esté activa; ver tecTick)
       if (c.kind === 'new') {
         const a = { id: c.id, lvl: 1, t: 0.3, st: {} }; if (SS.isTecPasiva(c.id)) { a.stk = 0; a.stT = 0; }
         P.owned.push(a);
-        if (P.nxPend) a.t = null; else if (P.nx.length < this.nexoCap()) P.nx.push(a); else if (!P.suelta) P.suelta = a; else a.t = null;
+        if (P.nxPend) a.t = null; else if (P.nexos[P.nxA] && P.nx.length < this.nexoCap()) P.nx.push(a); else if (!P.suelta) { P.suelta = a; if (P.nexos[P.nxA]) a.t = null; } else a.t = null;
         this.nexoSync();
         if (SS.warmJutsuArt) SS.warmJutsuArt(c.id);
       }

@@ -14,7 +14,12 @@
    habilidades, y también podrás ir cambiando de Nexos»): con un Nexo ya completo (Nexo IV, NEXO.maxFrag fragmentos), el
    siguiente fragmento empieza otro (con 2), y así hasta NEXO.maxNexos (G.P.nexos). Solo uno está activo a la vez
    (G.P.nxA): se cambia tocando otro en la barra (G.nexoSwitch, con la misma espera, NEXO.swapCd), y sus técnicas entran
-   todas juntas; la suelta se queda. Un fragmento llega solo si hay técnicas fuera de los Nexos para él (2 para empezar
+   todas juntas.
+   Nexo o técnicas de fuera, nunca juntas (11-12-2026, a petición: «no es imperativo usar el Nexo: también se puede
+   cambiar y seguir usando otras habilidades aunque no estén dentro del Nexo, pero no se podrán usar juntas habilidades
+   que estén dentro del Nexo y fuera de este»): se usa un Nexo entero o una sola técnica de fuera (la suelta; G.P.nxA −1),
+   tocándolo en la barra o con las teclas 1 a 9 y 0 (G.nexoItems, nexoPick_). Hasta entonces, la suelta iba además de
+   las del Nexo (Nexo IV y la suelta: 5 activas). El primer Nexo, al formarse, pasa a ser el activo. Un fragmento llega solo si hay técnicas fuera de los Nexos para él (2 para empezar
    uno, 1 para ampliarlo): si no, esa grieta da solo su habilidad especial.
    Qué técnicas entran (desde el 11-12-2026, a petición; antes se cambiaban tocándolas en la barra): con el primer
    fragmento, el jugador elige las 2 que forman el Nexo (Nexo II), entre la suelta y las de la reserva, técnicas pasivas
@@ -36,6 +41,7 @@
     ],
     maxFrag: 3, // Fragmentos de Nexo por Nexo (uno por jefe de grieta derrotado: el primero lo forma, con 2; con 3, Nexo IV)
     maxNexos: 3, // Nexos por partida (elegido por Claude: 3 × 4 técnicas, 9 fragmentos; ver G.nexoNext)
+    maxTec: 12, // técnicas por partida, todas (las pasivas también; 11-12-2026, a petición: «un tope de ataques… en 12»; ver G.choices)
     swapCd: 3, // segundos entre un cambio (la suelta por una de la reserva, G.nexoSwap, o de Nexo, G.nexoSwitch) y el siguiente
     color: '#b45cff', // el del Nexo y su Fragmento (su borde en la barra, su animación)
     // el Fragmento de Nexo (su ventana, la ficha de la pausa): su dibujo es el del usuario (assets/ui/nexo/fragmento.png;

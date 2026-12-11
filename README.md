@@ -395,8 +395,9 @@ nivel. Datos en `js/data/categorias.js` y `js/data/jutsus.js`.
 
 Desde el 11-12-2026 (a petición: «Nueva mecánica: Nexo Dimensional», con sus nombres y textos), `js/data/nexo.js`:
 
-- **Adquiridas y activas**: en la partida, `P.owned` son todas las técnicas conseguidas (sin límite) y `P.attacks`, las
-  activas (las mismas, en el orden de sus huecos). Solo las activas se lanzan (`SS.Weapons.update`), cuentan para la
+- **Adquiridas y activas**: en la partida, `P.owned` son todas las técnicas conseguidas (hasta 12, ver **Subir de
+  nivel**) y `P.attacks`, las activas (las del Nexo que usa o la técnica de fuera que usa, ver **Un Nexo o una técnica
+  de fuera**). Solo las activas se lanzan (`SS.Weapons.update`), cuentan para la
   habilidad pasiva del personaje y para los clones del Kage Bunshin, y las técnicas pasivas solo suben su estadística
   mientras están activas (`recalc`). Las de la reserva conservan su nivel y también se mejoran al subir de nivel.
 - **Capacidad** (`P.nexo`, de 1 a `SS.MAX_SLOTS` = 4; las técnicas del Nexo, `G.nexoCap()`: 0 y luego 2 a 4): al
@@ -411,11 +412,15 @@ Desde el 11-12-2026 (a petición: «Nueva mecánica: Nexo Dimensional», con sus
   los siguientes, **1 más** de la reserva, hasta 4. Las técnicas pasivas también se eligen. Las que entran **ya no se
   pueden cambiar**. Si no tiene más técnicas de las que caben, entran solas, y los huecos que sobran los llena la próxima
   técnica nueva.
-- **Técnica suelta** (desde el 11-12-2026, a petición: «un hueco suelto aparte del Nexo»): además de las del Nexo
-  (`P.nx`), siempre hay una activa fuera de él (`P.suelta`; al empezar, la inicial). Se cambia cuando quiera por una de
-  la reserva tocándola en la barra (`G.nexoSwap`, `nexoTap` en `js/ui.js`; 3 s entre cambios, `SS.NEXO.swapCd`). Al
-  ganar un fragmento también se puede elegir para el Nexo; si entra, el hueco suelto lo llena la de la reserva de más
-  nivel (`G.nexoFillSuelta`). `P.attacks` = `P.nx` + la suelta (`G.nexoSync`): con el Nexo IV, 5 activas. La recarga de una técnica no corre en la reserva; la que nunca ha estado activa espera su recarga entera
+- **Un Nexo o una técnica de fuera, nunca juntos** (desde el 11-12-2026 a las 22:02 UTC, a petición: «no es imperativo
+  usarlo, también se puede cambiar y seguir usando otras habilidades aunque no estén dentro del Nexo, pero no se podrán
+  usar juntas habilidades que estén dentro del Nexo y fuera de este»; antes, de la petición «un hueco suelto aparte del
+  Nexo», siempre había una suelta además del Nexo): `P.nxA` es el Nexo que usa, o -1 si usa una técnica de fuera de los
+  Nexos (`P.suelta`; al empezar, la inicial). `P.attacks` = las de ese Nexo, o solo esa técnica (`G.nexoSync`). Cambia
+  cuando quiera tocando un Nexo o una técnica de fuera en la barra o con su tecla (`G.nexoSwitch`, `G.nexoSwap`, los dos
+  con `G.nexoApply`; `nexoTap` en `js/ui.js`; 3 s entre cambios, `SS.NEXO.swapCd`). El primer Nexo, al formarse, pasa a
+  ser el que usa; los siguientes no. Si la de fuera que usaba entra en un Nexo, la cambia por la de fuera de más nivel
+  (`G.nexoFillSuelta`). La recarga de una técnica no corre en la reserva; la que nunca ha estado activa espera su recarga entera
   al entrar (`SS.Weapons.cdOf`). Si la inicial se queda fuera, lo suyo que dura en el campo (invocaciones, trampas, armas
   orbitales, torretas y minas, círculos a distancia y proyectiles teledirigidos) se deshace (`G.nexoOff`).
 - **Varios Nexos** (desde el 11-12-2026, a petición: «cuando ya acabes uno te podrás seguir creando otro con otras
@@ -425,10 +430,12 @@ Desde el 11-12-2026 (a petición: «Nueva mecánica: Nexo Dimensional», con sus
   (2 para empezar uno, 1 para ampliarlo; `G.nexoFree`): si no, esa grieta da solo su habilidad especial. Solo un Nexo
   está activo (`P.nxA`; `P.nx` y `P.nexo` son los suyos, de `G.nexoSync`): los otros salen en la barra recogidos en un
   cuadro del tamaño de una técnica con sus iconos de 2 en 2 (`.nx-alt`), y al tocar uno pasa a ser el activo con todas
-  sus técnicas (`G.nexoSwitch`; la misma espera que la suelta). Lo del que se va que dura en el campo se deshace
+  sus técnicas (`G.nexoSwitch`; la misma espera que para cambiar de técnica). Lo del que se va que dura en el campo se deshace
   (`G.nexoOff`); las recargas se quedan como estaban. Las técnicas de un Nexo que no es el activo no se lanzan y sus
-  técnicas pasivas pierden cargas, como en la reserva. La suelta sigue aparte.
-- **Subir de nivel**: ya no hay tope de técnicas; con 5 adquiridas o más (4 más por cada Nexo completo, hasta
+  técnicas pasivas pierden cargas, como en la reserva.
+- **Subir de nivel**: como mucho **12 técnicas por partida**, las pasivas incluidas (`SS.NEXO.maxTec`; desde el
+  11-12-2026, a petición: «añade un tope de ataques que se pueden conseguir, pon el límite en 12»): con 12, ya no salen
+  técnicas nuevas ni técnicas pasivas nuevas, solo mejoras (`G.choices`). Con 5 adquiridas o más (4 más por cada Nexo completo, hasta
   `maxNexos`), las nuevas salen la mitad de a menudo (`NEXO_NEW_W`) y las de la reserva y de los otros Nexos se ofrecen
   a mejorar algo menos que las activas.
 - **Barra de abajo** (desde el 11-12-2026, a petición: «olvídate el término reserva, que salgan todas las habilidades,
@@ -436,8 +443,12 @@ Desde el 11-12-2026 (a petición: «Nueva mecánica: Nexo Dimensional», con sus
   primer fragmento, cada Nexo es un cuadro morado partido en 4 (`.nx-q`: una técnica en cada cuarto, los huecos libres
   apenas marcados y los que aún no tiene casi invisibles), con su nivel encima («Nexo II»; con varios, su número). El
   activo, encendido; los otros, apagados, se tocan para cambiar a ellos. Detrás, todas las demás técnicas, del tamaño de
-  siempre y en el orden en que las consiguió (`.nx-all`): la suelta, encendida, y las otras, apagadas, se tocan para
-  usarlas. En los textos ya no se dice «reserva» (las cartas: «Sin usar», «Quedará sin usar», «En otro Nexo»). Al ganar un fragmento, su dibujo (el del usuario, `assets/ui/nexo/fragmento.png`; icono `i_nexo`) sale en
+  siempre y en el orden en que las consiguió (`.nx-all`): la que usa si no usa ningún Nexo, encendida, y las otras,
+  apagadas, se tocan para usarlas. Cada cosa de la barra lleva su **tecla**, 1 a 9 y 0, en el orden de la barra (los
+  Nexos primero; `G.nexoItems`, `G.nexoPick_`, en `G.onKey`; desde el 11-12-2026, a petición: «elegir la habilidad que tú
+  quieras pulsando los números 1, 2, 3…»): una teclita clara arriba a la izquierda de cada técnica y abajo a la izquierda
+  de cada Nexo (`.nx-key`; no en pantallas táctiles). La barra va 24 px por encima del borde de abajo (antes, 10 px; «sube
+  un poco los cuadros»). En los textos ya no se dice «reserva» (las cartas: «Sin usar», «Quedará sin usar», «En otro Nexo»). Al ganar un fragmento, su dibujo (el del usuario, `assets/ui/nexo/fragmento.png`; icono `i_nexo`) sale en
   grande con el nivel nuevo (`UI.nexoFrag`), y las que entran se abren con un destello (`UI.nexoJoined`). La pausa
   enseña el Nexo, los fragmentos, cada Nexo con sus técnicas (con varios) y las que no usa.
 - **Pruebas de Dominio**: «técnicas al máximo» cuenta todas las adquiridas. Los resultados guardan todas, con `on`.
@@ -1214,7 +1225,7 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     delante), **9 destellos** que suben por dentro, cada uno a su ritmo, y a veces (un 20 % de los cambios) **un rayo**
     blanco con borde dorado que salta junto a un costado.
   - **Ayuda de Nero** (`nero`): **Nero**, el pájaro de Secre, **te acompaña** volando y **ataca a los enemigos a su
-    paso**, y **la cámara se aleja un 75 %** (`zoom: 1.75`).
+    paso**, y **la cámara se aleja un 50 %** (`zoom: 1.5`; un 75 %, 1.75, hasta el 11-12-2026).
     - **Nero** (`pet: 'nero'`; `NERO`, `updateNero` y `drawNero` en `js/game.js`): vuela a tu espalda, a la altura del
       hombro (18 px detrás y 3 por delante, a 30 px sobre su sombra, subiendo y bajando), siguiéndote con suavidad.
       Cada 0,35 s, si hay un enemigo (o un cofre) a menos de 150 px de ti, **se lanza contra él** a 240 px/s, bajando a
@@ -4163,8 +4174,10 @@ tomaba por una constante y no se traducía.) En la pausa salen en dos grupos, «
   **A su izquierda, la habilidad especial** (21-11-2026), si se lleva: un hueco más, del mismo tamaño, 7 px apartado,
   con el borde y un brillo del color de la habilidad (`.hs.spec`). Con ella son 6 huecos (`.has-spec`): en el móvil se
   encogen para que quepan los 6 (en uno de 375, a 49 px).
-- **Las pasivas, arriba a la izquierda, debajo de la vida** (`#hud-slots`, al lado de la cara del personaje), con su
-  nivel. (La habilidad especial iba aquí delante hasta el 21-11-2026.)
+- **Las técnicas pasivas, arriba a la izquierda, debajo de la vida** (`#hud-slots`, al lado de la cara del personaje),
+  con sus cargas. (Hasta el 11-12-2026 iban aquí también las habilidades pasivas de subir de nivel, con su nivel; a
+  petición, «quita las mejoras que salen aquí, deja solo las que te otorgan las pasivas»: siguen en la pausa. La
+  habilidad especial iba aquí delante hasta el 21-11-2026.)
 - **La cara del personaje** arriba a la izquierda (no el personaje entero): un cuadrado con su cabeza, recortado en el
   juego de su retrato (`assets/portraits/<id>.png`, el personaje de pie) en cuanto se descarga: lo que ocupa el dibujo va
   de arriba abajo con un alto H, y la cabeza es el cuadrado de H × 0,42 de lado de arriba, centrado de lado en el pelo y la
