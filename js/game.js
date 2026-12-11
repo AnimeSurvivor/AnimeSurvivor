@@ -361,7 +361,9 @@
   // ×0,16 al minuto 2, ×0,55 al 5, ×1,6 al 10, ×5,2 al 20 (Kurama, 1200, en una grieta: 400, 1390, 4030 y 13.100 de
   // vida). Crece como el daño del personaje: la primera grieta (con la técnica inicial sola) dura ~30 s, y las de mitad
   // de partida, 10-35 s según se pelee; hacia el final ya caen enseguida. Su daño: BOSS_DMG × el de su ficha × la escala
-  // de daño de los enemigos (foeDmgMul) (0,8 desde el 28-11-2026; antes, 0,7)
+  // de daño de los enemigos (foeDmgMul) (0,8 desde el 28-11-2026; antes, 0,7). Desde el 10-12-2026 esa escala crece más
+  // deprisa (FOE.dmgCurve): los jefes de las primeras grietas pegan casi lo mismo (×1,1 al minuto 2) y los de más
+  // adelante, más (×2,1 al minuto 10, ×3,9 al 20)
   const BOSS_CURVE = [0.06, 0.01], BOSS_DMG = 0.8;
   // Tamaño de los jefes (28-11-2026): se dibujan BOSS_SIZE veces más grandes que su hoja (a su k, 1,5 px de la hoja por px
   // del juego: Kurama mediría 97 px de alto; así, unos 145, casi 3 veces el jugador). Su cuerpo en el suelo (r) y sus
@@ -452,13 +454,21 @@
     roster: 8, swap: 2, rotate: 75, // tipos a la vez (con su hoja descargada y preparada); cada `rotate` s cambian `swap`
     // Equilibrado el 21-11-2026 (ver README, «Equilibrio de la partida»): empieza fácil y se endurece poco a poco; el
     // personaje, con sus pasivas sin límite, crece más deprisa que los enemigos, y hacia el minuto 25 es casi imparable.
+    // (Su daño, mucho más alto desde el 10-12-2026: ver dmg y dmgCurve)
     rate: [0.35, 0.3],        // enemigos por segundo: rate[0] + rate[1] × minuto (0,35 al empezar, 3,3 al minuto 10, 7,9 al 25)
     cap: [20, 6, 160],        // como mucho a la vez: cap[0] + cap[1] × minuto, hasta cap[2] (80 al minuto 10)
     xpCurve: 0.1,             // experiencia que sueltan: × (1 + xpCurve × minuto) (×2 al minuto 10, ×3,5 al 25)
     // vida: × (1 + hpCurve[0] × minuto + hpCurve[1] × minuto²) (×3,2 al minuto 10, ×7,8 al 20, ×10,5 al 25; antes crecía
-    // un 10 % cada minuto, ×17 al 30) · daño: × (1 + dmgCurve × minuto) (×2,2 al minuto 10, ×4 al 25: poco al principio)
-    hpCurve: [0.1, 0.012], dmgCurve: 0.12,
-    hp: [18, 26, 36, 50, 68], dmg: [4, 5, 7, 9, 12], xp: [1, 2, 3, 5, 8],
+    // un 10 % cada minuto, ×17 al 30) · daño: × (1 + dmgCurve[0] × minuto + dmgCurve[1] × minuto²) (×2,2 al minuto 5,
+    // ×4,7 al 10, ×13,4 al 20, ×19,6 al 25: poco al principio y mucho al final, para seguir el ritmo de la vida, la
+    // armadura y la regeneración que gana el personaje)
+    // (Más daño desde el 10-12-2026, a petición: «ahora mismo es muy fácil aguantar». Antes, dmg 4, 5, 7, 9 y 12 y
+    // dmgCurve 0,12 en línea: ×2,2 al minuto 10 y ×4 al 25. Un golpe de un enemigo Común hace ahora ×1,5 al empezar,
+    // ×3,2 al minuto 10, ×5,9 al 20 y ×7,4 al 25 de lo que hacía. En partidas simuladas con un bot, el personaje recién
+    // conseguido que no esquiva cae entre el minuto 3 y el 10, y el que se mueve llega al final, pero bajando a la mitad
+    // de la vida; el entrenado al máximo lo nota sobre todo desde el minuto 18)
+    hpCurve: [0.1, 0.012], dmgCurve: [0.12, 0.025],
+    hp: [18, 26, 36, 50, 68], dmg: [6, 8, 10, 13, 18], xp: [1, 2, 3, 5, 8],
     weight: [10, 7, 4, 2, 1], bias: [0, 0.05, 0.12, 0.2, 0.3], from: [0, 0, 1.5, 4, 8],
     spd: 44,                  // velocidad (× la de su ficha); el jugador va a 64 (40 hasta el 21-11-2026)
     reach: 24,                // distancia a la que se paran a golpear (px del juego)
@@ -1576,9 +1586,9 @@
         for (let i = 0; i < cnt && alive < cap; i++, alive++) this.spawnFoe(id, x + rand(-14, 14), y + rand(-14, 14));
       }
     }
-    // escala de vida y de daño de los enemigos (y de los jefes) en el minuto min (FOE.hpCurve y FOE.dmgCurve)
+    // escala de vida y de daño de los enemigos (y de los jefes) en el minuto min (FOE.hpCurve y FOE.dmgCurve; las dos, en curva)
     foeHpMul(min) { return 1 + FOE.hpCurve[0] * min + FOE.hpCurve[1] * min * min; }
-    foeDmgMul(min) { return 1 + FOE.dmgCurve * min; }
+    foeDmgMul(min) { return 1 + FOE.dmgCurve[0] * min + FOE.dmgCurve[1] * min * min; }
     // Un personaje enemigo. Vida y daño según su rareza y por la escala del minuto (foeHpMul y foeDmgMul); velocidad
     // según la de su ficha
     spawnFoe(id, x, y) {
