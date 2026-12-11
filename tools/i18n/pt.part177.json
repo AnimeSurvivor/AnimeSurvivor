@@ -1,17 +1,9 @@
 {
- "¡Llega el Nexo Dimensional!": "Chegou o Nexo Dimensional!",
  "{} de {} técnicas activas a la vez": "{} de {} técnicas ativas ao mesmo tempo",
  "{} técnicas activas a la vez": "{} técnicas ativas ao mesmo tempo",
  "A la reserva": "Para a reserva",
- "Ahora empiezas cada partida con una sola técnica activa, en Nexo I. Las técnicas que consigas al subir de nivel ya no tienen límite: si no caben en el Nexo, van a la reserva, conservan su nivel y también puedes mejorarlas. Cada jefe de grieta que derrotes te da un Fragmento de Nexo, que abre un hueco más: Nexo II, III y IV, hasta 4 técnicas activas a la vez. Las técnicas activas van juntas en un cuadro en la barra de abajo, con la reserva al lado: toca una de la reserva y luego una del Nexo para cambiarlas, con 3 segundos entre cambio y cambio. Las técnicas pasivas, como Frenesí o Robustez, solo te dan lo suyo mientras están activas.": "Agora você começa cada partida com uma só técnica ativa, no Nexo I. As técnicas que conseguir ao subir de nível não têm mais limite: se não couberem no Nexo, vão para a reserva, mantêm o nível e também podem ser melhoradas. Cada chefe de fenda que você derrotar dá um Fragmento de Nexo, que abre mais um espaço: Nexo II, III e IV, até 4 técnicas ativas ao mesmo tempo. As técnicas ativas ficam juntas num quadro na barra de baixo, com a reserva ao lado: toque uma da reserva e depois uma do Nexo para trocá-las, com 3 segundos entre uma troca e outra. As técnicas passivas, como Frenesi ou Robustez, só dão o seu bônus enquanto estão ativas.",
- "button,.lvc,.mbox,.nx-t": "button,.lvc,.mbox,.nx-t",
- "Cambia tus técnicas tocándolas en la barra de abajo.": "Troque suas técnicas tocando nelas na barra de baixo.",
  "Conexión": "Conexão",
- "Derrota al jefe de una grieta dimensional para ganar un Fragmento de Nexo: un hueco más (llevas {} de {}).": "Derrote o chefe de uma fenda dimensional para ganhar um Fragmento de Nexo: mais um espaço ({} de {} até agora).",
- "Elige en la reserva la técnica que entra": "Escolha na reserva a técnica que entra",
- "Elige la técnica del Nexo que sale": "Escolha a técnica do Nexo que sai",
  "En reserva": "Na reserva",
- "Espera {} s para volver a cambiar": "Espere {} s para trocar de novo",
  "Fragmento de Nexo": "Fragmento de Nexo",
  "Máximo: {} fragmentos por partida.": "Máximo: {} fragmentos por partida.",
  "Nexo completo: ya tienes todos los Fragmentos de Nexo.": "Nexo completo: você já tem todos os Fragmentos de Nexo.",
@@ -20,10 +12,7 @@
  "Nexo II": "Nexo II",
  "Nexo III": "Nexo III",
  "Nexo IV": "Nexo IV",
- "No tienes técnicas en la reserva: consíguelas al subir de nivel": "Você não tem técnicas na reserva: consiga-as ao subir de nível",
  "Objeto dimensional · Exclusivo de partida": "Objeto dimensional · Exclusivo da partida",
  "Reserva": "Reserva",
- "Se abre con un Fragmento de Nexo": "Abre com um Fragmento de Nexo",
- "Toca una técnica de la reserva para ponerla aquí": "Toque uma técnica da reserva para colocá-la aqui",
  "Un fragmento de energía dimensional capaz de conectar los poderes del personaje, permitiéndole utilizar una técnica adicional simultáneamente.": "Um fragmento de energia dimensional capaz de conectar os poderes do personagem, permitindo usar uma técnica adicional ao mesmo tempo."
 }

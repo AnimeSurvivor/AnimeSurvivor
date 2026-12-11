@@ -1779,9 +1779,9 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .wd-src b { font-size: 13px; font-weight: 900; }
 @media (max-height: 560px) { .wd-src > span { padding: 3px 5px; } .wd-src b { font-size: 12px; } }
 /* ---------- Nexo Dimensional (11-12-2026, js/data/nexo.js): la barra de abajo de la partida ---------- */
-/* las técnicas activas, juntas dentro de un cuadro morado (--nx), más pegadas (3 px en vez de 9), con su nivel arriba a
-   la izquierda («Nexo II», con el fragmento); los huecos que aún no se han abierto, estrechos y con el fragmento
-   apagado; a la derecha, la reserva, más pequeña y apagada. Todas se tocan (.nx-t) para cambiarlas (js/ui.js → nexoTap) */
+/* desde el primer Fragmento de Nexo, las técnicas del Nexo, juntas dentro de un cuadro morado (--nx), más pegadas (3 px
+   en vez de 9), con su nivel arriba a la izquierda («Nexo II», con el fragmento); al empezar la partida, sin cuadro. A la
+   derecha, la reserva, más pequeña y apagada. Ya no se tocan: las del Nexo no se cambian (se eligen: .nxp, abajo) */
 #hud-build { align-items: flex-end; max-width: calc(100vw - 24px); }
 #hud-build .nx-box { position: relative; flex: none; display: flex; gap: 3px; padding: 4px; border-radius: 18px;
   border: 2px solid color-mix(in srgb, var(--nx) 78%, #fff);
@@ -1794,30 +1794,14 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 #hud-build .nx-tab img { width: 14px; height: 14px; }
 #hud-build .nx-res .nx-tab { left: 50%; transform: translate(-50%, -60%); padding: 0 8px; }
 #hud-build .nx-tab { z-index: 2; }
-#hud-build .nx-locks { display: flex; gap: 3px; } #hud-build .nx-locks:empty { display: none; }
-#hud-build .nx-lock { width: calc(var(--hs) * .34); height: var(--hs); display: grid; place-items: center; border-radius: 10px; border: 1px dashed rgba(200,160,255,.26); background: rgba(10,4,20,.42); }
-#hud-build .nx-lock img { width: calc(var(--hs) * .3); height: calc(var(--hs) * .3); filter: grayscale(.85) brightness(.8); opacity: .6; }
 #hud-build .nx-free { background: rgba(36,8,66,.26); border: 1px dashed color-mix(in srgb, var(--nx) 55%, transparent); box-shadow: none; }
-/* la raya bajo el cuadro: lo que falta para poder volver a cambiar (SS.NEXO.swapCd), que se va acortando */
-#hud-build .nx-cd { position: absolute; left: 14px; right: 14px; bottom: -6px; height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--nx) 70%, #fff);
-  transform-origin: left; transform: scaleX(var(--nxcd, 0)); opacity: 0; transition: opacity .2s; pointer-events: none; }
-#hud-build .nx-box.cd .nx-cd { opacity: 1; }
 #hud-build .nx-res { --hr: calc(var(--hs) * .74); position: relative; min-width: 0; padding: 4px; border-radius: 14px; background: rgba(14,6,26,.36); border: 1px dashed rgba(200,160,255,.3); --nx: #a58cc8; }
 #hud-build .nx-rl { display: flex; gap: 4px; overflow-x: auto; overflow-y: visible; scrollbar-width: none; pointer-events: auto; padding-top: 6px; margin-top: -6px; }
 #hud-build .nx-rl::-webkit-scrollbar { display: none; }
 #hud-build .nx-res .hs { flex: none; width: var(--hr); height: var(--hr); border-radius: 10px; opacity: .78; filter: saturate(.55); }
 #hud-build .nx-res .hs img { width: calc(var(--hr) * .86); height: calc(var(--hr) * .86); }
 #hud-build .nx-res .hs b { right: -2px; bottom: -3px; font-size: 10px; padding: 0 3px; }
-#hud-build .nx-t { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s, opacity .12s, filter .12s; }
-@media (hover: hover) { #hud-build .nx-t:hover { transform: translateY(-2px); opacity: 1; filter: none; } }
-#hud-build .nx-t.sel { transform: translateY(-5px); opacity: 1; filter: none; border-color: #fff; box-shadow: 0 0 0 2px var(--nx), 0 0 18px var(--nx); }
-/* con una tocada, lo del otro lado late (es lo que se toca ahora) */
-#hud-build .nx-box.pick-in .nx-on, #hud-build .nx-box.pick-in .nx-free, #hud-build .nx-box.pick-out ~ .nx-res .nx-r:not(.sel) { animation: nxPick .9s ease-in-out infinite alternate; }
-@keyframes nxPick { from { box-shadow: 0 0 0 0 transparent; } to { box-shadow: 0 0 0 2px color-mix(in srgb, var(--nx) 70%, transparent), 0 0 12px var(--nx); } }
-/* mientras no se puede cambiar, la reserva aún más apagada */
-#hud-build .nx-box.cd ~ .nx-res .hs { opacity: .45; }
-/* el hueco que abre un Fragmento de Nexo: escondido hasta que llega el fragmento volando (UI.nexoFrag) y luego se abre */
-#hud-build .nx-in { visibility: hidden; }
+/* las técnicas que acaban de entrar en el Nexo (UI.nexoJoined): se abren con un destello */
 #hud-build .nx-unlock { animation: nxUnlock .9s var(--ease) both; }
 @keyframes nxUnlock {
   0% { transform: scale(.2); opacity: 0; box-shadow: 0 0 0 0 transparent; }
@@ -1826,15 +1810,8 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 }
 #hud-build .nx-box:has(.nx-unlock) { animation: nxFlash .9s ease-out; }
 @keyframes nxFlash { 0% { box-shadow: 0 0 14px color-mix(in srgb, var(--nx) 55%, transparent); } 35% { box-shadow: 0 0 40px var(--nx), 0 0 0 3px color-mix(in srgb, var(--nx) 60%, #fff); } }
-/* el aviso de encima de la barra: qué hacer ahora o por qué no se puede (.warn) */
-#nx-hint { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px) + 51px + 26px); transform: translate(-50%, 6px); max-width: calc(100vw - 32px);
-  padding: 4px 12px; border-radius: 99px; background: rgba(14,6,26,.9); border: 1px solid rgba(200,160,255,.55); color: #f1e4ff; font-size: 12px; font-weight: 800;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity .18s, transform .18s; pointer-events: none; }
-#nx-hint.on { opacity: 1; transform: translate(-50%, 0); }
-#nx-hint.warn { border-color: #ff7a8a; color: #ffd3da; }
-#hud.cine #nx-hint { opacity: 0; }
-/* Fragmento de Nexo ganado: el fragmento, grande y brillando, con su nombre y el nivel del Nexo; al rato vuela a su
-   hueco de la barra (.np-fly, una copia encima de todo) y el resto se va (.gone) */
+/* Fragmento de Nexo ganado: el fragmento, grande y brillando, con su nombre, el nivel del Nexo y lo que viene ahora;
+   al rato se va (.gone) */
 #nexo-pop { position: absolute; left: 0; right: 0; top: 12%; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; opacity: 0; }
 #nexo-pop.show { opacity: 1; }
 #nexo-pop.show.gone { opacity: 0; transition: opacity .45s .1s; }
@@ -1846,14 +1823,36 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 #nexo-pop small { position: relative; margin-top: 2px; font-size: 12px; font-weight: 900; letter-spacing: .22em; text-transform: uppercase; color: #e6caff; text-shadow: 0 1px 6px rgba(0,0,0,.9); animation: npTxt .45s .2s both; }
 #nexo-pop b { position: relative; font-size: clamp(22px, 4.2vw, 40px); font-weight: 900; line-height: 1.1; color: #fff; text-shadow: 0 0 24px var(--nx), 0 0 50px var(--nx), 0 3px 10px rgba(0,0,0,.85); animation: npTxt .45s .3s both; }
 #nexo-pop em { position: relative; margin-top: 2px; font-style: normal; font-size: 13px; font-weight: 800; color: #f3e8ff; text-shadow: 0 1px 6px rgba(0,0,0,.9); animation: npTxt .45s .4s both; }
-.np-fly { position: fixed; z-index: 9000; pointer-events: none; }
 @keyframes npIn { 0% { opacity: 0; transform: scale(.1) rotate(-80deg); filter: blur(8px); } 60% { opacity: 1; transform: scale(1.12) rotate(6deg); filter: blur(0); } 100% { transform: scale(1) rotate(0); } }
 @keyframes npFloat { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-8px) rotate(3deg); } }
 @keyframes npGlow { 0% { opacity: 0; transform: scale(.3); } 30% { opacity: 1; transform: scale(1.12); } 100% { opacity: .85; transform: scale(1); } }
 @keyframes npRing { 0% { opacity: 1; transform: scale(.2); } 100% { opacity: 0; transform: scale(1.7); } }
 @keyframes npTxt { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-/* en la subida de nivel: «En reserva» (mejora una de la reserva) o «A la reserva» (la nueva irá allí: el Nexo está lleno) */
-.lvt.k-res { color: #dcb8ff; border-color: rgba(180,92,255,.6); background: rgba(180,92,255,.14); }
+/* en la subida de nivel: «En reserva» (mejora una de la reserva) o «A la reserva» (la nueva irá allí: el Nexo está lleno);
+   al elegir las del Nexo, «La llevas ahora» (la técnica inicial) */
+.lvt.k-res, .lvo[class*="cat-"] .lvt.k-res { color: #dcb8ff; border-color: rgba(180,92,255,.6); background: rgba(180,92,255,.14); }
+.lvt.k-nxon, .lvo[class*="cat-"] .lvt.k-nxon { color: #fff; border-color: #c88cff; background: rgba(180,92,255,.38); }
+/* elegir qué técnicas se unen al Nexo (js/ui.js → UI.nexoPick): arriba, el fragmento y el nivel del Nexo; las cartas se
+   marcan (.on: borde y brillo morados y una marca arriba a la derecha); abajo, cuántas llevas y «Unir al Nexo» */
+.nxp { --nx: #b45cff; border-color: color-mix(in srgb, var(--nx) 70%, transparent); box-shadow: 0 0 40px color-mix(in srgb, var(--nx) 30%, transparent), 0 20px 60px rgba(0,0,0,.6); }
+.nxp-h { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.nxp-frag { width: 64px; height: 64px; flex: none; filter: drop-shadow(0 0 12px var(--nx)); animation: npFloat 1.3s ease-in-out infinite alternate; }
+.nxp-h > div { text-align: left; }
+.nxp-h small { display: block; font-size: 11px; font-weight: 900; letter-spacing: .2em; text-transform: uppercase; color: #e6caff; }
+.nxp-h h2 { margin: 0; color: #fff; text-shadow: 0 0 18px var(--nx); }
+.nxp .muted { margin-top: 4px; }
+.nxp-warn { color: #f0d8ff; font-weight: 800; }
+.nxp-in { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 8px 0 2px; }
+.nxp-in > small { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #d4a8ff; }
+.nxp-in .jchip { border-color: color-mix(in srgb, var(--nx) 60%, transparent); }
+.nxp-cards .lvc { position: relative; cursor: pointer; transition: transform .12s, box-shadow .15s, border-color .15s; }
+.nxp-cards .lvc::after { content: ''; position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(220,190,255,.45); background: rgba(10,4,20,.5); }
+.nxp-cards .lvc.on { border-color: color-mix(in srgb, var(--nx) 80%, #fff); box-shadow: 0 0 0 2px var(--nx), 0 0 22px color-mix(in srgb, var(--nx) 70%, transparent); }
+.nxp-cards .lvc.on::after { content: '✓'; display: grid; place-items: center; color: #fff; font-size: 13px; font-weight: 900; border-color: #fff; background: var(--nx); }
+.nxp-cards .lvo-h { padding-right: 26px; }
+.nxp-foot { justify-content: center; align-items: center; gap: 12px; margin-top: 10px; }
+.nxp-n { font-weight: 900; color: #e6caff; min-width: 54px; text-align: right; }
+#nxp-ok:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 /* en la pausa: el Nexo (su nivel, sus fragmentos y la reserva) */
 .k-nexo { color: #d4a8ff; }
 .pz-nexo { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--nx) 55%, transparent);
@@ -1870,4 +1869,4 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .pzn-r { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .pzn-r > small { width: 100%; text-align: left; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--tan); }
 .pzn-r .jchip { opacity: .8; }
-@media (prefers-reduced-motion: reduce) { #nexo-pop .np-frag, #hud-build .nx-box.pick-in .nx-on, #hud-build .nx-box.pick-in .nx-free, #hud-build .nx-box.pick-out ~ .nx-res .nx-r { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #nexo-pop .np-frag, .nxp-frag { animation: none; } }

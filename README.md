@@ -399,24 +399,28 @@ Desde el 11-12-2026 (a petición: «Nueva mecánica: Nexo Dimensional», con sus
   activas (las mismas, en el orden de sus huecos). Solo las activas se lanzan (`SS.Weapons.update`), cuentan para la
   habilidad pasiva del personaje y para los clones del Kage Bunshin, y las técnicas pasivas solo suben su estadística
   mientras están activas (`recalc`). Las de la reserva conservan su nivel y también se mejoran al subir de nivel.
-- **Capacidad** (`P.nexo`, de 1 a `SS.MAX_SLOTS` = 4): **Nexo I — Despertar** al empezar (una sola activa; la del Segundo
-  movimiento inicial o la de Mil Técnicas empiezan en reserva), **II — Conexión**, **III — Resonancia** y
+- **Capacidad** (`P.nexo`, de 1 a `SS.MAX_SLOTS` = 4): al empezar, una sola activa y sin Nexo todavía (la del Segundo
+  movimiento inicial o la de Mil Técnicas empiezan en reserva); luego **Nexo II — Conexión**, **III — Resonancia** y
   **IV — Trascendencia**. Cada jefe de grieta derrotado da un **Fragmento de Nexo** (`G.nexoFrag`, en `riftWon`), además
-  de su habilidad especial, hasta 3 por partida (`SS.NEXO.maxFrag`). El hueco nuevo se llena solo con la técnica de la
-  reserva de más nivel (elección de Claude). La partida de prueba del jefe final empieza con el Nexo entero.
-- **Cambiar** (`G.nexoSwap(entra, sale)`, desde la barra de abajo: `nexoTap` en `js/ui.js`): tocar una de la reserva y
-  luego una del Nexo (o al revés); con un hueco libre, o en Nexo I, entra sin más. 3 s entre cambio y cambio
-  (`SS.NEXO.swapCd`, en tiempo de partida). La recarga de una técnica no corre en la reserva ni se reinicia al quitarla:
-  vuelve con lo que le faltaba, y la que nunca ha estado activa espera su recarga entera (`SS.Weapons.cdOf`). Al quitar
-  una, lo suyo que dura en el campo (invocaciones, trampas, armas orbitales, torretas y minas, círculos a distancia y
-  proyectiles teledirigidos) se deshace (`G.nexoOff`).
+  de su habilidad especial, hasta 3 por partida (`SS.NEXO.maxFrag`). La partida de prueba del jefe final empieza con el
+  Nexo entero.
+- **Elegir las técnicas** (desde el 11-12-2026, a petición: antes se cambiaban tocándolas en la barra): tras la animación
+  del fragmento, una ventana (`UI.nexoPick`; `G.nexoChoose`, `G.nexoJoin`) pide, con el primero, las **2 técnicas que
+  forman el Nexo** entre todas las suyas (la inicial también; si no la elige, se queda en la reserva), y con cada uno de
+  los siguientes, **1 más** de la reserva, hasta 4. Las técnicas pasivas también se eligen. Las que entran **ya no se
+  pueden cambiar**. Si no tiene más técnicas de las que caben, entran solas, y los huecos que sobran los llena la próxima
+  técnica nueva. La recarga de una técnica no corre en la reserva; la que nunca ha estado activa espera su recarga entera
+  al entrar (`SS.Weapons.cdOf`). Si la inicial se queda fuera, lo suyo que dura en el campo (invocaciones, trampas, armas
+  orbitales, torretas y minas, círculos a distancia y proyectiles teledirigidos) se deshace (`G.nexoOff`).
 - **Subir de nivel**: ya no hay tope de técnicas; con 4 adquiridas o más, las nuevas salen la mitad de a menudo
-  (`NEXO_NEW_W`) y las de la reserva se ofrecen a mejorar algo menos que las activas. Las cartas dicen «En reserva» o
-  «A la reserva».
-- **Barra de abajo**: las activas, juntas dentro de un cuadro morado con su nivel («Nexo II»); los huecos libres,
-  marcados; los aún cerrados, estrechos y con el fragmento apagado; a la derecha, la reserva, más pequeña. Al ganar un
-  fragmento, su dibujo (el del usuario, `assets/ui/nexo/fragmento.png`; icono `i_nexo`) sale en grande con el nivel nuevo
-  y vuela hasta el hueco que se abre (`UI.nexoFrag`). La pausa enseña el Nexo, los fragmentos y la reserva.
+  (`NEXO_NEW_W`) y las de la reserva se ofrecen a mejorar algo menos que las activas. Con el Nexo completo
+  (`G.nexoOpen()` falso), la reserva ya no sirve: solo se mejoran las del Nexo y no salen técnicas nuevas (salvo con un
+  hueco libre). Las cartas dicen «En reserva» o «A la reserva».
+- **Barra de abajo**: al empezar, la técnica inicial sola, sin cuadro; desde el primer fragmento, las del Nexo juntas
+  dentro de un cuadro morado con su nivel («Nexo II») y sus huecos libres, si los hay; a la derecha, la reserva, más
+  pequeña. Al ganar un fragmento, su dibujo (el del usuario, `assets/ui/nexo/fragmento.png`; icono `i_nexo`) sale en
+  grande con el nivel nuevo (`UI.nexoFrag`), y las que entran se abren con un destello (`UI.nexoJoined`). La pausa
+  enseña el Nexo, los fragmentos y la reserva.
 - **Pruebas de Dominio**: «técnicas al máximo» cuenta todas las adquiridas. Los resultados guardan todas, con `on`.
 
 ## Tabla de tipos

@@ -4224,7 +4224,7 @@
       return s.cd;
     },
     // La recarga entera de la técnica a ahora (con la velocidad de casteo del personaje y su pasiva), en segundos: la que
-    // espera al ponerse activa por primera vez desde la reserva del Nexo Dimensional (js/game.js → nexoSwap). Las
+    // espera al ponerse activa por primera vez desde la reserva del Nexo Dimensional (js/game.js → nexoIn). Las
     // técnicas pasivas, que no se lanzan, 0
     cdOf(G, a) {
       const J = SS.JUTSU[a.id], pr = J && A[J.prof]; if (!pr || !pr.fire) return 0;
