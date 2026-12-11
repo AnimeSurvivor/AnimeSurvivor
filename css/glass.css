@@ -445,7 +445,7 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
   background: rgba(36,34,37,.84); border: 1px solid var(--gl-line); box-shadow: var(--gl-drop), var(--gl-hi); -webkit-backdrop-filter: var(--gl-blur-s); backdrop-filter: var(--gl-blur-s);
   opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(26px) scale(.94); transition: transform .5s var(--ease-pop), opacity .25s; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
-body:has(#game-wrap:not(.hidden)) #toast { bottom: 150px; } /* (por encima de la barra de abajo, con los Nexos en cuadros de 4, y de su aviso, #nx-hint; 11-12-2026) */
+body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la barra de abajo, con los Nexos en cuadros de 4, y de su aviso, #nx-hint; 11-12-2026) */
 /* ventanas (las del menú, #dialog, y las de la partida, #modal): el fondo se oscurece y la ventana, de cristal, crece
    desde su centro (winPopIn en js/ui.js) */
 #dialog, #modal { background: radial-gradient(circle at 50% 42%, rgba(10,11,13,.42), rgba(6,7,8,.74)); }
@@ -1795,6 +1795,18 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
    ellos. Detrás, todas las demás técnicas, del tamaño de siempre (.nx-all): la suelta, encendida (.nx-su), y las otras,
    apagadas (.nx-off): se tocan para usarlas */
 #hud-build { align-items: flex-end; max-width: calc(100vw - 24px); }
+/* (la barra, un poco más arriba que antes: 11-12-2026, a petición, «sube un poco los cuadros») */
+#hud-build { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+/* la tecla de cada cosa de la barra, 1 a 9 y 0, como una teclita clara (para no confundirla con el nivel, que es oscuro
+   y va abajo a la derecha): en las técnicas, arriba a la izquierda; en los Nexos, abajo a la izquierda, porque arriba va
+   su nombre (11-12-2026, a petición: «elegir la habilidad que tú quieras pulsando los números 1, 2, 3…»; js/game.js →
+   onKey). En pantallas táctiles, sin ellas */
+#hud-build .nx-key { position: absolute; left: -5px; top: -6px; z-index: 3; min-width: 15px; height: 15px; padding: 0 3px; display: grid; place-items: center;
+  border-radius: 4px; background: #ece6f7; border: 1px solid #fff; border-bottom: 2px solid #9a8cb8; box-shadow: 0 1px 3px rgba(0,0,0,.45);
+  color: #1c1030; font-style: normal; font-size: 10px; font-weight: 900; line-height: 1; pointer-events: none; }
+#hud-build .nx-q .nx-key { top: auto; left: -7px; bottom: -8px; }
+#hud-build .nx-off .nx-key { opacity: .75; }
+@media (hover: none), (pointer: coarse) { #hud-build .nx-key { display: none; } }
 #hud-build .nx-q { --q: calc(var(--hs) * .6); position: relative; flex: none; display: grid; grid-template-columns: repeat(2, var(--q)); grid-auto-rows: var(--q); gap: 3px; padding: 4px; border-radius: 16px;
   border: 2px dashed color-mix(in srgb, var(--nx) 65%, transparent); background: rgba(14,6,26,.5); opacity: .72; filter: saturate(.6); }
 #hud-build .nx-q.on { opacity: 1; filter: none; border-style: solid; border-color: color-mix(in srgb, var(--nx) 78%, #fff);
@@ -1813,7 +1825,7 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 #hud-build .nx-num { display: grid; place-items: center; min-width: 13px; height: 13px; padding: 0 2px; border-radius: 99px; background: var(--nx); color: #fff; font-style: normal; font-size: 9.5px; letter-spacing: 0; }
 #hud-build .nx-free { background: rgba(36,8,66,.26); border: 1px dashed color-mix(in srgb, var(--nx, #b45cff) 55%, transparent); box-shadow: none; }
 /* las demás técnicas: todas del mismo tamaño, en fila (si no caben, se desplazan) */
-#hud-build .nx-all { --nx: #b45cff; display: flex; gap: 6px; min-width: 0; overflow-x: auto; overflow-y: visible; scrollbar-width: none; pointer-events: auto; padding: 8px 2px 0; margin-top: -8px; }
+#hud-build .nx-all { --nx: #b45cff; display: flex; gap: 6px; min-width: 0; overflow-x: auto; overflow-y: visible; scrollbar-width: none; pointer-events: auto; padding: 8px 2px 7px 7px; margin: -8px 0 -7px -5px; }
 #hud-build .nx-all::-webkit-scrollbar { display: none; }
 #hud-build .nx-all .hs { flex: none; }
 #hud-build .nx-su { border-color: color-mix(in srgb, var(--nx) 78%, #fff); box-shadow: 0 0 0 1px var(--nx), 0 0 14px color-mix(in srgb, var(--nx) 70%, transparent); }
@@ -1827,7 +1839,7 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 #hud-build .nx-tap:active { transform: scale(.94); }
 #hud-build.nx-cd .nx-off, #hud-build.nx-cd .nx-q:not(.on) { opacity: .35; filter: saturate(.4); }
 /* el aviso de encima de la barra: qué se puede hacer o por qué no se puede (.warn) */
-#nx-hint { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px) + 51px * 1.32 + 30px); transform: translate(-50%, 6px); max-width: calc(100vw - 32px);
+#nx-hint { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px) + 51px * 1.32 + 30px); transform: translate(-50%, 6px); max-width: calc(100vw - 32px);
   padding: 4px 12px; border-radius: 99px; background: rgba(14,6,26,.9); border: 1px solid rgba(200,160,255,.55); color: #f1e4ff; font-size: 12px; font-weight: 800;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity .18s, transform .18s; pointer-events: none; }
 #nx-hint.on { opacity: 1; transform: translate(-50%, 0); }
