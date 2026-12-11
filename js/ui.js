@@ -536,6 +536,7 @@
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
     { ic: 'i_nexo', t: 'Nexo Dimensional: tú eliges qué técnicas se unen', p: 'Ahora empiezas cada partida con una sola técnica activa. Las técnicas que consigas al subir de nivel ya no tienen límite: mientras no quepan, esperan en la reserva, conservan su nivel y también puedes mejorarlas. Cada jefe de grieta que derrotes te da un Fragmento de Nexo: con el primero eliges las 2 técnicas que forman tu Nexo, y con cada uno de los siguientes, 1 más, hasta 4 técnicas activas a la vez. Las técnicas pasivas, como Frenesí o Robustez, también se pueden elegir, y solo te dan lo suyo dentro del Nexo. Las técnicas que entran en el Nexo ya no se pueden cambiar.' },
+    { ic: 'j_frenesi', t: 'Técnicas pasivas: se ven y se cargan hasta x8', p: 'Impulso, Robustez, Concentración y Frenesí se ven ahora alrededor de tu personaje mientras están activas en el Nexo: viento verde, un escudo azul, un círculo mágico con orbes morados y un latido rojo. Arriba a la izquierda, junto a tus pasivas, sale su icono con sus cargas. Cada vez que eliges una al subir de nivel suma una carga, hasta x8, y cada carga dura 1 minuto: lo que te da es siempre lo mismo, pero te dura más. Cuando se gasta la última, deja su hueco del Nexo libre y eliges qué técnica de tu reserva lo ocupa; puede volver a salirte.' },
     { ic: 'v_voluntad', t: '¡Voluntades 2.0: ahora son 43!', p: 'Con el Ataque Mágico llegan 24 voluntades nuevas: ya hay seis que suben cada estadística, y el Ataque y el Ataque Mágico van por separado, como Disciplina Marcial (más Ataque) o Despertar Espiritual (más Ataque Mágico). Cada personaje tiene una voluntad innata nueva, pensada para su forma de combatir. La que despiertes con un Sello de Voluntad es su voluntad adquirida, y puedes cambiar entre la innata y la adquirida gratis cuando quieras desde su ficha.' },
     { ic: 'j_frenesi', t: '¡Llegan el Ataque, el Ataque Mágico y las técnicas pasivas!', p: 'El Daño de cada personaje se divide en dos estadísticas: el Ataque, para las técnicas físicas, y el Ataque Mágico, para las mágicas. Cada técnica tiene ahora su categoría, Física o Mágica, que verás junto a su tipo, y no depende de él: un ataque de Fuego puede ser físico, como Diable Jambe, o mágico, como Amaterasu. Sakura o Luffy tienen mucho Ataque; Gojo o Itachi, mucho Ataque Mágico, y Goku, los dos iguales: elige las técnicas que mejor encajen con tu personaje. Los rangos y todo lo que daba más daño suben los dos. Y al subir de nivel pueden salir cuatro técnicas pasivas para cualquier personaje, que ocupan un hueco de tu build y lo mejoran mientras las llevas, hasta el nivel 5: Impulso (más velocidad), Robustez (menos daño recibido), Concentración (más Ataque Mágico) y Frenesí (más Ataque).' },
     { ic: 'i_skull', t: 'Más oleadas y enemigos más rápidos', p: 'Ahora llega una oleada cada 2 minutos. Las de los minutos 6, 12, 18 y 24 siguen siendo las grandes, un anillo de enemigos a tu alrededor; las de en medio son hordas en fila que entran por un lado de la pantalla o por dos lados a la vez, y una flecha roja en el borde te avisa de por dónde vienen. Los enemigos se mueven un 20 % más rápido. Y las técnicas de Proyectil recto cambian: se detienen en el primer enemigo al que golpean, en el nivel 4 atraviesan a 1 enemigo y en el nivel 5, a 3.' },
@@ -3468,7 +3469,7 @@
     $('#screen').classList.add('hidden'); $('#menu').classList.add('hidden'); $('#menu-bg').classList.add('hidden'); $('#menu-fondo').classList.add('hidden');
     $('#game-wrap').classList.remove('hidden');
     $('#modal').classList.add('hidden');
-    slotSig = ''; tpSeen = {};
+    slotSig = ''; tpSeen = {}; tpCd = [];
     // (Nexo Dimensional: nada a medias de la partida anterior, y el dibujo grande del Fragmento de Nexo, ya descargado
     // para cuando se gane el primero: SS.img lo guarda)
     clearTimeout(nxNewT); nxNew = []; const np = $('#nexo-pop'); if (np) { np.classList.remove('show', 'gone'); np.innerHTML = ''; }
@@ -3496,7 +3497,7 @@
     UI.home();
     prepNext(); // (el mundo de la siguiente)
   }
-  let slotSig = '', hudT = 0, specCd = [], tpSeen = {}; // (specCd: los iconos de las habilidades especiales con recarga, ver abajo; tpSeen: ver las técnicas pasivas de arriba a la izquierda)
+  let slotSig = '', hudT = 0, specCd = [], tpSeen = {}, tpCd = []; // (specCd: los iconos de las habilidades especiales con recarga, ver abajo; tpSeen y tpCd: las técnicas pasivas de arriba a la izquierda)
   // ---------- Nexo Dimensional (11-12-2026; js/data/nexo.js): el Fragmento de Nexo y elegir qué técnicas entran ----------
   // nxNew: las técnicas que acaban de entrar en el Nexo, mientras se abren en la barra (UI.nexoJoined)
   let nxNew = [], nxNewT = 0;
@@ -3527,13 +3528,14 @@
     const card = (id, i) => {
       const J = SS.JUTSU[id], a = P.owned.find((x) => x.id === id), T = J.pasiva, on = P.attacks.includes(a);
       const where = on ? lvTag('k-nxon', 'La llevas ahora') : lvTag('k-res', 'En reserva');
-      if (T) return lvOpt(i, ic('j_' + id), J.name, lvTag('lv', 'Nv ' + a.lvl) + lvTag('k-tpas', '<b>Técnica pasiva</b>' + (J.el ? ' · ' + J.el : '')) + catHtml('pasiva') + where, T.fmt(T.at(a.lvl)), lvPips(SS.TEC_PASIVA_MAX || 5, a.lvl), 'tpas', J.color);
+      // (las técnicas pasivas, con sus cargas: «x3»; lo que dan es siempre lo mismo)
+      if (T) return lvOpt(i, ic('j_' + id), J.name, lvTag('lv', 'x' + a.lvl) + lvTag('k-tpas', '<b>Técnica pasiva</b>' + (J.el ? ' · ' + J.el : '')) + catHtml('pasiva') + where, T.fmt(T.at(1)), lvPips(SS.TEC_PASIVA_MAX || 8, a.lvl), 'tpas', J.color);
       return lvOpt(i, ic('j_' + id), J.name, lvTag('lv', 'Nv ' + a.lvl) + lvTag('k-act', '<b>Activa</b>' + (J.el ? ' · ' + J.el : '')) + tiposHtml(jTipos(J)) + catHtml(jCat(J)) + where, J.t[0], lvPips(5, a.lvl), J.prof);
     };
     const inN = first ? [] : P.attacks;
     const m = modal(`<div class="panel mbox lvbox nxp" style="--nx:${N.color}"><div class="nxp-h"><img class="nxp-frag" src="${F.img}" alt="" draggable="false"><div><small>${hueco ? 'Nexo Dimensional' : F.name}</small><h2><span>${L.name}</span> — <span>${L.sub}</span></h2></div></div>
       <div class="muted">${hueco ? 'Tienes un hueco libre en tu Nexo: elige en la reserva qué técnica lo ocupa.' : first ? `Elige las ${n} técnicas que se unen al Nexo.` : n > 1 ? `Elige ${n} técnicas más para tu Nexo.` : 'Elige 1 técnica más para tu Nexo.'} <b class="nxp-warn">Las que entran ya no se pueden cambiar.</b></div>
-      ${inN.length ? `<div class="nxp-in"><small>Ya en tu Nexo</small>${inN.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}</div>`).join('')}</div>` : ''}
+      ${inN.length ? `<div class="nxp-in"><small>Ya en tu Nexo</small>${inN.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.isTecPasiva(a.id) ? `<span>${SS.JUTSU[a.id].name}</span> x${a.lvl}` : SS.JUTSU[a.id].name + ' Nv ' + a.lvl}</div>`).join('')}</div>` : ''}
       <div class="lvcards lvup nxp-cards">${ids.map(card).join('')}</div>
       <div class="row nxp-foot"><span class="nxp-n"></span><button class="btn big" id="nxp-ok">Unir al Nexo</button></div></div>`);
     SS.Audio.sfx('epic');
@@ -3581,6 +3583,13 @@
       const left = P.cds[c.k] || 0, h = Math.round((left / c.cd) * 1000) / 10 + '%', n = left > 0 ? String(Math.ceil(left)) : '';
       if (c.h !== h) { c.h = h; c.m.style.setProperty('--p', h); }
       if (c.n !== n) { c.n = n; c.s.textContent = n; c.el.classList.toggle('cd', !!n); }
+    }
+    // las técnicas pasivas de arriba a la izquierda (11-12-2026): lo gastado de la carga de ahora (--p, de 0 a 100 %) y,
+    // en los últimos 10 s de la última, el icono parpadea (.low)
+    for (const c of tpCd) {
+      const TT = SS.TEC_PASIVA_T || 60, tp = Math.max(0, c.a.tp || 0), cur = tp - (Math.ceil(tp / TT - 1e-6) - 1) * TT, h = Math.round((1 - cur / TT) * 200) / 2 + '%', low = tp < 10;
+      if (c.h !== h) { c.h = h; c.m.style.setProperty('--p', h); }
+      if (c.low !== low) { c.low = low; c.el.classList.toggle('low', low); }
     }
     if (G.boss && !G.finalBoss) hudSet('#bossbar .fill', 'width', Math.max(0, (G.boss.hp / G.boss.hpMax) * 100));
     if (hudT > 0) return;
@@ -3643,7 +3652,8 @@
       // reserva (.nx-res). Ya no se tocan: las del Nexo no se pueden cambiar (se eligen al ganar una grieta: UI.nexoPick)
       const NX = SS.nexoNivel(P.nexo), freeN = Math.max(0, P.nexo - P.attacks.length), nsp = (P.slots || 1) > 1 ? P.slots : sps.length;
       const res = G.nexoReserve(), box = P.nexo > 1;
-      const tech = (a, cls) => `<div class="hs nx-t ${cls}${a.lvl >= SS.JUTSU_MAX_LVL ? ' max' : ''}${nxNew.includes(a.id) ? ' nx-unlock' : ''}" title="${SS.JUTSU[a.id].name}">${SS.Icons.img('j_' + a.id, 2)}<b>${a.lvl}</b></div>`;
+      // (las técnicas pasivas, con sus cargas: «x3», y el trazo blanco con las 8, SS.TEC_PASIVA_MAX)
+      const tech = (a, cls) => { const tp = SS.isTecPasiva && SS.isTecPasiva(a.id); return `<div class="hs nx-t ${cls}${a.lvl >= (tp ? SS.TEC_PASIVA_MAX : SS.JUTSU_MAX_LVL) ? ' max' : ''}${nxNew.includes(a.id) ? ' nx-unlock' : ''}" title="${SS.JUTSU[a.id].name}">${SS.Icons.img('j_' + a.id, 2)}<b>${tp ? 'x' : ''}${a.lvl}</b></div>`; };
       const bb = $('#hud-build'); bb.classList.toggle('has-spec', nsp > 0); bb.style.setProperty('--nsp', nsp);
       bb.innerHTML = Array.from({ length: nsp }, (_, i) => { const k = sps[i], X = k && SS.SPECIALS[k], last = i === nsp - 1 ? ' last' : ''; return X ? `<div class="hs spec${last}" data-sp="${k}" style="--sc:${X.color}" title="${X.name}">${SS.Icons.img('s_' + k, 2)}${SS.spCdKey(X) ? '<i class="cdm"></i><b class="cds"></b>' : ''}</div>` : `<div class="hs spec free${last}" title="Hueco libre">${SS.Icons.img('i_objeto', 2)}</div>`; }).join('')
         + (box ? `<div class="nx-box n${P.nexo}" style="--nx:${SS.NEXO.color}" title="Nexo Dimensional"><div class="nx-tab">${ic('i_nexo')}<span>${NX.name}</span></div>` : '')
@@ -3654,17 +3664,19 @@
       specCd = $$('.hs.spec[data-sp]', bb).map((el) => { const X = SS.SPECIALS[el.dataset.sp], k = SS.spCdKey(X); return k ? { k, cd: X[k].cd, el, m: $('.cdm', el), s: $('.cds', el) } : null; }).filter(Boolean);
       // las pasivas, arriba a la izquierda, debajo de la vida (la habilidad especial iba aquí, delante, hasta el 21-11-2026)
       // y detrás, las técnicas pasivas activas en el Nexo (11-12-2026, a petición: «en la zona de arriba a la izquierda
-      // donde salen todas las mejoras… debe subir el icono de la habilidad del x1 al x5»): su icono con el borde y el brillo
-      // de su color y cuántas lleva acumuladas, de x1 a x5 (su nivel; en el 5, con el borde blanco, como en la build). Al
-      // ganarla o subirla, el icono da un salto con un destello (.up; tpSeen: el nivel que tenía cada una en el HUD). Las
-      // de la reserva no salen: ahí no hacen nada
+      // donde salen todas las mejoras… debe subir el icono de la habilidad del x1 al x5», y luego «hasta x8»): su icono
+      // con el borde y el brillo de su color y las cargas que le quedan, de x1 a x8 (en la x8, con el borde blanco, como en
+      // la build). Encima, una cortina oscura que crece a medida que se gasta la carga de ahora (.tpm, ver tpCd abajo).
+      // Al ganarla o sumarle una carga, el icono da un salto con un destello (.up; tpSeen: las cargas que tenía cada una
+      // en el HUD). Las de la reserva no salen: ahí no hacen nada ni se gastan
       const tps = P.attacks.filter((a) => SS.isTecPasiva && SS.isTecPasiva(a.id)), seen = {};
       $('#hud-slots').innerHTML = Object.keys(P.passives).map((p) => `<div class="hs pas" title="${SS.PASSIVES[p].name}">${SS.Icons.img('p_' + p, 2)}<b>${P.passives[p]}</b></div>`).join('')
         + tps.map((a) => {
           const T = SS.TEC_PASIVAS[a.id], up = a.lvl > (tpSeen[a.id] || 0); seen[a.id] = a.lvl;
-          return `<div class="hs pas tp${a.lvl >= (SS.TEC_PASIVA_MAX || 5) ? ' max' : ''}${up ? ' up' : ''}" data-tp="${a.id}" style="--tc:${T.color}" title="${T.name} · ${T.fmt(T.at(a.lvl))}">${SS.Icons.img('j_' + a.id, 2)}<b>x${a.lvl}</b></div>`;
+          return `<div class="hs pas tp${a.lvl >= (SS.TEC_PASIVA_MAX || 8) ? ' max' : ''}${up ? ' up' : ''}" data-tp="${a.id}" style="--tc:${T.color}" title="${T.name} · ${T.fmt(T.at(1))}">${SS.Icons.img('j_' + a.id, 2)}<i class="tpm"></i><b>x${a.lvl}</b></div>`;
         }).join('');
       tpSeen = seen;
+      tpCd = tps.map((a) => { const el = $('#hud-slots .hs.tp[data-tp="' + a.id + '"]'); return el ? { a, el, m: $('.tpm', el) } : null; }).filter(Boolean);
     }
   };
   UI.banner = (text, color, dur = 1.6, big) => { const b = $('#banner'); b.textContent = text; b.style.color = color || '#fff'; b.style.setProperty('--dur', dur + 's'); b.classList.remove('show', 'big'); void b.offsetWidth; b.classList.add('show'); if (big) b.classList.add('big'); };
@@ -3796,7 +3808,8 @@
     const nx = !SS.NEXO ? '' : a ? (G.P.attacks.includes(a) ? '' : lvTag('k-res', 'En reserva')) : G.P.attacks.length >= G.P.nexo || G.P.nxPend ? lvTag('k-res', 'A la reserva') : '';
     // técnica pasiva (11-12-2026: Impulso, Robustez…): «Técnica pasiva · <lo que mejora>» y su categoría, Pasiva (sin
     // tipo); ocupa un hueco de la build, como las técnicas. Su carta, de su color (--cat)
-    if (J.pasiva) return lvOpt(i, ic('j_' + c.id), J.name, lvStep(l, l + 1 >= (SS.TEC_PASIVA_MAX || 5)) + lvTag('k-tpas', '<b>Técnica pasiva</b>' + (J.el ? ' · ' + J.el : '')) + catHtml('pasiva') + nx, J.t[l], lvPips(SS.TEC_PASIVA_MAX || 5, l + 1), 'tpas', J.color);
+    // (con sus cargas, 11-12-2026: «x2 → x3» y 8 rayitas, SS.TEC_PASIVA_MAX; cada carga, más tiempo, ver js/data/jutsus.js)
+    if (J.pasiva) { const MX = SS.TEC_PASIVA_MAX || 8; return lvOpt(i, ic('j_' + c.id), J.name, (l ? lvTag('lv', 'x' + l + ' → ' + (l + 1 >= MX ? '<b class="yellow">x' + MX + '</b>' : 'x' + (l + 1))) : lvStep(0)) + lvTag('k-tpas', '<b>Técnica pasiva</b>' + (J.el ? ' · ' + J.el : '')) + catHtml('pasiva') + nx, J.t[l], lvPips(MX, l + 1), 'tpas', J.color); }
     // habilidad activa (técnica): «Activa · <tipo>» (el `tag` de su perfil de ataque: Proyectil, Línea…), la etiqueta de
     // su tipo de la tabla de tipos (Fuego, Viento…) y la de su categoría (Física o Mágica: 11-12-2026)
     const kind = lvTag('k-act', '<b>Activa</b>' + (J.el ? ' · ' + J.el : ''));
@@ -3870,7 +3883,7 @@
     // desde el 11-12-2026; las técnicas pasivas, aparte, debajo, aunque ocupen un hueco de la build como ellas)
     const act = P.attacks.filter((a) => !SS.JUTSU[a.id].pasiva), tpas = P.attacks.filter((a) => SS.JUTSU[a.id].pasiva);
     return `<div class="pz-sum">${pauseStatsHtml(G)}${pauseNexoHtml(G)}<div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${act.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}${tiposHtml(jTipos(SS.JUTSU[a.id]), 'xs')}${catHtml(jCat(SS.JUTSU[a.id]), 'xs')}</div>`).join('') || '<span class="muted">Ninguna</span>'}</div>
-      ${tpas.length ? `<div class="pz-kind k-tpas">Técnicas pasivas</div><div class="jlist">${tpas.map((a) => { const J = SS.JUTSU[a.id], T = J.pasiva; return `<div class="jchip pz-tpas" style="--cat:${J.color}">${ic('j_' + a.id)}<span>${J.name + ' Nv ' + a.lvl}</span><small>${T.fmt(T.at(a.lvl))}</small></div>`; }).join('')}</div>` : ''}
+      ${tpas.length ? `<div class="pz-kind k-tpas">Técnicas pasivas</div><div class="jlist">${tpas.map((a) => { const J = SS.JUTSU[a.id], T = J.pasiva; return `<div class="jchip pz-tpas" style="--cat:${J.color}">${ic('j_' + a.id)}<span><span>${J.name}</span> x${a.lvl}</span><small>${T.fmt(T.at(1))} · ${clock(a.tp || 0)}</small></div>`; }).join('')}</div>` : ''}
       <div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${Object.keys(P.passives).map((p) => `<div class="jchip">${ic('p_' + p)}${SS.PASSIVES[p].name} ${P.passives[p]}</div>`).join('') || '<span class="muted">Ninguna todavía</span>'}</div>
       <div class="pz-kind k-spec">${sps.length > 1 ? 'Habilidades especiales' : 'Habilidad especial'}</div><div class="jlist">${sps.map((k) => `<div class="jchip pz-spec" data-tobj="${k}" tabindex="0">${ic('s_' + k)}${SS.SPECIALS[k].name}</div>`).join('') || '<span class="muted">Derrota a un jefe para conseguir una</span>'}</div>
       ${pv ? `<div class="pz-kind k-own">Pasiva del personaje</div><div class="jlist"><div class="jchip pz-pas"><b>${pv.name}</b><span>${pasDesc(pv.desc)}</span></div></div>` : ''}
@@ -3885,7 +3898,7 @@
     return `<div class="pz-kind k-nexo">Nexo Dimensional</div><div class="pz-nexo" style="--nx:${N.color}"><div class="pzn-h">${ic('i_nexo')}<div><b><span>${L.name}</span> — <span>${L.sub}</span></b><small>${P.nexo} de ${SS.MAX_SLOTS} técnicas activas a la vez</small></div><div class="pzn-f" title="${F.name}">${pips}</div></div>
       <div class="pzn-d">${!G.nexoOpen() ? 'Nexo completo: ya tienes todos los Fragmentos de Nexo.' : P.frags ? `Derrota al jefe de otra grieta dimensional para ganar otro Fragmento de Nexo y elegir 1 técnica más para tu Nexo (llevas ${P.frags} de ${N.maxFrag}).` : 'Derrota al jefe de una grieta dimensional para ganar un Fragmento de Nexo y elegir las 2 técnicas que forman tu Nexo.'}</div><div class="pzn-d">Las técnicas que entran en el Nexo ya no se pueden cambiar.</div>
       <div class="pzn-fr">${ic('i_nexo')}<div><b>${F.name}</b><small>${F.kind}</small><span>${F.desc}</span><span class="pzn-max">Máximo: ${N.maxFrag} fragmentos por partida.</span></div></div>
-      <div class="pzn-r"><small>En reserva</small>${res.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}</div>`).join('') || '<span class="muted">Ninguna</span>'}</div></div>`;
+      <div class="pzn-r"><small>En reserva</small>${res.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.isTecPasiva(a.id) ? `<span>${SS.JUTSU[a.id].name}</span> x${a.lvl}` : SS.JUTSU[a.id].name + ' Nv ' + a.lvl}</div>`).join('') || '<span class="muted">Ninguna</span>'}</div></div>`;
   }
   // Las estadísticas del personaje ahora, en la partida (11-12-2026, a petición: «añade las nuevas estadísticas … a las
   // estadísticas visibles durante las partidas»): las siete de su ficha (SS.STATS) con todo lo que llevas encima

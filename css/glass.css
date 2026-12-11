@@ -741,12 +741,16 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 #hud-build .hs.max { border-color: #fff; box-shadow: 0 0 0 1px #fff, 0 0 14px rgba(255,255,255,.45); }
 .hs.spec { box-shadow: 0 0 14px var(--sc, #ff8a1a); }
 /* las técnicas pasivas activas, arriba a la izquierda detrás de las pasivas (11-12-2026): el borde y el brillo de su
-   color (--tc) y cuántas lleva, x1…x5, en su color; en la x5, el borde blanco. Al ganarla o subirla (.up), un salto con
-   un destello de su color */
+   color (--tc) y las cargas que le quedan, x1…x8, en su color; en la x8, el borde blanco. Encima del icono, lo gastado de
+   la carga de ahora: una cortina oscura que gira como una aguja de reloj (.tpm, --p); en sus últimos 10 s, parpadea
+   (.low). Al ganarla o sumarle una carga (.up), un salto con un destello de su color */
 #hud-slots .hs.tp { margin-right: 4px; border-color: var(--tc); box-shadow: 0 0 0 1px color-mix(in srgb, var(--tc) 45%, transparent), 0 0 10px color-mix(in srgb, var(--tc) 70%, transparent); }
 #hud-slots .hs.tp b { color: var(--tc); font-size: 11px; padding: 0 4px; right: -7px; letter-spacing: -.02em; }
 #hud-slots .hs.tp.max { border-color: #fff; box-shadow: 0 0 0 1px #fff, 0 0 12px var(--tc); }
 #hud-slots .hs.tp.max b { color: #fff; background: var(--tc); }
+#hud-slots .hs.tp .tpm { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: conic-gradient(rgba(0,0,0,.62) var(--p, 0%), transparent 0); }
+#hud-slots .hs.tp.low img { animation: tpLow .5s steps(2, jump-none) infinite; }
+@keyframes tpLow { 0% { opacity: 1; } 100% { opacity: .25; } }
 #hud-slots .hs.tp.up { animation: tpUp .7s var(--ease, ease-out); }
 #hud-slots .hs.tp.up b { animation: tpUpN .7s var(--ease, ease-out); }
 @keyframes tpUp {
