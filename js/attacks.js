@@ -3614,7 +3614,7 @@
     },
     // ---- Los seis del 05-12-2026, por la noche (tipo Ataque en círculo a distancia, nuevo ese día; a petición del
     // usuario, con su tipo: Atadura Psíquica y Lazos del Destino, Psíquico; Ataúd de Arena, Tierra; Danza de Decapitación
-    // Rápida, Viento; Desmantelar y Room, Físico) ----
+    // Rápida, Viento; Desmantelar y Room, Normal) ----
     // También al final de NAMED (su orden decide la técnica gratis de cada personaje: así no cambia la de nadie).
     // Cada uno: assets/attacks/<id>/zone.png, de su original de 5 × 2 fotogramas (el Ataúd de Arena, 4 × 2; en src/, con
     // fondo transparente). Los que son un círculo en el suelo (Atadura Psíquica, Ataúd de Arena, Danza de Decapitación
@@ -3783,7 +3783,7 @@
       art: { ring: { src: 'assets/attacks/tsukuyomi/ring.png', cols: 5, rows: 2, w: 100, rw: 0.8, ax: 0.5, ay: 0.5 } },
     },
     // ---- Gomu Gomu no Gatling (05-12-2026, por la noche; tipo Ataque frontal con evolución radial, Mecánica G; a petición
-    // del usuario, Físico; de su lista de ataques, que ya estaba pendiente) ----
+    // del usuario, Normal; de su lista de ataques, que ya estaba pendiente) ----
     // También al final de NAMED (su orden decide la técnica gratis de cada personaje: así no cambia la de nadie).
     // Una ráfaga de puñetazos de goma hacia el enemigo más cercano que se acerca; en su nivel máximo, ocho ráfagas a la
     // vez en todas las direcciones (no trae estallido radial: se ven los ocho puños, cada uno hacia donde va). Su hoja,
@@ -4120,7 +4120,7 @@
       art: inPlace('kirin', 0.62, 0.5, 0.91, [0, 1], [2, 4], [5, 9], 0.6),
     },
     // ---- Oni Giri, con un diseño nuevo (05-12-2026, por la noche; tipo Ataque en círculo a distancia, Viento) ----
-    // El de antes (un tajo en X, Proyectil recto, Físico, del 18-11-2026) se retiró ese mismo día y está en
+    // El de antes (un tajo en X, Proyectil recto, Normal, del 18-11-2026) se retiró ese mismo día y está en
     // _retirado/onigiri/; este vuelve con el mismo id, al final de NAMED (no cambia la técnica gratis de nadie) y con
     // otro tipo (quien aún tenía comprado el de antes en un personaje que no es de Viento recupera lo que costó: la regla
     // de los tipos, en migrate). zone.png, de su original de 5 × 2 con tools/pack-frames.ps1 -Align ring y, a los

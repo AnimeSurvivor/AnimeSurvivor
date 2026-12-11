@@ -29,7 +29,8 @@
     fantasmal: { name: 'Fantasmal', color: '#9747CF', desc: 'Espíritus, almas y maldiciones', eff: ['fisico', 'psiquico', 'oscuro'], weak: ['luz', 'fantasmal'], ext: ['fisico'] },
     natural: { name: 'Natural', color: '#329844', desc: 'Plantas y materia biológica', eff: ['agua', 'tierra'], weak: ['fuego', 'viento'], ext: [] },
     luz: { name: 'Luz', color: '#FBBF24', desc: 'Destellos y rayos luminosos', eff: ['oscuro', 'fantasmal'], weak: ['tierra', 'agua'], ext: [] },
-    fisico: { name: 'Físico', color: '#707985', desc: 'Fuerza, golpes y cortes', eff: ['agua', 'psiquico'], weak: ['tierra', 'fisico'], ext: [] },
+    // Normal: se llamaba Físico hasta el 11-12-2026 (a petición, en todos los textos); el id sigue siendo 'fisico'
+    fisico: { name: 'Normal', color: '#707985', desc: 'Fuerza, golpes y cortes', eff: ['agua', 'psiquico'], weak: ['tierra', 'fisico'], ext: [] },
     viento: { name: 'Viento', color: '#179B89', desc: 'Aire, ráfagas y tornados', eff: ['fuego', 'natural', 'electrico'], weak: ['agua', 'viento', 'psiquico'], ext: [] },
     psiquico: { name: 'Psíquico', color: '#CA408C', desc: 'Ilusiones y poderes mentales', eff: ['fisico', 'fantasmal'], weak: ['luz', 'psiquico'], ext: [] },
   };
@@ -67,10 +68,10 @@
   SS.tipoWeakTo = (def) => SS.TIPO_ORDER.filter((a) => SS.tipoMul(a, def) > 1);
 
   // ---------- Tipo de cada ataque del jugador (id de js/attacks.js) ----------
-  // Los de la lista del usuario. Kunai Gigante y Oni Giri (retirado el 05-12-2026) no estaban en ella: Físico (un kunai
+  // Los de la lista del usuario. Kunai Gigante y Oni Giri (retirado el 05-12-2026) no estaban en ella: Normal (un kunai
   // y un tajo de espada), elegido por Claude. De la lista aún no está en el juego (cuando llegue, aquí su tipo): Bungee Gum: Campo Elástico
-  // (Físico). (Botas de Rayo, Eléctrico, llegó el 05-12-2026, y esa noche, Ataúd de Arena, Tierra, y Desmantelar, Room y
-  // Gomu Gomu no Gatling, Físico.)
+  // (Normal). (Botas de Rayo, Eléctrico, llegó el 05-12-2026, y esa noche, Ataúd de Arena, Tierra, y Desmantelar, Room y
+  // Gomu Gomu no Gatling, Normal.)
   // Psíquico tuvo su primero el 04-12-2026, las Rocas Psíquicas (Proyectil teledirigido); el 05-12-2026 pasaron a llamarse
   // Death Meteor y, a petición, a ser de Tierra, así que el de Psíquico es la Atadura del Árbol (Trampa sobre enemigo).
   SS.ATTACK_TIPOS = {
@@ -90,7 +91,7 @@
     // Oscuro
     blackhole: 'oscuro', jardindesombras: 'oscuro', flechadesusanoo: 'oscuro', tajoantimagia: 'oscuro',
     blackhurricane: 'oscuro', rayodeira: 'oscuro', vaciopurpura: 'oscuro', bijudama: 'oscuro',
-    // y el Destello Negro: Oscuro desde el 05-12-2026 por la noche, a petición (hasta entonces, Físico, de la lista del
+    // y el Destello Negro: Oscuro desde el 05-12-2026 por la noche, a petición (hasta entonces, Normal, de la lista del
     // usuario)
     destellonegro: 'oscuro',
     // Fantasmal
@@ -101,9 +102,9 @@
     // Luz
     refracciondeespejos: 'luz', magatama: 'luz', espadasdeluz: 'luz', makankosappo: 'luz', rafagadeki: 'luz',
     ondaexplosiva: 'luz', proporcion: 'luz', dobleametralladora: 'luz', espadadeki: 'luz', kamehameha: 'luz',
-    // Físico
+    // Normal
     palmaradial: 'fisico', flordecerezo: 'fisico', punodeldragon: 'fisico', bungeegum: 'fisico', kunaigigante: 'fisico',
-    // (y el Oni Giri de antes, Físico, retirado el 05-12-2026; el nuevo, Viento, con los de Ataque en círculo a distancia)
+    // (y el Oni Giri de antes, Normal, retirado el 05-12-2026; el nuevo, Viento, con los de Ataque en círculo a distancia)
     // Viento
     cuchillasdeviento: 'viento', poundho: 'viento', rasenshuriken: 'viento',
     // Trampa sobre enemigo aleatorio (04-12-2026, elegidos por Claude): Amaterasu, Fuego; Brotes Malditos y Enjambre de
@@ -128,20 +129,20 @@
     // puños de fuego que queman)
     calidusbrachium: 'fuego',
     // Ataque de teletransporte encadenado (05-12-2026): Botas de Rayo, Eléctrico (de la lista del usuario); Hiraishin Asalto
-    // Relámpago, Físico (a petición, el mismo día: Claude le había puesto Luz, por el destello amarillo), y Shishi Sonson,
-    // Físico (un tajo de espada, como el Oni Giri, ya retirado; elegido por Claude)
+    // Relámpago, Normal (a petición, el mismo día: Claude le había puesto Luz, por el destello amarillo), y Shishi Sonson,
+    // Normal (un tajo de espada, como el Oni Giri, ya retirado; elegido por Claude)
     botasderayo: 'electrico', hiraishin: 'fisico', shishisonson: 'fisico',
     // Ataque distante en línea (05-12-2026, los tipos los dio el usuario): Desert Spada, Tierra; Dragón de Madera, Natural;
     // Hiken, Fuego; Spirit Storm, Viento, y Transferencia Mental, Psíquico (el segundo de Psíquico)
     desertspada: 'tierra', dragondemadera: 'natural', hiken: 'fuego', spiritstorm: 'viento', transferenciamental: 'psiquico',
     // Ataque en círculo a distancia (05-12-2026, por la noche; los tipos los dio el usuario): Atadura Psíquica y Lazos del
     // Destino, Psíquico; Ataúd de Arena, Tierra (de su lista: ya estaba pendiente); Danza de Decapitación Rápida, Viento;
-    // Desmantelar y Room, Físico (también de su lista)
+    // Desmantelar y Room, Normal (también de su lista)
     atadurapsiquica: 'psiquico', ataudearena: 'tierra', danzadedecapitacion: 'viento', desmantelar: 'fisico', lazosdeldestino: 'psiquico', room: 'fisico',
     // Ataque en círculo bajo el jugador (05-12-2026, por la noche; los tipos los dio el usuario): Ice Age, Agua (lo pidió
     // «de tipo Hielo», que no es uno de los 11: el hielo es del Agua); Spiritual Message y Tsukuyomi, Psíquico; Tatsumaki, Viento
     iceage: 'agua', spiritualmessage: 'psiquico', tatsumaki: 'viento', tsukuyomi: 'psiquico',
-    // Ataque frontal con evolución radial (05-12-2026, por la noche): Gomu Gomu no Gatling, Físico (de la lista del usuario)
+    // Ataque frontal con evolución radial (05-12-2026, por la noche): Gomu Gomu no Gatling, Normal (de la lista del usuario)
     gomugomunogatling: 'fisico',
     // Estallido de proyectiles (05-12-2026, por la noche; los tipos los dio el usuario): Bosque de Árboles, Manos de
     // Serpientes Ocultas y Pop Green, Natural; Gran Tornado, Viento

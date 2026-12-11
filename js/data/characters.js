@@ -947,7 +947,7 @@
       desc: 'El Rey de los Piratas, el único que llegó al final de la Grand Line. Fuerte en todo y sin puntos débiles: cada golpe va cargado de Haki y su Kamusari desata delante de él un tajo rojo de relámpagos que aplasta, aparta y deja aturdidos a los enemigos.',
       stats: { hp: 170, spd: 1.06, dmg: 1.3, armor: 3, regen: 0.6, crit: 0.15 },
       // Destello Negro: rayos negros y rojos que estallan a sus pies (su Haki del Rey). Desde el 05-12-2026 por la noche es
-      // Oscuro, no de su tipo (Físico): ya no le sale ni es su técnica gratis (ahora, la primera de Físico)
+      // Oscuro, no de su tipo (Normal): ya no le sale ni es su técnica gratis (ahora, la primera de Normal)
       pool: ['destellonegro'], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
@@ -968,7 +968,7 @@
       desc: 'El Pelirrojo, uno de los Cuatro Emperadores del mar. Pelea con calma y una sonrisa, a puñetazos, y cuando se pone serio su Haki del Rey derriba todo lo que tiene alrededor.',
       stats: { hp: 150, spd: 1.05, dmg: 1.15, armor: 2, regen: 0.5, crit: 0.15 },
       // Destello Negro: rayos negros y rojos que estallan a sus pies (su Haki del Rey, como el de Roger). Desde el
-      // 05-12-2026 por la noche es Oscuro, no de su tipo (Físico): ya no le sale ni es su técnica gratis
+      // 05-12-2026 por la noche es Oscuro, no de su tipo (Normal): ya no le sale ni es su técnica gratis
       pool: ['destellonegro'], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
