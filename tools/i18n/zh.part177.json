@@ -1,17 +1,9 @@
 {
- "¡Llega el Nexo Dimensional!": "次元枢纽登场!",
  "{} de {} técnicas activas a la vez": "同时启用的技能 {}/{}",
  "{} técnicas activas a la vez": "同时启用 {} 个技能",
  "A la reserva": "放入后备",
- "Ahora empiezas cada partida con una sola técnica activa, en Nexo I. Las técnicas que consigas al subir de nivel ya no tienen límite: si no caben en el Nexo, van a la reserva, conservan su nivel y también puedes mejorarlas. Cada jefe de grieta que derrotes te da un Fragmento de Nexo, que abre un hueco más: Nexo II, III y IV, hasta 4 técnicas activas a la vez. Las técnicas activas van juntas en un cuadro en la barra de abajo, con la reserva al lado: toca una de la reserva y luego una del Nexo para cambiarlas, con 3 segundos entre cambio y cambio. Las técnicas pasivas, como Frenesí o Robustez, solo te dan lo suyo mientras están activas.": "现在每局开始时只有一个启用的技能(枢纽 I)。升级获得的技能不再有数量上限:放不进枢纽的技能会进入后备,保留等级,也可以继续强化。每击败一个裂隙首领就能获得一块枢纽碎片,多开一个栏位:枢纽 II、III、IV,最多同时启用 4 个技能。启用的技能会集中在底部栏的一个框里,后备就在旁边:先点后备中的技能,再点枢纽中的技能即可互换,两次交换之间间隔 3 秒。狂暴、坚韧等被动技能只在启用时生效。",
- "button,.lvc,.mbox,.nx-t": "button,.lvc,.mbox,.nx-t",
- "Cambia tus técnicas tocándolas en la barra de abajo.": "在底部栏点击技能即可更换。",
  "Conexión": "连接",
- "Derrota al jefe de una grieta dimensional para ganar un Fragmento de Nexo: un hueco más (llevas {} de {}).": "击败次元裂隙的首领可获得一块枢纽碎片:多一个栏位(目前 {}/{})。",
- "Elige en la reserva la técnica que entra": "请在后备中选择要放入的技能",
- "Elige la técnica del Nexo que sale": "请选择要从枢纽中移出的技能",
  "En reserva": "后备中",
- "Espera {} s para volver a cambiar": "{} 秒后才能再次更换",
  "Fragmento de Nexo": "枢纽碎片",
  "Máximo: {} fragmentos por partida.": "上限:每局 {} 块碎片。",
  "Nexo completo: ya tienes todos los Fragmentos de Nexo.": "枢纽已完整:所有枢纽碎片都已集齐。",
@@ -20,10 +12,7 @@
  "Nexo II": "枢纽 II",
  "Nexo III": "枢纽 III",
  "Nexo IV": "枢纽 IV",
- "No tienes técnicas en la reserva: consíguelas al subir de nivel": "后备中没有技能:升级即可获得",
  "Objeto dimensional · Exclusivo de partida": "次元道具 · 本局专属",
  "Reserva": "后备",
- "Se abre con un Fragmento de Nexo": "用枢纽碎片开启",
- "Toca una técnica de la reserva para ponerla aquí": "点击后备中的技能放到这里",
  "Un fragmento de energía dimensional capaz de conectar los poderes del personaje, permitiéndole utilizar una técnica adicional simultáneamente.": "一块次元能量碎片,能将角色的力量连接起来,使其可以同时多使用一个技能。"
 }

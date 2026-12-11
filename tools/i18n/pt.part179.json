@@ -1,0 +1,18 @@
+{
+ "Ahora empiezas cada partida con una sola técnica activa. Las técnicas que consigas al subir de nivel ya no tienen límite: mientras no quepan, esperan en la reserva, conservan su nivel y también puedes mejorarlas. Cada jefe de grieta que derrotes te da un Fragmento de Nexo: con el primero eliges las 2 técnicas que forman tu Nexo, y con cada uno de los siguientes, 1 más, hasta 4 técnicas activas a la vez. Las técnicas pasivas, como Frenesí o Robustez, también se pueden elegir, y solo te dan lo suyo dentro del Nexo. Las técnicas que entran en el Nexo ya no se pueden cambiar.": "Agora você começa cada partida com uma só técnica ativa. As técnicas que conseguir ao subir de nível não têm mais limite: enquanto não couberem, esperam na reserva, mantêm o nível e também podem ser melhoradas. Cada chefe de fenda que você derrotar dá um Fragmento de Nexo: com o primeiro você escolhe as 2 técnicas que formam o seu Nexo, e com cada um dos seguintes, mais 1, até 4 técnicas ativas ao mesmo tempo. As técnicas passivas, como Frenesi ou Robustez, também podem ser escolhidas, e só dão o seu bônus dentro do Nexo. As técnicas que entram no Nexo não podem mais ser trocadas.",
+ "button,.lvc,.mbox,.nx-rl": "button,.lvc,.mbox,.nx-rl",
+ "Derrota al jefe de otra grieta dimensional para ganar otro Fragmento de Nexo y elegir 1 técnica más para tu Nexo (llevas {} de {}).": "Derrote o chefe de outra fenda dimensional para ganhar outro Fragmento de Nexo e escolher mais 1 técnica para o seu Nexo ({} de {} até agora).",
+ "Derrota al jefe de una grieta dimensional para ganar un Fragmento de Nexo y elegir las 2 técnicas que forman tu Nexo.": "Derrote o chefe de uma fenda dimensional para ganhar um Fragmento de Nexo e escolher as 2 técnicas que formam o seu Nexo.",
+ "Elige {} técnicas más para tu Nexo.": "Escolha mais {} técnicas para o seu Nexo.",
+ "Elige 1 técnica más para tu Nexo.": "Escolha mais 1 técnica para o seu Nexo.",
+ "Elige las {} técnicas que se unen": "Escolha as {} técnicas que se unem",
+ "Elige las {} técnicas que se unen al Nexo.": "Escolha as {} técnicas que se unem ao Nexo.",
+ "Elige otra técnica para tu Nexo": "Escolha outra técnica para o seu Nexo",
+ "La llevas ahora": "Você está usando agora",
+ "Las que entran ya no se pueden cambiar.": "Depois de entrar, não podem mais ser trocadas.",
+ "Las técnicas que entran en el Nexo ya no se pueden cambiar.": "As técnicas que entram no Nexo não podem mais ser trocadas.",
+ "Nexo Dimensional: tú eliges qué técnicas se unen": "Nexo Dimensional: você escolhe quais técnicas se unem",
+ "Tienes un hueco libre en tu Nexo: elige en la reserva qué técnica lo ocupa.": "Você tem um espaço livre no seu Nexo: escolha na reserva qual técnica o ocupa.",
+ "Unir al Nexo": "Unir ao Nexo",
+ "Ya en tu Nexo": "Já no seu Nexo"
+}

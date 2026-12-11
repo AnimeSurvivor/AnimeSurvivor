@@ -1,0 +1,18 @@
+{
+ "Ahora empiezas cada partida con una sola técnica activa. Las técnicas que consigas al subir de nivel ya no tienen límite: mientras no quepan, esperan en la reserva, conservan su nivel y también puedes mejorarlas. Cada jefe de grieta que derrotes te da un Fragmento de Nexo: con el primero eliges las 2 técnicas que forman tu Nexo, y con cada uno de los siguientes, 1 más, hasta 4 técnicas activas a la vez. Las técnicas pasivas, como Frenesí o Robustez, también se pueden elegir, y solo te dan lo suyo dentro del Nexo. Las técnicas que entran en el Nexo ya no se pueden cambiar.": "现在每局开始时只有一个启用的技能。升级获得的技能不再有数量上限:放不下时会在后备中等待,保留等级,也可以继续强化。每击败一个裂隙首领就能获得一块枢纽碎片:第一块用来选择组成枢纽的 2 个技能,之后每块再加 1 个,最多同时启用 4 个技能。狂暴、坚韧等被动技能也可以选择,只在枢纽中生效。进入枢纽的技能无法再更换。",
+ "button,.lvc,.mbox,.nx-rl": "button,.lvc,.mbox,.nx-rl",
+ "Derrota al jefe de otra grieta dimensional para ganar otro Fragmento de Nexo y elegir 1 técnica más para tu Nexo (llevas {} de {}).": "击败另一个次元裂隙的首领可再获得一块枢纽碎片,并为枢纽再选择 1 个技能(目前 {}/{})。",
+ "Derrota al jefe de una grieta dimensional para ganar un Fragmento de Nexo y elegir las 2 técnicas que forman tu Nexo.": "击败次元裂隙的首领可获得一块枢纽碎片,并选择组成枢纽的 2 个技能。",
+ "Elige {} técnicas más para tu Nexo.": "再为枢纽选择 {} 个技能。",
+ "Elige 1 técnica más para tu Nexo.": "再为枢纽选择 1 个技能。",
+ "Elige las {} técnicas que se unen": "选择要合并的 {} 个技能",
+ "Elige las {} técnicas que se unen al Nexo.": "选择加入枢纽的 {} 个技能。",
+ "Elige otra técnica para tu Nexo": "再为枢纽选择一个技能",
+ "La llevas ahora": "正在使用",
+ "Las que entran ya no se pueden cambiar.": "加入后就无法再更换。",
+ "Las técnicas que entran en el Nexo ya no se pueden cambiar.": "进入枢纽的技能无法再更换。",
+ "Nexo Dimensional: tú eliges qué técnicas se unen": "次元枢纽:由你选择合并的技能",
+ "Tienes un hueco libre en tu Nexo: elige en la reserva qué técnica lo ocupa.": "枢纽中有空位:从后备中选择一个技能填入。",
+ "Unir al Nexo": "加入枢纽",
+ "Ya en tu Nexo": "已在枢纽中"
+}

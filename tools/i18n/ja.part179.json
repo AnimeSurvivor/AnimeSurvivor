@@ -1,0 +1,18 @@
+{
+ "Ahora empiezas cada partida con una sola técnica activa. Las técnicas que consigas al subir de nivel ya no tienen límite: mientras no quepan, esperan en la reserva, conservan su nivel y también puedes mejorarlas. Cada jefe de grieta que derrotes te da un Fragmento de Nexo: con el primero eliges las 2 técnicas que forman tu Nexo, y con cada uno de los siguientes, 1 más, hasta 4 técnicas activas a la vez. Las técnicas pasivas, como Frenesí o Robustez, también se pueden elegir, y solo te dan lo suyo dentro del Nexo. Las técnicas que entran en el Nexo ya no se pueden cambiar.": "これからは毎回、アクティブな技1つだけでプレイを始めます。レベルアップで手に入れる技に上限はありません。入りきらない間は控えで待機し、レベルを保ったまま強化もできます。裂け目のボスを倒すたびにネクサスの欠片が手に入ります。最初の欠片でネクサスを作る技を2つ選び、その後は欠片ごとに1つずつ追加して、最大4つの技を同時に使えます。狂乱や頑強などのパッシブ技も選べて、ネクサスの中にある間だけ効果があります。ネクサスに入れた技はもう入れ替えられません。",
+ "button,.lvc,.mbox,.nx-rl": "button,.lvc,.mbox,.nx-rl",
+ "Derrota al jefe de otra grieta dimensional para ganar otro Fragmento de Nexo y elegir 1 técnica más para tu Nexo (llevas {} de {}).": "別の次元の裂け目のボスを倒すとネクサスの欠片がもう1つ手に入り、ネクサスに技をもう1つ選べる(現在 {}/{})。",
+ "Derrota al jefe de una grieta dimensional para ganar un Fragmento de Nexo y elegir las 2 técnicas que forman tu Nexo.": "次元の裂け目のボスを倒すとネクサスの欠片が手に入り、ネクサスを作る技を2つ選べる。",
+ "Elige {} técnicas más para tu Nexo.": "ネクサスに入れる技をあと{}つ選ぼう。",
+ "Elige 1 técnica más para tu Nexo.": "ネクサスに入れる技をあと1つ選ぼう。",
+ "Elige las {} técnicas que se unen": "組み合わせる技を{}つ選ぼう",
+ "Elige las {} técnicas que se unen al Nexo.": "ネクサスに入れる技を{}つ選ぼう。",
+ "Elige otra técnica para tu Nexo": "ネクサスに入れる技をもう1つ選ぼう",
+ "La llevas ahora": "使用中",
+ "Las que entran ya no se pueden cambiar.": "入れた技はもう入れ替えられない。",
+ "Las técnicas que entran en el Nexo ya no se pueden cambiar.": "ネクサスに入れた技はもう入れ替えられない。",
+ "Nexo Dimensional: tú eliges qué técnicas se unen": "次元ネクサス:入れる技は自分で選ぶ",
+ "Tienes un hueco libre en tu Nexo: elige en la reserva qué técnica lo ocupa.": "ネクサスに空き枠がある:控えから入れる技を選ぼう。",
+ "Unir al Nexo": "ネクサスに入れる",
+ "Ya en tu Nexo": "ネクサスにある技"
+}

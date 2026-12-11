@@ -1,0 +1,18 @@
+{
+ "Ahora empiezas cada partida con una sola técnica activa. Las técnicas que consigas al subir de nivel ya no tienen límite: mientras no quepan, esperan en la reserva, conservan su nivel y también puedes mejorarlas. Cada jefe de grieta que derrotes te da un Fragmento de Nexo: con el primero eliges las 2 técnicas que forman tu Nexo, y con cada uno de los siguientes, 1 más, hasta 4 técnicas activas a la vez. Las técnicas pasivas, como Frenesí o Robustez, también se pueden elegir, y solo te dan lo suyo dentro del Nexo. Las técnicas que entran en el Nexo ya no se pueden cambiar.": "Chaque partie commence désormais avec une seule technique active. Les techniques obtenues en montant de niveau n'ont plus de limite : tant qu'elles ne tiennent pas, elles attendent dans la réserve, gardent leur niveau et peuvent toujours être améliorées. Chaque boss de faille vaincu te donne un Fragment de Nexus : avec le premier, tu choisis les 2 techniques qui forment ton Nexus, puis avec chacun des suivants, 1 de plus, jusqu'à 4 techniques actives à la fois. Les techniques passives, comme Frénésie ou Robustesse, peuvent aussi être choisies, et ne donnent leur bonus que dans le Nexus. Les techniques qui entrent dans le Nexus ne peuvent plus être changées.",
+ "button,.lvc,.mbox,.nx-rl": "button,.lvc,.mbox,.nx-rl",
+ "Derrota al jefe de otra grieta dimensional para ganar otro Fragmento de Nexo y elegir 1 técnica más para tu Nexo (llevas {} de {}).": "Vaincs le boss d'une autre faille dimensionnelle pour gagner un autre Fragment de Nexus et choisir 1 technique de plus pour ton Nexus ({} sur {} pour l'instant).",
+ "Derrota al jefe de una grieta dimensional para ganar un Fragmento de Nexo y elegir las 2 técnicas que forman tu Nexo.": "Vaincs le boss d'une faille dimensionnelle pour gagner un Fragment de Nexus et choisir les 2 techniques qui forment ton Nexus.",
+ "Elige {} técnicas más para tu Nexo.": "Choisis {} techniques de plus pour ton Nexus.",
+ "Elige 1 técnica más para tu Nexo.": "Choisis 1 technique de plus pour ton Nexus.",
+ "Elige las {} técnicas que se unen": "Choisis les {} techniques qui s'unissent",
+ "Elige las {} técnicas que se unen al Nexo.": "Choisis les {} techniques qui rejoignent le Nexus.",
+ "Elige otra técnica para tu Nexo": "Choisis une autre technique pour ton Nexus",
+ "La llevas ahora": "Équipée en ce moment",
+ "Las que entran ya no se pueden cambiar.": "Une fois dedans, elles ne peuvent plus être changées.",
+ "Las técnicas que entran en el Nexo ya no se pueden cambiar.": "Les techniques qui entrent dans le Nexus ne peuvent plus être changées.",
+ "Nexo Dimensional: tú eliges qué técnicas se unen": "Nexus dimensionnel : tu choisis les techniques qui s'unissent",
+ "Tienes un hueco libre en tu Nexo: elige en la reserva qué técnica lo ocupa.": "Tu as un emplacement libre dans ton Nexus : choisis la technique de la réserve qui l'occupe.",
+ "Unir al Nexo": "Unir au Nexus",
+ "Ya en tu Nexo": "Déjà dans ton Nexus"
+}
