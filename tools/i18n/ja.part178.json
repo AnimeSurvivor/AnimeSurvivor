@@ -1,8 +1,5 @@
 {
- "Técnicas pasivas: se ven y se cargan hasta x8": "パッシブ技:見た目が付き、最大x8までチャージ",
- "Impulso, Robustez, Concentración y Frenesí se ven ahora alrededor de tu personaje mientras están activas en el Nexo: viento verde, un escudo azul, un círculo mágico con orbes morados y un latido rojo. Arriba a la izquierda, junto a tus pasivas, sale su icono con sus cargas. Cada vez que eliges una al subir de nivel suma una carga, hasta x8, y cada carga dura 1 minuto: lo que te da es siempre lo mismo, pero te dura más. Cuando se gasta la última, deja su hueco del Nexo libre y eliges qué técnica de tu reserva lo ocupa; puede volver a salirte.": "インパルス、頑強、集中、狂乱がネクサスで有効な間、キャラクターの周りに表示されるようになりました:緑の風、青いシールド、紫のオーブが回る魔法陣、赤い鼓動。左上のパッシブの隣に、チャージ数付きのアイコンが表示されます。レベルアップで選ぶたびにチャージが1つ増え(最大x8)、1チャージは1分間続きます。効果は常に同じですが、長く続きます。最後のチャージが切れるとネクサスの枠が空き、控えからそこに入れる技を選べます。そのパッシブ技はまた出てくることがあります。",
- "{} durante {}. {}": "{}({}間)。{}",
- "+{} de duración (una carga más, hasta {}). El efecto no aumenta: {}.": "効果時間+{}(チャージ+1、最大{})。効果は上がりません:{}。",
- "Fin de {}": "{}終了",
- "Fin de": "終了"
+ "Técnicas pasivas: se ven y se cargan solas hasta x8": "パッシブ技:見た目が付き、最大x8まで自動でチャージ",
+ "Impulso, Robustez, Concentración y Frenesí se ven ahora alrededor de tu personaje: viento verde, un escudo azul, un círculo mágico con orbes morados y un latido rojo. Mientras están en tu Nexo se cargan solas: una carga cada 2 segundos, con unas flechitas de mejora, hasta x5, o hasta x8 desde su nivel 4. Las verás arriba a la izquierda, junto a tus pasivas. Las cargas no dan más efecto, que depende de su nivel, pero hacen que te dure: si una técnica pasiva queda fuera del Nexo, pierde una carga cada 3 segundos y sigue funcionando hasta que se le acaban.": "インパルス、頑強、集中、狂乱がキャラクターの周りに表示されるようになりました:緑の風、青いシールド、紫のオーブが回る魔法陣、赤い鼓動。ネクサスに入っている間は自動でチャージされます:2秒ごとに1チャージ、強化の矢印付きで、最大x5、技レベル4からは最大x8。左上のパッシブの隣に表示されます。チャージで効果は上がらず(効果は技のレベルで決まります)、持続時間が延びます:パッシブ技がネクサスの外にあると3秒ごとにチャージが1つ減り、なくなるまで効果が続きます。",
+ "Acumula hasta x{}.": "最大x{}まで蓄積。"
 }

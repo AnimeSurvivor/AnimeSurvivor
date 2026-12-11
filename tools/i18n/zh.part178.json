@@ -1,8 +1,5 @@
 {
- "Técnicas pasivas: se ven y se cargan hasta x8": "被动技能:现在可见,最多充能至x8",
- "Impulso, Robustez, Concentración y Frenesí se ven ahora alrededor de tu personaje mientras están activas en el Nexo: viento verde, un escudo azul, un círculo mágico con orbes morados y un latido rojo. Arriba a la izquierda, junto a tus pasivas, sale su icono con sus cargas. Cada vez que eliges una al subir de nivel suma una carga, hasta x8, y cada carga dura 1 minuto: lo que te da es siempre lo mismo, pero te dura más. Cuando se gasta la última, deja su hueco del Nexo libre y eliges qué técnica de tu reserva lo ocupa; puede volver a salirte.": "冲劲、坚韧、专注和狂暴在次元枢纽中生效时,现在会显示在角色周围:绿色的风、蓝色护盾、环绕紫色光球的魔法阵和红色心跳。左上角被动旁会显示它们的图标和充能数。每次升级时选择它,充能+1,最多x8,每层充能持续1分钟:效果始终不变,但持续更久。最后一层充能耗尽后,它在枢纽中的位置会空出来,由你从后备中选择一个技能填入;它之后还可能再次出现。",
- "{} durante {}. {}": "{}，持续{}。{}",
- "+{} de duración (una carga más, hasta {}). El efecto no aumenta: {}.": "持续时间+{}(充能+1,最多{})。效果不会提升:{}。",
- "Fin de {}": "{}结束",
- "Fin de": "结束"
+ "Técnicas pasivas: se ven y se cargan solas hasta x8": "被动技能:现在可见,并会自动充能至x8",
+ "Impulso, Robustez, Concentración y Frenesí se ven ahora alrededor de tu personaje: viento verde, un escudo azul, un círculo mágico con orbes morados y un latido rojo. Mientras están en tu Nexo se cargan solas: una carga cada 2 segundos, con unas flechitas de mejora, hasta x5, o hasta x8 desde su nivel 4. Las verás arriba a la izquierda, junto a tus pasivas. Las cargas no dan más efecto, que depende de su nivel, pero hacen que te dure: si una técnica pasiva queda fuera del Nexo, pierde una carga cada 3 segundos y sigue funcionando hasta que se le acaban.": "冲劲、坚韧、专注和狂暴现在会显示在角色周围:绿色的风、蓝色护盾、环绕紫色光球的魔法阵和红色心跳。放在次元枢纽中时会自动充能:每2秒充能1层,并伴有强化小箭头,最多x5,技能4级起最多x8。它们显示在左上角被动旁边。充能不会提高效果(效果取决于技能等级),但会延长持续时间:被动技能不在枢纽中时,每3秒减少1层充能,直到耗尽前仍然生效。",
+ "Acumula hasta x{}.": "最多叠加至x{}。"
 }
