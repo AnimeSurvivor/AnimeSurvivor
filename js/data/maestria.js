@@ -21,7 +21,7 @@
   SS.maePts = (k, s, m = 1) => Math.round((Math.floor((k || 0) / SS.MAESTRIA.kills) + Math.floor((s || 0) / 60) * SS.MAESTRIA.min) * m);
   // las recompensas, de menos a más: id, puntos, su nombre, su icono (js/sprites/icons.js) y qué da
   SS.MAE_TIERS = [
-    { id: 'foto', pts: 10000, name: 'Foto de maestría', icon: 'm_foto', desc: 'Su cara puede ser la foto de tu cuenta, en la barra de arriba: tócala en su fila.' },
+    { id: 'foto', pts: 10000, name: 'Foto de maestría', icon: 'm_foto', desc: 'Su cara puede ser la foto de tu cuenta, en la barra de arriba: toca este icono en su tarjeta.' },
     { id: 'titulo', pts: 25000, name: 'Título de maestro', icon: 'm_titulo', desc: 'El título «Maestro» bajo su nombre, en el inicio y en su ficha de la Colección.' },
     { id: 'marco', pts: 50000, name: 'Marco de maestría', icon: 'm_marco', desc: 'Un marco dorado en su tarjeta de la Colección, en su ficha y en el inicio.' },
     { id: 'aura', pts: 100000, name: 'Aura de maestro', icon: 'm_aura', desc: 'Un aura dorada a su alrededor en la partida y en el inicio.' },

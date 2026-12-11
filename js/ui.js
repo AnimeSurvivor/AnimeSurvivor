@@ -2889,20 +2889,27 @@
         <div class="rk-foot">${foot}</div></section>`;
     }).join('');
   }
-  // pone las columnas y dibuja la cara de cada fila (recortada de su retrato, como la del HUD: drawFace)
   // ===== Maestría (10-12-2026, a petición, con la captura de otro juego; datos en js/data/maestria.js) =====
-  // Como la de la captura: arriba, cómo se sube y las cuatro recompensas con sus puntos; debajo, el buscador, el orden
-  // (Maestría, Partidas, Tiempo, Derrotados, Llegadas al jefe final y Nombre) y una fila por cada personaje con el que
-  // se ha jugado: su cara, su nombre («en uso» si es el elegido), una barra dorada hasta su siguiente recompensa (llena
-  // del todo con las cuatro), sus puntos y partidas (y lo del orden elegido, si es otro) y los iconos de las cuatro
-  // recompensas, encendidos los conseguidos. La Foto de maestría conseguida se toca para ponerla (o quitarla) como foto
-  // de la cuenta. Al tocar la cara o el nombre, su ficha en la Colección (y «Volver» vuelve aquí).
+  // 11-12-2026, a petición («cambia el texto de arriba a tu criterio, pon las recompensas de otra forma y cambia cómo se
+  // ve la lista»), con el diseño a criterio de Claude:
+  // - Arriba, una cabecera: la medalla, «El camino del maestro», un texto corto y cómo se ganan los puntos, en
+  //   etiquetas; a la derecha, los puntos de todos los personajes juntos y las recompensas conseguidas.
+  // - Las recompensas, en un camino: una línea con las cuatro como hitos (sus puntos, su icono, su nombre y lo que da),
+  //   rellena hasta donde ha llegado el personaje en uso, con los hitos que ya tiene encendidos.
+  // - Debajo, el buscador con el orden al lado, en un desplegable (Maestría, Partidas, Tiempo, Derrotados, Llegadas al
+  //   jefe final y Nombre), y una tarjeta por cada personaje con el que se ha jugado, en rejilla: su cara dentro de un
+  //   anillo dorado que se llena hasta su siguiente recompensa, su puesto en el orden elegido, su nombre («En uso» si
+  //   es el elegido), sus puntos, lo que le falta para la siguiente recompensa, los iconos de las cuatro (encendidos los
+  //   conseguidos) y sus números: partidas, tiempo, derrotados y llegadas al jefe final (en dorado, el del orden).
+  // La Foto de maestría conseguida se toca para ponerla (o quitarla) como foto de la cuenta. Al tocar la cara o el
+  // nombre, su ficha en la Colección (y «Volver» vuelve aquí).
   // maeF: el orden y la búsqueda, que se recuerdan mientras el juego está abierto
   const maeF = { sort: 'pts', q: '' };
-  const MAE_SORTS = [['pts', 'Maestría'], ['runs', 'Partidas'], ['time', 'Tiempo'], ['kills', 'Derrotados'], ['fin', 'Llegadas a ' + SS.FINAL_BOSS.name], ['name', 'Nombre']];
+  const MAE_SORTS = [['pts', 'Maestría'], ['runs', 'Partidas'], ['time', 'Tiempo'], ['kills', 'Derrotados'], ['fin', `Llegadas a ${SS.FINAL_BOSS.name}`], ['name', 'Nombre']];
   // tiempo aguantado entre varias partidas: «2 h 05 min» o «48 min»
   const maeTime = (s) => { const m = Math.floor((s || 0) / 60); return m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min' : m + ' min'; };
-  // la barra: lo que lleva hasta su siguiente recompensa (contando desde 0, como en la captura), o llena con las cuatro
+  // lo que lleva hasta su siguiente recompensa (contando desde 0), o lleno con las cuatro: la barra de la ficha y de
+  // los resultados y el anillo de las tarjetas
   const maeNext = (p) => SS.MAE_TIERS.find((T) => p < T.pts) || null;
   const maeBar = (p) => { const N = maeNext(p); return N ? Math.min(100, (p / N.pts) * 100) : 100; };
   // «4.711 puntos · 11 partidas» (así, entero, para que se traduzca: «{} puntos · {}» y luego «{} partidas» o «1 partida»)
@@ -2938,49 +2945,133 @@
       <span class="mae-ics">${maeIcons(id, m.pts)}</span>
       <small class="cd-mae-n">${N ? 'Siguiente: ' + N.name + ' (' + fmt(N.pts) + ')' : '¡Todas las recompensas conseguidas!'}</small></div>`;
   }
+  // los personajes con los que se ha jugado
+  const maePlayed = () => { const M = D().maestria || {}; return Object.keys(M).filter((id) => SS.CHARS[id] && M[id].runs > 0); };
+  // la cabecera: la medalla, el título, el texto, cómo se ganan los puntos y el resumen de la cuenta
+  function maeHeroHtml() {
+    const M = D().maestria || {}, ids = maePlayed();
+    const tot = ids.reduce((s, id) => s + M[id].pts, 0), got = ids.reduce((s, id) => s + SS.maeTier(M[id].pts), 0);
+    const dif = (k) => { const X = SS.difOf(k); return `<span class="mh-r"><i class="dif-dot" style="--dc:${X.color}"></i><b>${X.name}</b><span>${SS.difMulTxt(X)}</span></span>`; };
+    return `<header class="mae-hero">${ic('i_maestria', 'mh-ic')}
+      <div class="mh-t"><h3>El camino del maestro</h3>
+        <p>Cada personaje tiene su propia maestría. Juega con él, derrota a todos los enemigos que puedas y aguanta hasta el final: cuanto más lejos llegue, más cerca estará de ser un maestro.</p>
+        <div class="mh-rules"><span class="mh-r">${gi('skull')}${`${SS.MAESTRIA.kills} derrotados = 1 punto`}</span><span class="mh-r">${gi('clock')}${`1 minuto = ${SS.MAESTRIA.min} puntos`}</span>${dif('dificil')}${dif('pesadilla')}<span class="mh-r off">El desafío semanal no cuenta</span></div></div>
+      <div class="mh-sum"><div><b>${fmt(tot)}</b><small>puntos en total</small></div><div><b>${fmt(got)}</b><small>${got === 1 ? 'Recompensa' : 'Recompensas'}</small></div></div></header>`;
+  }
+  // dónde va un número de puntos en el camino (en %): los hitos, en el centro de cuatro columnas iguales (12,5 %,
+  // 37,5 %…), y entre uno y otro, en proporción; con las cuatro, hasta el final
+  function maePathPos(p) {
+    const T = SS.MAE_TIERS, n = T.length, col = 100 / n;
+    let lo = 0, x0 = 0;
+    for (let i = 0; i < n; i++) {
+      const x1 = col * (i + 0.5);
+      if (p < T[i].pts) return x0 + ((x1 - x0) * (p - lo)) / (T[i].pts - lo);
+      lo = T[i].pts; x0 = x1;
+    }
+    return 100;
+  }
+  // el camino de las recompensas, con lo que lleva el personaje en uso
+  function maePathHtml() {
+    const sel = D().selected, id = SS.CHARS[sel] ? sel : null, p = id ? Save.maestria(id).pts || 0 : 0;
+    const who = id ? `<span class="mp-who">${hasPortrait(id) ? `<canvas class="mp-face" data-face="${id}"></canvas>` : ''}<span>${`Camino de ${SS.CHARS[id].short}`}</span><b>${`${fmt(p)} puntos`}</b></span>` : '';
+    return `<section class="mae-path"><div class="mp-h"><b>Recompensas</b>${who}</div>
+      <div class="mp-track"><div class="mp-line"><i style="width:${maePathPos(p).toFixed(2)}%"></i></div>
+        ${SS.MAE_TIERS.map((T) => `<div class="mp-node${p >= T.pts ? ' on' : ''}"><b class="mp-pts">${fmt(T.pts)}</b><span class="mp-ic">${ic(T.icon)}</span><span class="mp-nm">${T.name}</span><small>${T.desc}</small></div>`).join('')}
+      </div></section>`;
+  }
+  // el desplegable del orden (como el del tipo en la Colección)
+  const maeSortName = () => (MAE_SORTS.find((s) => s[0] === maeF.sort) || MAE_SORTS[0])[1];
+  let maeDdOff = null; // (con la lista abierta: lo que la cierra al tocar fuera)
+  function maeDdClose(focus) {
+    if (maeDdOff) { document.removeEventListener('pointerdown', maeDdOff, true); maeDdOff = null; }
+    const L = $('#mae-dd-list'), b = $('#mae-dd-btn'); if (!L || L.hidden) return;
+    L.hidden = true; b.setAttribute('aria-expanded', 'false'); $('#mae-dd').classList.remove('open');
+    if (focus) b.focus();
+  }
+  function maeDdOpen() {
+    const L = $('#mae-dd-list'), b = $('#mae-dd-btn'); if (!L || !L.hidden) return;
+    L.innerHTML = MAE_SORTS.map(([k, t]) => `<button type="button" class="cx-dd-it${maeF.sort === k ? ' on' : ''}" role="option" aria-selected="${maeF.sort === k}" data-ms="${k}"><span class="cx-dd-nm">${t}</span></button>`).join('');
+    for (const it of $$('.cx-dd-it', L)) it.onclick = () => {
+      const k = it.dataset.ms; maeDdClose(true);
+      if (k === maeF.sort) return;
+      click(); maeF.sort = k; $('.cx-dd-nm', b).innerHTML = maeSortName(); maeFill();
+    };
+    L.hidden = false; b.setAttribute('aria-expanded', 'true'); $('#mae-dd').classList.add('open');
+    const on = $('.cx-dd-it.on', L); if (on) on.focus({ preventScroll: true });
+    winAnim(L, { opacity: 0, transform: 'translateY(-6px)' }, 180);
+    maeDdOff = (e) => { if (!e.target.closest || !e.target.closest('#mae-dd')) maeDdClose(); };
+    document.addEventListener('pointerdown', maeDdOff, true);
+  }
+  function maeBindSort() {
+    const b = $('#mae-dd-btn'), L = $('#mae-dd-list');
+    if (maeDdOff) { document.removeEventListener('pointerdown', maeDdOff, true); maeDdOff = null; } // (la de una vez anterior)
+    b.onclick = () => { click(); if (L.hidden) maeDdOpen(); else maeDdClose(); };
+    b.onkeydown = (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); maeDdOpen(); } };
+    L.onkeydown = (e) => {
+      const its = $$('.cx-dd-it', L), i = its.indexOf(document.activeElement);
+      const go = (k) => { const t = its[Math.max(0, Math.min(its.length - 1, k))]; if (t) t.focus(); };
+      if (e.key === 'ArrowDown') { e.preventDefault(); go(i + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); go(i - 1); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); } maeDdClose(e.key === 'Escape'); }
+    };
+  }
   // (arg: { q }, para abrirla ya buscando a un personaje, desde su ficha)
   SCREENS.maestria = (arg) => {
     if (arg && arg.q !== undefined) maeF.q = arg.q;
-    const chip = (k, label) => `<button class="chip ${maeF.sort === k ? 'on' : ''}" data-ms="${k}">${label}</button>`;
     setScreen('Maestría', `<div class="mae-scr">
-      <p class="mae-intro">Juega con un personaje para subir su maestría: un punto por cada ${SS.MAESTRIA.kills} enemigos derrotados y ${SS.MAESTRIA.min} por cada minuto aguantado (×1,5 en Difícil y ×2 en Pesadilla). El desafío semanal no cuenta.</p>
-      <div class="mae-tiers">${SS.MAE_TIERS.map((T) => `<div class="mae-tier" title="${T.desc}">${ic(T.icon)}<b>${fmt(T.pts)}</b><span>${T.name}</span><small>${T.desc}</small></div>`).join('')}</div>
-      <label class="cx-search mae-q">${SVG_FIND}<input type="text" id="mae-q" placeholder="Buscar personaje…" value="${esc(maeF.q)}" autocomplete="off" spellcheck="false" aria-label="Buscar personaje"><button class="cx-x" type="button" title="Borrar la búsqueda" ${maeF.q ? '' : 'hidden'}>✕</button></label>
-      <div class="cx-chips mae-sort">${MAE_SORTS.map(([k, t]) => chip(k, t)).join('')}</div>
-      <div class="mae-list" id="mae-list"></div>
+      ${maeHeroHtml()}
+      ${maePathHtml()}
+      <div class="mae-tools">
+        <label class="cx-search mae-q">${SVG_FIND}<input type="text" id="mae-q" placeholder="Buscar personaje…" value="${esc(maeF.q)}" autocomplete="off" spellcheck="false" aria-label="Buscar personaje"><button class="cx-x" type="button" title="Borrar la búsqueda" ${maeF.q ? '' : 'hidden'}>✕</button></label>
+        <div class="cx-dd mae-dd" id="mae-dd"><button type="button" class="cx-dd-btn" id="mae-dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Ordenar" title="Ordenar"><span class="cx-dd-cur"><small class="mae-dd-l">Ordenar:</small><span class="cx-dd-nm">${maeSortName()}</span></span>${gi('chevron', 'cx-dd-chev')}</button><div class="cx-dd-list" id="mae-dd-list" role="listbox" aria-label="Ordenar" hidden></div></div>
+      </div>
+      <div class="mae-grid" id="mae-list"></div>
     </div>`);
-    maeFill();
-    $$('[data-ms]').forEach((b) => (b.onclick = () => { click(); maeF.sort = b.dataset.ms; $$('[data-ms]').forEach((x) => x.classList.toggle('on', x === b)); maeFill(); }));
+    $$('.mae-path canvas[data-face]').forEach((cv) => drawFace(cv, cv.dataset.face));
+    maeFill(); maeBindSort();
     const inp = $('#mae-q'), x = $('.mae-q .cx-x');
     inp.oninput = () => { maeF.q = inp.value; x.hidden = !inp.value; maeFill(); };
+    inp.onkeydown = (e) => { if (e.key === 'Escape' && inp.value) { e.stopPropagation(); x.onclick(e); } };
     x.onclick = (e) => { e.preventDefault(); inp.value = ''; inp.oninput(); inp.focus(); };
   };
+  // una tarjeta: el anillo con la cara y el puesto, el nombre, los puntos, lo que falta, las recompensas y los números
+  function maeCardHtml(id, pos, sel) {
+    const c = SS.CHARS[id], m = D().maestria[id], N = maeNext(m.pts), k = maeF.sort, B = SS.FINAL_BOSS.name;
+    const R = 29, L = 2 * Math.PI * R, fill = (L * maeBar(m.pts)) / 100;
+    const st = (key, icon, val, lbl, tip) => `<span class="mc-st${k === key ? ' on' : ''}" title="${tip || lbl}">${gi(icon)}<b>${val}</b><small>${lbl}</small></span>`;
+    return `<article class="mae-card${N ? '' : ' full'}">
+      <button class="mc-av" type="button" data-go="${id}" title="Ver su ficha" aria-label="Ver la ficha de ${c.short}">
+        <svg class="mc-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${R}"/>${fill > 0.5 ? `<circle class="on" cx="32" cy="32" r="${R}" stroke-dasharray="${fill.toFixed(1)} ${L.toFixed(1)}"/>` : ''}</svg>
+        <span class="rk-av rar${c.rarity}">${hasPortrait(id) ? `<canvas class="rk-face" data-face="${id}"></canvas>` : noArt()}</span>
+        ${pos ? `<em class="mc-pos${pos <= 3 ? ' p' + pos : ''}">${pos}</em>` : ''}</button>
+      <div class="mc-main">
+        <div class="mc-nm"><b data-go="${id}">${c.short}</b>${id === sel ? '<small class="mc-use">En uso</small>' : ''}${SS.maeHas(m.pts, 'titulo') ? `<span class="mae-tit">${ic('m_titulo')}Maestro</span>` : ''}</div>
+        <div class="mc-pts"><b>${fmt(m.pts)}</b><span>Puntos</span></div>
+        <div class="mc-next">${N ? `Siguiente: ${N.name} · faltan ${fmt(N.pts - m.pts)}` : '¡Todas las recompensas conseguidas!'}</div>
+      </div>
+      <div class="mae-ics mc-ics">${maeIcons(id, m.pts)}</div>
+      <div class="mc-stats">${st('runs', 'play', fmt(m.runs), 'Partidas')}${st('time', 'clock', maeTime(m.time), 'Tiempo')}${st('kills', 'skull', fmt(m.kills), 'Derrotados')}${st('fin', 'trophy', fmt(m.fin), 'Llegadas', `Llegadas a ${B}`)}</div>
+    </article>`;
+  }
   function maeFill() {
     const box = $('#mae-list'); if (!box) return;
-    const d = D(), M = d.maestria || {}, q = maeNorm(maeF.q.trim());
+    const d = D(), M = d.maestria || {}, q = maeNorm(maeF.q.trim()), k = maeF.sort;
     const nm = (id) => SS.CHARS[id].short, fits = (id) => !q || maeNorm(SS.CHARS[id].name + ' ' + nm(id)).includes(q);
-    const all = Object.keys(M).filter((id) => SS.CHARS[id] && M[id].runs > 0), ids = all.filter(fits), k = maeF.sort;
-    ids.sort((a, b) => (k === 'name' ? nm(a).localeCompare(nm(b), 'es') : (M[b][k] - M[a][k]) || (M[b].pts - M[a].pts) || nm(a).localeCompare(nm(b), 'es')));
+    // (el puesto es el de todos, aunque se esté buscando)
+    const all = maePlayed();
+    all.sort((a, b) => (k === 'name' ? nm(a).localeCompare(nm(b), 'es') : (M[b][k] - M[a][k]) || (M[b].pts - M[a].pts) || nm(a).localeCompare(nm(b), 'es')));
+    const ids = all.filter(fits);
     if (!ids.length) {
       box.innerHTML = `<div class="mae-none muted">${all.length ? 'No has jugado con ningún personaje que se llame así.' : 'Aún no has jugado con ningún personaje. ¡Juega una partida para empezar a subir su maestría!'}</div>`;
       return;
     }
-    // (lo del orden elegido, detrás de los puntos y las partidas)
-    const extra = (m) => (k === 'time' ? ' · ' + maeTime(m.time) + ' aguantados' : k === 'kills' ? ' · ' + fmt(m.kills) + ' derrotados' : k === 'fin' ? (m.fin === 1 ? ' · 1 llegada a ' + SS.FINAL_BOSS.name : ' · ' + fmt(m.fin) + ' llegadas a ' + SS.FINAL_BOSS.name) : '');
-    box.innerHTML = ids.map((id) => {
-      const c = SS.CHARS[id], m = M[id], N = maeNext(m.pts);
-      return `<div class="mae-row rar${c.rarity}${N ? '' : ' full'}" data-id="${id}">
-        <button class="rk-av rar${c.rarity} mae-go" type="button" data-go="${id}" title="Ver su ficha" aria-label="Ver la ficha de ${c.short}">${hasPortrait(id) ? `<canvas class="rk-face" data-face="${id}"></canvas>` : noArt()}</button>
-        <div class="mae-mid"><div class="mae-nm"><b class="mae-go" data-go="${id}">${c.short}</b>${d.selected === id ? '<small>· en uso</small>' : ''}${SS.maeHas(m.pts, 'titulo') ? `<span class="mae-tit">${ic('m_titulo')}Maestro</span>` : ''}</div>
-          <div class="mae-bar" title="${N ? fmt(m.pts) + ' de ' + fmt(N.pts) + ' para ' + N.name : '¡Todas las recompensas conseguidas!'}"><i style="width:${maeBar(m.pts).toFixed(1)}%"></i></div>
-          <div class="mae-sub">${maePtsTxt(m)}${extra(m)}</div></div>
-        <div class="mae-ics">${maeIcons(id, m.pts)}</div></div>`;
-    }).join('');
+    box.innerHTML = ids.map((id) => maeCardHtml(id, k === 'name' ? 0 : all.indexOf(id) + 1, d.selected)).join('');
     $$('canvas[data-face]', box).forEach((cv) => drawFace(cv, cv.dataset.face));
     $$('[data-go]', box).forEach((b) => (b.onclick = () => { click(); openScreen('collection', b.dataset.go); }));
     maeFotoBind(box, maeFill);
   }
 
+  // pone las columnas y dibuja la cara de cada fila (recortada de su retrato, como la del HUD: drawFace)
   function rkFill(runs) {
     const box = $('#rk-cols'); if (!box) return;
     box.innerHTML = rkColsHtml(runs);

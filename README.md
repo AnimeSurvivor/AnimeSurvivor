@@ -337,10 +337,14 @@ Desde el 10-12-2026 (a petición del usuario, con capturas de otro juego como ej
   `d.foto`, `Save.setFoto`), 25.000 Título de maestro («Maestro» bajo su nombre en el inicio y en su ficha), 50.000
   Marco de maestría (marco dorado en su tarjeta de la Colección, su ficha y el inicio) y 100.000 Aura de maestro (aura
   dorada en el inicio y en la partida, `drawMaeAura` en `js/game.js`).
-- **Dónde**: el botón de la medalla de la barra de arriba (`#tb-mae`) abre la pantalla «Maestría» (`SCREENS.maestria`):
-  las recompensas, un buscador, el orden (Maestría, Partidas, Tiempo, Derrotados, Llegadas al jefe final y Nombre) y
-  una fila por personaje jugado con su barra hacia la siguiente recompensa. La ficha de la Colección tiene su bloque
-  de Maestría (`colMaeHtml`) y los resultados de la partida, los puntos ganados.
+- **Dónde**: el botón de la medalla de la barra de arriba (`#tb-mae`) abre la pantalla «Maestría» (`SCREENS.maestria`,
+  rehecha el 11-12-2026 a petición del usuario, con el diseño a criterio de Claude): una cabecera («El camino del
+  maestro», cómo se ganan los puntos y el total de la cuenta), el camino de las recompensas (una línea con las cuatro
+  como hitos, rellena hasta donde va el personaje en uso), el buscador con el orden en un desplegable (Maestría,
+  Partidas, Tiempo, Derrotados, Llegadas al jefe final y Nombre) y una tarjeta por personaje jugado: su cara en un
+  anillo que se llena hasta la siguiente recompensa, su puesto, sus puntos, lo que le falta, sus recompensas y sus
+  números. La ficha de la Colección tiene su bloque de Maestría (`colMaeHtml`) y los resultados de la partida, los
+  puntos ganados.
 - Iconos en `js/sprites/icons.js`: `i_maestria`, `m_foto`, `m_titulo`, `m_marco` y `m_aura`.
 
 ## Tabla de tipos
