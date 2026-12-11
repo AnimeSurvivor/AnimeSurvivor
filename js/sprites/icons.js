@@ -272,12 +272,17 @@
   // (su botón de la barra superior, su ventana, su periodo y su franja de Récords y los resultados de su partida).
   // 10-12-2026, por la noche; diseño del usuario (original en assets/ui/src/icons/i_reto.png). Hasta entonces, una
   // bandera de línea
-  // i_tecnicas (un pergamino blanco con sello de lacre rojo en un círculo granate con marco dorado): la pestaña «Técnicas»
-  // de la Tienda y la cabecera de sus Pergaminos de Técnicas. 11-12-2026; diseño del usuario (original en
-  // assets/ui/src/icons/i_tecnicas.png). Hasta entonces, el pergamino del tipo Oscuro (assets/tienda/pergaminos/oscuro.png)
+  // i_tecnicas (un pergamino blanco con una gema azul y lazo dorado, entre destellos, en un círculo azul con marco dorado):
+  // la pestaña «Técnicas» de la Tienda y la cabecera de sus Pergaminos de Técnicas. 11-12-2026; diseño del usuario
+  // (original en assets/ui/src/icons/i_tecnicas.png; esa misma tarde sustituyó al primero que mandó, un pergamino con
+  // sello de lacre en un círculo granate). Hasta entonces, el pergamino del tipo Oscuro (assets/tienda/pergaminos/oscuro.png)
+  // i_dominio (un torii morado con un portal en remolino, estandartes, braseros y una luna roja, en un círculo dorado):
+  // las Pruebas de Dominio (la ficha y los resultados). 11-12-2026; diseño del usuario (original en
+  // assets/ui/src/icons/i_dominio.png). Sustituye al escudo provisional de Claude (i_dominio, arriba), que solo se ve en
+  // un lienzo hasta que carga la ilustración
   const ART ={ ryo: 'assets/ui/icons/shurikoin.png', heart: 'assets/ui/icons/heart.png', ramen: 'assets/pickups/ramen-icono.png' };
   for (const k of ['normal', 'rara', 'legendaria', 'unica']) ART['k_' + k] = 'assets/tienda/llaves/' + k + '-icono.png';
-  for (const k of ['i_trophy', 'i_clock', 'i_skull', 'i_star', 'i_kurama', 'i_tipos', 'i_lock', 'i_sound', 'i_screen', 'i_pad', 'i_access', 'i_info', 'i_scroll', 'i_album', 'i_mission', 'i_ninja', 'i_vital', 'i_dice', 'i_bolt', 'i_gear', 'i_habilidades', 'i_pasivas', 'i_segundo', 'i_objeto', 'i_objsellos', 'i_reto', 'i_tecnicas']) ART[k] = 'assets/ui/icons/' + k + '.png';
+  for (const k of ['i_trophy', 'i_clock', 'i_skull', 'i_star', 'i_kurama', 'i_tipos', 'i_lock', 'i_sound', 'i_screen', 'i_pad', 'i_access', 'i_info', 'i_scroll', 'i_album', 'i_mission', 'i_ninja', 'i_vital', 'i_dice', 'i_bolt', 'i_gear', 'i_habilidades', 'i_pasivas', 'i_segundo', 'i_objeto', 'i_objsellos', 'i_reto', 'i_tecnicas', 'i_dominio']) ART[k] = 'assets/ui/icons/' + k + '.png';
   for (const k of ['a_naruto', 'a_onepiece', 'a_dragonball', 'a_jjk', 'a_blackclover', 'a_hxh']) ART[k] = 'assets/ui/anime/' + k + '.png';
   // v_voluntad (el pergamino con el sello del ojo: el emblema de las voluntades), v_sello (el Sello de Voluntad, el
   // medallón morado) y v_pack (el pack de tres, el pergamino abierto): diseños del usuario (09-12-2026, ver

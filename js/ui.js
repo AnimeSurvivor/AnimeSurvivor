@@ -2365,8 +2365,8 @@
   // recuerda la abierta mientras el juego está abierto; al llegar desde otro sitio se abre la que toca (SCREENS.shop).
   // Desde el 10-12-2026, una tercera, «Técnicas»: los Pergaminos de Técnicas (shopPergHtml). El icono de «Objetos y
   // sellos», desde la noche del 10-12-2026, el pergamino con lazo rojo del usuario (i_objsellos; antes, el de los objetos)
-  // El de «Técnicas», desde el 11-12-2026, el pergamino con sello de lacre del usuario en un círculo granate (i_tecnicas;
-  // antes, el pergamino del tipo Oscuro), también en la cabecera de sus Pergaminos de Técnicas (shopPergHtml)
+  // El de «Técnicas», desde el 11-12-2026, el pergamino con gema azul del usuario en un círculo azul (i_tecnicas; antes,
+  // el pergamino del tipo Oscuro), también en la cabecera de sus Pergaminos de Técnicas (shopPergHtml)
   const SHOP_TABS = [['cajas', 'Cajas'], ['objetos', 'Objetos y sellos'], ['tecnicas', 'Técnicas']];
   let shopTab = 'cajas';
   const shopTabIcon = (k) => (k === 'cajas' ? `<img class="mic" src="${SS.boxImg('naruto', 'legendaria', true)}" alt="" draggable="false">`
