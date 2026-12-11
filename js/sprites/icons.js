@@ -272,9 +272,12 @@
   // (su botón de la barra superior, su ventana, su periodo y su franja de Récords y los resultados de su partida).
   // 10-12-2026, por la noche; diseño del usuario (original en assets/ui/src/icons/i_reto.png). Hasta entonces, una
   // bandera de línea
+  // i_tecnicas (un pergamino blanco con sello de lacre rojo en un círculo granate con marco dorado): la pestaña «Técnicas»
+  // de la Tienda y la cabecera de sus Pergaminos de Técnicas. 11-12-2026; diseño del usuario (original en
+  // assets/ui/src/icons/i_tecnicas.png). Hasta entonces, el pergamino del tipo Oscuro (assets/tienda/pergaminos/oscuro.png)
   const ART ={ ryo: 'assets/ui/icons/shurikoin.png', heart: 'assets/ui/icons/heart.png', ramen: 'assets/pickups/ramen-icono.png' };
   for (const k of ['normal', 'rara', 'legendaria', 'unica']) ART['k_' + k] = 'assets/tienda/llaves/' + k + '-icono.png';
-  for (const k of ['i_trophy', 'i_clock', 'i_skull', 'i_star', 'i_kurama', 'i_tipos', 'i_lock', 'i_sound', 'i_screen', 'i_pad', 'i_access', 'i_info', 'i_scroll', 'i_album', 'i_mission', 'i_ninja', 'i_vital', 'i_dice', 'i_bolt', 'i_gear', 'i_habilidades', 'i_pasivas', 'i_segundo', 'i_objeto', 'i_objsellos', 'i_reto']) ART[k] = 'assets/ui/icons/' + k + '.png';
+  for (const k of ['i_trophy', 'i_clock', 'i_skull', 'i_star', 'i_kurama', 'i_tipos', 'i_lock', 'i_sound', 'i_screen', 'i_pad', 'i_access', 'i_info', 'i_scroll', 'i_album', 'i_mission', 'i_ninja', 'i_vital', 'i_dice', 'i_bolt', 'i_gear', 'i_habilidades', 'i_pasivas', 'i_segundo', 'i_objeto', 'i_objsellos', 'i_reto', 'i_tecnicas']) ART[k] = 'assets/ui/icons/' + k + '.png';
   for (const k of ['a_naruto', 'a_onepiece', 'a_dragonball', 'a_jjk', 'a_blackclover', 'a_hxh']) ART[k] = 'assets/ui/anime/' + k + '.png';
   // v_voluntad (el pergamino con el sello del ojo: el emblema de las voluntades), v_sello (el Sello de Voluntad, el
   // medallón morado) y v_pack (el pack de tres, el pergamino abierto): diseños del usuario (09-12-2026, ver
