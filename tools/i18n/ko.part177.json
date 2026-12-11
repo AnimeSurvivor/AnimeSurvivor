@@ -1,18 +1,12 @@
 {
- "{} de {} técnicas activas a la vez": "동시에 쓰는 기술 {}/{}",
- "{} técnicas activas a la vez": "동시에 쓰는 기술 {}개",
- "A la reserva": "예비로",
  "Conexión": "연결",
- "En reserva": "예비 중",
  "Fragmento de Nexo": "넥서스 조각",
  "Máximo: {} fragmentos por partida.": "최대: 한 판에 조각 {}개",
- "Nexo completo: ya tienes todos los Fragmentos de Nexo.": "넥서스 완성: 조각을 모두 모았습니다.",
  "Nexo Dimensional": "차원 넥서스",
  "Nexo I": "넥서스 I",
  "Nexo II": "넥서스 II",
  "Nexo III": "넥서스 III",
  "Nexo IV": "넥서스 IV",
  "Objeto dimensional · Exclusivo de partida": "차원 아이템 · 이번 판 전용",
- "Reserva": "예비",
  "Un fragmento de energía dimensional capaz de conectar los poderes del personaje, permitiéndole utilizar una técnica adicional simultáneamente.": "캐릭터의 힘을 이어 주는 차원 에너지의 조각. 기술 하나를 더 동시에 쓸 수 있게 해 준다."
 }
