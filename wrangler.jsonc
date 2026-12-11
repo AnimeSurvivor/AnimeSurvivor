@@ -1,0 +1,11 @@
+// Anime Survivor en Cloudflare (11-12-2026): un Worker que solo sirve archivos estáticos (sin código propio), con la
+// carpeta del repositorio tal cual; lo que no hace falta para jugar se queda fuera con .assetsignore (el plan gratis
+// de Cloudflare sube como mucho 20.000 archivos y el repositorio tiene unos 48.000). Ver «Publicar en Cloudflare» en
+// el README.
+{
+  "name": "animesurvivor",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "."
+  }
+}

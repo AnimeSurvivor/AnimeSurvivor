@@ -1,0 +1,29 @@
+# Anime Survivor en Cloudflare (11-12-2026): lo que NO se sube a la web (sintaxis de .gitignore). El plan gratis de
+# Cloudflare admite como mucho 20.000 archivos por versión (y 25 MiB por archivo) y el repositorio tiene unos 48.000:
+# casi todos son los fotogramas sueltos de PixelLab de los personajes y de los jefes (assets/characters/src y
+# assets/bosses/src), que el juego no carga porque ya están empaquetados en una hoja por personaje
+# (assets/characters/<id>.png, assets/bosses/<id>.png). Así se suben unos 1.000 archivos. Ver «Publicar en Cloudflare»
+# en el README.
+
+# Originales de los que salen las imágenes del juego (los usan las herramientas de tools/, no el juego), en
+# assets/<lo que sea>/src/ y assets/<lo que sea>/<id>/src/. Menos assets/fotos/src/, que enlazan las Novedades. Una
+# imagen que el juego tenga que cargar no puede ir en una carpeta src/: en Cloudflare daría 404.
+assets/**/src/
+!assets/fotos/src/
+
+# Herramientas, pruebas y documentación del repositorio
+tools/
+dev/
+README.md
+.claude/
+.github/
+.git/
+.gitignore
+.gitattributes
+node_modules/
+.wrangler/
+wrangler.jsonc
+wrangler.json
+wrangler.toml
+package.json
+package-lock.json

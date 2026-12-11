@@ -2219,6 +2219,21 @@ pueden medir los cortes en tiempo real.)
   <http://localhost:8131>: al empezar una partida, aparece directamente la cinemática del jefe final, Shenron (ver
   **La partida**).
 
+**Publicar en Cloudflare (11-12-2026).** La web se publica como un Worker de Cloudflare que solo sirve archivos (sin
+código propio ni paso de compilación): Cloudflare clona el repositorio y ejecuta `npx wrangler deploy`, que sube la
+carpeta tal cual según `wrangler.jsonc` (nombre del Worker: `animesurvivor`). El plan gratis admite como mucho **20.000
+archivos por versión** (y 25 MiB por archivo) y el repositorio tiene unos 48.000, casi todos fotogramas sueltos de
+PixelLab que el juego no carga; por eso `.assetsignore` (sintaxis de `.gitignore`) deja fuera **todas las carpetas
+`src/` de `assets/`** (los originales de los que las herramientas de `tools/` sacan las hojas y los iconos; menos
+`assets/fotos/src/`, que enlazan las Novedades), `tools/`, `dev/`, este README y la configuración. Se suben unos 930
+archivos (≈260 MB). Ojo: una imagen que el juego tenga que cargar **no puede ir en una carpeta `src/`** (en Cloudflare
+daría 404). Probado el 11-12-2026 con `wrangler dev` (el mismo servidor de archivos que Cloudflare): menú, todas las
+pantallas, una partida y la batalla final, sin ninguna petición fallida. Si en Cloudflare están activadas las
+compilaciones de las otras ramas, cada PR sube una versión de prueba (`npx wrangler versions upload`) con su propia
+dirección, sin tocar la web publicada. El guardado va en el navegador, por web: al cambiar de dirección, el progreso se
+pasa con el código de transferencia (Ajustes → Cuenta → «Generar código de transferencia» en la web antigua; «Importar
+progreso» en la nueva).
+
 **Descargas sobre la marcha y qué pasa si fallan.** Para arrancar rápido, el juego no descarga todo al empezar: las
 hojas de animación de los enemigos y de los jefes de las grietas, los diseños de las técnicas, los retratos, las fotos y
 la animación de la Invocación se piden cuando hacen falta. Si una descarga falla (el servidor local se para un momento,
