@@ -344,10 +344,16 @@
   // los 2 últimos minutos.)
   const RIFT_GAPS = [90, 120, 150];
   const riftGap = () => RIFT_GAPS[Math.floor(Math.random() * RIFT_GAPS.length)];
-  // Oleadas (21-11-2026): cada `every` s (6 minutos: 6, 12, 18 y 24; la del 30 no, llega el jefe final) un anillo de
-  // ring[0] + ring[1] × n enemigos (n: la oleada, 1, 2…) que aparece rodeando al personaje justo fuera de la pantalla, sin
-  // contar para el máximo de enemigos, y durante `surge` s después salen rate veces más enemigos (y caben cap veces más)
-  const WAVES = { every: 360, ring: [18, 8], surge: 20, rate: 2.5, cap: 1.5 };
+  // Oleadas: cada `every` s (2 minutos desde el 11-12-2026, a petición de Sergio: «añadir oleadas»; antes, solo las
+  // grandes, cada 6), hasta el minuto 28 (al 30 llega el jefe final). Una de cada `big` (la del 6, 12, 18 y 24) es la
+  // grande (21-11-2026): un anillo de ring[0] + ring[1] × n enemigos (n: 1, 2…, la grande que es) que aparece rodeando
+  // al personaje justo fuera de la pantalla, y durante `surge` s después salen rate veces más enemigos (y caben cap
+  // veces más). Las de en medio (11-12-2026; las formas y los números, elección de Claude), una horda de horde[0] +
+  // horde[1] × minuto enemigos en fila (15 al minuto 2, 28 al 10, 44 al 20, 57 al 28) justo fuera de un borde de la
+  // pantalla, que se lanza a por el personaje: «frente», por un lado al azar (la del 2, 8, 14, 20 y 26), y «pinza», la
+  // mitad por cada uno de dos lados opuestos (la del 4, 10, 16, 22 y 28). Ninguna cuenta para el máximo de enemigos.
+  // Al llegar, su aviso y, durante `warn` s, una flecha roja parpadeante en el borde por el que vienen
+  const WAVES = { every: 120, big: 3, ring: [18, 8], surge: 20, rate: 2.5, cap: 1.5, horde: [12, 1.6], warn: 3 };
   // Jefes del mapa (21-11-2026): cada `every` s (3 minutos: 3, 6… 27) aparece un jefe en el mapa (uno de los de las
   // grietas, con su hoja), si no queda otro vivo. Se pueden derrotar, dan experiencia y botín, pero NO habilidad especial
   // (solo los de las grietas). Su vida: hp × la de su ficha × la escala de vida de los jefes en ese minuto (bossHpMul);
@@ -470,7 +476,9 @@
     hpCurve: [0.1, 0.012], dmgCurve: [0.12, 0.025],
     hp: [18, 26, 36, 50, 68], dmg: [6, 8, 10, 13, 18], xp: [1, 2, 3, 5, 8],
     weight: [10, 7, 4, 2, 1], bias: [0, 0.05, 0.12, 0.2, 0.3], from: [0, 0, 1.5, 4, 8],
-    spd: 44,                  // velocidad (× la de su ficha); el jugador va a 64 (40 hasta el 21-11-2026)
+    // velocidad (× la de su ficha): 53 desde el 11-12-2026, un 20 % más rápidos, a petición de Sergio (44 hasta entonces;
+    // 40 hasta el 21-11-2026); el jugador va a 64. Casi todos corren (`run`: desde el 70 % de la del jugador, ver spawnFoe)
+    spd: 53,
     reach: 24,                // distancia a la que se paran a golpear (px del juego)
     below: 0.6,               // los que llegan por debajo se paran a reach / below (40 px): si no, tapan al jugador
     r: 10,                    // radio de su cuerpo: se apartan entre sí hasta 2 × r (rodean al jugador en vez de amontonarse)
@@ -555,6 +563,7 @@
       // (riftT: lo que falta para la siguiente grieta; la cuenta empieza a los 2 s de respiro del principio, ver updateTime)
       this.spawnAcc = 0; this.mark = 0; this.riftT = riftGap() - 2;
       this.waveMark = 0; this.surgeT = 0; this.mapBossMark = 0; // oleadas (WAVES) y jefes del mapa (MAP_BOSS) ya salidos
+      this.waveDirs = []; this.waveWarnT = 0; // por dónde viene la última horda (WAVES; su flecha en el borde, drawWaveWarn)
       // el primer jefe del mapa ya elegido, para que su hoja se vaya descargando (28-11-2026: antes se pedían al empezar
       // las de todos los jefes; con 20, unos 70 MB)
       this.nextMapBoss = this.pickMapBoss();
@@ -1406,9 +1415,9 @@
         this.riftT -= dt;
         if (this.riftT <= 0) { this.riftT = riftGap(); if (!this.portal && this.rifts().length) this.openRift(); }
       }
-      // oleadas cada 6 minutos y jefes del mapa cada 3, hasta el minuto 30 (si una marca pasó dentro de una grieta, sale
+      // oleadas cada 2 minutos y jefes del mapa cada 3, hasta el minuto 30 (si una marca pasó dentro de una grieta, sale
       // al volver)
-      this.surgeT = Math.max(0, this.surgeT - dt);
+      this.surgeT = Math.max(0, this.surgeT - dt); this.waveWarnT = Math.max(0, this.waveWarnT - dt);
       if (t < FINAL_T) {
         const wv = Math.floor(t / WAVES.every); if (wv > this.waveMark && this.foeTypes().length) { this.waveMark = wv; this.startWave(wv); } // (si los enemigos aún se preparan, en cuanto estén)
         const mb = Math.floor(t / MAP_BOSS.every); if (mb > this.mapBossMark) { this.mapBossMark = mb; if (!this.boss) this.callMapBoss(); }
@@ -1438,9 +1447,12 @@
       if (got && this.cfg.ui.keyFlash) for (const k in SS.DESAFIO.premio) this.cfg.ui.keyFlash(k, SS.DESAFIO.premio[k]);
       this.addFx({ type: 'ring', x: this.P.x, y: this.P.y - 14, r0: 6, r1: 60, c: '#ffc531', life: 0.7 });
     }
-    // Oleada n (WAVES): aviso, un anillo de enemigos alrededor del personaje (justo fuera de la pantalla, repartidos por
-    // igual; de los tipos que hay ahora) y un rato con más enemigos (surgeT)
-    startWave(n) {
+    // Oleada k (WAVES; 1 al minuto 2, 2 al 4…): una de cada WAVES.big, la grande (el anillo); las demás, una horda en fila
+    startWave(k) {
+      if (k % WAVES.big) { this.startHorde(k % WAVES.big === 1 ? 'frente' : 'pinza'); return; }
+      const n = k / WAVES.big;
+      // la grande: aviso, un anillo de enemigos alrededor del personaje (justo fuera de la pantalla, repartidos por igual;
+      // de los tipos que hay ahora) y un rato con más enemigos (surgeT)
       const ids = this.foeTypes(); if (!ids.length) return;
       const P = this.P, N = WAVES.ring[0] + WAVES.ring[1] * n, D = Math.hypot(this.vw, this.vh) / 2 + 14, a0 = Math.random() * TAU;
       for (let i = 0; i < N; i++) {
@@ -1451,6 +1463,48 @@
       this.surgeT = WAVES.surge;
       this.banner('¡Oleada de enemigos!', '#ff6a4a', 2.2, true);
       SS.Audio && SS.Audio.sfx('warn');
+    }
+    // Horda (WAVES; 11-12-2026): horde[0] + horde[1] × minuto enemigos en fila justo fuera de un borde de la pantalla
+    // (forma 'frente': todos por un lado al azar; 'pinza': la mitad por cada uno de dos lados opuestos), de los tipos que
+    // hay ahora, que van a por el personaje como todos. La fila cubre ese borde de punta a punta (en 2 o 3 filas si no
+    // caben a 20 px uno de otro). Donde hay un obstáculo, un poco más lejos; y si un lado se sale del mapa (los mundos
+    // cerrados), los que no caben salen por fuera de la pantalla como los demás (spawnPoint)
+    startHorde(form) {
+      const ids = this.foeTypes(); if (!ids.length) return;
+      const P = this.P, min = this.time / 60, N = Math.round(WAVES.horde[0] + WAVES.horde[1] * min);
+      const SIDES = [[-1, 0], [1, 0], [0, -1], [0, 1]]; // izquierda, derecha, arriba, abajo
+      const s0 = Math.floor(Math.random() * 4), dirs = form === 'pinza' ? [SIDES[s0 & 2], SIDES[(s0 & 2) + 1]] : [SIDES[s0]];
+      let left = 0;
+      dirs.forEach(([dx, dy], j) => {
+        const cnt = Math.floor(N / dirs.length) + (j < N % dirs.length ? 1 : 0);
+        const along = dx ? this.vh : this.vw, out = (dx ? this.vw : this.vh) / 2 + 16; // largo del borde · distancia hasta fuera
+        const rows = clamp(Math.ceil((cnt * 20) / (along * 1.1)), 1, 3), per = Math.ceil(cnt / rows);
+        for (let i = 0; i < cnt; i++) {
+          const r = Math.floor(i / per), c = i % per, u = ((c + 0.5) / per - 0.5) * along * 1.1 + rand(-4, 4);
+          let ok = false;
+          for (let k = 0; k < 3 && !ok; k++) {
+            const o = out + r * 22 + k * 24 + rand(-3, 3), x = P.x + dx * o + (dx ? 0 : u), y = P.y + dy * o + (dy ? 0 : u);
+            if (!this.world.blocked(x, y, 7)) { this.spawnFoe(ids[Math.floor(Math.random() * ids.length)], x, y); ok = true; }
+          }
+          if (!ok) left++;
+        }
+      });
+      for (let i = 0; i < left; i++) { const [x, y] = this.spawnPoint(); this.spawnFoe(ids[Math.floor(Math.random() * ids.length)], x, y); }
+      this.waveDirs = dirs; this.waveWarnT = WAVES.warn;
+      const SIDE_TXT = ['¡Oleada por la izquierda!', '¡Oleada por la derecha!', '¡Oleada por arriba!', '¡Oleada por abajo!'];
+      this.banner(form === 'pinza' ? '¡Oleada por los dos lados!' : SIDE_TXT[s0], '#ff6a4a', 2.2, true);
+      SS.Audio && SS.Audio.sfx('warn');
+    }
+    // Las flechas rojas parpadeantes en el borde de la pantalla por el que viene la última horda (WAVES.warn s; con un
+    // «!»): una en medio de un lado; arriba y abajo, dos, a los lados del reloj y de la barra de técnicas (en medio las
+    // taparían)
+    drawWaveWarn(ctx, cx, cy) {
+      if (this.waveWarnT <= 0 || this.inRift || Math.floor(this.realTime * 5) % 2) return;
+      const P = this.P, X = this.vw * 0.2;
+      for (const [dx, dy] of this.waveDirs) {
+        if (dx) this.drawArrow(ctx, P.x + dx * 4000, P.y - 12, '#ff6a4a', cx, cy, '!');
+        else for (const k of [-1, 1]) this.drawArrow(ctx, P.x + k * X, P.y + dy * 4000, '#ff6a4a', cx, cy, '!');
+      }
     }
     // Jefe del mapa (MAP_BOSS): uno al azar de los que tienen hoja, con su aviso; aparece 1,6 s después cerca del personaje.
     // Se elige con antelación (nextMapBoss: al empezar y al salir el anterior) para que su hoja ya esté descargada
@@ -3116,7 +3170,9 @@
             if ((e.x - p.x) ** 2 + (ey - p.y) ** 2 > rr * rr) return;
             p.hit.add(e);
             if (p.onHit) p.onHit(this, p, e); else this.hitEnemy(e, p.dmg, { src: p.src, tipo: p.tipo });
-            if (p.pierce !== undefined) { p.pierce--; if (p.pierce < 0) { done = true; return false; } }
+            // (los que se detienen al dar a alguien, los que llevan pierce; con propsFree, los elementos pequeños que se
+            // rompen no cuentan: el Proyectil recto los rompe y sigue hasta un enemigo)
+            if (p.pierce !== undefined && !(e.prop && p.propsFree)) { p.pierce--; if (p.pierce < 0) { done = true; return false; } }
           });
         }
         if (done) { if (p.onEnd) p.onEnd(this, p); this.proj.splice(i, 1); }
@@ -3333,6 +3389,7 @@
       // las llaves del suelo que aún no vienen hacia ti, con una flecha de su color (como los tickets hasta el 01-12-2026)
       for (const p of this.picks) if (p.type === 'key' && !p.mag) this.drawArrow(ctx, p.x, p.y, (SS.KEY[p.k] || {}).color || '#ffd84a', cx, cy, null, true);
       if (this.finalBoss && !this.inRift && !this.cine && P.hp > 0) this.drawArrow(ctx, this.finalBoss.x, this.finalBoss.y - 60, '#ff3a4a', cx, cy, '!'); // por dónde viene
+      this.drawWaveWarn(ctx, cx, cy); // (por dónde viene la última horda: WAVES)
       // viñeta de vida baja / destello
       ctx.setTransform(rs, 0, 0, rs, 0, 0);
       if (P.hp > 0 && P.hp < P.hpMax * 0.3) { const a = 0.18 + Math.sin(this.realTime * 6) * 0.08; ctx.fillStyle = 'rgba(200,0,20,' + a + ')'; ctx.fillRect(0, 0, vw, 3); ctx.fillRect(0, vh - 3, vw, 3); ctx.fillRect(0, 0, 3, vh); ctx.fillRect(vw - 3, 0, 3, vh); }
