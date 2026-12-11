@@ -403,7 +403,7 @@ Desde el 11-12-2026 (a petición: «Nueva mecánica: Nexo Dimensional», con sus
   empezar, una sola activa (la suelta) y sin Nexo todavía (la del Segundo
   movimiento inicial o la de Mil Técnicas empiezan en reserva); luego **Nexo II — Conexión**, **III — Resonancia** y
   **IV — Trascendencia**. Cada jefe de grieta derrotado da un **Fragmento de Nexo** (`G.nexoFrag`, en `riftWon`), además
-  de su habilidad especial, hasta 3 por partida (`SS.NEXO.maxFrag`). La partida de prueba del jefe final empieza con el
+  de su habilidad especial, 3 por Nexo (`SS.NEXO.maxFrag`). La partida de prueba del jefe final empieza con un
   Nexo entero.
 - **Elegir las técnicas** (desde el 11-12-2026, a petición: antes se cambiaban tocándolas en la barra): tras la animación
   del fragmento, una ventana (`UI.nexoPick`; `G.nexoChoose`, `G.nexoJoin`) pide, con el primero, las **2 técnicas que
@@ -418,15 +418,24 @@ Desde el 11-12-2026 (a petición: «Nueva mecánica: Nexo Dimensional», con sus
   nivel (`G.nexoFillSuelta`). `P.attacks` = `P.nx` + la suelta (`G.nexoSync`): con el Nexo IV, 5 activas. La recarga de una técnica no corre en la reserva; la que nunca ha estado activa espera su recarga entera
   al entrar (`SS.Weapons.cdOf`). Si la inicial se queda fuera, lo suyo que dura en el campo (invocaciones, trampas, armas
   orbitales, torretas y minas, círculos a distancia y proyectiles teledirigidos) se deshace (`G.nexoOff`).
-- **Subir de nivel**: ya no hay tope de técnicas; con 4 adquiridas o más, las nuevas salen la mitad de a menudo
-  (`NEXO_NEW_W`) y las de la reserva se ofrecen a mejorar algo menos que las activas. Con el Nexo completo
-  (`G.nexoOpen()` falso), la reserva ya no sirve: solo se mejoran las del Nexo y no salen técnicas nuevas (salvo con un
-  hueco libre). Las cartas dicen «En reserva» o «A la reserva».
+- **Varios Nexos** (desde el 11-12-2026, a petición: «cuando ya acabes uno te podrás seguir creando otro con otras
+  cuatro habilidades, y también podrás ir cambiando de Nexos»): `P.nexos` = `[{ t, cap }]`, en el orden en que se
+  empezaron. Con el último ya en Nexo IV, el siguiente fragmento empieza otro (con 2, luego 1 más hasta 4), hasta
+  `SS.NEXO.maxNexos` = 3 por partida (`G.nexoNext`). Un fragmento solo llega si hay técnicas fuera de los Nexos para él
+  (2 para empezar uno, 1 para ampliarlo; `G.nexoFree`): si no, esa grieta da solo su habilidad especial. Solo un Nexo
+  está activo (`P.nxA`; `P.nx` y `P.nexo` son los suyos, de `G.nexoSync`): los otros salen en la barra recogidos en un
+  cuadro del tamaño de una técnica con sus iconos de 2 en 2 (`.nx-alt`), y al tocar uno pasa a ser el activo con todas
+  sus técnicas (`G.nexoSwitch`; la misma espera que la suelta). Lo del que se va que dura en el campo se deshace
+  (`G.nexoOff`); las recargas se quedan como estaban. Las técnicas de un Nexo que no es el activo no se lanzan y sus
+  técnicas pasivas pierden cargas, como en la reserva. La suelta sigue aparte.
+- **Subir de nivel**: ya no hay tope de técnicas; con 5 adquiridas o más (4 más por cada Nexo completo, hasta
+  `maxNexos`), las nuevas salen la mitad de a menudo (`NEXO_NEW_W`) y las de la reserva y de los otros Nexos se ofrecen
+  a mejorar algo menos que las activas. Las cartas dicen «En reserva» o «A la reserva».
 - **Barra de abajo**: al empezar, la técnica inicial sola, sin cuadro; desde el primer fragmento, las del Nexo juntas
   dentro de un cuadro morado con su nivel («Nexo II») y sus huecos libres, si los hay; a la derecha, la reserva, más
   pequeña. Al ganar un fragmento, su dibujo (el del usuario, `assets/ui/nexo/fragmento.png`; icono `i_nexo`) sale en
   grande con el nivel nuevo (`UI.nexoFrag`), y las que entran se abren con un destello (`UI.nexoJoined`). La pausa
-  enseña el Nexo, los fragmentos y la reserva.
+  enseña el Nexo, los fragmentos, cada Nexo con sus técnicas (con varios) y la reserva.
 - **Pruebas de Dominio**: «técnicas al máximo» cuenta todas las adquiridas. Los resultados guardan todas, con `on`.
 
 ## Tabla de tipos

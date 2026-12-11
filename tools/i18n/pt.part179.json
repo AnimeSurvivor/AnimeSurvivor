@@ -1,5 +1,4 @@
 {
- "button,.lvc,.mbox,.nx-rl": "button,.lvc,.mbox,.nx-rl",
  "Derrota al jefe de otra grieta dimensional para ganar otro Fragmento de Nexo y elegir 1 técnica más para tu Nexo (llevas {} de {}).": "Derrote o chefe de outra fenda dimensional para ganhar outro Fragmento de Nexo e escolher mais 1 técnica para o seu Nexo ({} de {} até agora).",
  "Derrota al jefe de una grieta dimensional para ganar un Fragmento de Nexo y elegir las 2 técnicas que forman tu Nexo.": "Derrote o chefe de uma fenda dimensional para ganhar um Fragmento de Nexo e escolher as 2 técnicas que formam o seu Nexo.",
  "Elige {} técnicas más para tu Nexo.": "Escolha mais {} técnicas para o seu Nexo.",
@@ -12,7 +11,6 @@
  "Las técnicas que entran en el Nexo ya no se pueden cambiar.": "As técnicas que entram no Nexo não podem mais ser trocadas.",
  "Tienes un hueco libre en tu Nexo: elige en la reserva qué técnica lo ocupa.": "Você tem um espaço livre no seu Nexo: escolha na reserva qual técnica o ocupa.",
  "Unir al Nexo": "Unir ao Nexo",
- "Ya en tu Nexo": "Já no seu Nexo",
  "Espera {} s para volver a cambiar": "Espere {} s para trocar de novo",
  "Toca una técnica de la reserva para usarla": "Toque uma técnica da reserva para usá-la",
  "{} de {} técnicas unidas en el Nexo y 1 suelta": "{} de {} técnicas unidas no Nexo e 1 avulsa",
@@ -22,5 +20,20 @@
  "La técnica suelta, fuera del Nexo, la cambias cuando quieras por una de la reserva tocándola en la barra de abajo.": "A técnica avulsa, fora do Nexo, você troca quando quiser por uma da reserva tocando nela na barra de baixo.",
  "Nexo Dimensional: eliges qué técnicas se unen y llevas una suelta": "Nexo Dimensional: escolha quais técnicas se unem e leve uma avulsa",
  "Sin Nexo todavía: 1 técnica suelta": "Ainda sem Nexo: 1 técnica avulsa",
- "Suelta": "Avulsa"
+ "Suelta": "Avulsa",
+ "Activo": "Ativo",
+ "button,.lvc,.mbox,.nx-rl,.nx-alt": "button,.lvc,.mbox,.nx-rl,.nx-alt",
+ "Cuando completas un Nexo con 4 técnicas, los siguientes Fragmentos de Nexo empiezan otro, con otras técnicas: hasta 3 Nexos por partida. Solo uno está activo a la vez: cambia de Nexo tocándolo en la barra de abajo, y todas sus técnicas entran juntas. La técnica suelta sigue aparte.": "Quando você completa um Nexo com 4 técnicas, os próximos Fragmentos de Nexo começam outro, com outras técnicas: até 3 Nexos por partida. Só um fica ativo de cada vez: troque de Nexo tocando nele na barra de baixo, e todas as suas técnicas entram juntas. A técnica avulsa continua à parte.",
+ "Empiezas un Nexo nuevo: elige sus {} técnicas.": "Você começa um Nexo novo: escolha as {} técnicas dele.",
+ "Este Nexo no es el activo: úsalo cuando quieras tocándolo en la barra de abajo.": "Este Nexo não é o ativo: use-o quando quiser tocando nele na barra de baixo.",
+ "Más de un Nexo Dimensional": "Mais de um Nexo Dimensional",
+ "Nexo {}": "Nexo {}",
+ "Nexo completo. Derrota al jefe de otra grieta dimensional para empezar otro Nexo con 2 técnicas más (puedes tener hasta {}).": "Nexo completo. Derrote o chefe de outra fenda dimensional para começar outro Nexo com mais 2 técnicas (você pode ter até {}).",
+ "Para ampliar tu Nexo necesitas una técnica fuera de tus Nexos: consigue otra al subir de nivel.": "Para ampliar seu Nexo você precisa de uma técnica fora dos seus Nexos: consiga outra ao subir de nível.",
+ "Para empezar otro Nexo necesitas 2 técnicas fuera de tus Nexos: consigue otra al subir de nivel.": "Para começar outro Nexo você precisa de 2 técnicas fora dos seus Nexos: consiga outra ao subir de nível.",
+ "Toca otro Nexo en la barra para usarlo": "Toque em outro Nexo na barra para usá-lo",
+ "Usas un Nexo a la vez: cambia de Nexo tocándolo en la barra de abajo.": "Você usa um Nexo de cada vez: troque de Nexo tocando nele na barra de baixo.",
+ "Ya en este Nexo": "Já neste Nexo",
+ "Ya tienes todos tus Nexos completos: no quedan Fragmentos de Nexo en esta partida.": "Todos os seus Nexos estão completos: não há mais Fragmentos de Nexo nesta partida.",
+ "En otro Nexo": "Em outro Nexo"
 }

@@ -1,5 +1,4 @@
 {
- "button,.lvc,.mbox,.nx-rl": "button,.lvc,.mbox,.nx-rl",
  "Derrota al jefe de otra grieta dimensional para ganar otro Fragmento de Nexo y elegir 1 técnica más para tu Nexo (llevas {} de {}).": "击败另一个次元裂隙的首领可再获得一块枢纽碎片,并为枢纽再选择 1 个技能(目前 {}/{})。",
  "Derrota al jefe de una grieta dimensional para ganar un Fragmento de Nexo y elegir las 2 técnicas que forman tu Nexo.": "击败次元裂隙的首领可获得一块枢纽碎片,并选择组成枢纽的 2 个技能。",
  "Elige {} técnicas más para tu Nexo.": "再为枢纽选择 {} 个技能。",
@@ -12,7 +11,6 @@
  "Las técnicas que entran en el Nexo ya no se pueden cambiar.": "进入枢纽的技能无法再更换。",
  "Tienes un hueco libre en tu Nexo: elige en la reserva qué técnica lo ocupa.": "枢纽中有空位:从后备中选择一个技能填入。",
  "Unir al Nexo": "加入枢纽",
- "Ya en tu Nexo": "已在枢纽中",
  "Espera {} s para volver a cambiar": "等待 {} 秒后才能再次更换",
  "Toca una técnica de la reserva para usarla": "点击后备技能即可使用",
  "{} de {} técnicas unidas en el Nexo y 1 suelta": "枢纽中已合并 {}/{} 个技能,另有 1 个自由技能",
@@ -22,5 +20,20 @@
  "La técnica suelta, fuera del Nexo, la cambias cuando quieras por una de la reserva tocándola en la barra de abajo.": "枢纽外的自由技能,随时可以点击底部栏中的后备技能来替换。",
  "Nexo Dimensional: eliges qué técnicas se unen y llevas una suelta": "次元枢纽:选择合并的技能,另有一个自由技能",
  "Sin Nexo todavía: 1 técnica suelta": "还没有枢纽:1 个自由技能",
- "Suelta": "自由"
+ "Suelta": "自由",
+ "Activo": "使用中",
+ "button,.lvc,.mbox,.nx-rl,.nx-alt": "button,.lvc,.mbox,.nx-rl,.nx-alt",
+ "Cuando completas un Nexo con 4 técnicas, los siguientes Fragmentos de Nexo empiezan otro, con otras técnicas: hasta 3 Nexos por partida. Solo uno está activo a la vez: cambia de Nexo tocándolo en la barra de abajo, y todas sus técnicas entran juntas. La técnica suelta sigue aparte.": "用 4 个技能完成一个枢纽后,接下来的枢纽碎片会用其他技能开启新的枢纽:每局最多 3 个。一次只能启用一个:点击底部栏中的枢纽即可切换,它的技能会一起生效。自由技能保持不变。",
+ "Empiezas un Nexo nuevo: elige sus {} técnicas.": "开启新的枢纽:选择它的 {} 个技能。",
+ "Este Nexo no es el activo: úsalo cuando quieras tocándolo en la barra de abajo.": "这个枢纽未启用:随时点击底部栏中的它即可使用。",
+ "Más de un Nexo Dimensional": "不止一个次元枢纽",
+ "Nexo {}": "枢纽 {}",
+ "Nexo completo. Derrota al jefe de otra grieta dimensional para empezar otro Nexo con 2 técnicas más (puedes tener hasta {}).": "枢纽已完成。击败另一个次元裂隙的首领即可用 2 个新技能开启另一个枢纽(最多 {} 个)。",
+ "Para ampliar tu Nexo necesitas una técnica fuera de tus Nexos: consigue otra al subir de nivel.": "要扩展枢纽,需要一个不在任何枢纽中的技能:升级时再获得一个吧。",
+ "Para empezar otro Nexo necesitas 2 técnicas fuera de tus Nexos: consigue otra al subir de nivel.": "要开启新的枢纽,需要 2 个不在任何枢纽中的技能:升级时再获得一个吧。",
+ "Toca otro Nexo en la barra para usarlo": "点击栏中的另一个枢纽即可使用",
+ "Usas un Nexo a la vez: cambia de Nexo tocándolo en la barra de abajo.": "一次只能使用一个枢纽:点击底部栏中的枢纽来切换。",
+ "Ya en este Nexo": "已在这个枢纽中",
+ "Ya tienes todos tus Nexos completos: no quedan Fragmentos de Nexo en esta partida.": "所有枢纽都已完成:本局不会再有枢纽碎片。",
+ "En otro Nexo": "在另一个枢纽中"
 }

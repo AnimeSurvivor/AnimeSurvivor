@@ -1,5 +1,4 @@
 {
- "button,.lvc,.mbox,.nx-rl": "button,.lvc,.mbox,.nx-rl",
  "Derrota al jefe de otra grieta dimensional para ganar otro Fragmento de Nexo y elegir 1 técnica más para tu Nexo (llevas {} de {}).": "다른 차원의 균열 보스를 쓰러뜨리면 넥서스 조각을 하나 더 얻고 넥서스에 넣을 기술을 1개 더 고를 수 있습니다(현재 {}/{}).",
  "Derrota al jefe de una grieta dimensional para ganar un Fragmento de Nexo y elegir las 2 técnicas que forman tu Nexo.": "차원의 균열 보스를 쓰러뜨리면 넥서스 조각을 얻고 넥서스를 이룰 기술 2개를 고를 수 있습니다.",
  "Elige {} técnicas más para tu Nexo.": "넥서스에 넣을 기술을 {}개 더 고르세요.",
@@ -12,7 +11,6 @@
  "Las técnicas que entran en el Nexo ya no se pueden cambiar.": "넥서스에 들어간 기술은 더 이상 바꿀 수 없습니다.",
  "Tienes un hueco libre en tu Nexo: elige en la reserva qué técnica lo ocupa.": "넥서스에 빈칸이 있습니다: 예비에서 그 자리에 넣을 기술을 고르세요.",
  "Unir al Nexo": "넥서스에 합치기",
- "Ya en tu Nexo": "이미 넥서스에 있음",
  "Espera {} s para volver a cambiar": "{}초 후에 다시 바꿀 수 있습니다",
  "Toca una técnica de la reserva para usarla": "예비 기술을 누르면 사용할 수 있습니다",
  "{} de {} técnicas unidas en el Nexo y 1 suelta": "넥서스에 합친 기술 {}/{} + 자유 칸 1개",
@@ -22,5 +20,20 @@
  "La técnica suelta, fuera del Nexo, la cambias cuando quieras por una de la reserva tocándola en la barra de abajo.": "넥서스 밖 자유 칸의 기술은 아래 바에서 예비 기술을 누르면 언제든 바꿀 수 있습니다.",
  "Nexo Dimensional: eliges qué técnicas se unen y llevas una suelta": "차원 넥서스: 합칠 기술을 고르고 자유 칸도 하나",
  "Sin Nexo todavía: 1 técnica suelta": "아직 넥서스 없음: 자유 칸 기술 1개",
- "Suelta": "자유"
+ "Suelta": "자유",
+ "Activo": "사용 중",
+ "button,.lvc,.mbox,.nx-rl,.nx-alt": "button,.lvc,.mbox,.nx-rl,.nx-alt",
+ "Cuando completas un Nexo con 4 técnicas, los siguientes Fragmentos de Nexo empiezan otro, con otras técnicas: hasta 3 Nexos por partida. Solo uno está activo a la vez: cambia de Nexo tocándolo en la barra de abajo, y todas sus técnicas entran juntas. La técnica suelta sigue aparte.": "기술 4개로 넥서스를 완성하면, 다음 넥서스 조각부터 다른 기술로 새 넥서스를 시작합니다. 한 판에 최대 3개까지. 한 번에 하나만 사용할 수 있습니다: 아래 바에서 넥서스를 누르면 바뀌고, 그 기술이 모두 함께 들어옵니다. 자유 칸 기술은 그대로입니다.",
+ "Empiezas un Nexo nuevo: elige sus {} técnicas.": "새 넥서스를 시작합니다: 기술 {}개를 고르세요.",
+ "Este Nexo no es el activo: úsalo cuando quieras tocándolo en la barra de abajo.": "이 넥서스는 사용 중이 아닙니다: 아래 바에서 누르면 언제든 사용할 수 있습니다.",
+ "Más de un Nexo Dimensional": "여러 개의 차원 넥서스",
+ "Nexo {}": "넥서스 {}",
+ "Nexo completo. Derrota al jefe de otra grieta dimensional para empezar otro Nexo con 2 técnicas más (puedes tener hasta {}).": "넥서스 완성. 다른 차원의 균열 보스를 쓰러뜨리면 기술 2개로 새 넥서스를 시작할 수 있습니다(최대 {}개).",
+ "Para ampliar tu Nexo necesitas una técnica fuera de tus Nexos: consigue otra al subir de nivel.": "넥서스를 넓히려면 어느 넥서스에도 없는 기술이 하나 필요합니다: 레벨 업으로 하나 더 얻으세요.",
+ "Para empezar otro Nexo necesitas 2 técnicas fuera de tus Nexos: consigue otra al subir de nivel.": "새 넥서스를 시작하려면 어느 넥서스에도 없는 기술이 2개 필요합니다: 레벨 업으로 하나 더 얻으세요.",
+ "Toca otro Nexo en la barra para usarlo": "바에서 다른 넥서스를 누르면 사용할 수 있습니다",
+ "Usas un Nexo a la vez: cambia de Nexo tocándolo en la barra de abajo.": "넥서스는 한 번에 하나만 사용합니다: 아래 바에서 눌러 바꾸세요.",
+ "Ya en este Nexo": "이미 이 넥서스에 있음",
+ "Ya tienes todos tus Nexos completos: no quedan Fragmentos de Nexo en esta partida.": "모든 넥서스가 완성되었습니다: 이번 판에는 더 이상 넥서스 조각이 없습니다.",
+ "En otro Nexo": "다른 넥서스에 있음"
 }

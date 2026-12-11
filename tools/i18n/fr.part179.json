@@ -1,5 +1,4 @@
 {
- "button,.lvc,.mbox,.nx-rl": "button,.lvc,.mbox,.nx-rl",
  "Derrota al jefe de otra grieta dimensional para ganar otro Fragmento de Nexo y elegir 1 técnica más para tu Nexo (llevas {} de {}).": "Vaincs le boss d'une autre faille dimensionnelle pour gagner un autre Fragment de Nexus et choisir 1 technique de plus pour ton Nexus ({} sur {} pour l'instant).",
  "Derrota al jefe de una grieta dimensional para ganar un Fragmento de Nexo y elegir las 2 técnicas que forman tu Nexo.": "Vaincs le boss d'une faille dimensionnelle pour gagner un Fragment de Nexus et choisir les 2 techniques qui forment ton Nexus.",
  "Elige {} técnicas más para tu Nexo.": "Choisis {} techniques de plus pour ton Nexus.",
@@ -12,7 +11,6 @@
  "Las técnicas que entran en el Nexo ya no se pueden cambiar.": "Les techniques qui entrent dans le Nexus ne peuvent plus être changées.",
  "Tienes un hueco libre en tu Nexo: elige en la reserva qué técnica lo ocupa.": "Tu as un emplacement libre dans ton Nexus : choisis la technique de la réserve qui l'occupe.",
  "Unir al Nexo": "Unir au Nexus",
- "Ya en tu Nexo": "Déjà dans ton Nexus",
  "Espera {} s para volver a cambiar": "Attends {} s pour échanger à nouveau",
  "Toca una técnica de la reserva para usarla": "Touche une technique de la réserve pour l’utiliser",
  "{} de {} técnicas unidas en el Nexo y 1 suelta": "{} sur {} techniques unies dans le Nexus, plus 1 libre",
@@ -22,5 +20,20 @@
  "La técnica suelta, fuera del Nexo, la cambias cuando quieras por una de la reserva tocándola en la barra de abajo.": "Ta technique libre, hors du Nexus, s’échange quand tu veux contre une de la réserve en la touchant sur la barre du bas.",
  "Nexo Dimensional: eliges qué técnicas se unen y llevas una suelta": "Nexus dimensionnel : choisis les techniques qui s’unissent, plus une libre",
  "Sin Nexo todavía: 1 técnica suelta": "Pas encore de Nexus : 1 technique libre",
- "Suelta": "Libre"
+ "Suelta": "Libre",
+ "Activo": "Actif",
+ "button,.lvc,.mbox,.nx-rl,.nx-alt": "button,.lvc,.mbox,.nx-rl,.nx-alt",
+ "Cuando completas un Nexo con 4 técnicas, los siguientes Fragmentos de Nexo empiezan otro, con otras técnicas: hasta 3 Nexos por partida. Solo uno está activo a la vez: cambia de Nexo tocándolo en la barra de abajo, y todas sus técnicas entran juntas. La técnica suelta sigue aparte.": "Quand tu complètes un Nexus avec 4 techniques, les Fragments de Nexus suivants en commencent un autre, avec d’autres techniques : jusqu’à 3 Nexus par partie. Un seul est actif à la fois : change de Nexus en le touchant sur la barre du bas, et toutes ses techniques entrent ensemble. La technique libre reste à part.",
+ "Empiezas un Nexo nuevo: elige sus {} técnicas.": "Tu commences un nouveau Nexus : choisis ses {} techniques.",
+ "Este Nexo no es el activo: úsalo cuando quieras tocándolo en la barra de abajo.": "Ce Nexus n’est pas l’actif : utilise-le quand tu veux en le touchant sur la barre du bas.",
+ "Más de un Nexo Dimensional": "Plus d’un Nexus dimensionnel",
+ "Nexo {}": "Nexus {}",
+ "Nexo completo. Derrota al jefe de otra grieta dimensional para empezar otro Nexo con 2 técnicas más (puedes tener hasta {}).": "Nexus complet. Vaincs le boss d’une autre faille dimensionnelle pour commencer un autre Nexus avec 2 techniques de plus (tu peux en avoir jusqu’à {}).",
+ "Para ampliar tu Nexo necesitas una técnica fuera de tus Nexos: consigue otra al subir de nivel.": "Pour agrandir ton Nexus, il te faut une technique hors de tes Nexus : obtiens-en une autre en montant de niveau.",
+ "Para empezar otro Nexo necesitas 2 técnicas fuera de tus Nexos: consigue otra al subir de nivel.": "Pour commencer un autre Nexus, il te faut 2 techniques hors de tes Nexus : obtiens-en une autre en montant de niveau.",
+ "Toca otro Nexo en la barra para usarlo": "Touche un autre Nexus sur la barre pour l’utiliser",
+ "Usas un Nexo a la vez: cambia de Nexo tocándolo en la barra de abajo.": "Tu utilises un Nexus à la fois : change de Nexus en le touchant sur la barre du bas.",
+ "Ya en este Nexo": "Déjà dans ce Nexus",
+ "Ya tienes todos tus Nexos completos: no quedan Fragmentos de Nexo en esta partida.": "Tous tes Nexus sont complets : il n’y a plus de Fragments de Nexus dans cette partie.",
+ "En otro Nexo": "Dans un autre Nexus"
 }

@@ -1,5 +1,4 @@
 {
- "button,.lvc,.mbox,.nx-rl": "button,.lvc,.mbox,.nx-rl",
  "Derrota al jefe de otra grieta dimensional para ganar otro Fragmento de Nexo y elegir 1 técnica más para tu Nexo (llevas {} de {}).": "別の次元の裂け目のボスを倒すとネクサスの欠片がもう1つ手に入り、ネクサスに技をもう1つ選べる(現在 {}/{})。",
  "Derrota al jefe de una grieta dimensional para ganar un Fragmento de Nexo y elegir las 2 técnicas que forman tu Nexo.": "次元の裂け目のボスを倒すとネクサスの欠片が手に入り、ネクサスを作る技を2つ選べる。",
  "Elige {} técnicas más para tu Nexo.": "ネクサスに入れる技をあと{}つ選ぼう。",
@@ -12,7 +11,6 @@
  "Las técnicas que entran en el Nexo ya no se pueden cambiar.": "ネクサスに入れた技はもう入れ替えられない。",
  "Tienes un hueco libre en tu Nexo: elige en la reserva qué técnica lo ocupa.": "ネクサスに空き枠がある:控えから入れる技を選ぼう。",
  "Unir al Nexo": "ネクサスに入れる",
- "Ya en tu Nexo": "ネクサスにある技",
  "Espera {} s para volver a cambiar": "{}秒待ってから入れ替えよう",
  "Toca una técnica de la reserva para usarla": "控えの技をタップすると使えるよ",
  "{} de {} técnicas unidas en el Nexo y 1 suelta": "ネクサスの技 {}/{} + フリー枠1つ",
@@ -22,5 +20,20 @@
  "La técnica suelta, fuera del Nexo, la cambias cuando quieras por una de la reserva tocándola en la barra de abajo.": "ネクサスの外にあるフリー枠の技は、下のバーで控えの技をタップすればいつでも入れ替えられる。",
  "Nexo Dimensional: eliges qué técnicas se unen y llevas una suelta": "次元ネクサス:入れる技を選び、フリー枠も1つ",
  "Sin Nexo todavía: 1 técnica suelta": "まだネクサスなし:フリー枠の技1つ",
- "Suelta": "フリー"
+ "Suelta": "フリー",
+ "Activo": "使用中",
+ "button,.lvc,.mbox,.nx-rl,.nx-alt": "button,.lvc,.mbox,.nx-rl,.nx-alt",
+ "Cuando completas un Nexo con 4 técnicas, los siguientes Fragmentos de Nexo empiezan otro, con otras técnicas: hasta 3 Nexos por partida. Solo uno está activo a la vez: cambia de Nexo tocándolo en la barra de abajo, y todas sus técnicas entran juntas. La técnica suelta sigue aparte.": "4つの技でネクサスを完成させると、次のネクサスの欠片から別の技で新しいネクサスが始まる。1回のプレイで最大3つ。使えるのは一度に1つだけ:下のバーでネクサスをタップすると切り替わり、その技がまとめて入る。フリー枠の技はそのまま。",
+ "Empiezas un Nexo nuevo: elige sus {} técnicas.": "新しいネクサスを始めよう:技を{}つ選ぼう。",
+ "Este Nexo no es el activo: úsalo cuando quieras tocándolo en la barra de abajo.": "このネクサスは使用中ではない:下のバーでタップすればいつでも使える。",
+ "Más de un Nexo Dimensional": "複数の次元ネクサス",
+ "Nexo {}": "ネクサス{}",
+ "Nexo completo. Derrota al jefe de otra grieta dimensional para empezar otro Nexo con 2 técnicas más (puedes tener hasta {}).": "ネクサス完成。別の次元の裂け目のボスを倒すと、技2つで新しいネクサスを始められる(最大{}つ)。",
+ "Para ampliar tu Nexo necesitas una técnica fuera de tus Nexos: consigue otra al subir de nivel.": "ネクサスを広げるには、どのネクサスにも入っていない技が1つ必要。レベルアップで新しい技を手に入れよう。",
+ "Para empezar otro Nexo necesitas 2 técnicas fuera de tus Nexos: consigue otra al subir de nivel.": "新しいネクサスを始めるには、どのネクサスにも入っていない技が2つ必要。レベルアップでもう1つ手に入れよう。",
+ "Toca otro Nexo en la barra para usarlo": "バーの別のネクサスをタップすると使えるよ",
+ "Usas un Nexo a la vez: cambia de Nexo tocándolo en la barra de abajo.": "ネクサスは一度に1つだけ使える:下のバーでタップして切り替えよう。",
+ "Ya en este Nexo": "このネクサスにある技",
+ "Ya tienes todos tus Nexos completos: no quedan Fragmentos de Nexo en esta partida.": "すべてのネクサスが完成:このプレイではもうネクサスの欠片は手に入らない。",
+ "En otro Nexo": "別のネクサス"
 }

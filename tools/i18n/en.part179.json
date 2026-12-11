@@ -1,5 +1,4 @@
 {
- "button,.lvc,.mbox,.nx-rl": "button,.lvc,.mbox,.nx-rl",
  "Derrota al jefe de otra grieta dimensional para ganar otro Fragmento de Nexo y elegir 1 técnica más para tu Nexo (llevas {} de {}).": "Defeat the boss of another dimensional rift to earn another Nexus Fragment and choose 1 more technique for your Nexus ({} of {} so far).",
  "Derrota al jefe de una grieta dimensional para ganar un Fragmento de Nexo y elegir las 2 técnicas que forman tu Nexo.": "Defeat the boss of a dimensional rift to earn a Nexus Fragment and choose the 2 techniques that form your Nexus.",
  "Elige {} técnicas más para tu Nexo.": "Choose {} more techniques for your Nexus.",
@@ -12,7 +11,6 @@
  "Las técnicas que entran en el Nexo ya no se pueden cambiar.": "Techniques that enter the Nexus can no longer be changed.",
  "Tienes un hueco libre en tu Nexo: elige en la reserva qué técnica lo ocupa.": "You have a free slot in your Nexus: choose which reserve technique fills it.",
  "Unir al Nexo": "Join the Nexus",
- "Ya en tu Nexo": "Already in your Nexus",
  "Espera {} s para volver a cambiar": "Wait {} s to swap again",
  "Toca una técnica de la reserva para usarla": "Tap a reserve technique to use it",
  "{} de {} técnicas unidas en el Nexo y 1 suelta": "{} of {} techniques joined in the Nexus, plus 1 loose",
@@ -22,5 +20,20 @@
  "La técnica suelta, fuera del Nexo, la cambias cuando quieras por una de la reserva tocándola en la barra de abajo.": "Your loose technique, outside the Nexus, can be swapped for one from the reserve whenever you want by tapping it on the bottom bar.",
  "Nexo Dimensional: eliges qué técnicas se unen y llevas una suelta": "Dimensional Nexus: choose which techniques join, plus one loose",
  "Sin Nexo todavía: 1 técnica suelta": "No Nexus yet: 1 loose technique",
- "Suelta": "Loose"
+ "Suelta": "Loose",
+ "Activo": "Active",
+ "button,.lvc,.mbox,.nx-rl,.nx-alt": "button,.lvc,.mbox,.nx-rl,.nx-alt",
+ "Cuando completas un Nexo con 4 técnicas, los siguientes Fragmentos de Nexo empiezan otro, con otras técnicas: hasta 3 Nexos por partida. Solo uno está activo a la vez: cambia de Nexo tocándolo en la barra de abajo, y todas sus técnicas entran juntas. La técnica suelta sigue aparte.": "When you complete a Nexus with 4 techniques, the next Nexus Fragments start another one, with other techniques: up to 3 Nexuses per run. Only one is active at a time: switch Nexus by tapping it on the bottom bar, and all its techniques come in together. The loose technique stays separate.",
+ "Empiezas un Nexo nuevo: elige sus {} técnicas.": "You start a new Nexus: choose its {} techniques.",
+ "Este Nexo no es el activo: úsalo cuando quieras tocándolo en la barra de abajo.": "This Nexus is not the active one: use it whenever you want by tapping it on the bottom bar.",
+ "Más de un Nexo Dimensional": "More than one Dimensional Nexus",
+ "Nexo {}": "Nexus {}",
+ "Nexo completo. Derrota al jefe de otra grieta dimensional para empezar otro Nexo con 2 técnicas más (puedes tener hasta {}).": "Nexus complete. Defeat the boss of another dimensional rift to start another Nexus with 2 more techniques (you can have up to {}).",
+ "Para ampliar tu Nexo necesitas una técnica fuera de tus Nexos: consigue otra al subir de nivel.": "To expand your Nexus you need a technique outside your Nexuses: get another one when leveling up.",
+ "Para empezar otro Nexo necesitas 2 técnicas fuera de tus Nexos: consigue otra al subir de nivel.": "To start another Nexus you need 2 techniques outside your Nexuses: get another one when leveling up.",
+ "Toca otro Nexo en la barra para usarlo": "Tap another Nexus on the bar to use it",
+ "Usas un Nexo a la vez: cambia de Nexo tocándolo en la barra de abajo.": "You use one Nexus at a time: switch Nexus by tapping it on the bottom bar.",
+ "Ya en este Nexo": "Already in this Nexus",
+ "Ya tienes todos tus Nexos completos: no quedan Fragmentos de Nexo en esta partida.": "All your Nexuses are complete: there are no more Nexus Fragments this run.",
+ "En otro Nexo": "In another Nexus"
 }

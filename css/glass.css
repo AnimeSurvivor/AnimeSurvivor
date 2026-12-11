@@ -1824,7 +1824,20 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 #hud-build .nx-tap { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s, opacity .12s, filter .12s; }
 @media (hover: hover) { #hud-build .nx-tap:hover { transform: translateY(-2px); opacity: 1; filter: none; } }
 #hud-build .nx-tap:active { transform: scale(.94); }
-#hud-build .nx-res.cd .hs { opacity: .4; filter: saturate(.4); }
+#hud-build.nx-cd .nx-res .hs, #hud-build.nx-cd .nx-alt { opacity: .4; filter: saturate(.4); }
+/* con varios Nexos (11-12-2026): el número del activo, en su etiqueta (.nx-num), y cada uno de los otros, recogido en un
+   cuadro del tamaño de una técnica, con sus iconos pequeños de 2 en 2 y los huecos libres apenas marcados (.nx-alt; se
+   toca para cambiar a ese Nexo: js/ui.js → nexoTap) */
+#hud-build .nx-num { display: grid; place-items: center; min-width: 13px; height: 13px; padding: 0 2px; border-radius: 99px; background: var(--nx); color: #fff; font-style: normal; font-size: 9.5px; letter-spacing: 0; }
+#hud-build .nx-alt { --m: calc((var(--hs) - 2px) / 2); position: relative; flex: none; display: grid; grid-template-columns: repeat(2, var(--m)); grid-auto-rows: var(--m); gap: 2px; padding: 4px; border-radius: 14px;
+  border: 2px dashed color-mix(in srgb, var(--nx) 70%, transparent); background: rgba(14,6,26,.5); opacity: .82; filter: saturate(.7); }
+#hud-build .nx-alt .nx-tab { left: 50%; transform: translate(-50%, -60%); padding: 0 6px 0 3px; }
+#hud-build .nx-alt > i { display: grid; place-items: center; border-radius: 6px; background: rgba(22,22,26,.6); border: 1px solid rgba(255,255,255,.18); overflow: hidden; }
+#hud-build .nx-alt > i img { width: 100%; height: 100%; }
+#hud-build .nx-alt > i.fr { background: rgba(36,8,66,.26); border: 1px dashed color-mix(in srgb, var(--nx) 50%, transparent); }
+#hud-build .nx-alt > i.lk { background: none; border: 1px dashed rgba(255,255,255,.08); }
+#hud-build .nx-alt.nx-tap { border-style: solid; }
+@media (hover: hover) { #hud-build .nx-alt.nx-tap:hover { opacity: 1; filter: none; } }
 /* el aviso de encima de la barra: qué se puede hacer o por qué no se puede (.warn) */
 #nx-hint { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px) + 51px + 26px); transform: translate(-50%, 6px); max-width: calc(100vw - 32px);
   padding: 4px 12px; border-radius: 99px; background: rgba(14,6,26,.9); border: 1px solid rgba(200,160,255,.55); color: #f1e4ff; font-size: 12px; font-weight: 800;
@@ -1853,6 +1866,7 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 #nexo-pop .np-frag { position: relative; width: 100%; height: 100%; animation: npFloat 1.3s ease-in-out infinite alternate; }
 #nexo-pop small { position: relative; margin-top: 2px; font-size: 12px; font-weight: 900; letter-spacing: .22em; text-transform: uppercase; color: #e6caff; text-shadow: 0 1px 6px rgba(0,0,0,.9); animation: npTxt .45s .2s both; }
 #nexo-pop b { position: relative; font-size: clamp(22px, 4.2vw, 40px); font-weight: 900; line-height: 1.1; color: #fff; text-shadow: 0 0 24px var(--nx), 0 0 50px var(--nx), 0 3px 10px rgba(0,0,0,.85); animation: npTxt .45s .3s both; }
+#nexo-pop .np-num { position: relative; margin-top: 2px; font-size: 13px; font-weight: 900; letter-spacing: .2em; text-transform: uppercase; color: #fff; animation: npTxt .45s .25s both; }
 #nexo-pop em { position: relative; margin-top: 2px; font-style: normal; font-size: 13px; font-weight: 800; color: #f3e8ff; text-shadow: 0 1px 6px rgba(0,0,0,.9); animation: npTxt .45s .4s both; }
 @keyframes npIn { 0% { opacity: 0; transform: scale(.1) rotate(-80deg); filter: blur(8px); } 60% { opacity: 1; transform: scale(1.12) rotate(6deg); filter: blur(0); } 100% { transform: scale(1) rotate(0); } }
 @keyframes npFloat { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-8px) rotate(3deg); } }
@@ -1873,6 +1887,8 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .nxp-h h2 { margin: 0; color: #fff; text-shadow: 0 0 18px var(--nx); }
 .nxp .muted { margin-top: 4px; }
 .nxp-warn { color: #f0d8ff; font-weight: 800; }
+.nxp-num { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 99px; background: var(--nx); font-size: .6em; vertical-align: middle; }
+.nxp .nxp-alt { color: #e6caff; }
 .nxp-in { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 8px 0 2px; }
 .nxp-in > small { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #d4a8ff; }
 .nxp-in .jchip { border-color: color-mix(in srgb, var(--nx) 60%, transparent); }
@@ -1893,6 +1909,14 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .pzn-h b { display: block; font-weight: 900; } .pzn-h small { display: block; font-size: 12px; color: var(--tan); }
 .pzn-f { margin-left: auto; display: flex; gap: 2px; } .pzn-f i img { width: 22px; height: 22px; filter: grayscale(1) brightness(.5); opacity: .55; } .pzn-f i.on img { filter: none; opacity: 1; }
 .pzn-d { font-size: 12px; color: var(--tan); text-align: left; }
+.pzn-d.pzn-warn { color: #ffd3da; }
+/* (con varios Nexos: cada uno con sus técnicas; el activo, resaltado) */
+.pzn-ns { display: flex; flex-direction: column; gap: 4px; }
+.pzn-n { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; padding: 4px 6px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--nx) 40%, transparent); }
+.pzn-n > small { width: 100%; text-align: left; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--tan); }
+.pzn-n.on { border-style: solid; border-color: color-mix(in srgb, var(--nx) 75%, transparent); background: color-mix(in srgb, var(--nx) 12%, transparent); }
+.pzn-n.on > small { color: #e6caff; }
+.pzn-n:not(.on) .jchip { opacity: .8; }
 .pzn-fr { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 10px; background: rgba(0,0,0,.22); text-align: left; }
 .pzn-fr > img { width: 28px; height: 28px; flex: none; }
 .pzn-fr b { display: block; font-size: 12.5px; font-weight: 900; color: #e6caff; } .pzn-fr small { display: block; font-size: 10.5px; font-weight: 800; color: var(--tan); text-transform: uppercase; letter-spacing: .04em; }
