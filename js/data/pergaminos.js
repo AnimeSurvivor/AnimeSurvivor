@@ -29,12 +29,12 @@
   // ---------- Pergaminos ----------
   // id, jutsu (la técnica que enseña) y chars (sus personajes compatibles). Opcionales: name, icon, precio.
   // Los 15 de la lista del usuario (10-12-2026), con sus compatibles. Cambios de Claude:
-  //  - Destello Negro: en el juego es Oscuro (desde el 05-12-2026, a petición), no Físico como en la lista. Gojo (Oscuro)
-  //    ya lo usa por su tipo (no lo necesita) y Yuji (Físico), que es quien lo hace en el anime, no: se añade a él.
+  //  - Destello Negro: en el juego es Oscuro (desde el 05-12-2026, a petición), no Normal como en la lista. Gojo (Oscuro)
+  //    ya lo usa por su tipo (no lo necesita) y Yuji (Normal), que es quien lo hace en el anime, no: se añade a él.
   //  - Lazos del Destino: también Vanessa (Fantasmal), como proponía la lista si está inspirado en su Hilo Rojo del Destino.
   // Ampliados con la segunda lista del usuario (10-12-2026, noche), con los compatibles que pedía. Sin Feitan en Amaterasu:
   // es de Fuego y ya la usa. Gon sí en Destello Negro: la lista lo quitaba porque ya la tendría, pero en el juego es
-  // Oscuro y Gon, Físico, no la usa por su tipo.
+  // Oscuro y Gon, Normal, no la usa por su tipo.
   SS.PERGAMINOS = [
     // Naruto
     { id: 'PT-001', jutsu: 'flechadesusanoo', chars: ['sasuke', 'kurapika', 'yuno', 'usopp'] },
@@ -111,7 +111,7 @@
     { id: 'PT-053', jutsu: 'proporcion', chars: ['zoro', 'mihawk', 'kurapika', 'maki', 'toji', 'killua'] },
     { id: 'PT-054', jutsu: 'magatama', chars: ['killua', 'nami', 'luck', 'yuta'] },
     { id: 'PT-055', jutsu: 'makankosappo', chars: ['silva', 'meruem', 'raditz', 'ginyu'] },
-    // Físico
+    // Normal
     { id: 'PT-056', jutsu: 'desmantelar', chars: ['zoro', 'mihawk', 'yami', 'asta', 'yuno'] },
     { id: 'PT-057', jutsu: 'gomugomunogatling', chars: ['naruto', 'mereoleona', 'luck', 'mahito', 'chopper'] },
     { id: 'PT-058', jutsu: 'palmaradial', chars: ['hashirama', 'robin'] },

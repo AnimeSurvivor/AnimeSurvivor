@@ -299,7 +299,7 @@ todos juegan la misma partida durante la semana. Datos en `js/data/desafio.js`.
   cambia en toda la partida, un clima y una regla. Sale de la semana (lunes a las 00:00, hora del dispositivo), así que
   es la misma para todos sin servidor: el personaje, por sorteo con la semana como semilla (nunca el de la semana
   anterior); el mapa, el clima y la regla, rotando.
-- **Climas** (`SS.CLIMAS`): Tormenta de arena (Tierra, Físico), Ola de calor (Fuego, Luz), Tormenta eléctrica
+- **Climas** (`SS.CLIMAS`): Tormenta de arena (Tierra, Normal), Ola de calor (Fuego, Luz), Tormenta eléctrica
   (Eléctrico, Viento), Diluvio (Agua, Natural) y Eclipse (Oscuro, Fantasmal, Psíquico). Los golpes de esos tipos, los
   del jugador y los de los enemigos, hacen un 30 % más de daño, y los demás, un 20 % menos (`SS.CLIMA_MUL`,
   `SS.climaMul`).
@@ -356,26 +356,29 @@ daño depende de ellos. Todo está en `js/data/tipos.js` (se carga después de l
 - **Los 11 tipos** (`SS.TIPOS`, con su color oficial y lo que representan): **Fuego** `#DC4428` (llamas, calor y
   explosiones), **Eléctrico** `#EAB308`, **Agua** `#22B8E8` (agua, hielo y nieve), **Tierra** `#98612D`, **Oscuro**
   `#522482` (sombras, vacío y antimagia), **Fantasmal** `#9747CF` (espíritus, almas y maldiciones), **Natural** `#329844`,
-  **Luz** `#FBBF24`, **Físico** `#707985` (fuerza, golpes y cortes), **Viento** `#179B89` y **Psíquico** `#CA408C`. Sin
+  **Luz** `#FBBF24`, **Normal** `#707985` (fuerza, golpes y cortes), **Viento** `#179B89` y **Psíquico** `#CA408C`. Sin
   inmunidades y sin tipos exclusivos de ningún anime.
+- **Normal se llamaba Físico** hasta el 11-12-2026 (a petición, cambiado en todos los textos y en los seis idiomas). Su id
+  sigue siendo `fisico` (en `SS.TIPOS`, las tablas de tipos, los datos y la imagen `assets/ui/tipos/fisico.png`), para no
+  tocar las partidas guardadas ni los archivos.
 - **Multiplicadores**: eficaz **×1,5**, neutro ×1, poco eficaz **×0,75** y resistencia extrema **×0,25**. Cada tipo
   guarda su fila de la tabla del usuario: contra qué es eficaz (`eff`), contra qué es poco eficaz (`weak`) y qué tipos de
-  ataque resiste muchísimo (`ext`: la Tierra, el Eléctrico; el Oscuro, el Psíquico; el Fantasmal, el Físico). «Débil
+  ataque resiste muchísimo (`ext`: la Tierra, el Eléctrico; el Oscuro, el Psíquico; el Fantasmal, el Normal). «Débil
   contra» sale sola (`SS.tipoWeakTo`). `SS.tipoMul(ataque, defensor)` y `SS.tipoMulVs(ataque, [tipos])`.
 
   | Tipo | Eficaz (×1,5) | Poco eficaz (×0,75) | Débil contra | Resiste muchísimo (×0,25) |
   |---|---|---|---|---|
   | Fuego | Natural | Agua, Tierra, Viento | Agua, Tierra, Viento | — |
   | Eléctrico | Agua, Viento | Natural, Eléctrico | Tierra, Viento | — |
-  | Agua | Fuego, Tierra, Viento | Eléctrico, Natural, Agua | Eléctrico, Natural, Físico | — |
+  | Agua | Fuego, Tierra, Viento | Eléctrico, Natural, Agua | Eléctrico, Natural, Normal | — |
   | Tierra | Eléctrico, Fuego, Luz | Agua, Natural | Agua, Natural | Eléctrico |
   | Oscuro | Luz, Psíquico | Fantasmal, Oscuro | Fantasmal, Luz | Psíquico |
-  | Fantasmal | Físico, Psíquico, Oscuro | Luz, Fantasmal | Luz, Psíquico | Físico |
+  | Fantasmal | Normal, Psíquico, Oscuro | Luz, Fantasmal | Luz, Psíquico | Normal |
   | Natural | Agua, Tierra | Fuego, Viento | Fuego, Viento | — |
   | Luz | Oscuro, Fantasmal | Tierra, Agua | Tierra, Oscuro | — |
-  | Físico | Agua, Psíquico | Tierra, Físico | Fantasmal, Psíquico | — |
+  | Normal | Agua, Psíquico | Tierra, Normal | Fantasmal, Psíquico | — |
   | Viento | Fuego, Natural, Eléctrico | Agua, Viento, Psíquico | Eléctrico, Agua | — |
-  | Psíquico | Físico, Fantasmal | Luz, Psíquico | Oscuro, Fantasmal, Físico | — |
+  | Psíquico | Normal, Fantasmal | Luz, Psíquico | Oscuro, Fantasmal, Normal | — |
 
 - **Doble tipo: la media** de los dos multiplicadores (no su producto, como recomendaba el documento del usuario): Naruto
   (Viento / Oscuro) recibe de un ataque Eléctrico (1,5 + 1) / 2 = ×1,25 (100 → 125).
@@ -389,12 +392,12 @@ daño depende de ellos. Todo está en `js/data/tipos.js` (se carga después de l
   - Lo que no tiene tipo hace siempre ×1: el Sello explosivo gigante, Nero, la lava y el jefe final (Shenron, que no
     tiene tipo: no se le puede hacer daño, su contacto mata y sus ataques hacen una parte fija de la vida máxima).
 - **Tipos de los ataques** (`SS.ATTACK_TIPOS`; en cada técnica, `SS.JUTSU[id].tipo`): los 53 del juego, los de la lista
-  del usuario. **Kunai Gigante y Oni Giri no estaban en ella: Físico**, elegido por Claude (un kunai y un tajo de espada;
+  del usuario. **Kunai Gigante y Oni Giri no estaban en ella: Normal**, elegido por Claude (un kunai y un tajo de espada;
   el Oni Giri se retiró del juego el 05-12-2026 y volvió esa noche con otro diseño, de Viento, a petición). El Destello
-  Negro, Físico en su lista, es Oscuro desde el 05-12-2026 por la noche, a petición.
+  Negro, Normal en su lista, es Oscuro desde el 05-12-2026 por la noche, a petición.
   De la lista aún no están en el juego (cuando lleguen, su tipo va ahí): Botas de Rayo (Eléctrico), Ataúd de Arena
-  (Tierra), Gomu Gomu no Gatling, Bungee Gum: Campo Elástico, Desmantelar y Room (Físico).
-  Quedan: Fuego 7, Eléctrico 5, Agua 3, Tierra 3, Oscuro 8, Fantasmal 6, Natural 1, Luz 10, Físico 7, Viento 3.
+  (Tierra), Gomu Gomu no Gatling, Bungee Gum: Campo Elástico, Desmantelar y Room (Normal).
+  Quedan: Fuego 7, Eléctrico 5, Agua 3, Tierra 3, Oscuro 8, Fantasmal 6, Natural 1, Luz 10, Normal 7, Viento 3.
   **Los tres de Proyectil teledirigido** (04-12-2026), elegidos por Claude: el Misil de Tiburón de Agua, Agua; el
   Thunder Shark Tempo, Eléctrico, y el Death Meteor, **Psíquico** (rocas movidas con la mente; el primer ataque de ese
   tipo; desde el 05-12-2026, a petición, Tierra: ver abajo). Esos nombres son del 05-12-2026, a petición (antes, Tiburón de Agua, Tiburón Relámpago y Rocas Psíquicas).
@@ -422,16 +425,16 @@ daño depende de ellos. Todo está en `js/data/tipos.js` (se carga después de l
   **El Death Meteor pasa a Tierra** (05-12-2026, por la noche, a petición; era Psíquico, elegido por Claude). Siguen
   siendo 73: Tierra 6 y Psíquico 1 (la Atadura del Árbol).
   **Los tres de Ataque de teletransporte encadenado** (05-12-2026): las Botas de Rayo, Eléctrico (de la lista del
-  usuario, que lo tenía pendiente); el Hiraishin Asalto Relámpago, Físico (a petición, el mismo día: Claude le había
-  puesto Luz, por el destello amarillo), y, elegido por Claude, el Shishi Sonson, Físico (un tajo de espada, como el Oni
-  Giri). Con ellos, 76: Eléctrico 9, Luz 10 y Físico 9.
+  usuario, que lo tenía pendiente); el Hiraishin Asalto Relámpago, Normal (a petición, el mismo día: Claude le había
+  puesto Luz, por el destello amarillo), y, elegido por Claude, el Shishi Sonson, Normal (un tajo de espada, como el Oni
+  Giri). Con ellos, 76: Eléctrico 9, Luz 10 y Normal 9.
 - **Tipos de los personajes** (`SS.CHAR_TIPOS`, por anime; en cada ficha, `SS.CHARS[id].tipos`): los 120 de la tabla del
-  usuario (90 con un tipo y 30 con dos), con sus mismos recuentos (Físico 34 + 1, Fantasmal 15 + 5, Oscuro 13 + 5, Luz
+  usuario (90 con un tipo y 30 con dos), con sus mismos recuentos (Normal 34 + 1, Fantasmal 15 + 5, Oscuro 13 + 5, Luz
   14 + 3, Natural 11 + 3, Psíquico 8 + 5, Fuego 10 + 2, Eléctrico 5 + 1, Tierra 2 + 4, Viento 4 + 1, Agua 4 + 0).
 - **Tipos de los jefes** (`SS.BOSS_TIPOS`; en cada ficha de `SS.BOSSES`, `tipos`): no venían en la tabla del usuario y
   **los eligió Claude** según cada bestia: Kurama Fuego / Oscuro, Shukaku Tierra, Matatabi Fuego / Fantasmal, Isobu Agua,
-  Son Gokū Fuego / Tierra, Kokuō Agua / Fuego, Saiken Natural / Agua, Chōmei Viento / Natural, Gyūki Agua / Físico, Jūbi
-  Oscuro / Natural; Laboon, Momoo, Megalo y Mottled Agua, Señor de la Costa y Wadatsumi Agua / Físico, Zunesha Tierra /
+  Son Gokū Fuego / Tierra, Kokuō Agua / Fuego, Saiken Natural / Agua, Chōmei Viento / Natural, Gyūki Agua / Normal, Jūbi
+  Oscuro / Natural; Laboon, Momoo, Megalo y Mottled Agua, Señor de la Costa y Wadatsumi Agua / Normal, Zunesha Tierra /
   Natural, Devorador de Islas Agua / Oscuro, Birdy Viento y Pulpo Globo Viento / Agua.
 - **Cómo se ve**:
   - **Números de daño** (`TIPO_NUM` en `js/game.js`): a un enemigo, **naranjas y grandes** si el golpe es eficaz y
@@ -491,7 +494,7 @@ daño depende de ellos. Todo está en `js/data/tipos.js` (se carga después de l
 - **Para añadir** un ataque, un personaje o un jefe: su id y su tipo en `ATTACK_TIPOS`, `CHAR_TIPOS` o `BOSS_TIPOS`; sin
   tipo, es neutro (×1). Un tipo nuevo: su entrada en `SS.TIPOS` (la tabla, la ficha y la pausa lo leen de ahí).
 - **Traducciones**: los textos nuevos, en los seis idiomas (`tools/i18n/<idioma>.part105.json`). Los tipos: Fire, Electric,
-  Water, Earth, Dark, Ghost, Nature, Light, Physical, Wind, Psychic; en japonés, 火, 雷, 水, 地, 闇, 霊, 自然, 光, 物理, 風,
+  Water, Earth, Dark, Ghost, Nature, Light, Normal, Wind, Psychic; en japonés, 火, 雷, 水, 地, 闇, 霊, 自然, 光, ノーマル, 風,
   超能力; en chino, «属性».
 - **Equilibrio**: de media, contra un tipo al azar cada tipo de ataque hace entre ×0,98 y ×1,09, así que la partida no se
   vuelve ni más fácil ni más difícil en conjunto (no se volvió a simular); lo que cambia es que unas técnicas rinden más
@@ -523,25 +526,25 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
   momento (`Save.load`; antes no, y la devolución podía repetirse en cada carga hasta que algo guardara la cuenta).
 - **Entrenamiento**: la pestaña **Habilidades** enseña las técnicas de su tipo (ver **El Entrenamiento es de cada
   personaje**, abajo).
-- **Cuántas tiene cada tipo** (las 76 que salían en partida al ponerse la regla): Luz 10, Oscuro 10, Eléctrico 9, Físico
+- **Cuántas tiene cada tipo** (las 76 que salían en partida al ponerse la regla): Luz 10, Oscuro 10, Eléctrico 9, Normal
   9, Fuego 9, Fantasmal 8, Agua 6, Tierra 6, Natural 4, Viento 4 y **Psíquico 1** (la Atadura del Árbol): los personajes
   solo Psíquico (Ino, Chaoz, Ginyu, Illumi y Finral) tenían **una sola técnica** en toda la partida. Esa misma noche
   llegaron cinco ataques en línea con tipo (ver **Perfiles de ataque**): 81, con Fuego 10, Tierra 7, Natural 5, Viento
-  5 y **Psíquico 2** (más la Transferencia Mental). Y luego seis de Ataque en círculo a distancia: **87**, con Físico 11,
+  5 y **Psíquico 2** (más la Transferencia Mental). Y luego seis de Ataque en círculo a distancia: **87**, con Normal 11,
   Tierra 8, Viento 6 y **Psíquico 4** (más la Atadura Psíquica y los Lazos del Destino). Y cuatro de Ataque en círculo
   bajo el jugador: **91**, con Agua 7, Viento 7 y **Psíquico 6** (más el Spiritual Message y el Tsukuyomi). Y el Gomu
-  Gomu no Gatling: **92**, con Físico 12. Y cuatro de Estallido de proyectiles: **96**, con **Natural 8** y Viento 8. Y
+  Gomu no Gatling: **92**, con Normal 12. Y cuatro de Estallido de proyectiles: **96**, con **Natural 8** y Viento 8. Y
   nueve de Meteoritos: **105**, con Eléctrico 10, Agua 8, Fantasmal 10, Natural 10, Tierra 10 y Psíquico 7. Y siete de
   Proyectil recto: **112**, con **Psíquico 10**, Agua 10 y Viento 10. Y se retiró Kirin (05-12-2026, a petición): **111**,
   con Eléctrico 9. Y esa noche volvió Kirin con un diseño nuevo y se retiró el Oni Giri: **111**, con Eléctrico 10 y
-  Físico 11. Y volvió el Oni Giri, de Viento, y el Destello Negro pasó de Físico a Oscuro: **112**, con Viento 11,
-  Oscuro 11 y Físico 10.
+  Normal 11. Y volvió el Oni Giri, de Viento, y el Destello Negro pasó de Normal a Oscuro: **112**, con Viento 11,
+  Oscuro 11 y Normal 10.
 - **Favoritas de otro tipo**: 20 personajes tienen en su `pool` una técnica que no es de su tipo y que ya no les sale:
   Chōji (Onda Explosiva), Ino (Flor de Cerezo), Kiba y Crocodile (Black Hurricane), Sai (Fantasmas Kamikaze), Itachi
   (Amaterasu), Minato (Hiraishin), Zoro (Shishi Sonson), Buggy
   (Cartas de Póker), Law (Barrera Androide), Hancock y Choso (Rayo de Ira), Mihawk (Tajo Antimagia), Ten Shin Han
   (Kiai), Yuki (Júpiter), Illumi (Resonancia), Zeno (Puño del Dragón), Gon (Ráfaga de Ki) y, desde que el Destello Negro es Oscuro (05-12-2026, por la noche),
-  Roger y Shanks, que son Físico y era su técnica gratis (ahora empiezan con el Kunai Gigante: el usuario decidió
+  Roger y Shanks, que son Normal y era su técnica gratis (ahora empiezan con el Kunai Gigante: el usuario decidió
   dejárselo así). Siguen en su `pool` (no
   hacen nada) hasta que el usuario decida si se cambia el tipo de la técnica, el del personaje o la favorita.
 - **Novedades**: «Cada personaje, con las técnicas de su tipo». **Traducciones**: `tools/i18n/<idioma>.part128.json`.
@@ -4676,7 +4679,7 @@ blanca de Celestial, `_retirado\celestial-blanco\celestial.png`, que salió de l
       las 8 direcciones de sus golpes), crece con ellos (que salen a 20 px, `start`, y no se ven: es él), con las puntas
       de sus rayos donde van (`tip` 0,45 del ancho de la celda): el 8 y el 9 mientras crece y el 10, las brasas, 0,18 s
       al llegar (`end`, `stay`).
-  - **Gomu Gomu no Gatling** (`gomugomunogatling`, Físico, `#ffa060`; 05-12-2026, por la noche, a petición, con su
+  - **Gomu Gomu no Gatling** (`gomugomunogatling`, Normal, `#ffa060`; 05-12-2026, por la noche, a petición, con su
     diseño; de la lista de ataques del usuario, que ya lo tenía pendiente): una **ráfaga de puñetazos de goma** hacia el
     enemigo más cercano que se acerca; en su nivel máximo, **ocho ráfagas** en todas las direcciones. El usuario lo pidió
     con la descripción de la Mecánica G, que es la de este perfil tal cual (sus 5 niveles incluidos): no hubo que
@@ -4701,11 +4704,11 @@ blanca de Celestial, `_retirado\celestial-blanco\celestial.png`, que salió de l
   - **Botas de Rayo** (`botasderayo`, Eléctrico, `#3aa8ff`): rayos azules y amarillos. Celdas de 178 × 222 (original de
     1774 × 887): 1-2, el anillo eléctrico en el suelo y su estallido de púas (`blink`, a sus pies, 50 px, 0,3 s); 3-9,
     tajos, descargas y estallidos (`strike`, 62 px, 0,34 s); 10, el anillo que se apaga (`end`). Icono, el 4.
-  - **Hiraishin Asalto Relámpago** (`hiraishin`, Físico, a petición; `#ffd23a`; de Minato, su `pool`): el sello y el kunai, en
+  - **Hiraishin Asalto Relámpago** (`hiraishin`, Normal, a petición; `#ffd23a`; de Minato, su `pool`): el sello y el kunai, en
     amarillo. Celdas de 150 × 188 (original de 1500 × 750): 1-2, el sello sobre su círculo y la columna de luz
     (`blink`); 3-9, el kunai con sus imágenes residuales y los impactos (`strike`, 60 px); 10, el círculo del sello
     (`end`). Icono, el 4.
-  - **Shishi Sonson** (`shishisonson`, Físico, `#e6e9f0`; de Zoro, su `pool`): tajos blancos. Celdas de 178 × 222
+  - **Shishi Sonson** (`shishisonson`, Normal, `#e6e9f0`; de Zoro, su `pool`): tajos blancos. Celdas de 178 × 222
     (original de 1774 × 887): 1, un remolino de cortes (`blink`, a la altura del cuerpo, `lift` 14); 2-9, estocadas y
     destellos (`strike`, 64 px); 10, los cortes que se deshacen (`end`). Icono, el 3.
 - **Seis de Ataque en círculo a distancia** (05-12-2026, por la noche, a petición, con el perfil nuevo y sus seis
@@ -4722,7 +4725,7 @@ blanca de Celestial, `_retirado\celestial-blanco\celestial.png`, que salió de l
     gira, a 8 fps; 8, se hunde. Icono, el 5.
   - **Danza de Decapitación Rápida** (`danzadedecapitacion`, Viento, `#5ae07a`): un torbellino verde con cuchillas.
     `-Align ring` (198 × 220, 0,5 / 0,562; `rw` 0,84): 1-2, se forma; 3-9, gira, a 10 fps; 10, se deshace. Icono, el 6.
-  - **Desmantelar** (`desmantelar`, Físico, `#e8283a`; de la lista del usuario): tajos rojos que se cruzan. Su hoja
+  - **Desmantelar** (`desmantelar`, Normal, `#e8283a`; de la lista del usuario): tajos rojos que se cruzan. Su hoja
     viene en una cuadrícula justa, pero dos fotogramas de la fila de abajo se tocan y el último, muy disperso, tiene
     huecos: `pack-frames.ps1` los cortaba mal, así que `pack-attack.ps1 -Align center -Pad 12` (220 × 214, 0,484 /
     0,485; `rw` 0,9). No está en el suelo: delante de los personajes (`front`), 14 px más arriba (`lift`). 1-4, los
@@ -4730,7 +4733,7 @@ blanca de Celestial, `_retirado\celestial-blanco\celestial.png`, que salió de l
   - **Lazos del Destino** (`lazosdeldestino`, Psíquico, `#ff4ab4`): lazos de energía rosa. `-Align center` (204 × 201;
     `rw` 0,88), delante (`front`, `lift` 12): 1-3, brotan de un orbe; 4-6, abiertos, a 8 fps; 7-10, se cierran y
     estallan (0,45 s, al acabar). Icono, el 5.
-  - **Room** (`room`, Físico, `#3aa8ff`; de la lista del usuario): una cúpula azul. `-Align ring` (209 × 210; `rw`
+  - **Room** (`room`, Normal, `#3aa8ff`; de la lista del usuario): una cúpula azul. `-Align ring` (209 × 210; `rw`
     0,87); su punto, el centro de su base (`ay` 0,73: la herramienta daba 0,7, su fila más ancha, algo por encima de la
     base). Delante de los personajes y translúcida (`front`, `alpha` 0,6: elegido por Claude, para que se vea a los
     atrapados dentro; opaca los taparía). 1-3, se levanta; 4-8, cerrada, con tajos que la cruzan, a 10 fps; 9-10, se
@@ -4834,7 +4837,7 @@ blanca de Celestial, `_retirado\celestial-blanco\celestial.png`, que salió de l
   (impacto, 0,6 s). El anillo, en `ax` 0,5 y `ay` 0,91 (su fila más ancha; las dos filas, a la misma altura), `rw` 0,62.
   Icono: el 5 (el dragón entero). Comprobado en partida: sale bajo el enemigo y le hace daño.
 - **Oni Giri, retirado** (05-12-2026, por la noche, a petición): su entrada de `NAMED` y su arte, en `_retirado/onigiri/`.
-  Nadie lo tenía de técnica gratis ni en su `pool`; quien lo había comprado recupera lo que costó (`RETIRED`). Físico
+  Nadie lo tenía de técnica gratis ni en su `pool`; quien lo había comprado recupera lo que costó (`RETIRED`). Normal
   queda con 11. Novedades: «Kirin vuelve con un diseño nuevo» (con los dos cambios), y la de los seis Proyectiles rectos
   del 18-11-2026 pasa a «¡Cinco nuevas técnicas!», sin él (y la de los Meteoritos del 20-11-2026, a «Cuatro Meteoritos
   más», sin el Kirin de antes). Traducciones: `tools/i18n/<idioma>.part136.json` y `part137.json`.
@@ -4846,8 +4849,8 @@ blanca de Celestial, `_retirado\celestial-blanco\celestial.png`, que salió de l
   `ay` 0,61, `rw` 0,84. Icono: el 6. Mismo id (`onigiri`) y al final de `NAMED` (no cambia la técnica gratis de nadie);
   sale de `RETIRED`. Quien aún tenía comprado el de antes en un personaje que no es de Viento lo recupera por la regla
   de los tipos. Comprobado en partida: atrae a los enemigos de alrededor al centro y les hace daño cada segundo.
-- **Destello Negro, de Físico a Oscuro** (05-12-2026, por la noche, a petición). Era la técnica gratis de **Roger y
-  Shanks** (su favorita del `pool`; los dos son Físico): ahora empiezan con la primera de Físico, el **Kunai Gigante**,
+- **Destello Negro, de Normal a Oscuro** (05-12-2026, por la noche, a petición). Era la técnica gratis de **Roger y
+  Shanks** (su favorita del `pool`; los dos son Normal): ahora empiezan con la primera de Normal, el **Kunai Gigante**,
   y pasan a la lista de **Favoritas de otro tipo**. Quien lo había comprado para un personaje que no es de Oscuro
   recupera lo que costó (la regla de los tipos, en `migrate`; probado: 1.000 por técnica, una sola vez). Ninguna técnica
   gratis de un personaje de Oscuro cambia (la Bijudama va antes en `NAMED`). Novedades: «El Oni Giri vuelve como
@@ -5337,7 +5340,7 @@ suena (`xp`, `coin`, `ramen`; y `ticket`, hasta que se quitaron los tickets el 0
   - **Comprobado en partida** (05-12-2026), con Room a nivel 1 y Naruto: con 6 enemigos agrupados a 140 px, uno a 70
     px del grupo y otro a 160, el círculo sale sobre el grupo; los que estaban a su alcance (también el de 70 px, que
     entra en 1 s) quedan quietos y se juntan a ~26 px del centro, el de 160 no se mueve; cada uno recibe 6 golpes en
-    3 s (×0,75: Room es Físico contra Sakura, Física) y, al acabar, quedan libres y vuelven a moverse. Los seis,
+    3 s (×0,75: Room es Normal contra Sakura, Normal) y, al acabar, quedan libres y vuelven a moverse. Los seis,
     dibujados en 6 momentos con enemigos dentro.
 
 ### De los enemigos

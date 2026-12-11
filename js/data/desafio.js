@@ -29,7 +29,7 @@
   SS.CLIMA_MUL = { up: 1.3, down: 0.8 };
   // (desc: lo que se ve en la ventana del desafío, entero, para poder traducirlo)
   SS.CLIMAS = {
-    arena: { name: 'Tormenta de arena', color: '#e0a860', tipos: ['tierra', 'fisico'], desc: 'Hay tormenta de arena toda la partida: los golpes de Tierra y Físico, los tuyos y los de los enemigos, hacen un 30 % más de daño, y los de los demás tipos, un 20 % menos.' },
+    arena: { name: 'Tormenta de arena', color: '#e0a860', tipos: ['tierra', 'fisico'], desc: 'Hay tormenta de arena toda la partida: los golpes de Tierra y Normal, los tuyos y los de los enemigos, hacen un 30 % más de daño, y los de los demás tipos, un 20 % menos.' },
     calor: { name: 'Ola de calor', color: '#ff7a3a', tipos: ['fuego', 'luz'], desc: 'Hay una ola de calor toda la partida: los golpes de Fuego y Luz, los tuyos y los de los enemigos, hacen un 30 % más de daño, y los de los demás tipos, un 20 % menos.' },
     tormenta: { name: 'Tormenta eléctrica', color: '#ffd84a', tipos: ['electrico', 'viento'], desc: 'Hay tormenta eléctrica toda la partida: los golpes Eléctricos y de Viento, los tuyos y los de los enemigos, hacen un 30 % más de daño, y los de los demás tipos, un 20 % menos.' },
     diluvio: { name: 'Diluvio', color: '#4ac0ff', tipos: ['agua', 'natural'], desc: 'Diluvia toda la partida: los golpes de Agua y Natural, los tuyos y los de los enemigos, hacen un 30 % más de daño, y los de los demás tipos, un 20 % menos.' },
