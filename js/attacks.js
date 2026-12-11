@@ -4223,6 +4223,14 @@
       castSfx();
       return s.cd;
     },
+    // La recarga entera de la técnica a ahora (con la velocidad de casteo del personaje y su pasiva), en segundos: la que
+    // espera al ponerse activa por primera vez desde la reserva del Nexo Dimensional (js/game.js → nexoSwap). Las
+    // técnicas pasivas, que no se lanzan, 0
+    cdOf(G, a) {
+      const J = SS.JUTSU[a.id], pr = J && A[J.prof]; if (!pr || !pr.fire) return 0;
+      const s = stats(pr, a.lvl, G.S, J.base, J.cat); if (G.pasCast) G.pasCast(s, J);
+      return s.cd;
+    },
     // Al subir de nivel la técnica a (js/game.js, ya con su nivel nuevo): las que tienen algo que hacer en ese momento
     // (onLevel: las Armas orbitales sacan enseguida las armas nuevas, sin esperar a lanzarse otra vez)
     levelUp(G, a) {

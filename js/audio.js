@@ -198,6 +198,11 @@
     click: (t) => tone(1500, t, 0.03, 'square', 0.04),
     reveal: (t) => [72, 76, 79, 84].forEach((n, i) => tone(N(n), t + i * 0.04, 0.4, 'triangle', 0.13)),
     epic: (t) => [60, 67, 72, 76, 79, 84, 88].forEach((n, i) => tone(N(n), t + i * 0.07, 0.5, 'square', 0.08)),
+    // Nexo Dimensional (11-12-2026): nexo, al poner activa una técnica de la reserva (un tintineo de cristal que sube,
+    // corto); nexoFrag, al ganar un Fragmento de Nexo (un zumbido dimensional que sube, como el de la grieta, y encima un
+    // arpegio de cristal)
+    nexo: (t) => { tone(N(79), t, 0.12, 'triangle', 0.09); tone(N(86), t + 0.06, 0.2, 'triangle', 0.08); },
+    nexoFrag: (t) => { tone(180, t, 0.9, 'sine', 0.1, 900); tone(183, t, 0.9, 'sine', 0.08, 880); [72, 79, 84, 88, 91, 96].forEach((n, i) => tone(N(n), t + 0.35 + i * 0.07, 0.45, 'triangle', 0.1)); },
     chestHit: (t) => { noise(t, 0.08, 0.16, 500, 'bandpass'); tone(180, t, 0.08, 'triangle', 0.08, 120); },
     warn: (t) => tone(520, t, 0.12, 'sine', 0.035, 760),
     clank: (t) => { tone(1600 + Math.random() * 400, t, 0.04, 'square', 0.025); noise(t, 0.04, 0.04, 3000, 'highpass'); },

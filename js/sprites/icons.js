@@ -308,9 +308,12 @@
   // las Pruebas de Dominio (la ficha y los resultados). 11-12-2026; diseño del usuario (original en
   // assets/ui/src/icons/i_dominio.png). Sustituye al escudo provisional de Claude (i_dominio, arriba), que solo se ve en
   // un lienzo hasta que carga la ilustración
+  // i_nexo (el Fragmento de Nexo: un cristal morado con un remolino en el centro y esquirlas alrededor): el Nexo Dimensional
+  // (su cuadro en la barra de abajo de la partida, sus huecos aún cerrados, la pausa). 11-12-2026; diseño del usuario
+  // (original en assets/ui/src/icons/i_nexo.png; con su resplandor, para la animación al ganarlo, assets/ui/nexo/fragmento.png)
   const ART ={ ryo: 'assets/ui/icons/shurikoin.png', heart: 'assets/ui/icons/heart.png', ramen: 'assets/pickups/ramen-icono.png' };
   for (const k of ['normal', 'rara', 'legendaria', 'unica']) ART['k_' + k] = 'assets/tienda/llaves/' + k + '-icono.png';
-  for (const k of ['i_trophy', 'i_clock', 'i_skull', 'i_star', 'i_kurama', 'i_tipos', 'i_lock', 'i_sound', 'i_screen', 'i_pad', 'i_access', 'i_info', 'i_scroll', 'i_album', 'i_mission', 'i_ninja', 'i_vital', 'i_dice', 'i_bolt', 'i_gear', 'i_habilidades', 'i_pasivas', 'i_segundo', 'i_objeto', 'i_objsellos', 'i_reto', 'i_tecnicas', 'i_dominio']) ART[k] = 'assets/ui/icons/' + k + '.png';
+  for (const k of ['i_trophy', 'i_clock', 'i_skull', 'i_star', 'i_kurama', 'i_tipos', 'i_lock', 'i_sound', 'i_screen', 'i_pad', 'i_access', 'i_info', 'i_scroll', 'i_album', 'i_mission', 'i_ninja', 'i_vital', 'i_dice', 'i_bolt', 'i_gear', 'i_habilidades', 'i_pasivas', 'i_segundo', 'i_objeto', 'i_objsellos', 'i_reto', 'i_tecnicas', 'i_dominio', 'i_nexo']) ART[k] = 'assets/ui/icons/' + k + '.png';
   for (const k of ['a_naruto', 'a_onepiece', 'a_dragonball', 'a_jjk', 'a_blackclover', 'a_hxh']) ART[k] = 'assets/ui/anime/' + k + '.png';
   // v_voluntad (el pergamino con el sello del ojo: el emblema de las voluntades), v_sello (el Sello de Voluntad, el
   // medallón morado) y v_pack (el pack de tres, el pergamino abierto): diseños del usuario (09-12-2026, ver
