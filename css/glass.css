@@ -1722,7 +1722,7 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .res-dom .rm-new { color: #e6c8ff; }
 /* ---------- Ataque y Ataque Mágico (11-12-2026): etiquetas de categoría, siete estadísticas, pausa ---------- */
 .wd-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); } /* (2, 2 y 3: ver style.css) */
-.cw-mods > span { white-space: normal; text-align: center; } /* («▼ Ataque y Ataque Mágico −10 %» no cabe en una línea) */
+.cw-mods > span { white-space: normal; text-align: center; } /* (en una ficha estrecha, «▼ Ataque Mágico −10 %» puede no caber en una línea) */
 .cpill { border-radius: 999px; border-width: 1px; font-family: inherit; font-weight: 850; }
 .pz-stats > div { border-radius: 14px; background: rgba(0,0,0,.22); border: 1px solid var(--gl-line-2); }
 .pz-stats small { font-family: inherit; font-weight: 800; color: var(--tan); } .pz-stats b { font-family: inherit; font-weight: 900; color: var(--gold); }
@@ -1730,3 +1730,32 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .cd-stats > .st-atk:not(.w-up):not(.w-dn) b { color: #ff9a7a; } .cd-stats > .st-matk:not(.w-up):not(.w-dn) b { color: #c8a8ff; }
 .cd-esp { font-family: inherit; } .cd-esp small { font-weight: 800; color: var(--tan); } .cd-esp b { font-weight: 900; color: var(--cream, #fff); }
 .jchip.pz-tpas { border-color: color-mix(in srgb, var(--cat) 55%, transparent); }
+/* ---------- Voluntades 2.0 (11-12-2026): innata, adquirida y activa; las 43 en grupos ---------- */
+/* en la ficha: su innata y su adquirida, una al lado de la otra; la activa, encendida; la otra se activa gratis */
+.cw-tag.adq { color: #fff; background: rgba(150,80,255,.45); border-color: rgba(214,186,255,.5); }
+.cw-src { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+.cw-s { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; padding: 5px 6px 6px; font: inherit; color: var(--cream); cursor: pointer;
+  border-radius: 12px; background: rgba(255,255,255,.045); border: 1px solid var(--gl-line-2); transition: background .18s var(--ease), border-color .18s var(--ease); }
+.cw-s small { font-size: 10px; font-weight: 800; color: var(--tan); text-transform: uppercase; letter-spacing: .05em; }
+.cw-s b { max-width: 100%; font-size: 12.5px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cw-s:not(.on):not(:disabled):hover { background: rgba(255,255,255,.09); border-color: rgba(200,160,255,.6); }
+.cw-s.on { cursor: default; border-color: rgba(200,160,255,.85); background: radial-gradient(100% 90% at 50% 0%, rgba(150,80,255,.32), transparent 80%), rgba(255,255,255,.06); }
+.cw-s.on b { color: var(--gold); }
+.cw-s:disabled { cursor: default; opacity: .55; }
+/* en la ventana: un título por grupo (▲ la estadística que suben), las etiquetas arriba de cada tarjeta y, a la derecha,
+   su innata y su adquirida */
+.wd-gh { grid-column: 1 / -1; display: flex; align-items: center; gap: 5px; margin-top: 4px; padding: 0 2px; font-size: 11px; font-weight: 900; color: var(--tan); text-transform: uppercase; letter-spacing: .06em; }
+.wd-gh:first-child { margin-top: 0; }
+.wd-gh i { font-style: normal; color: var(--green); font-size: .85em; }
+.wd-gh::after { content: ''; flex: 1; height: 1px; background: var(--gl-line-2); }
+.wv-tags { position: absolute; top: 4px; left: 4px; right: 4px; display: flex; justify-content: flex-end; gap: 3px; }
+.wv-tags .wv-tag { position: static; flex: none; }
+/* (los nombres largos, «Despertar Espiritual», en dos líneas en vez de cortados) */
+.wd-grid .wv > b { white-space: normal; text-wrap: balance; line-height: 1.15; }
+.cw-s b { white-space: normal; text-wrap: balance; line-height: 1.2; }
+.wv-tag.adq { color: #fff; background: rgba(150,80,255,.55); border-color: rgba(214,186,255,.5); }
+.wd-src { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.wd-src > span { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 6px; border-radius: 12px; background: rgba(0,0,0,.2); border: 1px solid var(--gl-line-2); }
+.wd-src small { font-size: 10px; font-weight: 800; color: var(--tan); text-transform: uppercase; letter-spacing: .05em; }
+.wd-src b { font-size: 13px; font-weight: 900; }
+@media (max-height: 560px) { .wd-src > span { padding: 3px 5px; } .wd-src b { font-size: 12px; } }

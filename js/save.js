@@ -43,7 +43,8 @@
       // 09-12-2026; ver Save.sealed), objeto (el objeto con el que empieza la partida, con el Objeto inicial, desde el
       // 10-12-2026; ver Save.startObj), training (sus mejoras del Entrenamiento,
       // { id: nivel }), techs (las técnicas iniciales que ha comprado; la gratis no va aquí), will (la voluntad que le
-      // ha despertado con un Sello de Voluntad, desde el 09-12-2026; sin ella, la innata: SS.willOf) y tecnicas (las
+      // ha despertado con un Sello de Voluntad, desde el 09-12-2026: desde el 11-12-2026, su voluntad adquirida, activa
+      // salvo con willInn, que ha vuelto a la innata: SS.willOf) y tecnicas (las
       // técnicas que ha aprendido con Pergaminos de Técnicas, desde el 10-12-2026; ver Save.usePerg) y dom (el progreso
       // de su Prueba de Dominio, desde el 11-12-2026: { s, n, set, p }; ver js/data/dominio.js y Save.dom): ver charState
       chars: SS.STARTER && SS.CHARS[SS.STARTER] ? { [SS.STARTER]: { owned: true, rank: 0, loadout: SS.CHARS[SS.STARTER].start.slice(), training: {}, techs: [] } } : {},
@@ -128,6 +129,13 @@
     // la innata)
     d.sellos = Math.max(0, Math.floor(+d.sellos || 0));
     for (const id in d.chars || {}) { const c = d.chars[id]; if (c && c.will !== undefined && !(SS.VOL && SS.VOL[c.will])) delete c.will; }
+    // (Voluntades 2.0, 11-12-2026: la que despertó con un sello pasa a ser su voluntad adquirida, y sigue activa. Si es la
+    // misma que su innata nueva, no hace falta guardarla; willInn, volver a la innata, solo con una adquirida)
+    for (const id in d.chars || {}) {
+      const c = d.chars[id]; if (!c || !SS.willInnate) continue;
+      if (c.will !== undefined && c.will === SS.willInnate(id)) delete c.will;
+      if (c.will === undefined || !c.willInn) delete c.willInn; else c.willInn = 1;
+    }
     for (const k in d.keys) if (!SS.KEY[k]) delete d.keys[k];
     // (Objetos, 10-12-2026: las cuentas de antes empiezan sin ninguno. Si uno deja de existir, se devuelve lo que costó, y
     // el personaje que lo llevaba elegido se queda sin objeto)
@@ -507,18 +515,35 @@
       this.data.sellos = this.sellos() + it.n; this.persist();
       return it.n;
     },
-    // la voluntad que tiene ahora el personaje id (la elegida o, si no, la innata)
+    // la voluntad activa del personaje id (la adquirida, salvo que haya vuelto a la innata) y la adquirida (la última que
+    // despertó con un sello; null si no tiene). Voluntades 2.0, 11-12-2026: ver js/data/voluntades.js
     willOf(id) { return SS.willOf(id, this.data.chars[id]); },
-    // le despierta la voluntad wid gastando un Sello de Voluntad. Solo a un personaje que se tiene, por una distinta de la
-    // que ya tiene y que se pueda elegir (SS.willBlocked). Devuelve { ok, msg }
+    willAdq(id) { return SS.willAdq(id, this.data.chars[id]); },
+    // le despierta la voluntad wid gastando un Sello de Voluntad: pasa a ser su voluntad adquirida (sustituye a la de
+    // antes) y la activa. Solo fuera de las partidas, a un personaje que se tiene, por una que no sea ni su innata ni su
+    // adquirida (esas se activan gratis: useWill) y que se pueda elegir (SS.willBlocked). Devuelve { ok, msg }
     setWill(id, wid) {
       const c = this.data.chars[id], V = SS.VOL[wid];
       if (!c || !c.owned || !V) return { ok: false, msg: 'No puedes cambiar la voluntad de este personaje.' };
-      if (this.willOf(id) === wid) return { ok: false, msg: 'Ya tiene esa voluntad.' };
+      if (SS.UI && SS.UI.game && SS.UI.game()) return { ok: false, msg: 'La voluntad solo se puede cambiar fuera de las partidas.' };
+      if (wid === SS.willInnate(id)) return { ok: false, msg: 'Es su voluntad innata: la puedes activar gratis.' };
+      if (wid === this.willAdq(id)) return { ok: false, msg: 'Ya es su voluntad adquirida: la puedes activar gratis.' };
       const why = SS.willBlocked(id, wid); if (why) return { ok: false, msg: why };
       if (this.sellos() < 1) return { ok: false, msg: 'Necesitas un Sello de Voluntad.' };
       this.data.sellos--;
-      if (wid === SS.willInnate(id)) delete c.will; else c.will = wid;
+      c.will = wid; delete c.willInn;
+      this.persist();
+      return { ok: true };
+    },
+    // activa gratis su voluntad innata o su adquirida (wid), fuera de las partidas. Devuelve { ok, msg }
+    useWill(id, wid) {
+      const c = this.data.chars[id], adq = this.willAdq(id);
+      if (!c || !c.owned) return { ok: false, msg: 'No puedes cambiar la voluntad de este personaje.' };
+      if (SS.UI && SS.UI.game && SS.UI.game()) return { ok: false, msg: 'La voluntad solo se puede cambiar fuera de las partidas.' };
+      if (wid === this.willOf(id)) return { ok: false, msg: 'Ya es su voluntad activa.' };
+      if (wid === SS.willInnate(id) && adq) c.willInn = 1;
+      else if (wid === adq) delete c.willInn;
+      else return { ok: false, msg: 'Solo puedes alternar gratis entre su voluntad innata y la adquirida.' };
       this.persist();
       return { ok: true };
     },
