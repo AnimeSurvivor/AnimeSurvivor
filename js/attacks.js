@@ -309,7 +309,7 @@
   // segundo; con Manos ágiles a su tope, 50, la más rápida va a ~0,1 s: no se llega). Hasta el 21-11-2026 era 0,18 s
   const MIN_CD = 0.05;
   function stats(A, lvl, S, own) {
-    const b = Object.assign({}, A.base, own || {}), add = { n: 0, cast: 0, dmg: 0, len: 0, w: 0, area: 0, bounce: 0, spd: 0, seek: 0, dur: 0, atk: 0, jump: 0, rot: 0, size: 0, pull: 0 };
+    const b = Object.assign({}, A.base, own || {}), add = { n: 0, cast: 0, dmg: 0, len: 0, w: 0, area: 0, bounce: 0, spd: 0, seek: 0, dur: 0, atk: 0, jump: 0, rot: 0, size: 0, pull: 0, pierce: 0 };
     for (let i = 0; i < Math.min(lvl, A.levels.length); i++) for (const k in A.levels[i]) add[k] += A.levels[i][k];
     const s = Object.assign({}, b);
     s.n = (b.n || 1) + add.n;
@@ -327,6 +327,8 @@
     if (b.size) s.size = b.size * (1 + add.size); // (tamaño de lo que golpea; solo lo mejoran las Armas orbitales)
     if (b.pull) s.pull = b.pull * (1 + add.pull); // (fuerza de atracción del Ataque en círculo a distancia)
     s.bounce = (b.bounce || 0) + add.bounce;
+    // (enemigos que atraviesa antes de detenerse: solo los perfiles que lo llevan en su base, el Proyectil recto)
+    if (b.pierce !== undefined) s.pierce = b.pierce + add.pierce;
     return s;
   }
   // altura del cuerpo de un objetivo (los proyectiles le apuntan ahí)
@@ -433,7 +435,8 @@
   }
   // Un proyectil que sale lejos de quien lo lanza golpea al salir a lo que haya entre (x0, y0) y donde aparece, como si
   // lo hubiera recorrido (del más cercano al más lejano; si no atraviesa, solo al primero, y se acaba ahí): así los
-  // enemigos pegados al personaje siguen recibiendo. Si una meseta lo corta antes, se acaba en ella
+  // enemigos pegados al personaje siguen recibiendo. Si una meseta lo corta antes, se acaba en ella. (propsFree: los
+  // elementos pequeños que se rompen, la hierba y demás, no le gastan perforación: el Proyectil recto los rompe y sigue)
   function sweepOut(G, p, x0, y0) {
     const h = p.h === undefined ? 12 : p.h, clip = G.world.rayClip(x0, y0 + h, p.x, p.y + h);
     if (clip < 1) { p.x = x0 + (p.x - x0) * clip; p.y = y0 + (p.y - y0) * clip; p.life = 0; }
@@ -452,7 +455,7 @@
       // (el impacto, donde le alcanza)
       p.x = x0 + ux * Math.max(0, d); p.y = y0 + uy * Math.max(0, d);
       if (p.onHit) p.onHit(G, p, e); else G.hitEnemy(e, p.dmg, { src: p.src, tipo: p.tipo });
-      if (p.pierce !== undefined && --p.pierce < 0) { p.life = 0; return; } // (se acaba ahí: su impacto, en onEnd)
+      if (p.pierce !== undefined && !(e.prop && p.propsFree) && --p.pierce < 0) { p.life = 0; return; } // (se acaba ahí: su impacto, en onEnd)
       p.x = ex; p.y = ey0;
     }
   }
@@ -479,23 +482,25 @@
   const A = {};
 
   // ---------- JUGADOR · Proyectil recto ----------
-  // Proyectil que va recto hacia el enemigo más cercano y atraviesa a todos los enemigos que toca (en todos sus niveles;
-  // daña una vez a cada uno y solo lo paran los edificios). 1 → 3 → 5 proyectiles: los nuevos salen en diagonal,
+  // Proyectil que va recto hacia el enemigo más cercano y se detiene en el primer enemigo al que golpea (desde el
+  // 11-12-2026, a petición de Sergio; antes atravesaba a todos en todos sus niveles). pierce: los enemigos que atraviesa
+  // antes de detenerse (0 al empezar; +1 en el nivel 4 y +2 más en el 5: atraviesa a 3 y se detiene en el 4.º; la Unión
+  // Diabólica suma otros 2, ver addProj en js/game.js). Los edificios lo paran igual. 1 → 3 → 5 proyectiles: los nuevos salen en diagonal,
   // abiertos en cono alrededor del primero, y se van separando a medida que avanzan (spread: radianes entre uno y el
   // siguiente; 0,16, un 20 % más juntos que los 0,2 de antes). size: radio con el que golpea.
   // range: distancia de activación (se lanza si hay un enemigo a esa distancia como mucho) · reach: hasta dónde llega.
   // (Tuvo puntería automática, que se quitó: van rectos.)
   A.recto = {
     name: 'Proyectil recto', who: 'jugador', tag: 'Proyectil', color: '#ffb43a', gesture: true,
-    desc: 'Un proyectil recto hacia el enemigo más cercano que atraviesa a los enemigos; con las mejoras, más proyectiles abiertos en cono.',
-    base: { dmg: 12, cd: 1.2, n: 1, spd: 210, range: 390, reach: 510, size: 4, spread: 0.16 }, // (range y reach: +50 %, antes 260 y 340)
-    levels: [{}, { n: 2 }, { cast: 0.1 }, { n: 2 }, { dmg: 0.25 }],
+    desc: 'Un proyectil recto hacia el enemigo más cercano que se detiene en el primer enemigo al que golpea; con las mejoras, más proyectiles abiertos en cono que atraviesan enemigos.',
+    base: { dmg: 12, cd: 1.2, n: 1, spd: 210, range: 390, reach: 510, size: 4, spread: 0.16, pierce: 0 }, // (range y reach: +50 %, antes 260 y 340)
+    levels: [{}, { n: 2 }, { cast: 0.1 }, { n: 2, pierce: 1 }, { dmg: 0.25, pierce: 2 }],
     t: [
-      'Lanza un proyectil recto hacia el enemigo más cercano que atraviesa a los enemigos.',
+      'Lanza un proyectil recto hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
       '+2 proyectiles, que salen en diagonal formando un cono (3 en total).',
       '+10% de velocidad de lanzamiento.',
-      '+2 proyectiles en el cono (5 en total).',
-      '+25% de potencia.',
+      '+2 proyectiles en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+      '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
     ],
     parts: { proj: 'el proyectil en vuelo, durante todo su recorrido (mirando a la derecha: gira hacia donde va)', hit: 'el impacto al dar a un enemigo' },
     art: {},
@@ -510,7 +515,7 @@
         // lo golpea al salir (sweepOut)
         const a = a0 + (i - (s.n - 1) / 2) * s.spread, t = Math.max(6, launchDist(G, P, P.x, y0, a, ext));
         const p = G.addProj(Object.assign(tag(J, 'proj'), { x: P.x + Math.cos(a) * t, y: y0 + Math.sin(a) * t, a, vx: Math.cos(a) * s.spd, vy: Math.sin(a) * s.spd,
-          r: s.size, dmg: s.dmg, life: Math.max(0.05, (s.reach - t) / s.spd), h: 12, onHit: pierceHit }));
+          r: s.size, dmg: s.dmg, life: Math.max(0.05, (s.reach - t) / s.spd), h: 12, pierce: s.pierce || 0, propsFree: true, onHit: pierceHit }));
         sweepOut(G, p, P.x, y0);
       }
       return true; // (su sonido, el de lanzar técnicas: castSfx, en SS.Weapons)
@@ -2027,7 +2032,8 @@
     G.addFx({ type: 'atk', prof: p.prof, part: 'hit', art: p.art, color: p.color, x: foot ? e.x : p.x, y: foot ? e.y : p.y, a: p.a, life: (h && h.dur) || 0.2, hitFx: true, max: p.max });
   };
   function impact(G, p) { if (p.hit && p.hit.size) hitFx(G, p); }
-  // golpe de un proyectil que atraviesa (sin `pierce`, no se detiene): daña y pone su impacto en cada enemigo que toca
+  // golpe de un proyectil: daña y pone su impacto en cada enemigo que toca (sin `pierce`, atraviesa a todos; con él, se
+  // detiene al agotarlo: ver updateProj en js/game.js y sweepOut)
   function pierceHit(G, p, e) { G.hitEnemy(e, p.dmg, { src: p.src, tipo: p.tipo }); hitFx(G, p, e); }
 
   for (const id in A) A[id].id = id;
@@ -2063,14 +2069,14 @@
     // unos 28) y golpea con un radio de 8 px (el del perfil, 4, es para un proyectil pequeño).
     rasenshuriken: {
       name: 'Rasen Shuriken', prof: 'recto', color: '#4ab4ff', icon: 'assets/attacks/rasenshuriken/icono.png',
-      desc: 'Un shuriken de viento que se forma al salir de la mano y vuela recto hacia el enemigo más cercano, atravesando a los enemigos.',
+      desc: 'Un shuriken de viento que se forma al salir de la mano y vuela recto hacia el enemigo más cercano, deteniéndose en el primer enemigo al que golpea.',
       base: { size: 8 },
       t: [
-        'Lanza un Rasen Shuriken recto hacia el enemigo más cercano que atraviesa a los enemigos.',
+        'Lanza un Rasen Shuriken recto hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
         '+2 Rasen Shuriken, que salen en diagonal formando un cono (3 en total).',
         '+10% de velocidad de lanzamiento.',
-        '+2 Rasen Shuriken en el cono (5 en total).',
-        '+25% de potencia.',
+        '+2 Rasen Shuriken en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+        '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
       ],
       art: { proj: { src: 'assets/attacks/rasenshuriken/proj.png', cols: 5, rows: 2, w: 34, ax: 0.519, ay: 0.5064, rot: true, phases: [[0, 4, 0.2], [5, 9]] } },
     },
@@ -2082,14 +2088,14 @@
     // entera, unos 23 a 27) y golpea con un radio de 10 px.
     bijudama: {
       name: 'Bijudama', prof: 'recto', color: '#9b4dff', icon: 'assets/attacks/bijudama/icono.png',
-      desc: 'Una esfera de chakra oscuro que se forma entre rayos y vuela recta hacia el enemigo más cercano, atravesando a los enemigos.',
+      desc: 'Una esfera de chakra oscuro que se forma entre rayos y vuela recta hacia el enemigo más cercano, deteniéndose en el primer enemigo al que golpea.',
       base: { size: 10 },
       t: [
-        'Lanza una Bijudama recta hacia el enemigo más cercano que atraviesa a los enemigos.',
+        'Lanza una Bijudama recta hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
         '+2 Bijudamas, que salen en diagonal formando un cono (3 en total).',
         '+10% de velocidad de lanzamiento.',
-        '+2 Bijudamas en el cono (5 en total).',
-        '+25% de potencia.',
+        '+2 Bijudamas en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+        '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
       ],
       art: { proj: { src: 'assets/attacks/bijudama/proj.png', cols: 5, rows: 2, w: 33, phases: [[0, 4, 0.25], [5, 9]] } },
     },
@@ -2103,14 +2109,14 @@
     // Mide 46 px del juego de celda (el kunai, unos 28 de largo) y golpea con un radio de 8 px.
     kunaigigante: {
       name: 'Kunai Gigante', prof: 'recto', color: '#9a4aff', icon: 'assets/attacks/kunaigigante/icono.png',
-      desc: 'Un kunai enorme cargado de energía morada que gira al salir de la mano y vuela recto hacia el enemigo más cercano, atravesando a los enemigos.',
+      desc: 'Un kunai enorme cargado de energía morada que gira al salir de la mano y vuela recto hacia el enemigo más cercano, deteniéndose en el primer enemigo al que golpea.',
       base: { size: 8 },
       t: [
-        'Lanza un Kunai Gigante recto hacia el enemigo más cercano que atraviesa a los enemigos.',
+        'Lanza un Kunai Gigante recto hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
         '+2 Kunai Gigantes, que salen en diagonal formando un cono (3 en total).',
         '+10% de velocidad de lanzamiento.',
-        '+2 Kunai Gigantes en el cono (5 en total).',
-        '+25% de potencia.',
+        '+2 Kunai Gigantes en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+        '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
       ],
       art: { proj: { src: 'assets/attacks/kunaigigante/proj.png', cols: 5, rows: 2, w: 46, ax: 0.6, ay: 0.562, rot: true, phases: [[0, 4, 0.2], [5, 8, 2.08, 12], [9, 9]] } },
     },
@@ -2128,14 +2134,14 @@
     // del juego de celda (el rayo, unos 32 de largo) y golpea con un radio de 9 px.
     chidori: {
       name: 'Chidori', prof: 'recto', color: '#4a9bff', icon: 'assets/attacks/chidori/icono.png',
-      desc: 'Un rayo de chakra eléctrico azul que chisporrotea al salir de la mano y vuela recto hacia el enemigo más cercano, atravesando a los enemigos.',
+      desc: 'Un rayo de chakra eléctrico azul que chisporrotea al salir de la mano y vuela recto hacia el enemigo más cercano, deteniéndose en el primer enemigo al que golpea.',
       base: { size: 9 },
       t: [
-        'Lanza un Chidori recto hacia el enemigo más cercano que atraviesa a los enemigos.',
+        'Lanza un Chidori recto hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
         '+2 Chidori, que salen en diagonal formando un cono (3 en total).',
         '+10% de velocidad de lanzamiento.',
-        '+2 Chidori en el cono (5 en total).',
-        '+25% de potencia.',
+        '+2 Chidori en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+        '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
       ],
       art: { proj: { src: 'assets/attacks/chidori/proj.png', cols: 5, rows: 2, w: 34, ax: 0.97, ay: 0.458, rot: true, phases: [[0, 3, 0.25], [4, 6, 1.93, 12], [7, 9]] } },
     },
@@ -2150,14 +2156,14 @@
     // donde está el proyectil).
     flechadefuego: {
       name: 'Flecha de Fuego', prof: 'recto', color: '#ff6a1a', icon: 'assets/attacks/flechadefuego/icono.png',
-      desc: 'Una flecha de llamas que vuela recta hacia el enemigo más cercano, atravesando a los enemigos y dejando en cada uno una columna de fuego.',
+      desc: 'Una flecha de llamas que vuela recta hacia el enemigo más cercano, deteniéndose en el primer enemigo al que golpea y dejando una columna de fuego en cada enemigo que alcanza.',
       base: { size: 7 },
       t: [
-        'Lanza una Flecha de Fuego recta hacia el enemigo más cercano que atraviesa a los enemigos.',
+        'Lanza una Flecha de Fuego recta hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
         '+2 Flechas de Fuego, que salen en diagonal formando un cono (3 en total).',
         '+10% de velocidad de lanzamiento.',
-        '+2 Flechas de Fuego en el cono (5 en total).',
-        '+25% de potencia.',
+        '+2 Flechas de Fuego en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+        '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
       ],
       art: {
         proj: { src: 'assets/attacks/flechadefuego/proj.png', cols: 5, rows: 1, w: 40, ax: 0.973, ay: 0.47, rot: true, phases: [[0, 2, 0.2], [3, 4, 0, 8]] },
@@ -2169,14 +2175,14 @@
     // un radio de 10 px.
     katon: {
       name: 'Katon', prof: 'recto', color: '#ff7a1a', icon: 'assets/attacks/katon/icono.png',
-      desc: 'Una gran bola de fuego que crece al salir de la mano y vuela recta hacia el enemigo más cercano, atravesando a los enemigos.',
+      desc: 'Una gran bola de fuego que crece al salir de la mano y vuela recta hacia el enemigo más cercano, deteniéndose en el primer enemigo al que golpea.',
       base: { size: 10 },
       t: [
-        'Lanza un Katon recto hacia el enemigo más cercano que atraviesa a los enemigos.',
+        'Lanza un Katon recto hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
         '+2 Katon, que salen en diagonal formando un cono (3 en total).',
         '+10% de velocidad de lanzamiento.',
-        '+2 Katon en el cono (5 en total).',
-        '+25% de potencia.',
+        '+2 Katon en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+        '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
       ],
       art: { proj: { src: 'assets/attacks/katon/proj.png', cols: 5, rows: 2, w: 36, ax: 0.977, ay: 0.53, rot: true, phases: [[0, 4, 0.3], [5, 9, 0, 12]] } },
     },
@@ -2188,14 +2194,14 @@
     // golpea con un radio de 9 px.
     rafagadeki: {
       name: 'Ráfaga de Ki', prof: 'recto', color: '#ffc82a', icon: 'assets/attacks/rafagadeki/icono.png',
-      desc: 'Una ráfaga de energía amarilla que se concentra en la mano y sale disparada recta hacia el enemigo más cercano, atravesando a los enemigos.',
+      desc: 'Una ráfaga de energía amarilla que se concentra en la mano y sale disparada recta hacia el enemigo más cercano, deteniéndose en el primer enemigo al que golpea.',
       base: { size: 9 },
       t: [
-        'Lanza una Ráfaga de Ki recta hacia el enemigo más cercano que atraviesa a los enemigos.',
+        'Lanza una Ráfaga de Ki recta hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
         '+2 Ráfagas de Ki, que salen en diagonal formando un cono (3 en total).',
         '+10% de velocidad de lanzamiento.',
-        '+2 Ráfagas de Ki en el cono (5 en total).',
-        '+25% de potencia.',
+        '+2 Ráfagas de Ki en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+        '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
       ],
       art: { proj: { src: 'assets/attacks/rafagadeki/proj.png', cols: 5, rows: 2, w: 34, ax: 0.97, ay: 0.423, rot: true, phases: [[0, 2, 0.2], [3, 9, 0, 12]] } },
     },
@@ -2204,14 +2210,14 @@
     // juego de celda (el tajo, unos 34 de largo) y golpea con un radio de 9 px.
     tajoantimagia: {
       name: 'Tajo Antimagia', prof: 'recto', color: '#d0143c', icon: 'assets/attacks/tajoantimagia/icono.png',
-      desc: 'Un tajo de energía negra y roja que se forma en un remolino y vuela recto hacia el enemigo más cercano, atravesando a los enemigos.',
+      desc: 'Un tajo de energía negra y roja que se forma en un remolino y vuela recto hacia el enemigo más cercano, deteniéndose en el primer enemigo al que golpea.',
       base: { size: 9 },
       t: [
-        'Lanza un Tajo Antimagia recto hacia el enemigo más cercano que atraviesa a los enemigos.',
+        'Lanza un Tajo Antimagia recto hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
         '+2 Tajos Antimagia, que salen en diagonal formando un cono (3 en total).',
         '+10% de velocidad de lanzamiento.',
-        '+2 Tajos Antimagia en el cono (5 en total).',
-        '+25% de potencia.',
+        '+2 Tajos Antimagia en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+        '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
       ],
       art: { proj: { src: 'assets/attacks/tajoantimagia/proj.png', cols: 5, rows: 2, w: 36, ax: 0.976, ay: 0.503, rot: true, phases: [[0, 2, 0.2], [3, 6, 1.98, 10], [7, 9]] } },
     },
@@ -2225,14 +2231,14 @@
     // 40 px del juego de celda (el chorro, unos 36 de largo) y golpea con un radio de 9 px.
     alientodesalamander: {
       name: 'Aliento de Salamander', prof: 'recto', color: '#ff5a1a', icon: 'assets/attacks/alientodesalamander/icono.png',
-      desc: 'Un remolino de llamas se concentra en la boca y sale como un chorro de fuego recto hacia el enemigo más cercano, atravesando a los enemigos.',
+      desc: 'Un remolino de llamas se concentra en la boca y sale como un chorro de fuego recto hacia el enemigo más cercano, deteniéndose en el primer enemigo al que golpea.',
       base: { size: 9 },
       t: [
-        'Lanza un Aliento de Salamander recto hacia el enemigo más cercano que atraviesa a los enemigos.',
+        'Lanza un Aliento de Salamander recto hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
         '+2 Alientos de Salamander, que salen en diagonal formando un cono (3 en total).',
         '+10% de velocidad de lanzamiento.',
-        '+2 Alientos de Salamander en el cono (5 en total).',
-        '+25% de potencia.',
+        '+2 Alientos de Salamander en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+        '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
       ],
       art: { proj: { src: 'assets/attacks/alientodesalamander/proj.png', cols: 5, rows: 2, w: 40, ax: 0.936, ay: 0.5, rot: true, phases: [[0, 4, 0.25], [5, 7, 1.93, 10], [8, 9]] } },
     },
@@ -2242,14 +2248,14 @@
     // largo) y golpea con un radio de 6 px.
     dobleametralladora: {
       name: 'Doble Ametralladora', prof: 'recto', color: '#ffb020', icon: 'assets/attacks/dobleametralladora/icono.png',
-      desc: 'Un fogonazo dispara una bala dorada recta hacia el enemigo más cercano, que atraviesa a los enemigos.',
+      desc: 'Un fogonazo dispara una bala dorada recta hacia el enemigo más cercano, que se detiene en el primer enemigo al que golpea.',
       base: { size: 6 },
       t: [
-        'Dispara una bala de la Doble Ametralladora recta hacia el enemigo más cercano que atraviesa a los enemigos.',
+        'Dispara una bala de la Doble Ametralladora recta hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
         '+2 balas, que salen en diagonal formando un cono (3 en total).',
         '+10% de velocidad de lanzamiento.',
-        '+2 balas en el cono (5 en total).',
-        '+25% de potencia.',
+        '+2 balas en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+        '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
       ],
       art: { proj: { src: 'assets/attacks/dobleametralladora/proj.png', cols: 5, rows: 2, w: 34, ax: 0.937, ay: 0.5, rot: true, phases: [[0, 4, 0.2], [5, 9]] } },
     },
@@ -2258,14 +2264,14 @@
     // 0,25 s). Celda de 223 × 313 px; 44 px del juego de celda (la flecha, unos 38 de largo) y golpea con un radio de 8.
     flechadesusanoo: {
       name: 'Flecha de Susanoo', prof: 'recto', color: '#b04aff', icon: 'assets/attacks/flechadesusanoo/icono.png',
-      desc: 'Una flecha de energía morada envuelta en llamas oscuras que vuela recta hacia el enemigo más cercano, atravesando a los enemigos.',
+      desc: 'Una flecha de energía morada envuelta en llamas oscuras que vuela recta hacia el enemigo más cercano, deteniéndose en el primer enemigo al que golpea.',
       base: { size: 8 },
       t: [
-        'Lanza una Flecha de Susanoo recta hacia el enemigo más cercano que atraviesa a los enemigos.',
+        'Lanza una Flecha de Susanoo recta hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
         '+2 Flechas de Susanoo, que salen en diagonal formando un cono (3 en total).',
         '+10% de velocidad de lanzamiento.',
-        '+2 Flechas de Susanoo en el cono (5 en total).',
-        '+25% de potencia.',
+        '+2 Flechas de Susanoo en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+        '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
       ],
       art: { proj: { src: 'assets/attacks/flechadesusanoo/proj.png', cols: 5, rows: 2, w: 44, ax: 0.942, ay: 0.5, rot: true, phases: [[0, 4, 0.25], [5, 8, 1.93, 10], [9, 9]] } },
     },
@@ -2275,14 +2281,14 @@
     // un radio de 10 px.
     pheasantbeak: {
       name: 'Pheasant Beak', prof: 'recto', color: '#4ab4ff', icon: 'assets/attacks/pheasantbeak/icono.png',
-      desc: 'Un ave de hielo azul que se forma de cristales y vuela recta hacia el enemigo más cercano, atravesando a los enemigos.',
+      desc: 'Un ave de hielo azul que se forma de cristales y vuela recta hacia el enemigo más cercano, deteniéndose en el primer enemigo al que golpea.',
       base: { size: 10 },
       t: [
-        'Lanza un Pheasant Beak recto hacia el enemigo más cercano que atraviesa a los enemigos.',
+        'Lanza un Pheasant Beak recto hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
         '+2 Pheasant Beak, que salen en diagonal formando un cono (3 en total).',
         '+10% de velocidad de lanzamiento.',
-        '+2 Pheasant Beak en el cono (5 en total).',
-        '+25% de potencia.',
+        '+2 Pheasant Beak en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+        '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
       ],
       art: { proj: { src: 'assets/attacks/pheasantbeak/proj.png', cols: 5, rows: 2, w: 44, ax: 0.939, ay: 0.5, rot: true, flip: true, phases: [[0, 4, 0.25], [5, 7, 1.93, 8], [8, 9]] } },
     },
@@ -3989,14 +3995,14 @@
     // 218 × 116; 50 px del juego de celda (la aguja con su estela, unos 38 de largo). Icono: el 6.
     agujasdemanipulacion: {
       name: 'Agujas de Manipulación', prof: 'recto', color: '#a040e0', icon: 'assets/attacks/agujasdemanipulacion/icono.png',
-      desc: 'Una aguja de Nen con la cabeza dorada que deja una estela morada y vuela recta hacia el enemigo más cercano, atravesando a los enemigos.',
+      desc: 'Una aguja de Nen con la cabeza dorada que deja una estela morada y vuela recta hacia el enemigo más cercano, deteniéndose en el primer enemigo al que golpea.',
       base: { size: 7 },
       t: [
-        'Lanza una Aguja de Manipulación recta hacia el enemigo más cercano que atraviesa a los enemigos.',
+        'Lanza una Aguja de Manipulación recta hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
         '+2 Agujas de Manipulación, que salen en diagonal formando un cono (3 en total).',
         '+10% de velocidad de lanzamiento.',
-        '+2 Agujas de Manipulación en el cono (5 en total).',
-        '+25% de potencia.',
+        '+2 Agujas de Manipulación en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+        '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
       ],
       art: { proj: { src: 'assets/attacks/agujasdemanipulacion/proj.png', cols: 5, rows: 2, w: 50, ax: 0.888, ay: 0.5, rot: true, phases: [[0, 4, 0.25], [5, 6, -0.25, 8], [7, 9]] } },
     },
@@ -4005,14 +4011,14 @@
     // Celda de 166 × 127; 44 px del juego de celda (la lanza con su estela, unos 36 de largo). Icono: el 6.
     iceblockpartisan: {
       name: 'Ice Block Partisan', prof: 'recto', color: '#5aa8ff', icon: 'assets/attacks/iceblockpartisan/icono.png',
-      desc: 'Una lanza de hielo que sale de una nube helada y vuela recta hacia el enemigo más cercano, atravesando a los enemigos.',
+      desc: 'Una lanza de hielo que sale de una nube helada y vuela recta hacia el enemigo más cercano, deteniéndose en el primer enemigo al que golpea.',
       base: { size: 8 },
       t: [
-        'Lanza un Ice Block Partisan recto hacia el enemigo más cercano que atraviesa a los enemigos.',
+        'Lanza un Ice Block Partisan recto hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
         '+2 Ice Block Partisan, que salen en diagonal formando un cono (3 en total).',
         '+10% de velocidad de lanzamiento.',
-        '+2 Ice Block Partisan en el cono (5 en total).',
-        '+25% de potencia.',
+        '+2 Ice Block Partisan en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+        '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
       ],
       art: { proj: { src: 'assets/attacks/iceblockpartisan/proj.png', cols: 5, rows: 2, w: 44, ax: 0.913, ay: 0.5, rot: true, phases: [[0, 4, 0.25], [5, 9]] } },
     },
@@ -4021,14 +4027,14 @@
     // del juego de celda (la onda, unos 30 de ancho y de alto: en cono, 5 más grandes parecían un muro). Icono: el 6.
     karategyojin: {
       name: 'Karate Gyojin', prof: 'recto', color: '#2a8aff', icon: 'assets/attacks/karategyojin/icono.png',
-      desc: 'Una onda de agua que se arremolina en el puño y sale recta hacia el enemigo más cercano, atravesando a los enemigos.',
+      desc: 'Una onda de agua que se arremolina en el puño y sale recta hacia el enemigo más cercano, deteniéndose en el primer enemigo al que golpea.',
       base: { size: 11 },
       t: [
-        'Lanza una onda de Karate Gyojin recta hacia el enemigo más cercano que atraviesa a los enemigos.',
+        'Lanza una onda de Karate Gyojin recta hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
         '+2 ondas de Karate Gyojin, que salen en diagonal formando un cono (3 en total).',
         '+10% de velocidad de lanzamiento.',
-        '+2 ondas de Karate Gyojin en el cono (5 en total).',
-        '+25% de potencia.',
+        '+2 ondas de Karate Gyojin en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+        '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
       ],
       art: { proj: { src: 'assets/attacks/karategyojin/proj.png', cols: 5, rows: 2, w: 36, ax: 0.925, ay: 0.5, rot: true, phases: [[0, 3, 0.2], [4, 5, -0.35, 8], [6, 9]] } },
     },
@@ -4038,14 +4044,14 @@
     // Icono: el 6.
     memorybomb: {
       name: 'Memory Bomb', prof: 'recto', color: '#e040c0', icon: 'assets/attacks/memorybomb/icono.png',
-      desc: 'Una esfera de energía rosa que se estira como un cometa y vuela recta hacia el enemigo más cercano, atravesando a los enemigos.',
+      desc: 'Una esfera de energía rosa que se estira como un cometa y vuela recta hacia el enemigo más cercano, deteniéndose en el primer enemigo al que golpea.',
       base: { size: 9 },
       t: [
-        'Lanza una Memory Bomb recta hacia el enemigo más cercano que atraviesa a los enemigos.',
+        'Lanza una Memory Bomb recta hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
         '+2 Memory Bombs, que salen en diagonal formando un cono (3 en total).',
         '+10% de velocidad de lanzamiento.',
-        '+2 Memory Bombs en el cono (5 en total).',
-        '+25% de potencia.',
+        '+2 Memory Bombs en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+        '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
       ],
       art: { proj: { src: 'assets/attacks/memorybomb/proj.png', cols: 5, rows: 2, w: 45, ax: 0.935, ay: 0.5, rot: true, flip: true, phases: [[0, 3, 0.25], [4, 7, -0.25, 10], [8, 9]] } },
     },
@@ -4055,14 +4061,14 @@
     // de celda (la ráfaga, unos 33 de ancho y de alto: en cono, 5 más grandes parecían un muro). Icono: el 7.
     meromeromellow: {
       name: 'Mero Mero Mellow', prof: 'recto', color: '#ff4aa8', icon: 'assets/attacks/meromeromellow/icono.png',
-      desc: 'Una ráfaga de corazones rosas que vuela recta hacia el enemigo más cercano, atravesando a los enemigos, y acaba convertida en piedra.',
+      desc: 'Una ráfaga de corazones rosas que vuela recta hacia el enemigo más cercano, deteniéndose en el primer enemigo al que golpea, y acaba convertida en piedra.',
       base: { size: 11 },
       t: [
-        'Lanza un Mero Mero Mellow recto hacia el enemigo más cercano que atraviesa a los enemigos.',
+        'Lanza un Mero Mero Mellow recto hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
         '+2 Mero Mero Mellow, que salen en diagonal formando un cono (3 en total).',
         '+10% de velocidad de lanzamiento.',
-        '+2 Mero Mero Mellow en el cono (5 en total).',
-        '+25% de potencia.',
+        '+2 Mero Mero Mellow en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+        '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
       ],
       art: { proj: { src: 'assets/attacks/meromeromellow/proj.png', cols: 5, rows: 2, w: 40, ax: 0.921, ay: 0.5, rot: true, flip: true, phases: [[0, 4, 0.3], [5, 7, -0.3, 10], [8, 9]] } },
     },
@@ -4071,14 +4077,14 @@
     // esfera, unos 26) y golpea con un radio de 10 px. Icono: el 6.
     rasengan: {
       name: 'Rasengan', prof: 'recto', color: '#3a9aff', icon: 'assets/attacks/rasengan/icono.png',
-      desc: 'Una esfera de chakra azul que gira sin parar y vuela recta hacia el enemigo más cercano, atravesando a los enemigos.',
+      desc: 'Una esfera de chakra azul que gira sin parar y vuela recta hacia el enemigo más cercano, deteniéndose en el primer enemigo al que golpea.',
       base: { size: 10 },
       t: [
-        'Lanza un Rasengan recto hacia el enemigo más cercano que atraviesa a los enemigos.',
+        'Lanza un Rasengan recto hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
         '+2 Rasengan, que salen en diagonal formando un cono (3 en total).',
         '+10% de velocidad de lanzamiento.',
-        '+2 Rasengan en el cono (5 en total).',
-        '+25% de potencia.',
+        '+2 Rasengan en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+        '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
       ],
       art: { proj: { src: 'assets/attacks/rasengan/proj.png', cols: 5, rows: 2, w: 30, phases: [[0, 9, 0, 12]] } },
     },
@@ -4087,14 +4093,14 @@
     // (la media luna con su estela, unos 38 de ancho). Icono: el 6.
     spiritofzephyr: {
       name: 'Spirit of Zephyr', prof: 'recto', color: '#3ac870', icon: 'assets/attacks/spiritofzephyr/icono.png',
-      desc: 'Una media luna de viento verde que se forma entre hojas y vuela recta hacia el enemigo más cercano, atravesando a los enemigos.',
+      desc: 'Una media luna de viento verde que se forma entre hojas y vuela recta hacia el enemigo más cercano, deteniéndose en el primer enemigo al que golpea.',
       base: { size: 11 },
       t: [
-        'Lanza un Spirit of Zephyr recto hacia el enemigo más cercano que atraviesa a los enemigos.',
+        'Lanza un Spirit of Zephyr recto hacia el enemigo más cercano; se detiene en el primer enemigo al que golpea.',
         '+2 Spirit of Zephyr, que salen en diagonal formando un cono (3 en total).',
         '+10% de velocidad de lanzamiento.',
-        '+2 Spirit of Zephyr en el cono (5 en total).',
-        '+25% de potencia.',
+        '+2 Spirit of Zephyr en el cono (5 en total). Perforación +1: cada uno atraviesa a 1 enemigo antes de detenerse.',
+        '+25% de potencia. Perforación +2: cada uno atraviesa a 3 enemigos antes de detenerse.',
       ],
       art: { proj: { src: 'assets/attacks/spiritofzephyr/proj.png', cols: 5, rows: 2, w: 43, ax: 0.937, ay: 0.5, rot: true, phases: [[0, 3, 0.25], [4, 6, -0.25, 8], [7, 9]] } },
     },
