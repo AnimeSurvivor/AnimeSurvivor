@@ -1,5 +1,4 @@
 {
- "Ahora empiezas cada partida con una sola técnica activa. Las técnicas que consigas al subir de nivel ya no tienen límite: mientras no quepan, esperan en la reserva, conservan su nivel y también puedes mejorarlas. Cada jefe de grieta que derrotes te da un Fragmento de Nexo: con el primero eliges las 2 técnicas que forman tu Nexo, y con cada uno de los siguientes, 1 más, hasta 4 técnicas activas a la vez. Las técnicas pasivas, como Frenesí o Robustez, también se pueden elegir, y solo te dan lo suyo dentro del Nexo. Las técnicas que entran en el Nexo ya no se pueden cambiar.": "现在每局开始时只有一个启用的技能。升级获得的技能不再有数量上限:放不下时会在后备中等待,保留等级,也可以继续强化。每击败一个裂隙首领就能获得一块枢纽碎片:第一块用来选择组成枢纽的 2 个技能,之后每块再加 1 个,最多同时启用 4 个技能。狂暴、坚韧等被动技能也可以选择,只在枢纽中生效。进入枢纽的技能无法再更换。",
  "button,.lvc,.mbox,.nx-rl": "button,.lvc,.mbox,.nx-rl",
  "Derrota al jefe de otra grieta dimensional para ganar otro Fragmento de Nexo y elegir 1 técnica más para tu Nexo (llevas {} de {}).": "击败另一个次元裂隙的首领可再获得一块枢纽碎片,并为枢纽再选择 1 个技能(目前 {}/{})。",
  "Derrota al jefe de una grieta dimensional para ganar un Fragmento de Nexo y elegir las 2 técnicas que forman tu Nexo.": "击败次元裂隙的首领可获得一块枢纽碎片,并选择组成枢纽的 2 个技能。",
@@ -11,8 +10,17 @@
  "La llevas ahora": "正在使用",
  "Las que entran ya no se pueden cambiar.": "加入后就无法再更换。",
  "Las técnicas que entran en el Nexo ya no se pueden cambiar.": "进入枢纽的技能无法再更换。",
- "Nexo Dimensional: tú eliges qué técnicas se unen": "次元枢纽:由你选择合并的技能",
  "Tienes un hueco libre en tu Nexo: elige en la reserva qué técnica lo ocupa.": "枢纽中有空位:从后备中选择一个技能填入。",
  "Unir al Nexo": "加入枢纽",
- "Ya en tu Nexo": "已在枢纽中"
+ "Ya en tu Nexo": "已在枢纽中",
+ "Espera {} s para volver a cambiar": "等待 {} 秒后才能再次更换",
+ "Toca una técnica de la reserva para usarla": "点击后备技能即可使用",
+ "{} de {} técnicas unidas en el Nexo y 1 suelta": "枢纽中已合并 {}/{} 个技能,另有 1 个自由技能",
+ "{} técnicas unidas en el Nexo": "枢纽中已合并 {} 个技能",
+ "Ahora empiezas cada partida con una sola técnica, suelta, sin Nexo todavía. Las técnicas que consigas al subir de nivel ya no tienen límite: las que no estén activas esperan en la reserva, conservan su nivel y también puedes mejorarlas. La técnica suelta la cambias cuando quieras por una de la reserva tocándola en la barra de abajo. Cada jefe de grieta que derrotes te da un Fragmento de Nexo: con el primero eliges las 2 técnicas que forman tu Nexo, y con cada uno de los siguientes, 1 más, hasta 4 dentro del Nexo y la suelta: 5 técnicas activas a la vez. Las técnicas pasivas, como Frenesí o Robustez, también se pueden elegir. Las técnicas que entran en el Nexo ya no se pueden cambiar.": "现在每局开始时只有一个自由技能,还没有枢纽。升级获得的技能不再有数量上限:未启用的技能会在后备中等待,保留等级,也可以继续强化。点击底部栏中的后备技能,随时可以替换自由技能。每击败一个裂隙首领就能获得一块枢纽碎片:第一块用来选择组成枢纽的 2 个技能,之后每块再加 1 个,枢纽中最多 4 个,加上自由技能,最多同时启用 5 个技能。狂暴、坚韧等被动技能也可以选择。进入枢纽的技能无法再更换。",
+ "Hueco suelto": "自由栏位",
+ "La técnica suelta, fuera del Nexo, la cambias cuando quieras por una de la reserva tocándola en la barra de abajo.": "枢纽外的自由技能,随时可以点击底部栏中的后备技能来替换。",
+ "Nexo Dimensional: eliges qué técnicas se unen y llevas una suelta": "次元枢纽:选择合并的技能,另有一个自由技能",
+ "Sin Nexo todavía: 1 técnica suelta": "还没有枢纽:1 个自由技能",
+ "Suelta": "自由"
 }

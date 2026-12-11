@@ -1810,6 +1810,28 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 #hud-build .nx-res .hs { flex: none; width: var(--hr); height: var(--hr); border-radius: 10px; opacity: .78; filter: saturate(.55); }
 #hud-build .nx-res .hs img { width: calc(var(--hr) * .86); height: calc(var(--hr) * .86); }
 #hud-build .nx-res .hs b { right: -2px; bottom: -3px; font-size: 10px; padding: 0 3px; }
+/* la técnica suelta, fuera del Nexo (.nx-su; con el Nexo ya formado, con su etiqueta encima: .nx-sw) */
+#hud-build .nx-su, #hud-build .nx-sw { --nx: #b45cff; }
+#hud-build .nx-sw { position: relative; flex: none; display: flex; }
+#hud-build .nx-sw .nx-tab { left: 50%; transform: translate(-50%, -60%); padding: 0 6px; }
+/* (que su etiqueta y la de la reserva no se toquen: la reserva, al menos tan ancha como la suya, y un poco apartada) */
+#hud-build .nx-res { min-width: 72px; } #hud-build .nx-rl { justify-content: center; }
+#hud-build .nx-sw + .nx-res { margin-left: 6px; }
+/* las de la reserva se tocan para cambiar por ellas la suelta (.nx-tap; js/ui.js → nexoTap): con el puntero de la mano;
+   mientras no se puede volver a cambiar (.cd), apagadas */
+#hud-build .nx-res.can { border-color: rgba(200,160,255,.55); }
+#hud-build .nx-res.can .hs { opacity: .92; filter: saturate(.85); }
+#hud-build .nx-tap { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s, opacity .12s, filter .12s; }
+@media (hover: hover) { #hud-build .nx-tap:hover { transform: translateY(-2px); opacity: 1; filter: none; } }
+#hud-build .nx-tap:active { transform: scale(.94); }
+#hud-build .nx-res.cd .hs { opacity: .4; filter: saturate(.4); }
+/* el aviso de encima de la barra: qué se puede hacer o por qué no se puede (.warn) */
+#nx-hint { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px) + 51px + 26px); transform: translate(-50%, 6px); max-width: calc(100vw - 32px);
+  padding: 4px 12px; border-radius: 99px; background: rgba(14,6,26,.9); border: 1px solid rgba(200,160,255,.55); color: #f1e4ff; font-size: 12px; font-weight: 800;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity .18s, transform .18s; pointer-events: none; }
+#nx-hint.on { opacity: 1; transform: translate(-50%, 0); }
+#nx-hint.warn { border-color: #ff7a8a; color: #ffd3da; }
+#hud.cine #nx-hint { opacity: 0; }
 /* las técnicas que acaban de entrar en el Nexo (UI.nexoJoined): se abren con un destello */
 #hud-build .nx-unlock { animation: nxUnlock .9s var(--ease) both; }
 @keyframes nxUnlock {

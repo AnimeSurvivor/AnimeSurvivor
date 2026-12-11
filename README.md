@@ -399,7 +399,8 @@ Desde el 11-12-2026 (a petición: «Nueva mecánica: Nexo Dimensional», con sus
   activas (las mismas, en el orden de sus huecos). Solo las activas se lanzan (`SS.Weapons.update`), cuentan para la
   habilidad pasiva del personaje y para los clones del Kage Bunshin, y las técnicas pasivas solo suben su estadística
   mientras están activas (`recalc`). Las de la reserva conservan su nivel y también se mejoran al subir de nivel.
-- **Capacidad** (`P.nexo`, de 1 a `SS.MAX_SLOTS` = 4): al empezar, una sola activa y sin Nexo todavía (la del Segundo
+- **Capacidad** (`P.nexo`, de 1 a `SS.MAX_SLOTS` = 4; las técnicas del Nexo, `G.nexoCap()`: 0 y luego 2 a 4): al
+  empezar, una sola activa (la suelta) y sin Nexo todavía (la del Segundo
   movimiento inicial o la de Mil Técnicas empiezan en reserva); luego **Nexo II — Conexión**, **III — Resonancia** y
   **IV — Trascendencia**. Cada jefe de grieta derrotado da un **Fragmento de Nexo** (`G.nexoFrag`, en `riftWon`), además
   de su habilidad especial, hasta 3 por partida (`SS.NEXO.maxFrag`). La partida de prueba del jefe final empieza con el
@@ -409,7 +410,12 @@ Desde el 11-12-2026 (a petición: «Nueva mecánica: Nexo Dimensional», con sus
   forman el Nexo** entre todas las suyas (la inicial también; si no la elige, se queda en la reserva), y con cada uno de
   los siguientes, **1 más** de la reserva, hasta 4. Las técnicas pasivas también se eligen. Las que entran **ya no se
   pueden cambiar**. Si no tiene más técnicas de las que caben, entran solas, y los huecos que sobran los llena la próxima
-  técnica nueva. La recarga de una técnica no corre en la reserva; la que nunca ha estado activa espera su recarga entera
+  técnica nueva.
+- **Técnica suelta** (desde el 11-12-2026, a petición: «un hueco suelto aparte del Nexo»): además de las del Nexo
+  (`P.nx`), siempre hay una activa fuera de él (`P.suelta`; al empezar, la inicial). Se cambia cuando quiera por una de
+  la reserva tocándola en la barra (`G.nexoSwap`, `nexoTap` en `js/ui.js`; 3 s entre cambios, `SS.NEXO.swapCd`). Al
+  ganar un fragmento también se puede elegir para el Nexo; si entra, el hueco suelto lo llena la de la reserva de más
+  nivel (`G.nexoFillSuelta`). `P.attacks` = `P.nx` + la suelta (`G.nexoSync`): con el Nexo IV, 5 activas. La recarga de una técnica no corre en la reserva; la que nunca ha estado activa espera su recarga entera
   al entrar (`SS.Weapons.cdOf`). Si la inicial se queda fuera, lo suyo que dura en el campo (invocaciones, trampas, armas
   orbitales, torretas y minas, círculos a distancia y proyectiles teledirigidos) se deshace (`G.nexoOff`).
 - **Subir de nivel**: ya no hay tope de técnicas; con 4 adquiridas o más, las nuevas salen la mitad de a menudo
