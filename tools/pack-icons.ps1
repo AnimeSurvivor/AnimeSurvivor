@@ -16,7 +16,7 @@ param([int]$SIZE = 128, [int]$PAD = 4, [string[]]$Only)
 # (con -File, «-Only a,b» llega como un solo texto)
 if ($Only) { $Only = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
 $HALO_CUT = 224
-$HALO = @('i_lock', 'i_gear', 'i_dice', 'i_vital', 'i_ninja', 'i_mission', 'i_access', 'i_info', 'i_sound', 'i_pad', 'i_screen', 'i_scroll', 'i_bolt', 'i_album', 'i_segundo', 'i_objeto', 'i_objsellos', 'i_tecnicas', 'flecha-borde')
+$HALO = @('i_lock', 'i_gear', 'i_dice', 'i_vital', 'i_ninja', 'i_mission', 'i_access', 'i_info', 'i_sound', 'i_pad', 'i_screen', 'i_scroll', 'i_bolt', 'i_album', 'i_segundo', 'i_objeto', 'i_objsellos', 'i_tecnicas', 'i_dominio', 'flecha-borde')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationCore, WindowsBase
 Add-Type -TypeDefinition @'
