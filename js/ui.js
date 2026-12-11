@@ -2332,10 +2332,12 @@
   // recuerda la abierta mientras el juego está abierto; al llegar desde otro sitio se abre la que toca (SCREENS.shop).
   // Desde el 10-12-2026, una tercera, «Técnicas»: los Pergaminos de Técnicas (shopPergHtml). El icono de «Objetos y
   // sellos», desde la noche del 10-12-2026, el pergamino con lazo rojo del usuario (i_objsellos; antes, el de los objetos)
+  // El de «Técnicas», desde el 11-12-2026, el pergamino con sello de lacre del usuario en un círculo granate (i_tecnicas;
+  // antes, el pergamino del tipo Oscuro), también en la cabecera de sus Pergaminos de Técnicas (shopPergHtml)
   const SHOP_TABS = [['cajas', 'Cajas'], ['objetos', 'Objetos y sellos'], ['tecnicas', 'Técnicas']];
   let shopTab = 'cajas';
   const shopTabIcon = (k) => (k === 'cajas' ? `<img class="mic" src="${SS.boxImg('naruto', 'legendaria', true)}" alt="" draggable="false">`
-    : k === 'tecnicas' ? '<img class="mic" src="assets/tienda/pergaminos/oscuro.png" alt="" draggable="false">' : ic('i_objsellos'));
+    : k === 'tecnicas' ? ic('i_tecnicas') : ic('i_objsellos'));
   const SHOP_ALL = { id: 'all', name: 'Todos', icon: 'i_album', color: '#ffd84a' };
   // «¡Nuevo ninja!», «¡Nuevo pirata!»… (frases enteras, para poder traducirlas: js/i18n.js)
   const NEW_TXT = { naruto: '¡Nuevo ninja!', onepiece: '¡Nuevo pirata!', dragonball: '¡Nuevo guerrero!', jjk: '¡Nuevo hechicero!' };
@@ -2507,7 +2509,7 @@
     const list = inv ? SS.pergList().filter((p) => Save.pergCount(p.id) > 0) : hoy;
     const body = list.length ? `<div class="pg-list">${list.map((p) => pergTile(p, inv)).join('')}</div>`
       : `<div class="pg-none muted">${inv ? 'No tienes pergaminos. Cómpralos en la Tienda con ShuriKoins.' : 'Hoy no hay pergaminos a la venta.'}</div>`;
-    return `<section class="panel shop-perg" id="shop-perg"><div class="sk-h"><img class="pg-emb" src="assets/tienda/pergaminos/oscuro.png" alt="" draggable="false"><h3>Pergaminos de Técnicas</h3><span class="muted">Enseñan a un personaje compatible una técnica que no es de su tipo, para siempre. La técnica conserva su tipo, sus efectividades, sus estadísticas y sus niveles, y el personaje no cambia de tipo ni de resistencias. Cada pergamino se gasta al usarlo, siempre fuera de las partidas.</span><span class="sw-have"><img src="assets/tienda/pergaminos/oscuro.png" alt="" draggable="false"><span>Tienes</span><b>${fmt(n)}</b></span></div>`
+    return `<section class="panel shop-perg" id="shop-perg"><div class="sk-h">${ic('i_tecnicas', 'pg-emb')}<h3>Pergaminos de Técnicas</h3><span class="muted">Enseñan a un personaje compatible una técnica que no es de su tipo, para siempre. La técnica conserva su tipo, sus efectividades, sus estadísticas y sus niveles, y el personaje no cambia de tipo ni de resistencias. Cada pergamino se gasta al usarlo, siempre fuera de las partidas.</span><span class="sw-have"><img src="assets/tienda/pergaminos/oscuro.png" alt="" draggable="false"><span>Tienes</span><b>${fmt(n)}</b></span></div>`
       + `<div class="pg-bar"><div class="cx-chips pg-views">${PERG_VIEWS.map(([k, t]) => `<button class="chip ${pergF.view === k ? 'on' : ''}" data-pview="${k}">${t}<i class="pg-cnt">${fmt(cnt[k])}</i></button>`).join('')}</div>`
       // (en la Tienda, cuándo cambian: la cuenta atrás, que va sola, pergTimer)
       + (pergF.view === 'tienda' ? `<span class="pg-timer" title="Cada día, a medianoche, la Tienda vende otros pergaminos"><i aria-hidden="true">⏳</i><span>Nuevos pergaminos en</span><b data-ptimer="${SS.pergDayKey()}">${pergLeft()}</b></span>` : '')
