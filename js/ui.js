@@ -1615,7 +1615,7 @@
     const tiers = D.tiers.map((T) => {
       const pre = !T.done && st.owned && st.rank >= T.N.rank; // (ya tenía ese rango de antes de las pruebas)
       return `<div class="dom-t${T.done ? ' done' : ''}" style="--dc:${T.N.color}">
-        <div class="dom-th"><div class="dom-tt"><small class="dom-k">Dominio ${T.N.n}</small><b>${T.N.name}</b><small>${pre ? 'Ya tenía el rango ' + SS.RANKS[T.N.rank] : 'Para ascender a ' + SS.RANKS[T.N.rank]}</small></div><span class="dom-st">${T.done ? '<i>✓</i><span>Completado</span>' : Math.floor(T.pct * 100) + '%'}</span></div>
+        <div class="dom-tt"><div class="dom-th"><small class="dom-k">Dominio ${T.N.n}</small><span class="dom-st">${T.done ? '<i>✓</i><span>Completado</span>' : Math.floor(T.pct * 100) + '%'}</span></div><b>${T.N.name}</b><small>${pre ? 'Ya tenía el rango ' + SS.RANKS[T.N.rank] : 'Para ascender a ' + SS.RANKS[T.N.rank]}</small></div>
         <p class="dom-req">${SS.domTxt(D.P, T.meta.length > 1 ? T.meta : T.meta[0], fmt)}</p>
         ${domCounts(D, T)}</div>`;
     }).join('');
