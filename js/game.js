@@ -24,6 +24,13 @@
   // lo a menudo que sale cada técnica pasiva nueva (Impulso, Robustez…; 11-12-2026) frente a una técnica de su tipo que no
   // es de sus favoritas (1,3) o que sí (2,6): ver choices. Elegido por Claude: algo menos, para que no tapen los ataques
   const TEC_PASIVA_W = 1;
+  // Nexo Dimensional (11-12-2026): con SS.MAX_SLOTS técnicas adquiridas o más, lo a menudo que salen las nuevas (la
+  // mitad: sin límite de adquiridas, si no, taparían las mejoras de las que ya lleva; elegido por Claude). Ver choices
+  const NEXO_NEW_W = 0.5;
+  // (al quitar una técnica del Nexo, lo que había dejado en el campo y dura se deshace en NEXO_OFF s: las partes de esos
+  // efectos, NEXO_LONG; ver nexoOff. Y lo que espera la habilidad especial del jefe de la grieta cuando también se gana
+  // un Fragmento de Nexo, para ver antes su animación, UI.nexoFrag: NEXO_FRAG_T s; sin fragmento, 1,3)
+  const NEXO_OFF = 0.3, NEXO_LONG = { minion: 1, trap: 1, orb: 1, dep: 1, zone: 1 }, NEXO_FRAG_T = 3.2;
   // segundos que el personaje sigue mirando hacia donde lanzó una técnica a distancia (ver aim)
   const AIM_HOLD = 0.35;
   // La partida empieza con la técnica inicial que el personaje tiene elegida en su Entrenamiento (cfg.loadout, de
@@ -584,7 +591,7 @@
       }
       this.boss = null; this.portal = null; this.inRift = null; this.riftsThisRun = 0;
       this.dyingBoss = null; this.riftBossesSeen = []; // el jefe que acaba de caer (su derrota) y los de las grietas de esta partida
-      this.stats = { kills: 0, elites: 0, bossKills: [], riftsEntered: 0, riftWins: [], ryo: 0, ramen: 0, keys: { normal: 0, rara: 0, legendaria: 0, unica: 0 }, dmgBy: {}, maxLvl: 1, cleared: false };
+      this.stats = { kills: 0, elites: 0, bossKills: [], riftsEntered: 0, riftWins: [], ryo: 0, ramen: 0, keys: { normal: 0, rara: 0, legendaria: 0, unica: 0 }, dmgBy: {}, maxLvl: 1, cleared: false, frags: 0 };
       // Pruebas de Dominio (11-12-2026; ver js/data/dominio.js): lo que cuenta para la prueba del personaje en esta
       // partida (no en el Desafío semanal, que va con un personaje prestado, ni en la partida de prueba del jefe final).
       // k, d, c y b: enemigos derrotados, daño, críticos y daño a jefes, por «técnica|tipo» del golpe (domKey) · cura: la
@@ -716,6 +723,10 @@
         // (special: la habilidad especial del hueco principal; extras: las de los huecos del Segundo y el Tercer objeto;
         // slots: cuántos huecos tiene, ver abajo)
         attacks: [], passives: {}, special: null, extras: [], slots: 1, hp: 1, hitT: 0, rerolls: 1, regenAcc: 0,
+        // Nexo Dimensional (11-12-2026, js/data/nexo.js): owned, todas las técnicas conseguidas en la partida (attacks, las
+        // activas: las mismas, en el orden de sus huecos); nexo, cuántas activas a la vez (1 a 4); frags, los Fragmentos de
+        // Nexo ganados; swapT, desde cuándo (this.time) puede volver a cambiar técnicas
+        owned: [], nexo: 1, frags: 0, swapT: 0,
         // las habilidades que tiene selladas con el Fūinjutsu del Entrenamiento (09-12-2026): no salen en las cartas
         sealed: SS.sealedOf ? SS.sealedOf(cs, this.cfg.charId) : [],
         // (su habilidad pasiva, 09-12-2026: cuándo recibió daño por última vez, nunca al empezar, y si ya ha usado la de
@@ -729,30 +740,39 @@
       };
       this.pasInit();
       // (solo si es de su tipo: SS.jutsuFits, desde el 05-12-2026)
-      for (const id of this.cfg.loadout) if (SS.jutsuReady(id) && (!SS.jutsuFits || SS.jutsuFits(ch, id))) this.P.attacks.push({ id, lvl: 1, t: rand(0.2, 0.8), st: {} });
+      // (todas a las adquiridas, P.owned: con el Nexo Dimensional, solo la primera empieza activa; ver abajo)
+      for (const id of this.cfg.loadout) if (SS.jutsuReady(id) && (!SS.jutsuFits || SS.jutsuFits(ch, id))) this.P.owned.push({ id, lvl: 1, t: rand(0.2, 0.8), st: {} });
       // los niveles base de sus habilidades pasivas, comprados en su Entrenamiento: empieza la partida con ellas ya a ese
       // nivel (salen en el HUD y al subir de nivel se siguen mejorando desde ahí)
       const tr = cs.training || {};
       for (const t of SS.TRAINING) if (t.passive && SS.PASSIVES[t.passive] && tr[t.id] > 0) this.P.passives[t.passive] = Math.min(tr[t.id], SS.PASSIVES[t.passive].max);
       // sin ninguna: la gratis de su ficha (Save.freeStart, que es de su tipo) o, si tampoco, START_JUTSU
-      if (!this.P.attacks.length) {
+      if (!this.P.owned.length) {
         const j0 = SS.Save && SS.Save.freeStart && this.cfg.charId ? SS.Save.freeStart(this.cfg.charId) : START_JUTSU;
         const j = SS.jutsuReady(j0) ? j0 : START_JUTSU;
-        if (SS.jutsuReady(j)) this.P.attacks.push({ id: j, lvl: 1, t: rand(0.2, 0.8), st: {} });
+        if (SS.jutsuReady(j)) this.P.owned.push({ id: j, lvl: 1, t: rand(0.2, 0.8), st: {} });
       }
       // Mil Técnicas (Entrenamiento, 09-12-2026): empieza con otra más, al azar entre las que le pueden salir en las cartas
       // (las de su `pool`, algo más a menudo, como en choices) que no tenga ya ni estén selladas. (Con el Segundo
       // movimiento inicial, desde el 10-12-2026, la elegida ya viene en cfg.loadout, detrás de la primera: entonces no)
-      if ((tr.repertorio || 0) > 0 && this.P.attacks.length < Math.min(2, SS.MAX_SLOTS)) {
-        const have = new Set(this.P.attacks.map((a) => a.id)), mine = ch.pool || [];
+      if ((tr.repertorio || 0) > 0 && this.P.owned.length < 2) {
+        const have = new Set(this.P.owned.map((a) => a.id)), mine = ch.pool || [];
         const opts = (SS.charPool ? SS.charPool(this.cfg.charId) : []).filter((j) => !have.has(j) && !this.P.sealed.includes(j));
         let tot = 0; for (const j of opts) tot += mine.includes(j) ? 2 : 1;
         let x = Math.random() * tot;
         const j = opts.find((k) => (x -= mine.includes(k) ? 2 : 1) <= 0) || opts[opts.length - 1];
-        if (j) this.P.attacks.push({ id: j, lvl: 1, t: rand(0.2, 0.8), st: {} });
+        if (j) this.P.owned.push({ id: j, lvl: 1, t: rand(0.2, 0.8), st: {} });
       }
+      // Nexo Dimensional (11-12-2026): empieza en Nexo I, con una sola técnica activa, la primera (la de su Movimiento
+      // inicial o la de su ficha); la del Segundo movimiento inicial o la de Mil Técnicas, en reserva (t: null, nunca ha
+      // estado activa: al entrar, su recarga entera; ver nexoSwap). En la partida de prueba del jefe final, que empieza
+      // en el minuto 30 sin pasar por las grietas, con el Nexo entero
+      const P0 = this.P;
+      P0.nexo = this.prueba ? SS.MAX_SLOTS : 1;
+      P0.attacks = P0.owned.slice(0, P0.nexo);
+      for (const a of P0.owned) if (!P0.attacks.includes(a)) a.t = null;
       if (SS.preloadAttackArt) SS.preloadAttackArt(); // los diseños de las técnicas, listos antes de lanzarlas (js/attacks.js)
-      if (SS.warmJutsuArt) for (const a of this.P.attacks) SS.warmJutsuArt(a.id); // (y los de las de inicio, ya descodificados)
+      if (SS.warmJutsuArt) for (const a of this.P.owned) SS.warmJutsuArt(a.id); // (y los de las de inicio, ya descodificados)
       // Objeto inicial (Entrenamiento, 10-12-2026): el objeto de la Tienda que ha gastado al empezar (cfg.special, de
       // Save.useStartObj): empieza con esa habilidad especial ya puesta, como si se la hubiera ganado a un jefe de grieta
       // (y el siguiente jefe le ofrece cambiarla, como siempre: grantSpecial)
@@ -891,7 +911,9 @@
     pasPer(per) {
       if (per === 'wave') return Math.max(0, this.wave() - 1);
       const P = this.P;
-      if (P._profKey !== P.attacks.length) { const s = new Set(); for (const a of P.attacks) { const J = SS.JUTSU[a.id]; if (J && J.prof) s.add(J.prof); } P._profKey = P.attacks.length; P._profN = s.size; }
+      // (las activas: con el Nexo Dimensional cambian sin que cambie cuántas son, así que la clave son sus ids)
+      const key = P.attacks.map((a) => a.id).join();
+      if (P._profKey !== key) { const s = new Set(); for (const a of P.attacks) { const J = SS.JUTSU[a.id]; if (J && J.prof) s.add(J.prof); } P._profKey = key; P._profN = s.size; }
       return P._profN;
     }
     // Cuánto multiplica la pasiva un golpe a e (tp: el tipo del golpe; tm: su multiplicador de la tabla de tipos; o: el de
@@ -1869,7 +1891,7 @@
     // grietas ganadas, si llegó al minuto 30 (win), lo que aguantó (s), sus técnicas (tec) y las que tenía al máximo (max)
     domEnd(win) {
       const D = this.dom, P = this.P; if (!D) return null;
-      const ML = SS.JUTSU_MAX_LVL || 5, atk = P.attacks.filter((a) => !SS.isTecPasiva || !SS.isTecPasiva(a.id)); // (sin las técnicas pasivas: no son ataques)
+      const ML = SS.JUTSU_MAX_LVL || 5, atk = P.owned.filter((a) => !SS.isTecPasiva || !SS.isTecPasiva(a.id)); // (sin las técnicas pasivas: no son ataques; las adquiridas, también las de la reserva del Nexo)
       return { k: D.k, d: D.d, c: D.c, b: D.b, cura: Math.round(D.cura), rec: Math.round(this.stats.dmgTaken || 0), low: D.low, caido: D.caido, jefes: D.jefes,
         grietas: this.stats.riftWins.length, win: !!win, s: Math.floor(this.time), tec: atk.map((a) => a.id), max: atk.filter((a) => a.lvl >= ML).map((a) => a.id) };
     }
@@ -2763,10 +2785,14 @@
       R.state = 'won';
       this.stats.riftWins.push(R.boss);
       for (const p of this.picks) p.mag = true;
+      // su Fragmento de Nexo (Nexo Dimensional, 11-12-2026), siempre, mientras le quede alguno por ganar: con su animación
+      // (NEXO_FRAG_T s), y después la habilidad especial
+      const frag = this.nexoFrag();
       // 1,3 s después, su habilidad especial; al elegirla, de vuelta a la partida, sin más (desde el 21-11-2026; antes
       // salía un portal de vuelta en el centro de la arena que había que cruzar. Hasta el 21-11-2026 también se elegía
       // una reliquia: ver _retirado/reliquias-dimensionales/)
-      this.tele.push({ type: 'timer', t: 1.3, tMax: 1.3, onEnd: () => {
+      const wait = frag ? NEXO_FRAG_T : 1.3;
+      this.tele.push({ type: 'timer', t: wait, tMax: wait, onEnd: () => {
         if (this.over) return;
         this.grantSpecial(() => { if (this.inRift === R) this.leaveRift(); });
       } });
@@ -2794,6 +2820,63 @@
       if (lost) { this.banner('¡Expulsado de la grieta!', '#ff5a5a', 1.8); this.cam.shake = Math.max(this.cam.shake, 6); }
       else this.banner('Has vuelto de la grieta', '#ffffff', 1.4);
       SS.Audio && SS.Audio.music('partida');
+    }
+
+    // ================= NEXO DIMENSIONAL =================
+    // (11-12-2026, a petición; ver js/data/nexo.js) Las técnicas adquiridas que no están activas: la reserva, en el orden
+    // en que las consiguió
+    nexoReserve() { const P = this.P; return P.owned.filter((a) => !P.attacks.includes(a)); }
+    // lo que le falta para poder volver a cambiar técnicas (0: ya puede)
+    nexoWait() { return Math.max(0, this.P.swapT - this.time); }
+    // Pone activa la técnica de la reserva inId: en el hueco de la activa outId, que pasa a la reserva, o, sin outId, en
+    // un hueco libre del Nexo. auto: la pone el juego (en el hueco nuevo de un Fragmento de Nexo), sin contar como cambio
+    // (no espera ni hace esperar SS.NEXO.swapCd). Devuelve { ok } y, si no puede, { ok: false, wait (lo que le falta para
+    // poder cambiar) o full (sin hueco libre) }
+    nexoSwap(inId, outId, auto) {
+      const P = this.P, N = SS.NEXO;
+      if (this.over || P.hp <= 0 || !N) return { ok: false };
+      const a = P.owned.find((x) => x.id === inId); if (!a || P.attacks.includes(a)) return { ok: false };
+      const b = outId ? P.attacks.find((x) => x.id === outId) : null;
+      if (outId && !b) return { ok: false };
+      if (!b && P.attacks.length >= P.nexo) return { ok: false, full: true };
+      if (!auto) { const w = this.nexoWait(); if (w > 0) return { ok: false, wait: w }; }
+      if (b) { P.attacks[P.attacks.indexOf(b)] = a; this.nexoOff(b); } else P.attacks.push(a);
+      // su recarga: la que le faltaba al salir (en la reserva no corre, y quitarla no la reinicia) o, si nunca ha estado
+      // activa (t null), entera: recién puesta, no ataca hasta que se recargue
+      if (a.t === null || a.t === undefined) a.t = SS.Weapons && SS.Weapons.cdOf ? SS.Weapons.cdOf(this, a) : 1;
+      if (!auto) P.swapT = this.time + N.swapCd;
+      if (SS.warmJutsuArt) SS.warmJutsuArt(a.id);
+      this.recalc(); // (las técnicas pasivas: lo suyo, desde ya o ya no)
+      this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 4, r1: 34, c: N.color, life: 0.35 });
+      if (!auto) SS.Audio && SS.Audio.sfx('nexo');
+      return { ok: true };
+    }
+    // La técnica b sale del Nexo: lo que había dejado en el campo y dura (invocaciones, trampas, armas orbitales, torretas
+    // y minas, círculos a distancia) se deshace enseguida, con su animación de irse (NEXO_OFF s), y sus proyectiles
+    // teledirigidos se acaban donde estén. Lo que dura un instante (un rayo, un barrido, un meteorito que ya cae) termina
+    // como siempre. (Lo de los clones del Kage Bunshin no: va con su nombre, «bunshin»)
+    nexoOff(b) {
+      for (const f of this.fx) {
+        if (f.src !== b.id || !NEXO_LONG[f.part] || f.life - f.t <= NEXO_OFF) continue;
+        f.life = f.t + NEXO_OFF;
+        if (f.dur !== undefined) f.dur = Math.min(f.dur, f.t); // (el círculo a distancia suelta ya a los que tenía)
+      }
+      for (const p of this.proj) if (p.src === b.id && p.steer) p.life = Math.min(p.life, p.t);
+    }
+    // Fragmento de Nexo (al derrotar al jefe de una grieta: riftWon): un hueco más de técnicas activas, hasta
+    // SS.NEXO.maxFrag por partida. El hueco nuevo se llena solo con la técnica de la reserva de más nivel (a igual nivel,
+    // la que consiguió antes; elegido por Claude, para que no se quede vacío si no lo ve: la puede cambiar enseguida).
+    // Con su animación (UI.nexoFrag: el fragmento y el hueco que se abre en la barra). Devuelve si lo ha ganado
+    nexoFrag() {
+      const P = this.P, N = SS.NEXO;
+      if (!N || P.frags >= N.maxFrag || P.nexo >= SS.MAX_SLOTS) return false;
+      P.frags++; P.nexo++; this.stats.frags = P.frags;
+      let best = null; for (const a of this.nexoReserve()) if (!best || a.lvl > best.lvl) best = a;
+      if (best) this.nexoSwap(best.id, null, true);
+      for (let i = 0; i < 3; i++) this.addFx({ type: 'ring', x: P.x, y: P.y - 14, r0: 6 + i * 10, r1: 70 + i * 26, c: N.color, w: 3, life: 0.6 + i * 0.18 });
+      SS.Audio && SS.Audio.sfx('nexoFrag');
+      if (this.cfg.ui.nexoFrag) this.cfg.ui.nexoFrag(this, P.nexo);
+      return true;
     }
 
     // ================= BOTÍN =================
@@ -3117,7 +3200,8 @@
       this.cfg.ui.levelUp(this, ch, (c) => { this.applyChoice(c); this.paused = false; });
     }
     choices() {
-      const P = this.P, owned = new Set(P.attacks.map((a) => a.id)), opts = [];
+      // (owned: las adquiridas, activas o en la reserva del Nexo Dimensional)
+      const P = this.P, owned = new Set(P.owned.map((a) => a.id)), on = new Set(P.attacks.map((a) => a.id)), opts = [];
       // las técnicas de su tipo (desde el 05-12-2026, a petición: SS.jutsuFits, js/data/tipos.js; antes, todas para todos
       // los personajes); las de su `pool` salen algo más a menudo. Solo las que tienen diseño: SS.jutsuReady, ver js/attacks.js
       // (sin las selladas con el Fūinjutsu del Entrenamiento: P.sealed, desde el 09-12-2026)
@@ -3125,12 +3209,16 @@
       const own = (P.ch.pool || []).filter(fits);
       const pool = own.concat((SS.GENERIC_JUTSU || []).filter((id) => fits(id) && !own.includes(id)));
       const ML = SS.JUTSU_MAX_LVL || 5;
-      for (const a of P.attacks) if (a.lvl < ML) opts.push({ kind: 'up', id: a.id, w: 3 });
-      if (P.attacks.length < SS.MAX_SLOTS) for (const id of pool) if (!owned.has(id)) opts.push({ kind: 'new', id, w: own.includes(id) ? 2.6 : 1.3 });
+      // Nexo Dimensional (11-12-2026): se mejoran también las de la reserva (algo menos a menudo que las activas) y ya no
+      // hay límite de técnicas adquiridas: con SS.MAX_SLOTS (4) o más, las nuevas salen la mitad de a menudo (NEXO_NEW_W),
+      // para que no tapen las mejoras de las que ya lleva. (Hasta entonces, con 4 técnicas, ya no salían nuevas)
+      for (const a of P.owned) if (a.lvl < ML) opts.push({ kind: 'up', id: a.id, w: on.has(a.id) ? 3 : 1.5 });
+      const nw = P.owned.length < SS.MAX_SLOTS ? 1 : NEXO_NEW_W;
+      for (const id of pool) if (!owned.has(id)) opts.push({ kind: 'new', id, w: (own.includes(id) ? 2.6 : 1.3) * nw });
       // las técnicas pasivas (11-12-2026: Impulso, Robustez, Concentración y Frenesí; js/data/jutsus.js), a cualquier
-      // personaje, sea cual sea su tipo, mientras quede un hueco en la build: ocupan uno, como un ataque. Al nivel máximo
-      // dejan de salir (como las técnicas: arriba)
-      if (P.attacks.length < SS.MAX_SLOTS) for (const id in SS.TEC_PASIVAS || {}) if (!owned.has(id) && !P.sealed.includes(id)) opts.push({ kind: 'new', id, w: TEC_PASIVA_W });
+      // personaje, sea cual sea su tipo: ocupan un hueco del Nexo, como un ataque. Al nivel máximo dejan de salir (como
+      // las técnicas: arriba)
+      for (const id in SS.TEC_PASIVAS || {}) if (!owned.has(id) && !P.sealed.includes(id)) opts.push({ kind: 'new', id, w: TEC_PASIVA_W * nw });
       const np = Object.keys(P.passives).length;
       for (const pid in P.passives) if (P.passives[pid] < SS.PASSIVES[pid].max) opts.push({ kind: 'pup', id: pid, w: 2.2 }); // hasta su nivel máximo (su tope: ver SS.PASSIVES)
       if (np < (SS.MAX_PASSIVES || SS.MAX_SLOTS)) for (const pid in SS.PASSIVES) if (!P.passives[pid]) opts.push({ kind: 'pnew', id: pid, w: 1.4 });
@@ -3148,8 +3236,10 @@
     applyChoice(c) {
       const P = this.P;
       if (!c) return;
-      if (c.kind === 'new') { P.attacks.push({ id: c.id, lvl: 1, t: 0.3, st: {} }); if (SS.warmJutsuArt) SS.warmJutsuArt(c.id); }
-      else if (c.kind === 'up') { const a = P.attacks.find((x) => x.id === c.id); a.lvl++; if (SS.Weapons && SS.Weapons.levelUp) SS.Weapons.levelUp(this, a); } // (las Armas orbitales sacan ya las nuevas)
+      // (una técnica nueva, con el Nexo Dimensional: activa si le queda un hueco libre y, si no, a la reserva, sin haber
+      // estado activa nunca: t null, ver nexoSwap)
+      if (c.kind === 'new') { const a = { id: c.id, lvl: 1, t: 0.3, st: {} }; P.owned.push(a); if (P.attacks.length < P.nexo) P.attacks.push(a); else a.t = null; if (SS.warmJutsuArt) SS.warmJutsuArt(c.id); }
+      else if (c.kind === 'up') { const a = P.owned.find((x) => x.id === c.id); a.lvl++; if (P.attacks.includes(a) && SS.Weapons && SS.Weapons.levelUp) SS.Weapons.levelUp(this, a); } // (las Armas orbitales activas sacan ya las nuevas)
       else if (c.kind === 'pnew') P.passives[c.id] = 1;
       else if (c.kind === 'pup') P.passives[c.id]++;
       else if (c.kind === 'ramen') this.heal(P.hpMax * 0.4, true, true);
@@ -3265,7 +3355,7 @@
         win, charId: this.cfg.charId, kills: this.stats.kills, time: this.time, lvl: P.lvl,
         ryo: total, ryoParts: { botin: Math.round(this.stats.ryo), tiempo: timeRyo, victoria: clearRyo, bajas: killRyo, fortuna, pasiva, pasivaName: pasiva ? this.pasName : '', dificultad },
         dif: this.difId, // (la dificultad de la partida: para los Récords y los puntos de maestría, js/save.js)
-        keys, stats: this.stats, attacks: P.attacks.map((a) => ({ id: a.id, lvl: a.lvl })), passives: Object.assign({}, P.passives), special: P.special,
+        keys, stats: this.stats, attacks: P.owned.map((a) => ({ id: a.id, lvl: a.lvl, on: P.attacks.includes(a) })), nexo: P.nexo, passives: Object.assign({}, P.passives), special: P.special,
         dom: this.domEnd(win), // (Pruebas de Dominio: lo de esta partida, para js/data/dominio.js; null si no cuenta)
         // (Desafío semanal: su semana, si llegó a la meta y si con eso ganó el premio, que ya está en la cuenta)
         desafio: this.reto ? { semana: this.reto.semana, meta: this.retoMeta, premio: !!this.stats.retoPremio } : null,

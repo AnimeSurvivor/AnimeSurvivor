@@ -381,7 +381,8 @@ nivel. Datos en `js/data/categorias.js` y `js/data/jutsus.js`.
 - **Técnicas pasivas** (`SS.TEC_PASIVAS`): **Impulso** (+5 % de velocidad por nivel), **Robustez** (−4 % de daño
   recibido por nivel, después de la armadura y los tipos, en `S.dmgIn`), **Concentración** (+7 % de Ataque Mágico por
   nivel) y **Frenesí** (+7 % de Ataque por nivel). Salen al azar al subir de nivel para cualquier personaje, ocupan un
-  hueco de la build como una técnica (`P.attacks`, sin tipo, sin enfriamiento ni animación), suben hasta el nivel 5
+  hueco del Nexo Dimensional como una técnica (`P.attacks`, sin tipo, sin enfriamiento ni animación; solo valen mientras
+  están activas, ver **Nexo Dimensional**), suben hasta el nivel 5
   (`SS.TEC_PASIVA_MAX`), dejan de salir al máximo, se suman (no se multiplican) con los demás bonus y se pierden al
   acabar la partida. No cuentan para las Pruebas de Dominio de técnicas al máximo. Iconos `j_impulso`, `j_robustez`,
   `j_concentracion` y `j_frenesi`.
@@ -389,6 +390,34 @@ nivel. Datos en `js/data/categorias.js` y `js/data/jutsus.js`.
   de la partida y «Técnicas pasivas»), y el icono de la categoría junto al del tipo en las cartas de subida de nivel, la
   tarjeta flotante de las técnicas, los pergaminos (Tienda, su ventana y la ficha) y la lista de técnicas de la pausa
   (`catHtml` en `js/ui.js`).
+
+## Nexo Dimensional
+
+Desde el 11-12-2026 (a petición: «Nueva mecánica: Nexo Dimensional», con sus nombres y textos), `js/data/nexo.js`:
+
+- **Adquiridas y activas**: en la partida, `P.owned` son todas las técnicas conseguidas (sin límite) y `P.attacks`, las
+  activas (las mismas, en el orden de sus huecos). Solo las activas se lanzan (`SS.Weapons.update`), cuentan para la
+  habilidad pasiva del personaje y para los clones del Kage Bunshin, y las técnicas pasivas solo suben su estadística
+  mientras están activas (`recalc`). Las de la reserva conservan su nivel y también se mejoran al subir de nivel.
+- **Capacidad** (`P.nexo`, de 1 a `SS.MAX_SLOTS` = 4): **Nexo I — Despertar** al empezar (una sola activa; la del Segundo
+  movimiento inicial o la de Mil Técnicas empiezan en reserva), **II — Conexión**, **III — Resonancia** y
+  **IV — Trascendencia**. Cada jefe de grieta derrotado da un **Fragmento de Nexo** (`G.nexoFrag`, en `riftWon`), además
+  de su habilidad especial, hasta 3 por partida (`SS.NEXO.maxFrag`). El hueco nuevo se llena solo con la técnica de la
+  reserva de más nivel (elección de Claude). La partida de prueba del jefe final empieza con el Nexo entero.
+- **Cambiar** (`G.nexoSwap(entra, sale)`, desde la barra de abajo: `nexoTap` en `js/ui.js`): tocar una de la reserva y
+  luego una del Nexo (o al revés); con un hueco libre, o en Nexo I, entra sin más. 3 s entre cambio y cambio
+  (`SS.NEXO.swapCd`, en tiempo de partida). La recarga de una técnica no corre en la reserva ni se reinicia al quitarla:
+  vuelve con lo que le faltaba, y la que nunca ha estado activa espera su recarga entera (`SS.Weapons.cdOf`). Al quitar
+  una, lo suyo que dura en el campo (invocaciones, trampas, armas orbitales, torretas y minas, círculos a distancia y
+  proyectiles teledirigidos) se deshace (`G.nexoOff`).
+- **Subir de nivel**: ya no hay tope de técnicas; con 4 adquiridas o más, las nuevas salen la mitad de a menudo
+  (`NEXO_NEW_W`) y las de la reserva se ofrecen a mejorar algo menos que las activas. Las cartas dicen «En reserva» o
+  «A la reserva».
+- **Barra de abajo**: las activas, juntas dentro de un cuadro morado con su nivel («Nexo II»); los huecos libres,
+  marcados; los aún cerrados, estrechos y con el fragmento apagado; a la derecha, la reserva, más pequeña. Al ganar un
+  fragmento, su dibujo (el del usuario, `assets/ui/nexo/fragmento.png`; icono `i_nexo`) sale en grande con el nivel nuevo
+  y vuela hasta el hueco que se abre (`UI.nexoFrag`). La pausa enseña el Nexo, los fragmentos y la reserva.
+- **Pruebas de Dominio**: «técnicas al máximo» cuenta todas las adquiridas. Los resultados guardan todas, con `on`.
 
 ## Tabla de tipos
 
