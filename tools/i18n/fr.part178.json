@@ -1,0 +1,8 @@
+{
+ "Técnicas pasivas: se ven y se cargan hasta x8": "Techniques passives : visibles et chargeables jusqu’à x8",
+ "Impulso, Robustez, Concentración y Frenesí se ven ahora alrededor de tu personaje mientras están activas en el Nexo: viento verde, un escudo azul, un círculo mágico con orbes morados y un latido rojo. Arriba a la izquierda, junto a tus pasivas, sale su icono con sus cargas. Cada vez que eliges una al subir de nivel suma una carga, hasta x8, y cada carga dura 1 minuto: lo que te da es siempre lo mismo, pero te dura más. Cuando se gasta la última, deja su hueco del Nexo a la técnica de tu reserva con más nivel y puede volver a salirte.": "Élan, Robustesse, Concentration et Frénésie se voient désormais autour de ton personnage tant qu’elles sont actives dans le Nexus : vent vert, bouclier bleu, cercle magique avec des orbes violets et battement rouge. En haut à gauche, à côté de tes passives, leur icône apparaît avec leurs charges. Chaque fois que tu en choisis une en montant de niveau, elle gagne une charge, jusqu’à x8, et chaque charge dure 1 minute : le bonus reste le même, mais il dure plus longtemps. Quand la dernière charge s’épuise, son emplacement du Nexus revient à la technique de ta réserve de plus haut niveau, et elle peut réapparaître.",
+ "{} durante {}. {}": "{} pendant {}. {}",
+ "+{} de duración (una carga más, hasta {}). El efecto no aumenta: {}.": "+{} de durée (une charge de plus, jusqu’à {}). Le bonus n’augmente pas : {}.",
+ "Fin de {}": "Fin de {}",
+ "Fin de": "Fin de"
+}

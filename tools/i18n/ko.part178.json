@@ -1,0 +1,8 @@
+{
+ "Técnicas pasivas: se ven y se cargan hasta x8": "패시브 기술: 이제 보이고 x8까지 충전",
+ "Impulso, Robustez, Concentración y Frenesí se ven ahora alrededor de tu personaje mientras están activas en el Nexo: viento verde, un escudo azul, un círculo mágico con orbes morados y un latido rojo. Arriba a la izquierda, junto a tus pasivas, sale su icono con sus cargas. Cada vez que eliges una al subir de nivel suma una carga, hasta x8, y cada carga dura 1 minuto: lo que te da es siempre lo mismo, pero te dura más. Cuando se gasta la última, deja su hueco del Nexo a la técnica de tu reserva con más nivel y puede volver a salirte.": "임펄스, 강인함, 집중, 광란이 넥서스에서 활성화된 동안 캐릭터 주위에 보입니다: 초록 바람, 파란 보호막, 보라색 오브가 도는 마법진, 붉은 고동. 왼쪽 위 패시브 옆에 충전 수와 함께 아이콘이 표시됩니다. 레벨업할 때 고를 때마다 충전이 1개 늘어나고(최대 x8), 충전 1개는 1분 동안 지속됩니다. 효과는 항상 같지만 더 오래 지속됩니다. 마지막 충전이 다 되면 그 넥서스 칸은 예비 중 레벨이 가장 높은 기술이 차지하고, 그 기술은 다시 나올 수 있습니다.",
+ "{} durante {}. {}": "{} ({} 동안). {}",
+ "+{} de duración (una carga más, hasta {}). El efecto no aumenta: {}.": "지속 시간 +{} (충전 1개 추가, 최대 {}). 효과는 늘지 않습니다: {}.",
+ "Fin de {}": "{} 종료",
+ "Fin de": "종료"
+}
