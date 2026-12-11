@@ -1900,22 +1900,4 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .nxp-foot { justify-content: center; align-items: center; gap: 12px; margin-top: 10px; }
 .nxp-n { font-weight: 900; color: #e6caff; min-width: 54px; text-align: right; }
 #nxp-ok:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
-/* en la pausa: el Nexo (su nivel, sus fragmentos y la reserva) */
-.k-nexo { color: #d4a8ff; }
-.pz-nexo { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--nx) 55%, transparent);
-  background: radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--nx) 20%, transparent), transparent 70%), rgba(255,255,255,.03); }
-.pzn-h { display: flex; align-items: center; gap: 8px; text-align: left; }
-.pzn-h > img { width: 34px; height: 34px; flex: none; }
-.pzn-h b { display: block; font-weight: 900; } .pzn-h small { display: block; font-size: 12px; color: var(--tan); }
-.pzn-f { margin-left: auto; display: flex; gap: 2px; } .pzn-f i img { width: 22px; height: 22px; filter: grayscale(1) brightness(.5); opacity: .55; } .pzn-f i.on img { filter: none; opacity: 1; }
-/* (con varios Nexos: cada uno con sus técnicas; el activo, resaltado) */
-.pzn-ns { display: flex; flex-direction: column; gap: 4px; }
-.pzn-n { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; padding: 4px 6px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--nx) 40%, transparent); }
-.pzn-n > small { width: 100%; text-align: left; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--tan); }
-.pzn-n.on { border-style: solid; border-color: color-mix(in srgb, var(--nx) 75%, transparent); background: color-mix(in srgb, var(--nx) 12%, transparent); }
-.pzn-n.on > small { color: #e6caff; }
-.pzn-n:not(.on) .jchip { opacity: .8; }
-.pzn-r { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.pzn-r > small { width: 100%; text-align: left; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--tan); }
-.pzn-r .jchip { opacity: .8; }
 @media (prefers-reduced-motion: reduce) { #nexo-pop .np-frag, .nxp-frag { animation: none; } }

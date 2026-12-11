@@ -3938,28 +3938,16 @@
     // (con el tipo de cada técnica: tabla de tipos; la tabla entera, en su pestaña. Y su categoría, Física o Mágica,
     // desde el 11-12-2026; las técnicas pasivas, aparte, debajo, aunque ocupen un hueco de la build como ellas)
     const act = P.attacks.filter((a) => !SS.JUTSU[a.id].pasiva), tpas = P.attacks.filter((a) => SS.JUTSU[a.id].pasiva);
-    return `<div class="pz-sum">${pauseStatsHtml(G)}${pauseNexoHtml(G)}<div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${act.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}${tiposHtml(jTipos(SS.JUTSU[a.id]), 'xs')}${catHtml(jCat(SS.JUTSU[a.id]), 'xs')}</div>`).join('') || '<span class="muted">Ninguna</span>'}</div>
+    return `<div class="pz-sum">${pauseStatsHtml(G)}<div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${act.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}${tiposHtml(jTipos(SS.JUTSU[a.id]), 'xs')}${catHtml(jCat(SS.JUTSU[a.id]), 'xs')}</div>`).join('') || '<span class="muted">Ninguna</span>'}</div>
       ${tpas.length ? `<div class="pz-kind k-tpas">Técnicas pasivas</div><div class="jlist">${tpas.map((a) => { const J = SS.JUTSU[a.id], T = J.pasiva; return `<div class="jchip pz-tpas" style="--cat:${J.color}">${ic('j_' + a.id)}<span>${J.name + ' Nv ' + a.lvl}</span><small>${T.fmt(T.at(a.lvl))} · x${a.stk || 0}</small></div>`; }).join('')}</div>` : ''}
       <div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${Object.keys(P.passives).map((p) => `<div class="jchip">${ic('p_' + p)}${SS.PASSIVES[p].name} ${P.passives[p]}</div>`).join('') || '<span class="muted">Ninguna todavía</span>'}</div>
       <div class="pz-kind k-spec">${sps.length > 1 ? 'Habilidades especiales' : 'Habilidad especial'}</div><div class="jlist">${sps.map((k) => `<div class="jchip pz-spec" data-tobj="${k}" tabindex="0">${ic('s_' + k)}${SS.SPECIALS[k].name}</div>`).join('') || '<span class="muted">Derrota a un jefe para conseguir una</span>'}</div>
       ${pv ? `<div class="pz-kind k-own">Pasiva del personaje</div><div class="jlist"><div class="jchip pz-pas"><b>${pv.name}</b><span>${pasDesc(pv.desc)}</span></div></div>` : ''}
       ${wv ? `<div class="pz-kind k-own">Voluntad</div><div class="jlist"><div class="jchip pz-pas pz-will"><div class="cw-name"><b>${wv.name}</b></div><div class="cw-mods">${willModsHtml(wv)}</div></div></div>` : ''}</div>`;
   }
-  // Nexo Dimensional (11-12-2026), en la pausa: el nivel del Nexo activo, los Fragmentos de Nexo del último y, con
-  // varios Nexos (11-12-2026), cada uno con sus técnicas y cuál está activo; debajo, las técnicas sin usar, con su nivel.
-  // (Hasta el 11-12-2026 también decía qué da el siguiente fragmento, que las del Nexo no se cambian, que se usa un Nexo
-  // o una técnica de fuera, y el cuadro del Fragmento de Nexo con su descripción; a petición, «este texto quítalo y el
-  // cuadro también»)
-  function pauseNexoHtml(G) {
-    const P = G.P, N = SS.NEXO; if (!N || !P.owned) return '';
-    const L = SS.nexoNivel(P.nexo), res = G.nexoReserve(), F = N.fragmento, last = P.nexos[P.nexos.length - 1];
-    // (los fragmentos del Nexo que está creciendo, o del último, si ya está completo)
-    const got = last ? last.cap - 1 : 0, chip = (a) => `<div class="jchip">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}</div>`;
-    const pips = Array.from({ length: N.maxFrag }, (_, i) => `<i class="${i < got ? 'on' : ''}">${ic('i_nexo')}</i>`).join('');
-    const list = P.nexos.length > 1 ? `<div class="pzn-ns">${P.nexos.map((X, i) => `<div class="pzn-n${i === P.nxA ? ' on' : ''}"><small><span>Nexo ${i + 1}</span> · <span>${SS.nexoNivel(X.cap).name}</span>${i === P.nxA ? ' · <span>Activo</span>' : ''}</small>${X.t.map(chip).join('')}</div>`).join('')}</div>` : '';
-    return `<div class="pz-kind k-nexo">Nexo Dimensional</div><div class="pz-nexo" style="--nx:${N.color}"><div class="pzn-h">${ic('i_nexo')}<div><b>${G.nexoCap() || !P.nexos.length ? `<span>${L.name}</span> — <span>${L.sub}</span>` : 'Sin Nexo activo'}</b><small>${G.nexoCap() ? `${P.nx.length} de ${G.nexoCap()} técnicas en el Nexo que usas` : P.nexos.length ? 'Ahora usas 1 técnica fuera de tus Nexos' : 'Sin Nexo todavía: 1 técnica suelta'}</small></div><div class="pzn-f" title="${F.name}">${pips}</div></div>
-      ${list}<div class="pzn-r"><small>Sin usar</small>${res.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}${a.stk > 0 ? ' · x' + a.stk : ''}</div>`).join('') || '<span class="muted">Ninguna</span>'}</div></div>`;
-  }
+  // (Hasta el 11-12-2026, aquí, el bloque «Nexo Dimensional» de la pausa, pauseNexoHtml: el nivel del Nexo que usa,
+  // sus fragmentos, cada Nexo con sus técnicas y las que no usa. A petición, «quita este cuadro, no hace falta esa
+  // información»: el Nexo ya se ve en la barra de abajo)
   // Las estadísticas del personaje ahora, en la partida (11-12-2026, a petición: «añade las nuevas estadísticas … a las
   // estadísticas visibles durante las partidas»): las siete de su ficha (SS.STATS) con todo lo que llevas encima
   // (entrenamiento, rango, voluntad, pasivas, técnicas pasivas, habilidades especiales…: G.S, js/game.js → recalc). La
