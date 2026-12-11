@@ -190,6 +190,15 @@
     // (una corona dorada con joyas), m_marco (la medalla de plata, con la cinta azul) y m_aura (la medalla de oro, con la
     // cinta roja, entre rayos de luz)
     i_maestria: I((P) => medal(P, '#ffc531', '#c88a10', '#8a5ae0', '#e0303a')),
+    // Pruebas de Dominio (11-12-2026; ver js/data/dominio.js): un escudo dorado con las tres gemas de sus niveles (verde,
+    // azul y morada: Despertar, Evolución y Trascendencia)
+    i_dominio: I((P) => {
+      P.poly([[1.5, 1], [14.5, 1], [14.5, 8], [8, 15.5], [1.5, 8]], '#c88a10');
+      P.poly([[2.5, 2], [13.5, 2], [13.5, 7.6], [8, 14], [2.5, 7.6]], '#ffc531');
+      P.poly([[3.5, 3], [12.5, 3], [12.5, 7.3], [8, 12.6], [3.5, 7.3]], '#3a1f5c');
+      P.circle(5.8, 5.6, 1.7, '#3ecf5a'); P.circle(10.2, 5.6, 1.7, '#3a8dff'); P.circle(8, 9.4, 1.7, '#b35cff');
+      P.set(5, 5, '#c8ffd0'); P.set(9, 5, '#cfe6ff'); P.set(7, 9, '#ecd0ff');
+    }),
     m_foto: I((P) => {
       P.rect(1, 1, 14, 14, '#f4f0e6'); P.rect(2, 2, 12, 9, '#7cc8ff'); P.rect(2, 2, 12, 2, '#a8dcff');
       P.circle(11.5, 4.5, 1.6, '#ffd84a'); P.rect(2, 9, 12, 2, '#5ac85a');

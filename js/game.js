@@ -582,6 +582,13 @@
       this.boss = null; this.portal = null; this.inRift = null; this.riftsThisRun = 0;
       this.dyingBoss = null; this.riftBossesSeen = []; // el jefe que acaba de caer (su derrota) y los de las grietas de esta partida
       this.stats = { kills: 0, elites: 0, bossKills: [], riftsEntered: 0, riftWins: [], ryo: 0, ramen: 0, keys: { normal: 0, rara: 0, legendaria: 0, unica: 0 }, dmgBy: {}, maxLvl: 1, cleared: false };
+      // Pruebas de Dominio (11-12-2026; ver js/data/dominio.js): lo que cuenta para la prueba del personaje en esta
+      // partida (no en el Desafío semanal, que va con un personaje prestado, ni en la partida de prueba del jefe final).
+      // k, d, c y b: enemigos derrotados, daño, críticos y daño a jefes, por «técnica|tipo» del golpe (domKey) · cura: la
+      // vida que de verdad ha recuperado · low: su vida más baja (fracción) hasta el minuto 30 · caido: si ha llegado a 0
+      // (aunque volviera con su pasiva o le echara una grieta) · jefes: los que ha derrotado, { id, s (segundos que duró
+      // la pelea), low (su vida más baja mientras), tp (el tipo del golpe final) }
+      this.dom = this.reto || this.prueba ? null : { k: {}, d: {}, c: {}, b: {}, cura: 0, low: 1, caido: false, jefes: [] };
       this.flashT = 0;
       this.fade = null; // cambio de terreno en curso (ver setTerrain y render)
       this.initPlayer();
@@ -1201,6 +1208,7 @@
       if (this.reto && this.reto.regla === 'sinCura') return; // (la regla Sin curación del Desafío semanal: nada cura)
       if (this.pas) n *= 1 + this.pasSum('heal', (f) => this.pasHp(f)) + (item ? this.pasSum('healItem') : 0);
       const before = P.hp; P.hp = Math.min(P.hpMax, P.hp + n);
+      if (this.dom && P.hp > before) this.dom.cura += P.hp - before; // (Pruebas de Dominio: solo lo que de verdad recupera)
       if (show && P.hp - before >= 1) this.num(P.x, P.y - 42, '+' + Math.round(P.hp - before), '#7aff8a');
     }
     // La lava quema (ZONES.burn): un trozo de su vida máxima, sin armadura ni invulnerabilidad, con su número en naranja
@@ -1211,6 +1219,7 @@
       const d = Math.max(ZONES.burn.min, P.hpMax * ZONES.burn.pct);
       P.hp -= d; P.hitT = 0.12; P.lastHurt = this.time;
       this.stats.dmgTaken = (this.stats.dmgTaken || 0) + d;
+      this.domLow();
       this.num(P.x + rand(-4, 4), P.y - 38, Math.round(d), '#ff8a2a');
       if (P.hp <= 0) { if (this.pas && this.pasRevive()) return; if (this.inRift) this.riftLost(); else { P.hp = 0; this.endRun(); } }
     }
@@ -1312,6 +1321,7 @@
       if (this.pot && this.pot.hits) { this.pot.hits = 0; this.pot.debt = 0; } // (Potclean: le han pegado, la deuda vuelve a 0)
       P.hp -= d; P.inv = 0.45; P.hitT = 0.18; P.hurtT = P.set && P.set.anims.hurt ? P.set.anims.hurt.dur : 0.25; P.lastHurt = this.time;
       this.stats.dmgTaken = (this.stats.dmgTaken || 0) + d;
+      this.domLow();
       this.num(P.x, P.y - 38, Math.round(d), tm > 1 ? TIPO_NUM.hurtEff : tm < 1 ? TIPO_NUM.hurtWeak : '#ff5a5a', tm > 1);
       this.cam.shake = Math.max(this.cam.shake, lethal ? 8 : 3);
       // vibración del mando al recibir daño (más fuerte cuanto más daño, sobre su vida máxima; Ajustes → Controles)
@@ -1820,6 +1830,35 @@
     enemyShot(x, y, a, sp, dmg, extra) {
       this.eproj.push(Object.assign({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 4, dmg, life: 4, a, h: 13 }, extra || {}));
     }
+    // ================= PRUEBAS DE DOMINIO (11-12-2026; ver js/data/dominio.js) =================
+    // Su vida tras un golpe: la más baja de la partida (hasta el minuto 30, cuando llega el jefe final) y la más baja en la
+    // pelea contra el jefe que haya ahora
+    domLow() {
+      const D = this.dom, P = this.P; if (!D) return;
+      const f = Math.max(0, P.hp / P.hpMax);
+      if (this.time < FINAL_T) { if (f < D.low) D.low = f; if (P.hp <= 0) D.caido = true; }
+      const b = this.boss; if (b && !b.dead && f < b.low) b.low = f;
+    }
+    // Un golpe a un enemigo o a un jefe (después de restarle la vida): src, la técnica (o lo que golpea: ver hitEnemy), tp,
+    // su tipo, dealt, el daño que de verdad le ha quitado, crit, si fue crítico. Se apunta por «técnica|tipo» y, si cae, su
+    // derrota (los jefes, aparte, con lo que duró la pelea y la vida más baja del personaje en ella)
+    domHit(e, src, tp, dealt, crit) {
+      const D = this.dom, key = src + '|' + (tp || '');
+      D.d[key] = (D.d[key] || 0) + dealt;
+      if (crit) D.c[key] = (D.c[key] || 0) + 1;
+      if (e.boss) D.b[key] = (D.b[key] || 0) + dealt;
+      if (e.hp > 0) return;
+      if (e.boss) D.jefes.push({ id: e.id, s: Math.round((this.time - (e.t0 || 0)) * 10) / 10, low: e.low === undefined ? 1 : e.low, tp: tp || '' });
+      else D.k[key] = (D.k[key] || 0) + 1;
+    }
+    // Lo de la partida para el resultado (js/save.js → SS.domRun): lo de arriba y, además, la vida recibida (rec), las
+    // grietas ganadas, si llegó al minuto 30 (win), lo que aguantó (s), sus técnicas (tec) y las que tenía al máximo (max)
+    domEnd(win) {
+      const D = this.dom, P = this.P; if (!D) return null;
+      const ML = SS.JUTSU_MAX_LVL || 5;
+      return { k: D.k, d: D.d, c: D.c, b: D.b, cura: Math.round(D.cura), rec: Math.round(this.stats.dmgTaken || 0), low: D.low, caido: D.caido, jefes: D.jefes,
+        grietas: this.stats.riftWins.length, win: !!win, s: Math.floor(this.time), tec: P.attacks.map((a) => a.id), max: P.attacks.filter((a) => a.lvl >= ML).map((a) => a.id) };
+    }
     // ================= DAÑO =================
     // o: noCrit, noNum (sin número de daño), color (el del número), src (a qué se apunta el daño en los resultados),
     // tipo (el del golpe, para la tabla de tipos; sin él, el de la técnica src, si lo es)
@@ -1874,6 +1913,7 @@
       if (!o.noNum && this.save.settings.dmgNums !== false) this.num(e.x + rand(-4, 4), e.y - (e.boss ? e.top : 36) - rand(0, 6), Math.round(dmg), crit ? '#ffd84a' : tm > 1 ? TIPO_NUM.eff : tm < 1 ? TIPO_NUM.weak : o.color || '#ffffff', crit || tm > 1);
       const src = o.src || 'otros';
       this.stats.dmgBy[src] = (this.stats.dmgBy[src] || 0) + dealt;
+      if (this.dom && !e.final) this.domHit(e, src, tp, dealt, crit);
       if (e.hp <= 0) { if (e.boss) this.killBoss(e); else this.killEnemy(e); }
       return dmg;
     }
@@ -2252,6 +2292,7 @@
         col: B.color || (this.inRift ? this.inRift.def.color : '#ffb04a'), // su color: aura y proyectiles
       };
       if (this.dif.hp !== 1) e.hp = e.hpMax = e.hp * this.dif.hp; // (la dificultad: más vida)
+      e.t0 = this.time; e.low = this.P.hp / this.P.hpMax; // (Pruebas de Dominio: cuándo empezó la pelea y su vida más baja en ella)
       this.boss = e;
       this.addFx({ type: 'smoke', x, y: y - 20, life: 0.7, size: 2 });
       this.cam.shake = 6;
@@ -3151,7 +3192,9 @@
         // también chocan con edificios, objetos y cofres: sirven de cobertura
         const gy = q.y + (q.h || 13);
         if (this.world.solidAt(q.x, gy) || this.chests.some((c) => Math.abs(c.x - q.x) < 11 && Math.abs(c.y - 4 - gy) < 8) || this.vaults.some((v) => Math.abs(v.x - q.x) < 18 && Math.abs(v.y - 5 - gy) < 10)) { end(i, q); continue; }
-        if (Math.hypot(P.x - q.x, P.y - 10 - q.y) < q.r + 5) { this.hurtPlayer(q.dmg, q.tipo); end(i, q); } // (q.tipo: el de quien lo lanzó)
+        // (q.tipo: el de quien lo lanzó. Si el golpe le saca de una grieta, la lista de proyectiles ya es otra, vacía: se
+        // para aquí; antes seguía recorriendo la vieja con los índices de la nueva y la partida se quedaba colgada)
+        if (Math.hypot(P.x - q.x, P.y - 10 - q.y) < q.r + 5) { const L = this.eproj; this.hurtPlayer(q.dmg, q.tipo); if (this.eproj !== L) return; end(i, q); }
       }
     }
     // (Las zonas de daño de las técnicas, addZone, y las invocaciones se quitaron el 02-12-2026: no las usaba nada. Las
@@ -3205,6 +3248,7 @@
         ryo: total, ryoParts: { botin: Math.round(this.stats.ryo), tiempo: timeRyo, victoria: clearRyo, bajas: killRyo, fortuna, pasiva, pasivaName: pasiva ? this.pasName : '', dificultad },
         dif: this.difId, // (la dificultad de la partida: para los Récords y los puntos de maestría, js/save.js)
         keys, stats: this.stats, attacks: P.attacks.map((a) => ({ id: a.id, lvl: a.lvl })), passives: Object.assign({}, P.passives), special: P.special,
+        dom: this.domEnd(win), // (Pruebas de Dominio: lo de esta partida, para js/data/dominio.js; null si no cuenta)
         // (Desafío semanal: su semana, si llegó a la meta y si con eso ganó el premio, que ya está en la cuenta)
         desafio: this.reto ? { semana: this.reto.semana, meta: this.retoMeta, premio: !!this.stats.retoPremio } : null,
       };

@@ -1680,3 +1680,43 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   #topbar #tb-reto, #topbar #tb-donate { width: 40px; padding: 0; justify-content: center; } #topbar #tb-reto .tb-t, #topbar #tb-donate .tb-t { display: none; }
   #topbar .pill.btn.reto img.mic { margin: 0; }
 }
+
+/* ================= PRUEBAS DE DOMINIO (11-12-2026; js/data/dominio.js, colDomHtml en js/ui.js) =================
+   En la ficha de la Colección: la prueba del personaje con sus tres niveles (--dc, el color de cada uno: verde, azul y
+   morado), el aviso bajo el botón de Ascender apagado (.dom-lock) y la línea de los resultados (.res-dom) */
+.cd-dom { margin: 10px 0 0; padding: 10px 12px; border-radius: 16px; background: rgba(0,0,0,.2); border: 1px solid var(--gl-line-2); display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.dom-h { display: flex; align-items: center; gap: 9px; }
+.dom-h > img { width: 30px; height: 30px; image-rendering: pixelated; flex: none; }
+.dom-ht { display: flex; flex-direction: column; min-width: 0; }
+.dom-ht small { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--tan); }
+.dom-ht b { font-size: 16px; font-weight: 900; color: var(--gold); }
+.dom-t { position: relative; padding: 8px 10px 9px 14px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid color-mix(in srgb, var(--dc) 35%, transparent); display: flex; flex-direction: column; gap: 5px; }
+.dom-t::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--dc); }
+.dom-t.done { background: color-mix(in srgb, var(--dc) 13%, transparent); border-color: color-mix(in srgb, var(--dc) 60%, transparent); }
+.dom-th { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dom-tt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dom-tt b { font-size: 13px; font-weight: 900; color: var(--cream); }
+.dom-tt small { font-size: 11px; font-weight: 700; color: var(--tan); }
+.dom-tt .dom-k { font-size: 10px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--dc); }
+.dom-tt b { font-size: 14px; }
+.dom-st { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 900; color: var(--dc); }
+.dom-t.done .dom-st { font-size: 11px; padding: 1px 8px; border-radius: 99px; background: color-mix(in srgb, var(--dc) 22%, transparent); }
+.dom-st i { font-style: normal; }
+.dom-req { margin: 0; font-size: 12.5px; font-weight: 700; line-height: 1.35; color: var(--cream); text-wrap: pretty; }
+.dom-bar { height: 7px; border-radius: 99px; background: rgba(0,0,0,.4); box-shadow: inset 0 1px 2px rgba(0,0,0,.5); overflow: hidden; }
+.dom-bar i { display: block; height: 100%; min-width: 0; border-radius: inherit; background: var(--dc); box-shadow: 0 0 8px var(--dc); }
+.dom-c { font-size: 12px; font-weight: 750; color: var(--tan); }
+.dom-c b { color: var(--cream); font-weight: 900; }
+.dom-u { text-transform: lowercase; }
+.dom-foot { font-size: 11px; font-weight: 650; line-height: 1.35; color: var(--tan); text-align: center; }
+.dom-lock { display: flex; gap: 8px; align-items: flex-start; margin: 2px 0 6px; padding: 8px 10px; border-radius: 12px; text-align: left; font-size: 12px; font-weight: 700; line-height: 1.4; color: var(--tan); background: rgba(0,0,0,.25); border: 1px solid color-mix(in srgb, var(--dc) 55%, transparent); }
+.dom-lock > img { width: 18px; height: 18px; image-rendering: pixelated; flex: none; margin-top: 1px; }
+.dom-lock b { color: var(--cream); font-weight: 800; }
+.dom-lock-c { white-space: nowrap; font-weight: 900; color: var(--dc); }
+.btn.dom-off { display: inline-flex; align-items: center; gap: 6px; }
+.btn.dom-off img { width: 14px; height: 14px; image-rendering: pixelated; }
+.res-dom { border-color: rgba(179,92,255,.4); }
+.res-dom.new { border-color: rgba(179,92,255,.8); background: linear-gradient(90deg, rgba(179,92,255,.2), rgba(179,92,255,.05)); box-shadow: 0 0 22px -8px rgba(179,92,255,.9); }
+.res-dom .rd-t { display: flex; flex-direction: column; gap: 4px; }
+.res-dom .rd-n { font-size: 12px; font-weight: 900; color: var(--dc); }
+.res-dom .rm-new { color: #e6c8ff; }

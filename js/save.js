@@ -44,7 +44,8 @@
       // 10-12-2026; ver Save.startObj), training (sus mejoras del Entrenamiento,
       // { id: nivel }), techs (las técnicas iniciales que ha comprado; la gratis no va aquí), will (la voluntad que le
       // ha despertado con un Sello de Voluntad, desde el 09-12-2026; sin ella, la innata: SS.willOf) y tecnicas (las
-      // técnicas que ha aprendido con Pergaminos de Técnicas, desde el 10-12-2026; ver Save.usePerg): ver charState
+      // técnicas que ha aprendido con Pergaminos de Técnicas, desde el 10-12-2026; ver Save.usePerg) y dom (el progreso
+      // de su Prueba de Dominio, desde el 11-12-2026: { s, n, set, p }; ver js/data/dominio.js y Save.dom): ver charState
       chars: SS.STARTER && SS.CHARS[SS.STARTER] ? { [SS.STARTER]: { owned: true, rank: 0, loadout: SS.CHARS[SS.STARTER].start.slice(), training: {}, techs: [] } } : {},
       selected: SS.STARTER && SS.CHARS[SS.STARTER] ? SS.STARTER : null,
       // stats.bestTime: récord de tiempo (segundos); stats.cleared: partidas en que aguantó hasta el minuto 30;
@@ -675,8 +676,19 @@
         // (las recompensas que acaba de ganar, para avisar en los resultados)
         mae = { add, pts: m.pts, nuevas: SS.MAE_TIERS.filter((T) => before < T.pts && m.pts >= T.pts) };
       }
+      // Prueba de Dominio del personaje (11-12-2026; ver js/data/dominio.js): lo de esta partida (res.dom, de js/game.js;
+      // null en el Desafío semanal y en la partida de prueba), si es suyo. dom: lo que llevaba antes y ahora, y los niveles
+      // que acaba de completar, para los resultados
+      let dom = null;
+      const PD = SS.PRUEBAS && SS.PRUEBAS[res.charId], cs = d.chars[res.charId];
+      if (res.dom && !des && PD && cs && cs.owned) {
+        const before = this.dom(res.charId);
+        cs.dom = SS.domAdd(PD, cs.dom, res.dom);
+        const after = this.dom(res.charId);
+        dom = { P: PD, before: before.have, after, nuevas: after.tiers.filter((T, i) => T.done && !before.tiers[i].done) };
+      }
       this.persist();
-      return { record, prev, best: st.bestTime, mae };
+      return { record, prev, best: st.bestTime, mae, dom };
     },
     // ---- Dificultad y Maestría (10-12-2026; ver js/data/dificultad.js y js/data/maestria.js) ----
     // la dificultad elegida ('normal', 'dificil' o 'pesadilla') y elegir otra
@@ -690,6 +702,34 @@
     setFoto(id) {
       if (id !== null && !this.maeHas(id, 'foto')) return false;
       this.data.foto = id; this.persist(); return true;
+    },
+    // ---- Pruebas de Dominio (11-12-2026; ver js/data/dominio.js) ----
+    // La prueba del personaje id y cómo va: { P (la prueba), have (lo que lleva: una lista, una por parte), tiers (sus
+    // tres niveles: { i, N (de SS.DOMINIO.niveles), meta (lo que pide, una lista), done, pct (0 a 1) }) }. null si no tiene
+    dom(id) {
+      const P = SS.PRUEBAS && SS.PRUEBAS[id]; if (!P) return null;
+      const c = this.data && this.data.chars[id], have = SS.domHave(P, c && c.dom);
+      const tiers = SS.DOMINIO.niveles.map((N, i) => {
+        const m = SS.domMeta(P, i), meta = Array.isArray(m) ? m : [m], fr = meta.map((x, k) => Math.min(1, (have[k] || 0) / x));
+        return { i, N, meta, done: fr.every((f) => f >= 1), pct: fr.reduce((a, f) => a + f, 0) / fr.length };
+      });
+      return { P, have, tiers };
+    },
+    // lo que le impide subir al siguiente rango: el nivel de su prueba que lo pide y aún no ha completado (null si nada)
+    rankBlock(id) {
+      const st = this.charState(id), D = this.dom(id); if (!D) return null;
+      const T = D.tiers.find((x) => x.N.rank === (st.rank || 0) + 1);
+      return T && !T.done ? T : null;
+    },
+    // ascender al personaje id un rango (con sus ShuriKoins; desde el 11-12-2026, a Jōnin, ANBU y Kage solo con su
+    // Prueba de Dominio: nada la salta). { ok, msg }
+    rankUp(id) {
+      const ch = SS.CHARS[id], st = this.charState(id);
+      if (!ch || !st.owned || st.rank >= SS.RANKS.length - 1) return { ok: false, msg: '' };
+      const B = this.rankBlock(id); if (B) return { ok: false, msg: 'Completa el Dominio ' + B.N.n + ' para ascender a ' + SS.RANKS[B.N.rank] + '.' };
+      if (!this.spend(SS.rankCost(ch.rarity, st.rank))) return { ok: false, msg: 'No tienes suficientes ShuriKoins.' };
+      st.rank++; this.persist();
+      return { ok: true, msg: ch.short + ' asciende a ' + SS.RANKS[st.rank] };
     },
     // ---- Rankings de Récords ----
     // Las partidas de todas las cuentas de este dispositivo (cada una con player, el nombre de su cuenta). No hay
