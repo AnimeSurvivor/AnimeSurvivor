@@ -5,11 +5,17 @@
      usen, y al subir de nivel también se pueden mejorar las que están en reserva;
    - activas (G.P.attacks, las mismas, en el orden de sus huecos): las que usa ahora. Solo estas se lanzan, y las técnicas
      pasivas (Impulso, Robustez, Concentración y Frenesí) solo suben su estadística mientras están activas.
-   Cuántas activas a la vez: las del Nexo (G.P.nx; su nivel, G.P.nexo, de 1 a 4: SS.MAX_SLOTS, js/data/jutsus.js) y,
-   aparte, una suelta (G.P.suelta; 11-12-2026, a petición: «un hueco suelto aparte del Nexo»). Empieza en 1, sin Nexo
-   todavía (en la barra de abajo, sin cuadro): solo la técnica inicial, suelta. Cada jefe de grieta derrotado da un
-   Fragmento de Nexo (G.P.frags, hasta NEXO.maxFrag por partida), que sube el nivel en uno, además de su habilidad
-   especial de siempre (js/game.js → riftWon, nexoFrag). Todo eso se pierde al acabar la partida.
+   Cuántas activas a la vez: las del Nexo activo (G.P.nx; su nivel, G.P.nexo, de 1 a 4: SS.MAX_SLOTS,
+   js/data/jutsus.js) y, aparte, una suelta (G.P.suelta; 11-12-2026, a petición: «un hueco suelto aparte del Nexo»).
+   Empieza en 1, sin Nexo todavía (en la barra de abajo, sin cuadro): solo la técnica inicial, suelta. Cada jefe de
+   grieta derrotado da un Fragmento de Nexo (G.P.frags), que sube el nivel en uno, además de su habilidad especial de
+   siempre (js/game.js → riftWon, nexoFrag). Todo eso se pierde al acabar la partida.
+   Varios Nexos (11-12-2026, a petición: «cuando ya acabes uno te podrás seguir creando otro con otras cuatro
+   habilidades, y también podrás ir cambiando de Nexos»): con un Nexo ya completo (Nexo IV, NEXO.maxFrag fragmentos), el
+   siguiente fragmento empieza otro (con 2), y así hasta NEXO.maxNexos (G.P.nexos). Solo uno está activo a la vez
+   (G.P.nxA): se cambia tocando otro en la barra (G.nexoSwitch, con la misma espera, NEXO.swapCd), y sus técnicas entran
+   todas juntas; la suelta se queda. Un fragmento llega solo si hay técnicas fuera de los Nexos para él (2 para empezar
+   uno, 1 para ampliarlo): si no, esa grieta da solo su habilidad especial.
    Qué técnicas entran (desde el 11-12-2026, a petición; antes se cambiaban tocándolas en la barra): con el primer
    fragmento, el jugador elige las 2 que forman el Nexo (Nexo II), entre la suelta y las de la reserva, técnicas pasivas
    incluidas; con cada uno de los siguientes, 1 más, hasta 4 (js/ui.js → UI.nexoPick; G.nexoChoose, nexoJoin). Las que
@@ -28,8 +34,9 @@
       { name: 'Nexo III', sub: 'Resonancia' },
       { name: 'Nexo IV', sub: 'Trascendencia' },
     ],
-    maxFrag: 3, // Fragmentos de Nexo por partida (uno por jefe de grieta derrotado: 1 + 3 = 4 activas)
-    swapCd: 3, // segundos entre un cambio de técnica (antes de tener Nexo, con la reserva: G.nexoSwap) y el siguiente
+    maxFrag: 3, // Fragmentos de Nexo por Nexo (uno por jefe de grieta derrotado: el primero lo forma, con 2; con 3, Nexo IV)
+    maxNexos: 3, // Nexos por partida (elegido por Claude: 3 × 4 técnicas, 9 fragmentos; ver G.nexoNext)
+    swapCd: 3, // segundos entre un cambio (la suelta por una de la reserva, G.nexoSwap, o de Nexo, G.nexoSwitch) y el siguiente
     color: '#b45cff', // el del Nexo y su Fragmento (su borde en la barra, su animación)
     // el Fragmento de Nexo (su ventana, la ficha de la pausa): su dibujo es el del usuario (assets/ui/nexo/fragmento.png;
     // su icono, i_nexo, en assets/ui/icons/)
