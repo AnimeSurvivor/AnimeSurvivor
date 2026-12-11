@@ -90,7 +90,9 @@
        (y a quién siguen sus efectos pegados, como el círculo o el rayo); sin from, el personaje (G.P). Con from no se
        gira al personaje.
        Las estadísticas del personaje (ficha, entrenamiento, mejoras de subida de nivel y habilidad especial) también cuentan:
-       daño (×S.dmg), recarga (÷S.cast, la velocidad de casteo) y área (×S.area: radios y grosor).
+       daño (×S.atk, su Ataque, o ×S.matk, su Ataque Mágico, según la categoría de la técnica, Física o Mágica: desde el
+       11-12-2026, js/data/categorias.js; antes, ×S.dmg), recarga (÷S.cast, la velocidad de casteo) y área (×S.area:
+       radios y grosor).
      Enemigo: base: { cd: [mín, máx] s, … }, keep: [cerca, lejos] (distancia que mantiene),
        can(G, e, d): si puede lanzarlo ahora (d: distancia al jugador), cast(G, e): lo lanza. */
 (function () {
@@ -304,17 +306,19 @@
   function spark(ctx, x, y, k, col) { disc(ctx, x, y, 3 + k * 7, col, (1 - k) * 0.55, '#ffffff'); }
 
   // ================= ESTADÍSTICAS DEL JUGADOR =================
-  // Las del perfil A al nivel lvl, con las del personaje y sus pasivas (S); own: números propios del ataque con nombre.
+  // Las del perfil A al nivel lvl, con las del personaje y sus pasivas (S); own: números propios del ataque con nombre;
+  // cat: su categoría (11-12-2026, js/data/categorias.js): su daño va × el Ataque del personaje (Física) o su Ataque
+  // Mágico (Mágica); sin categoría, × la media de los dos (S.dmg, el Daño de antes).
   // Ninguna técnica se lanza más de una vez cada MIN_CD s: solo un seguro para que el navegador no se ahogue (20 por
   // segundo; con Manos ágiles a su tope, 50, la más rápida va a ~0,1 s: no se llega). Hasta el 21-11-2026 era 0,18 s
   const MIN_CD = 0.05;
-  function stats(A, lvl, S, own) {
+  function stats(A, lvl, S, own, cat) {
     const b = Object.assign({}, A.base, own || {}), add = { n: 0, cast: 0, dmg: 0, len: 0, w: 0, area: 0, bounce: 0, spd: 0, seek: 0, dur: 0, atk: 0, jump: 0, rot: 0, size: 0, pull: 0, pierce: 0 };
     for (let i = 0; i < Math.min(lvl, A.levels.length); i++) for (const k in A.levels[i]) add[k] += A.levels[i][k];
     const s = Object.assign({}, b);
     s.n = (b.n || 1) + add.n;
     s.cd = Math.max(MIN_CD, (b.cd / (1 + add.cast)) / (S.cast || 1));
-    s.dmg = b.dmg * (1 + add.dmg) * (S.dmg || 1);
+    s.dmg = b.dmg * (1 + add.dmg) * (SS.catMul ? SS.catMul(S, cat) : S.dmg || 1);
     if (b.len) s.len = b.len * (1 + add.len);
     if (b.w) s.w = b.w * (1 + add.w) * (S.area || 1);
     if (b.r) s.r = b.r * (1 + add.area) * (S.area || 1);
@@ -4147,10 +4151,11 @@
   // todos los personajes (las que tienen diseño)
   const PLAYER = Object.keys(A).filter((id) => A[id].who === 'jugador');
   const FREE = Object.keys(NAMED).filter((id) => A[NAMED[id].prof]);
-  // (tipo: su tipo de la tabla de tipos, SS.ATTACK_TIPOS de js/data/tipos.js; las genéricas de cada perfil, sin tipo)
+  // (tipo: su tipo de la tabla de tipos, SS.ATTACK_TIPOS de js/data/tipos.js; las genéricas de cada perfil, sin tipo.
+  // cat: su categoría, Física o Mágica, SS.ATTACK_CATS de js/data/categorias.js, desde el 11-12-2026; sin ella, ninguna)
   const reg = (id, d, pr) => {
     SS.JUTSU[id] = { id, name: d.name, el: pr.tag, t: d.t || pr.t, L: pr.levels, prof: pr.id, art: d.art || {}, color: d.color || pr.color, base: d.base || null, desc: d.desc || pr.desc,
-      tipo: (SS.ATTACK_TIPOS && SS.ATTACK_TIPOS[id]) || null };
+      tipo: (SS.ATTACK_TIPOS && SS.ATTACK_TIPOS[id]) || null, cat: (SS.ATTACK_CATS && SS.ATTACK_CATS[id]) || null };
     if (d.icon && SS.Icons && SS.Icons.addArt) SS.Icons.addArt('j_' + id, d.icon);
   };
   for (const id of PLAYER) reg(id, A[id], A[id]);
@@ -4193,7 +4198,7 @@
       for (const a of P.attacks) {
         const J = SS.JUTSU[a.id], pr = J && A[J.prof]; if (!pr || !pr.fire) continue;
         a.t -= dt; if (a.t > 0) continue;
-        const s = stats(pr, a.lvl, G.S, J.base);
+        const s = stats(pr, a.lvl, G.S, J.base, J.cat);
         if (G.pasCast) G.pasCast(s, J); // (la habilidad pasiva del personaje: js/game.js)
         castMax = a.lvl >= (SS.JUTSU_MAX_LVL || 5); // (lo que lance ahora, con su borde blanco: ver tag)
         const ok = pr.fire(G, s, J) !== false;
@@ -4208,7 +4213,7 @@
     // resultados. Devuelve cuánto esperar hasta la siguiente (su recarga; si no había a quién, 0,25 s)
     castFrom(G, a, from, dmg, cast, src) {
       const J = SS.JUTSU[a.id], pr = J && A[J.prof]; if (!pr || !pr.fire) return 1;
-      const s = stats(pr, a.lvl, G.S, J.base);
+      const s = stats(pr, a.lvl, G.S, J.base, J.cat);
       if (G.pasCast) G.pasCast(s, J);
       s.dmg *= dmg; s.cd /= cast; s.from = from;
       castMax = a.lvl >= (SS.JUTSU_MAX_LVL || 5);
@@ -4223,7 +4228,7 @@
     levelUp(G, a) {
       const J = SS.JUTSU[a.id], pr = J && A[J.prof]; if (!pr || !pr.onLevel) return;
       castMax = a.lvl >= (SS.JUTSU_MAX_LVL || 5);
-      const s = stats(pr, a.lvl, G.S, J.base); if (G.pasCast) G.pasCast(s, J);
+      const s = stats(pr, a.lvl, G.S, J.base, J.cat); if (G.pasCast) G.pasCast(s, J);
       try { pr.onLevel(G, s, J); } finally { castMax = false; }
     },
   };

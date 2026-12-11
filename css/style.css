@@ -1996,3 +1996,32 @@ html.cjk .tp-ch .tpill { text-orientation: upright; transform: none; }
   86% { opacity: 1; transform: scale(1); }
   100% { opacity: 0; transform: translateY(-14px) scale(1.02); }
 }
+/* ---------- Ataque y Ataque Mágico: la categoría de cada técnica (11-12-2026; js/data/categorias.js, catHtml en js/ui.js) ----------
+   Junto a la etiqueta de su tipo, la de su categoría: un icono de línea (una espada, Física; un destello, Mágica; un
+   escudo, Pasiva) y su nombre en su color (--cc), sobre fondo oscuro para no confundirse con las de los tipos */
+.cpill { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px 1px 4px; font-size: 12px; font-family: var(--galmuri11); font-weight: 700; line-height: 14px; white-space: nowrap; vertical-align: middle; color: color-mix(in srgb, var(--cc) 72%, #fff); text-shadow: none; background: color-mix(in srgb, var(--cc) 18%, rgba(8,2,18,.6)); border: 2px solid color-mix(in srgb, var(--cc) 72%, #000); border-radius: var(--px-r-s); }
+.cpill.xs { padding: 0 4px 0 2px; }
+.cpill .cp-ic { flex: none; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.cpill.c-magica .cp-ic path { fill: currentColor; stroke-width: .8; }
+.cpill.c-magica .cp-ic circle { fill: currentColor; stroke: none; }
+.tpill + .cpill, .jchip .cpill { margin-left: 4px; }
+.hd-tags .cpill, .pi-tags .cpill, .cp-tags .cpill, .lvo-h .cpill { margin-left: 0; }
+.pg-tags { gap: 4px; }
+/* las técnicas pasivas (Impulso, Robustez…): su etiqueta «Técnica pasiva · …» del color de su carta (--cat, el suyo) */
+.lvt.k-tpas, .k-tpas { color: #8fd8ff; }
+.lvo[class*="cat-"] .lvt.k-tpas { color: color-mix(in srgb, var(--cat) 65%, #fff); background: color-mix(in srgb, var(--cat) 20%, transparent); border-color: color-mix(in srgb, var(--cat) 75%, var(--ink)); }
+/* las siete estadísticas en la ficha y en la ventana de la voluntad, en una rejilla de 6: Vida y Velocidad; Ataque y
+   Ataque Mágico, juntos, y Armadura, Regeneración y Crítico (2, 2 y 3; antes, el Daño, de 3 en 3) */
+.cd-stats, .wd-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.cd-stats > div, .wd-stats > div { grid-column: span 3; min-width: 0; }
+.cd-stats > div:nth-child(n+5), .wd-stats > div:nth-child(n+5) { grid-column: span 2; }
+/* su estilo de combate (Físico puro…), bajo las estadísticas */
+.cd-esp { display: flex; align-items: baseline; justify-content: center; gap: 6px; font-size: 12px; font-family: var(--galmuri11); margin-top: -2px; }
+.cd-esp small { color: var(--muted); font-size: 12px; } .cd-esp b { color: var(--cream); }
+/* la pausa: las estadísticas de ahora y las técnicas pasivas, con lo que dan */
+.pz-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px 0 8px; }
+.pz-stats > div { display: flex; flex-direction: column; align-items: center; min-width: 74px; padding: 4px 8px; background: var(--tp-0); border: 2px solid var(--px-rim2); }
+.pz-stats small { font-size: 11px; font-family: var(--galmuri11); color: var(--muted); white-space: nowrap; } .pz-stats b { font-size: 13px; font-family: var(--galmuri11); color: var(--yellow); }
+.pz-stats > .st-atk b { color: #ff9a7a; } .pz-stats > .st-matk b { color: #c8a8ff; }
+.jchip.pz-tpas { border-color: color-mix(in srgb, var(--cat) 60%, var(--px-rim2)); }
+.jchip.pz-tpas small { color: color-mix(in srgb, var(--cat) 55%, #fff); }

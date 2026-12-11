@@ -89,6 +89,34 @@
     // pergaminos de experiencia: ya solo mientras carga el orbe de experiencia (XP_ORB en js/game.js)
     xp1: xpScroll('#3ecf5a'), xp2: xpScroll('#3a8dff'), xp3: xpScroll('#c8282e'), xp4: xpScroll('#ffc531'),
     i_dice: list_dice(),
+    // ---------- Técnicas pasivas (11-12-2026; provisionales, de Claude, hasta que tengan diseño: js/data/jutsus.js) ----------
+    // Cada una de su color (los del usuario: verde, azul, morado y rojo). Impulso (velocidad): una flecha doble con
+    // estelas sobre un disco verde
+    j_impulso: I((P) => {
+      P.circle(16, 16, 14.5, '#1f7a34'); P.circle(16, 16, 12.5, '#3ecf5a'); P.ellipse(13, 11, 7, 4, '#6fe486');
+      P.poly([[9, 8], [17, 16], [9, 24], [13, 24], [21, 16], [13, 8]], '#f4fff2');
+      P.poly([[16, 8], [24, 16], [16, 24], [20, 24], [28, 16], [20, 8]], '#d9ffd8');
+      for (const [y, l] of [[11, 4], [16, 6], [21, 4]]) P.line(2, y, 2 + l, y, '#f4fff2', 1);
+    }, 32, 32),
+    // Robustez (menos daño recibido): un escudo azul con su borde claro y una estrella en el centro
+    j_robustez: I((P) => {
+      P.poly([[4, 5], [16, 1], [28, 5], [27, 17], [16, 30], [5, 17]], '#1f4fa8');
+      P.poly([[7, 7], [16, 4], [25, 7], [24, 16], [16, 26], [8, 16]], '#3a8dff');
+      P.poly([[7, 7], [16, 4], [16, 26], [8, 16]], '#5aa6ff');
+      star(P, 16, 15, 6.5, 2.8, 4, '#e8f2ff', 0); P.circle(16, 15, 1.4, '#ffffff');
+    }, 32, 32),
+    // Concentración (Ataque Mágico): un orbe morado con un remolino de energía y destellos
+    j_concentracion: I((P) => {
+      P.circle(16, 16, 13.5, '#4a1a8a'); P.circle(16, 16, 11.5, '#8a3ae0'); P.circle(16, 16, 8, '#b06aff');
+      P.ring(16, 16, 5, 1.4, '#e2c8ff'); P.line(16, 16, 21, 13, '#e2c8ff', 1); P.circle(16, 16, 2.2, '#ffffff');
+      P.ellipse(12, 10, 3, 2, '#d8b8ff');
+      for (const [x, y] of [[3, 4], [28, 6], [27, 27], [5, 26]]) { P.set(x, y, '#f0e0ff'); P.set(x + 1, y, '#b06aff'); P.set(x, y + 1, '#b06aff'); }
+    }, 32, 32),
+    // Frenesí (Ataque): tres zarpazos blancos sobre un estallido rojo
+    j_frenesi: I((P) => {
+      star(P, 16, 16, 15, 7, 8, '#a8141e', Math.PI / 8); star(P, 16, 16, 11.5, 5.5, 8, '#e8323a', 0); P.circle(16, 16, 5, '#ff7a5a');
+      for (const d of [-6, 0, 6]) { P.line(9 + d, 25, 21 + d, 6, '#ffffff', 2); P.line(10 + d, 25, 21 + d, 8, '#ffd0c8', 1); }
+    }, 32, 32),
     // ---------- Mejoras nuevas del Entrenamiento (09-12-2026; provisionales, de Claude, hasta que tengan diseño) ----------
     // Destello Negro (daño de los críticos): rayos negros sobre un estallido rojo, como el Kokusen
     i_destello: I((P) => {

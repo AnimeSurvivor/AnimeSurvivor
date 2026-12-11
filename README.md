@@ -241,7 +241,8 @@ voluntad**: su mentalidad y su forma de combatir, que **sube una estadística y 
 `js/data/voluntades.js`.
 
 - **18 voluntades y una neutra (Equilibrio)**, válidas para cualquier personaje (`SS.VOLUNTADES`). Cada estadística
-  sube en tres y baja en otras tres. Cuánto (`SS.WILL_STATS`): vida y daño ±10 %, velocidad ±5 puntos, armadura ±1,
+  sube en tres y baja en otras tres. Cuánto (`SS.WILL_STATS`): vida y daño (desde el 11-12-2026, Ataque y Ataque
+  Mágico a la vez) ±10 %, velocidad ±5 puntos, armadura ±1,
   regeneración ±20 %, crítico ±3 puntos.
 - **Voluntad innata** de cada personaje según su personalidad en el anime (`SS.WILL_INNATE`; las eligió Claude, se
   pueden cambiar en esa tabla). La que tiene ahora: `d.chars[id].will` en la cuenta o, sin ella, la innata (`SS.willOf`).
@@ -346,6 +347,38 @@ Desde el 10-12-2026 (a petición del usuario, con capturas de otro juego como ej
   números. La ficha de la Colección tiene su bloque de Maestría (`colMaeHtml`) y los resultados de la partida, los
   puntos ganados.
 - Iconos en `js/sprites/icons.js`: `i_maestria`, `m_foto`, `m_titulo`, `m_marco` y `m_aura`.
+
+## Ataque, Ataque Mágico y técnicas pasivas
+
+Desde el 11-12-2026 (el sistema que propuso el usuario, con sus tablas y su lista) el Daño de cada personaje se divide en
+**Ataque** y **Ataque Mágico**, cada técnica tiene una **categoría** y hay **cuatro técnicas pasivas** en las subidas de
+nivel. Datos en `js/data/categorias.js` y `js/data/jutsus.js`.
+
+- **7 estadísticas** (`SS.STATS` en `js/data/voluntades.js`): Vida, Velocidad, Ataque, Ataque Mágico, Armadura,
+  Regeneración y Crítico. No hay defensa física ni mágica: la Armadura y el Crítico sirven para todo.
+- **Ataque y Ataque Mágico de cada personaje** (`stats.atk` y `stats.matk` en `js/data/characters.js`): su Daño de antes
+  por los porcentajes de su especialización, de las tablas del usuario (`SS.REPARTOS`: de Físico puro, 130 % / 70 %, a
+  Mágico puro, 70 % / 130 %, pasando por Híbrido, 100 % / 100 %). La ficha lo enseña como «Estilo de combate»
+  (`SS.repartoOf`). Un personaje nuevo solo necesita sus dos números.
+- **Categoría de cada técnica** (`SS.ATTACK_CATS`, la lista final del usuario; Kunai Gigante y Oni Giri, que no estaban,
+  Físicas): **Física** usa el Ataque, **Mágica** el Ataque Mágico y **Pasiva** no hace daño (`SS.CATS`). No depende del
+  tipo: un ataque de Fuego puede ser Físico o Mágico. Sus tipos, efectividades, animaciones y niveles no cambian. Daño de
+  un golpe: daño de la técnica × el ataque de su categoría (`SS.catMul` en `SS.Weapons.stats`, `js/attacks.js`) × la
+  efectividad, y luego críticos, armadura y lo demás, como antes.
+- **Bonus de daño de antes** (rangos +7 %, voluntades de daño, Entrenamiento, pasivas, habilidad pasiva, objetos…): suben
+  los dos (`recalc` en `js/game.js`: `S.atk` y `S.matk`). Lo que no es de una técnica con categoría (los especiales de
+  los jefes de grieta, como Rika, Nero o Zeus) usa `S.dmg`, la media de los dos con los mismos bonus.
+- **Técnicas pasivas** (`SS.TEC_PASIVAS`): **Impulso** (+5 % de velocidad por nivel), **Robustez** (−4 % de daño
+  recibido por nivel, después de la armadura y los tipos, en `S.dmgIn`), **Concentración** (+7 % de Ataque Mágico por
+  nivel) y **Frenesí** (+7 % de Ataque por nivel). Salen al azar al subir de nivel para cualquier personaje, ocupan un
+  hueco de la build como una técnica (`P.attacks`, sin tipo, sin enfriamiento ni animación), suben hasta el nivel 5
+  (`SS.TEC_PASIVA_MAX`), dejan de salir al máximo, se suman (no se multiplican) con los demás bonus y se pierden al
+  acabar la partida. No cuentan para las Pruebas de Dominio de técnicas al máximo. Iconos `j_impulso`, `j_robustez`,
+  `j_concentracion` y `j_frenesi`.
+- **Dónde se ve**: la ficha de la Colección y la ventana de la voluntad (las 7 estadísticas), la pausa («Estadísticas»
+  de la partida y «Técnicas pasivas»), y el icono de la categoría junto al del tipo en las cartas de subida de nivel, la
+  tarjeta flotante de las técnicas, los pergaminos (Tienda, su ventana y la ficha) y la lista de técnicas de la pausa
+  (`catHtml` en `js/ui.js`).
 
 ## Tabla de tipos
 

@@ -9,7 +9,8 @@
    - una sola por personaje, sin acumularse; se queda hasta que se cambie otra vez (d.chars[id].will en js/save.js; sin
      ella, la innata). No se cambia en partida (solo en la ficha de la Colección).
    - no toca sus tipos, habilidades, pasiva ni rareza.
-   - la vida y el daño (en %) van sobre sus estadísticas permanentes, con el rango incluido (willBase); el resto de la
+   - la vida y el daño (en %; el daño, desde el 11-12-2026, el Ataque y el Ataque Mágico a la vez) van sobre sus
+     estadísticas permanentes, con el rango incluido (willBase); el resto de la
      partida (Entrenamiento, pasivas, habilidad pasiva del personaje) va encima, como siempre (js/game.js → recalc).
    - el crítico no pasa del 100 % y nada queda por debajo de 0; no se puede elegir una cuya penalización no haría nada
      por los límites (willBlocked: una que quite armadura a quien no tiene).
@@ -26,12 +27,24 @@
   SS.WILL_STATS = {
     hp: { name: 'Vida', emoji: '❤️', v: 0.1, pct: true, zero: 'No disponible: su vida no puede bajar de 0.' },
     spd: { name: 'Velocidad', emoji: '💨', v: 0.05, zero: 'No disponible: su velocidad no puede bajar de 0.' },
-    dmg: { name: 'Daño', emoji: '⚔️', v: 0.1, pct: true, zero: 'No disponible: su daño no puede bajar de 0.' },
+    // (dmg: el Daño de antes; desde el 11-12-2026, a petición, el Ataque y el Ataque Mágico a la vez: «las antiguas
+    // bonificaciones de daño general afectarán a ambas estadísticas». Ver js/data/categorias.js)
+    // (short: su nombre corto, en las tarjetas pequeñas de la ventana para cambiarla)
+    dmg: { name: 'Ataque y Ataque Mágico', short: 'Ataques', emoji: '⚔️', v: 0.1, pct: true, zero: 'No disponible: su ataque no puede bajar de 0.' },
     armor: { name: 'Armadura', emoji: '🛡️', v: 1, zero: 'No disponible: su armadura no puede bajar de 0.' },
     regen: { name: 'Regeneración', emoji: '💚', v: 0.2, pct: true, zero: 'No disponible: su regeneración no puede bajar de 0.' },
     crit: { name: 'Crítico', emoji: '🎯', v: 0.03, zero: 'No disponible: su crítico no puede bajar de 0.' },
   };
-  SS.WILL_ORDER = ['hp', 'spd', 'dmg', 'armor', 'regen', 'crit']; // (el orden de la ficha)
+  SS.WILL_ORDER = ['hp', 'spd', 'dmg', 'armor', 'regen', 'crit']; // (las que mueve una voluntad)
+  // Las siete estadísticas del personaje como se enseñan (la ficha de la Colección, la ventana de la voluntad y la pausa),
+  // en su orden (el de la lista del usuario, 11-12-2026): el Ataque y el Ataque Mágico, en vez del Daño de antes. will:
+  // la de la voluntad que las mueve (las dos, dmg)
+  SS.STATS = [
+    { id: 'hp', name: 'Vida', will: 'hp' }, { id: 'spd', name: 'Velocidad', will: 'spd' },
+    { id: 'atk', name: 'Ataque', will: 'dmg' }, { id: 'matk', name: 'Ataque Mágico', will: 'dmg' },
+    { id: 'armor', name: 'Armadura', will: 'armor' }, { id: 'regen', name: 'Regeneración', will: 'regen' },
+    { id: 'crit', name: 'Crítico', will: 'crit' },
+  ];
   // «+10 %», «−5 pts.», «+1»: lo que sube (s = 1) o baja (s = −1) una voluntad en la estadística k, en texto
   SS.willAmount = (k, s) => {
     const M = SS.WILL_STATS[k], sg = s > 0 ? '+' : '−';
@@ -103,16 +116,23 @@
   // la que tiene ahora (c: su ficha de la cuenta, d.chars[id]): la elegida con un sello o, si no, la innata
   SS.willOf = (id, c) => (c && SS.VOL[c.will] ? c.will : SS.willInnate(id));
 
-  // Sus estadísticas permanentes (las de su ficha con el rango) con la voluntad wid: { hp, spd, dmg, armor, regen, crit }
-  // (spd, dmg y crit en tanto por uno, como en js/data/characters.js). Las usan la ficha y la partida (recalc)
+  // Sus estadísticas permanentes (las de su ficha con el rango) con la voluntad wid: { hp, spd, atk, matk, dmg, armor,
+  // regen, crit } (spd, atk, matk y crit en tanto por uno, como en js/data/characters.js). Las usan la ficha y la partida
+  // (recalc). El rango sube la vida, el Ataque y el Ataque Mágico (+7 % cada uno); una voluntad de daño (dmg), el Ataque
+  // y el Ataque Mágico a la vez. dmg: la media de los dos (el Daño de antes: lo usa lo que no es una técnica, como Rika)
   SS.willBase = (id, rank, wid) => {
     const b = SS.CHARS[id].stats, rk = 1 + (rank || 0) * (SS.RANK_BONUS || 0), V = SS.VOL[wid] || SS.VOL.equilibrio;
-    const o = { hp: b.hp * rk, spd: b.spd || 1, dmg: (b.dmg || 1) * rk, armor: b.armor || 0, regen: b.regen || 0, crit: b.crit || 0.05 };
-    const put = (k, s) => { const M = SS.WILL_STATS[k]; o[k] = M.pct ? o[k] * (1 + s * M.v) : o[k] + s * M.v; };
+    const atk = b.atk != null ? b.atk : b.dmg || 1, matk = b.matk != null ? b.matk : b.dmg || 1; // (sin ellos, el Daño de antes)
+    const o = { hp: b.hp * rk, spd: b.spd || 1, atk: atk * rk, matk: matk * rk, armor: b.armor || 0, regen: b.regen || 0, crit: b.crit || 0.05 };
+    const put = (k, s) => {
+      const M = SS.WILL_STATS[k];
+      for (const x of k === 'dmg' ? ['atk', 'matk'] : [k]) o[x] = M.pct ? o[x] * (1 + s * M.v) : o[x] + s * M.v;
+    };
     if (V.up) put(V.up, 1);
     if (V.down) put(V.down, -1);
     for (const k in o) o[k] = Math.max(0, Math.round(o[k] * 1e6) / 1e6); // (sin restos de coma flotante: 1,06 + 0,05)
     o.crit = Math.min(1, o.crit);
+    o.dmg = (o.atk + o.matk) / 2;
     return o;
   };
   // Si no se puede elegir la voluntad wid en el personaje id, por qué (si se puede, ''): su penalización no haría nada
