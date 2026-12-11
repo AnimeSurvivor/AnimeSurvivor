@@ -103,6 +103,21 @@
     return (halos[key] = c);
   };
   const coinHalo = () => halo('coin', '255,236,140', '255,200,60', '255,170,0');
+  // Aura roja de los ataques de los enemigos (11-12-2026, a petición de Sergio: «que los ataques de los enemigos tengan
+  // una cierta aura roja», para distinguirlos de los tuyos): un halo rojo, sin sumar luz (con 'lighter', sobre la hierba
+  // verde, el rojo se vuelve amarillo), debajo de cada proyectil (drawEProjAura) y una franja roja a los lados de sus
+  // rayos (fx 'rayo'). a: su opacidad (late un poco: pulse, a puls Hz); tirador: el halo del proyectil del Tirador,
+  // estirado a lo largo (rx, ry, px del juego) y centrado back px por detrás de su punta; orb: el de los demás (los de
+  // los jefes y de Shenron), redondo, de su radio + orb px; beam: el ancho de la franja de los rayos, × el del rayo
+  // (más fuerte cerca del proyectil y del rayo: un rojo flojo sobre la hierba verde se ve marrón)
+  const FOE_AURA = { a: 0.8, pulse: 0.15, puls: 1.6, tirador: { rx: 19, ry: 12, back: 9 }, orb: 7, beam: 3.2, rim: 5 };
+  const foeAuraImg = () => {
+    if (halos.foeAura) return halos.foeAura;
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,40,40,1)'); g.addColorStop(0.6, 'rgba(240,16,28,0.9)'); g.addColorStop(0.82, 'rgba(220,0,20,0.45)'); g.addColorStop(1, 'rgba(200,0,20,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    return (halos.foeAura = c);
+  };
   // el de una burbuja (el escudo de la Robustez, drawTecAura): transparente en el centro y de su color hacia el borde (c),
   // con el borde más claro (c2); se pinta una vez y se estira a la elipse
   const rimImg = (key, c, c2) => {
@@ -3934,6 +3949,7 @@
       for (const f of this.fx) if (!f.under && !f.ysort && mine(f)) { this.drawFx(ctx, f, cx, cy); if (!cover && (f.part === 'beam' || near(f.x, f.y))) cover = true; }
       if (cover && !this.over) { this.drawPlayer(ctx, cx, cy, null, true); this.drawAura(ctx, cx, cy, true); this.drawSand(ctx, cx, cy, true); this.drawTecAura(ctx, cx, cy, true); this.drawEyes(ctx, cx, cy); }
       if (this.eproj.length) this.drawEProjPaths(ctx, cx, cy); // (debajo de los proyectiles: su trayectoria, ver abajo)
+      if (this.eproj.length) this.drawEProjAura(ctx, cx, cy); // (su aura roja, debajo de cada uno: FOE_AURA)
       for (const q of this.eproj) this.drawEProj(ctx, q, cx, cy);
       for (const f of this.fx) if (!f.under && !f.ysort && !mine(f)) this.drawFx(ctx, f, cx, cy);
       this.world.drawClouds(ctx, cx, cy, vw, vh, this.realTime);
@@ -4771,6 +4787,23 @@
       }
       ctx.restore();
     }
+    // El aura roja de los proyectiles de los enemigos y de los jefes (FOE_AURA): todos de una vez, antes que ellos. La del
+    // Tirador, estirada hacia donde vuela y por detrás de la punta (su dibujo va hacia atrás desde ahí); la de los demás,
+    // redonda. Cada una late a su ritmo. Solo las que se ven
+    drawEProjAura(ctx, cx, cy) {
+      const im = foeAuraImg(), A = FOE_AURA, t = this.realTime, vw = this.vw, vh = this.vh;
+      for (const q of this.eproj) {
+        const x = q.x - cx, y = q.y - cy; if (x < -30 || y < -30 || x > vw + 30 || y > vh + 30) continue;
+        const al = A.a + A.pulse * Math.sin(t * A.puls * TAU + (q.x + q.y) * 0.05);
+        if (q.prof === 'tirador') {
+          const T = A.tirador;
+          ctx.save(); ctx.globalAlpha = al; ctx.translate(x, y); ctx.rotate(Math.atan2(q.vy, q.vx));
+          ctx.drawImage(im, -T.back - T.rx, -T.ry, T.rx * 2, T.ry * 2);
+          ctx.restore();
+        } else { const R = (q.r || 4) + A.orb; ctx.globalAlpha = al; ctx.drawImage(im, x - R, y - R, R * 2, R * 2); }
+      }
+      ctx.globalAlpha = 1;
+    }
     // Proyectil de un enemigo: el de una técnica lo dibuja su perfil (js/attacks.js); el del jefe, una esfera de energía
     // de su color, con estela
     drawEProj(ctx, q, cx, cy) {
@@ -4922,6 +4955,15 @@
       }
       ctx.restore();
     }
+    // la franja roja a los lados de un rayo de un enemigo o de Shenron, ya girado en su dirección (w: su ancho; L: su
+    // largo; a: su opacidad): un borde rojo fuerte de FOE_AURA.rim px más que el rayo y, por fuera, otro flojo de
+    // FOE_AURA.beam veces su ancho. Late un poco
+    drawBeamAura(ctx, L, w, a) {
+      const A = FOE_AURA, W = w * A.beam, R = w + A.rim, al = (A.a + A.pulse * Math.sin(this.realTime * A.puls * TAU)) * a;
+      ctx.fillStyle = '#e8141e';
+      ctx.globalAlpha = al * 0.4; ctx.fillRect(-2, -W / 2, L + 4, W);
+      ctx.globalAlpha = Math.min(1, al * 1.25); ctx.fillRect(-1, -R / 2, L + 2, R);
+    }
     drawFx(ctx, f, cx, cy) {
       const k = f.t / f.life;
       switch (f.type) {
@@ -4956,13 +4998,16 @@
             // (el de un enemigo: entero el primer 40 % de su vida y luego se estrecha y se apaga; con un contorno oscuro
             // para que se vea sobre cualquier suelo)
             const a = k < 0.4 ? 1 : (1 - k) / 0.6, w = f.w * (k < 0.4 ? 1 : 1 - ((k - 0.4) / 0.6) * 0.7), g = w * (2.2 + 0.3 * Math.sin(f.t * 60));
-            ctx.globalAlpha = 0.35 * a; ctx.fillStyle = f.glow; ctx.fillRect(0, -g / 2, L, g);
+            // (su halo de alrededor, rojo desde el 11-12-2026: el aura de los ataques de los enemigos, FOE_AURA; antes, del
+            // color claro de su tipo, f.glow)
+            this.drawBeamAura(ctx, L, Math.max(w, g / 2.2), a);
             ctx.globalAlpha = 0.5 * a; ctx.fillStyle = '#120818'; ctx.fillRect(0, -w / 2 - 1, L, w + 2);
             ctx.globalAlpha = 0.95 * a; ctx.fillStyle = f.c; ctx.fillRect(0, -w / 2, L, w);
             ctx.globalAlpha = a; ctx.fillStyle = f.core; ctx.fillRect(0, -w * 0.22, L, w * 0.44);
             ctx.restore(); break;
           }
           const w = f.w * (1 - k * 0.6);
+          this.drawBeamAura(ctx, L, w, 1 - k);
           ctx.globalAlpha = 0.5 * (1 - k); ctx.fillStyle = f.c; ctx.fillRect(0, -w / 2, L, w);
           ctx.globalAlpha = 0.95 * (1 - k); ctx.fillStyle = f.core || '#fffbe0'; ctx.fillRect(0, -w / 6, L, w / 3);
           ctx.restore(); break;

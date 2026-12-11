@@ -1003,6 +1003,12 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     - **Los saltos y los rayos son de su tipo** (tabla de tipos, `hurtPlayer`) **y de su color** (`SS.TIPOS[…].dot`; el
       cuerpo del rayo, `color`): el círculo y la franja, con un contorno oscuro y el borde de 2 px para que se vean sobre
       cualquier suelo (`drawTele`, `t.col`). Los élite usan su papel algo más a menudo (×0,75 de espera).
+  - **Aura roja en sus ataques** (desde el 11-12-2026, a petición: «que los ataques de los enemigos tengan una cierta
+    aura roja»; `FOE_AURA` en `js/game.js`): todos los proyectiles de los enemigos y de los jefes llevan debajo un halo
+    rojo que late un poco (`drawEProjAura`; el del Tirador, estirado hacia donde vuela), y los rayos (los de los
+    enemigos de rayo y el aliento de Shenron) un borde rojo con una franja roja más floja por fuera (`drawBeamAura`;
+    el halo de los de los enemigos de rayo era antes del color claro de su tipo). Sin sumar luz: con `lighter`, sobre
+    la hierba verde, el rojo se ve amarillo, y flojo se ve marrón, por eso es fuerte cerca del ataque.
   - **Qué personajes salen:** no todos a la vez, sino un **grupo de 8** (`FOE.roster`) con su hoja descargada y
     preparada. Cada 75 s (`FOE.rotate`) entran 2 nuevos y, en cuanto están listos, se retiran los 2 más antiguos (dejan
     de salir; los que quedan vivos siguen). Los nuevos se eligen por rareza: al empezar solo Comunes y Raros; los
