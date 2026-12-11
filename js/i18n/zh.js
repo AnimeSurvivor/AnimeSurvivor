@@ -2662,7 +2662,7 @@ SS.I18N.add('zh', {
 "Se abre un agujero negro a tus pies, entre humo oscuro, que daña y aparta a los enemigos que están dentro.": "你脚下在黑烟中张开一个黑洞，伤害并推开其中的敌人。",
 "Se abre un portal morado a los pies de los enemigos de alrededor y una roca gigante cae del cielo y los aplasta.": "周围敌人脚下打开紫色传送门，一块巨石从天而降将它们压碎。",
 "Se abre una nube de fuego en el cielo y de ella caen meteoritos en llamas sobre los enemigos de alrededor, que estallan en una gran explosión.": "天空中展开一团火云，燃烧的陨石从中落向周围的敌人，炸出巨大爆炸。",
-"Se adhiere a un enemigo fuerte. Cada golpe sin que te peguen aumenta una deuda de Nen hasta provocar una explosión de daño y un breve aturdimiento: +10 % de daño sobre enemigos marcados": "附着在一个强敌身上。每次在未被击中的情况下命中，都会增加念之债务，直到引发一次造成伤害的爆炸和短暂眩晕：对被标记的敌人伤害+10%",
+"Se adhiere a un enemigo fuerte. Mientras no te peguen, su deuda de Nen se llena sola, y más rápido con cada golpe que le das, hasta provocar una explosión de daño y un breve aturdimiento: +10 % de daño sobre enemigos marcados": "附着在一个强敌身上。只要你没有被击中，念之债务就会自动增长，每次命中它还会增长得更快，直到引发一次造成伤害的爆炸和短暂眩晕：对被标记的敌人伤害+10%",
 "Se arriesga sin miedo para asestar golpes decisivos.": "无畏地冒险，打出决定性的一击。",
 "Se borrará": "将被删除",
 "Se centra en esquivar y moverse, y deja de lado su energía mágica.": "专注于闪避和移动，把魔力放在一边。",
