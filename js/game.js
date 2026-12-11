@@ -276,6 +276,10 @@
     concentracion: { cy: 0.56, rx: 0.5, ry: 0.13, spin: 2.1, r: 0.38, rL: 0.03, flat: 0.34 },
     frenesi: { beat: 1.15, beatL: 0.08, rise: [0.45, 0.8] },
   };
+  // Las flechitas de mejora de las técnicas pasivas al ganar una carga (tecUp, drawTecUps): n flechas de su color (una
+  // detrás de otra, cada gap s, separadas dx px), que suben desde y0 hasta y1 (fracciones de la altura del personaje) en
+  // life s y se apagan; de s px de ancho. Las de otra técnica pasiva que gane una carga a la vez, next s después
+  const TEC_UP = { n: 3, gap: 0.09, dx: 10, y0: 0.25, y1: 1.3, life: 0.9, s: 5.5, next: 0.35 };
   // Potclean (APR) (SS.SPECIALS.potclean; ver potTick y drawPotclean): la tira de sus 8 fotogramas (apr.png, de la hoja
   // que mandó Sergio, con tools/pack-especial.py tira: celdas de 160 px; base, la fila del suelo; top, lo más alto del
   // dibujo). 0 y 7: quieto (se alternan, idle veces por segundo); 1: contento, happy s cada vez que un golpe sube la
@@ -893,10 +897,10 @@
       for (const t of SS.TRAINING) { const l = tr[t.id] || 0; if (l && t.s) put(t.s, l); } // (los niveles base de las pasivas ya van en P.passives)
       for (const pid in P.passives) { const pp = SS.PASSIVES[pid], l = P.passives[pid]; put(pp.s, l); if (pp.top && l >= pp.max) put(pp.top); }
       for (const k of this.spIds()) put(SS.SPECIALS[k].s); // sus habilidades especiales (con el Segundo y el Tercer objeto, varias)
-      // sus técnicas pasivas (11-12-2026: Impulso, Robustez, Concentración y Frenesí; js/data/jutsus.js), las que lleve
-      // activas en el Nexo: siempre lo mismo, tenga las cargas que tenga (las cargas solo hacen que dure más: tecTick). Todo
-      // se suma con lo demás de la misma estadística
-      for (const a of P.attacks) { const T = SS.TEC_PASIVAS && SS.isTecPasiva(a.id) && SS.TEC_PASIVAS[a.id]; if (T && a.lvl > 0) put(T.s); }
+      // sus técnicas pasivas (11-12-2026: Impulso, Robustez, Concentración y Frenesí; js/data/jutsus.js): las que lleve
+      // activas en el Nexo y, fuera de él, mientras les queden cargas (tecTick): lo de su nivel, tenga las cargas que tenga
+      // (las cargas solo hacen que dure). Todo se suma con lo demás de la misma estadística
+      for (const a of P.owned) { const T = SS.TEC_PASIVAS && SS.isTecPasiva(a.id) && SS.TEC_PASIVAS[a.id]; if (T && this.tecOn(a)) put(T.s, a.lvl); }
       // sus estadísticas permanentes: las de su ficha con el rango (+7 % de vida, Ataque y Ataque Mágico cada uno) y su
       // voluntad (09-12-2026: sube una y baja otra; SS.willBase, js/data/voluntades.js). Todo lo demás va encima
       const rk = 1 + P.rank * SS.RANK_BONUS;
@@ -3077,28 +3081,42 @@
       SS.Audio && SS.Audio.music('partida');
     }
 
-    // Las cargas de las técnicas pasivas (11-12-2026, a petición; ver js/data/jutsus.js): mientras están activas en el
-    // Nexo, se gastan sus segundos (a.tp; en la reserva, no) y su nivel son las cargas que le quedan (a.lvl, de 1 a 8).
-    // Al acabarse, se va de la build y de lo adquirido («Fin de Impulso» sobre el personaje, en su color): deja de dar lo
-    // suyo y, si tiene técnicas en la reserva, elige cuál ocupa su hueco (nexoRefill: la misma ventana que con un
-    // Fragmento de Nexo; si está a punto de elegir por un fragmento, P.nxPend, el hueco entra en esa elección). Sin
-    // reserva, lo llena la próxima técnica nueva. Puede volver a salir como nueva
+    // Las cargas de las técnicas pasivas (11-12-2026, a petición; ver js/data/jutsus.js → SS.TEC_CARGAS). Activa en el
+    // Nexo (equipada): una carga al entrar y otra cada C.sube s, hasta su tope (SS.tecCap: x5, o x8 desde su nivel 4),
+    // cada una con sus flechitas (tecUp). Fuera (en la reserva): pierde una cada C.baja s; con la última, deja de dar lo
+    // suyo. a.stk: sus cargas; a.stT: lo que lleva hacia la siguiente (al entrar o salir del Nexo, desde 0); a.stOn: si
+    // estaba en el Nexo. (Desde el Nexo de no cambiar técnicas, PR #56, una técnica que entra en él ya no sale: en la
+    // reserva solo pierden cargas las que se quedan fuera al formarlo con el primer Fragmento de Nexo)
+    tecOn(a) { return this.P.attacks.includes(a) || a.stk > 0; }
     tecTick(dt) {
-      const P = this.P, TT = SS.TEC_PASIVA_T || 60;
-      if (this.over || P.hp <= 0 || !SS.isTecPasiva) return;
-      let gone = false;
-      for (let i = P.attacks.length - 1; i >= 0; i--) {
-        const a = P.attacks[i];
+      const P = this.P, C = SS.TEC_CARGAS;
+      if (this.over || P.hp <= 0 || !C) return;
+      let change = false;
+      for (const a of P.owned) {
         if (!SS.isTecPasiva(a.id)) continue;
-        if (a.tp === undefined) a.tp = a.lvl * TT; // (por si llega sin segundos)
-        a.tp -= dt;
-        if (a.tp > 0) { a.lvl = Math.ceil(a.tp / TT - 1e-6); continue; }
-        P.attacks.splice(i, 1); P.owned.splice(P.owned.indexOf(a), 1);
-        const J = SS.JUTSU[a.id];
-        this.num(P.x, P.y - 58, 'Fin de ' + J.name, J.color);
-        gone = true;
+        const on = P.attacks.includes(a);
+        if (a.stOn !== on) { a.stOn = on; a.stT = 0; }
+        if (on) {
+          if (!(a.stk > 0)) { a.stk = 1; a.stT = 0; this.tecUp(a); continue; }
+          if (a.stk >= SS.tecCap(a.lvl)) { a.stT = 0; continue; }
+          a.stT += dt;
+          if (a.stT >= C.sube) { a.stT -= C.sube; a.stk++; this.tecUp(a); }
+        } else if (a.stk > 0) {
+          a.stT += dt;
+          if (a.stT >= C.baja) { a.stT -= C.baja; a.stk--; if (!a.stk) { a.stT = 0; change = true; } }
+        }
       }
-      if (gone) { this.recalc(); if (!P.nxPend) this.nexoRefill(); }
+      if (change) this.recalc();
+    }
+    // Flechitas de mejora (11-12-2026, a petición) al ganar una carga una técnica pasiva: tres flechas de su color que
+    // suben alrededor del personaje (TEC_UP; las dibuja drawTecUps, delante de él)
+    tecUp(a) {
+      // (si otra gana una carga a la vez, sus flechitas salen un poco después: no se tapan)
+      const J = SS.JUTSU[a.id], L = this.tpUps || (this.tpUps = []), t = Math.max(this.realTime, (this.tpUpAt || -1) + TEC_UP.next);
+      if (t - this.realTime > TEC_UP.next * 3 + 0.01) return; // (muchas a la vez: no se acumulan para luego)
+      this.tpUpAt = t;
+      for (let i = 0; i < TEC_UP.n; i++) L.push({ c: J.color, t0: t + i * TEC_UP.gap, dx: (i - (TEC_UP.n - 1) / 2) * TEC_UP.dx + rand(-2, 2) });
+      if (L.length > 36) L.splice(0, L.length - 36);
     }
     // ================= NEXO DIMENSIONAL =================
     // (11-12-2026, a petición; ver js/data/nexo.js) Las técnicas adquiridas que no están activas: la reserva, en el orden
@@ -3517,14 +3535,13 @@
       // SS.MAX_SLOTS (4) o más, las nuevas salen la mitad de a menudo (NEXO_NEW_W), para que no tapen las mejoras de las
       // que ya lleva. Con el Nexo completo, ya no: solo las del Nexo y, si le queda un hueco libre, nuevas. (Hasta
       // entonces, con 4 técnicas, ya no salían nuevas)
-      // (las técnicas pasivas, hasta sus 8 cargas, SS.TEC_PASIVA_MAX: al gastar una, vuelven a salir)
       const open = this.nexoOpen(), more = open || P.attacks.length < P.nexo;
       for (const a of P.owned) if (a.lvl < (SS.isTecPasiva(a.id) ? SS.TEC_PASIVA_MAX : ML) && (open || on.has(a.id))) opts.push({ kind: 'up', id: a.id, w: on.has(a.id) ? 3 : 1.5 });
       const nw = !more ? 0 : P.owned.length < SS.MAX_SLOTS ? 1 : NEXO_NEW_W;
       if (nw) for (const id of pool) if (!owned.has(id)) opts.push({ kind: 'new', id, w: (own.includes(id) ? 2.6 : 1.3) * nw });
       // las técnicas pasivas (11-12-2026: Impulso, Robustez, Concentración y Frenesí; js/data/jutsus.js), a cualquier
-      // personaje, sea cual sea su tipo: ocupan un hueco del Nexo, como un ataque. Las que ya lleva salen arriba, para
-      // sumarles una carga
+      // personaje, sea cual sea su tipo: ocupan un hueco del Nexo, como un ataque. Al nivel máximo dejan de salir (como
+      // las técnicas: arriba)
       if (nw) for (const id in SS.TEC_PASIVAS || {}) if (!owned.has(id) && !P.sealed.includes(id)) opts.push({ kind: 'new', id, w: TEC_PASIVA_W * nw });
       const np = Object.keys(P.passives).length;
       for (const pid in P.passives) if (P.passives[pid] < SS.PASSIVES[pid].max) opts.push({ kind: 'pup', id: pid, w: 2.2 }); // hasta su nivel máximo (su tope: ver SS.PASSIVES)
@@ -3546,10 +3563,9 @@
       // (una técnica nueva, con el Nexo Dimensional: activa si le queda un hueco libre y, si no, a la reserva, sin haber
       // estado activa nunca: t null, ver nexoIn. Si acaba de ganar un Fragmento de Nexo y aún no ha elegido, P.nxPend, a
       // la reserva: así también se puede elegir)
-      // (una técnica pasiva, nueva o mejorada: una carga más, SS.TEC_PASIVA_T s más, hasta SS.TEC_PASIVA_MAX; ver tecTick)
-      const TT = SS.TEC_PASIVA_T || 60, tec = (a) => { a.tp = Math.min(SS.TEC_PASIVA_MAX * TT, (a.tp || 0) + TT); a.lvl = Math.ceil(a.tp / TT - 1e-6); };
-      if (c.kind === 'new') { const a = { id: c.id, lvl: 1, t: 0.3, st: {} }; if (SS.isTecPasiva(c.id)) tec(a); P.owned.push(a); if (P.attacks.length < P.nexo && !P.nxPend) P.attacks.push(a); else a.t = null; if (SS.warmJutsuArt) SS.warmJutsuArt(c.id); }
-      else if (c.kind === 'up') { const a = P.owned.find((x) => x.id === c.id); if (SS.isTecPasiva(a.id)) tec(a); else { a.lvl++; if (P.attacks.includes(a) && SS.Weapons && SS.Weapons.levelUp) SS.Weapons.levelUp(this, a); } } // (las Armas orbitales activas sacan ya las nuevas)
+      // (una técnica pasiva: sin cargas hasta que esté en el Nexo; ver tecTick)
+      if (c.kind === 'new') { const a = { id: c.id, lvl: 1, t: 0.3, st: {} }; if (SS.isTecPasiva(c.id)) { a.stk = 0; a.stT = 0; } P.owned.push(a); if (P.attacks.length < P.nexo && !P.nxPend) P.attacks.push(a); else a.t = null; if (SS.warmJutsuArt) SS.warmJutsuArt(c.id); }
+      else if (c.kind === 'up') { const a = P.owned.find((x) => x.id === c.id); a.lvl++; if (P.attacks.includes(a) && SS.Weapons && SS.Weapons.levelUp) SS.Weapons.levelUp(this, a); } // (las Armas orbitales activas sacan ya las nuevas)
       else if (c.kind === 'pnew') P.passives[c.id] = 1;
       else if (c.kind === 'pup') P.passives[c.id]++;
       else if (c.kind === 'ramen') this.heal(P.hpMax * 0.4, true, true);
@@ -3922,16 +3938,16 @@
       }
       ctx.globalAlpha = op;
     }
-    // Auras de las técnicas pasivas activas en el Nexo (TEC_AURA; 11-12-2026, a petición): cada una, de su color y más
-    // fuerte con su nivel (las de la reserva no hacen nada: no se ven). Detrás del personaje (front false) y delante (front
+    // Auras de las técnicas pasivas que dan lo suyo (TEC_AURA; 11-12-2026, a petición: las activas en el Nexo y, fuera de
+    // él, las que aún tienen cargas: tecOn): cada una, de su color y más fuerte con sus cargas. Detrás del personaje (front false) y delante (front
     // true): de lo que gira a su alrededor, lo del lado de la cámara (la mitad de abajo de cada elipse) va delante
     drawTecAura(ctx, cx, cy, front) {
       const P = this.P;
       if (!P.set || P.hp <= 0 || this.over || (P.warp && P.warp.hide > 0) || !SS.isTecPasiva) return;
-      let any = false;
-      for (const a of P.attacks) if (SS.isTecPasiva(a.id)) { any = true; break; }
+      let any = !!(this.tpUps && this.tpUps.length);
+      for (const a of P.owned) if (SS.isTecPasiva(a.id) && this.tecOn(a)) { any = true; break; }
       if (!any) return;
-      const H = this.auraH(P.set), x = P.x - cx, y = P.y - cy, t = this.realTime, MX = SS.TEC_PASIVA_MAX || 8;
+      const H = this.auraH(P.set), x = P.x - cx, y = P.y - cy, t = this.realTime, MX = (SS.TEC_CARGAS && SS.TEC_CARGAS.max4) || 8;
       // (hacia dónde va y cuánto: lo que se ha movido desde el último dibujo, suavizado; para las estelas del Impulso)
       if (!front) {
         const v = this.tpV || (this.tpV = { x: P.x, y: P.y, t, vx: 0, vy: 0 }), dt = t - v.t;
@@ -3942,19 +3958,38 @@
         }
       }
       ctx.save();
-      for (const a of P.attacks) {
-        if (!SS.isTecPasiva(a.id)) continue;
-        // (sus cargas, de 1 a 8, en los 5 pasos del dibujo: L de 1 a 5; k, de 0,2 a 1. En los últimos segundos de la
-        // última, parpadea: se está acabando)
-        const L = Math.max(1, Math.min(5, Math.ceil(((a.lvl || 1) * 5) / MX))), k = L / 5;
-        if (a.tp !== undefined && a.tp < 4 && (t * (a.tp < 1.5 ? 8 : 4)) % 1 < 0.4) continue;
+      for (const a of P.owned) {
+        if (!SS.isTecPasiva(a.id) || !this.tecOn(a)) continue;
+        // (sus cargas, de 1 a 8, en los 5 pasos del dibujo: L de 1 a 5; k, de 0,2 a 1. Fuera del Nexo, con la última
+        // carga, parpadea: se está acabando)
+        const L = Math.max(1, Math.min(5, Math.ceil(((a.stk || 1) * 5) / MX))), k = L / 5;
+        if (!P.attacks.includes(a) && a.stk <= 1 && (t * 6) % 1 < 0.4) continue;
         if (a.id === 'impulso') this.tpImpulso(ctx, x, y, H, L, k, t, front);
         else if (a.id === 'robustez') this.tpRobustez(ctx, x, y, H, L, k, t, front);
         else if (a.id === 'concentracion') this.tpConcentracion(ctx, x, y, H, L, k, t, front);
         else if (a.id === 'frenesi') this.tpFrenesi(ctx, x, y, H, L, k, t, front);
         ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       }
+      if (front) this.drawTecUps(ctx, x, y, H, t);
       ctx.restore();
+    }
+    // Las flechitas de mejora (TEC_UP; tecUp): cada una, una «^» de su color con el borde oscuro y el centro claro, que
+    // sube por delante del personaje, crece un poco al salir y se apaga al final
+    drawTecUps(ctx, x, y, H, t) {
+      const L = this.tpUps; if (!L || !L.length) return;
+      const A = TEC_UP;
+      for (let i = L.length - 1; i >= 0; i--) if (t - L[i].t0 > A.life) L.splice(i, 1);
+      ctx.lineCap = 'square'; ctx.lineJoin = 'miter';
+      for (const u of L) {
+        const q = (t - u.t0) / A.life; if (q < 0) continue;
+        const e = 1 - (1 - q) * (1 - q), ax = x + u.dx, ay = y - H * (A.y0 + (A.y1 - A.y0) * e), w = A.s * (q < 0.15 ? 0.6 + q / 0.15 * 0.4 : 1);
+        const path = () => { ctx.beginPath(); ctx.moveTo(ax - w, ay + w * 0.8); ctx.lineTo(ax, ay - w * 0.2); ctx.lineTo(ax + w, ay + w * 0.8); };
+        ctx.globalAlpha = q < 0.7 ? 1 : 1 - (q - 0.7) / 0.3;
+        path(); ctx.lineWidth = 3.6; ctx.strokeStyle = 'rgba(10,10,14,0.75)'; ctx.stroke();
+        path(); ctx.lineWidth = 2.2; ctx.strokeStyle = u.c; ctx.stroke();
+        path(); ctx.lineWidth = 0.8; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
     }
     // Impulso: ráfagas de viento que giran alrededor de sus piernas (cada una, un arco verde con el centro casi blanco,
     // que se apaga hacia la cola; se ve también sobre la hierba) y, al moverse, estelas detrás de él
