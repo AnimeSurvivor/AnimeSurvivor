@@ -36,6 +36,10 @@
       <button class="pill" id="tb-profile" title="Cuenta"></button>
       <!-- Desafío semanal (10-12-2026): abre su ventana (js/ui.js, retoDialog); con un punto mientras quede el intento -->
       <button class="pill btn reto" id="tb-reto" title="Desafío semanal"><img class="mic" src="assets/ui/icons/i_reto.png" width="48" height="48" alt="" draggable="false"><span class="tb-t">Desafío semanal</span></button>
+      <!-- Dificultad (10-12-2026): la elegida, y al tocarla su desplegable (js/ui.js, toggleDif); y la Maestría, su pantalla -->
+      <button class="pill btn dif" id="tb-dif" aria-haspopup="listbox" aria-expanded="false" title="Dificultad"></button>
+      <div id="dif-drop" class="glass hidden" role="listbox" aria-label="Dificultad"></div>
+      <button class="pill btn mae" id="tb-mae" title="Maestría"><img class="mic px" id="tb-mae-ic" alt="" draggable="false"><span class="tb-t">Maestría</span></button>
       <button class="pill btn icon" id="tb-save" title="Guardar partida (próximamente)" aria-label="Guardar partida (próximamente)"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 4h10.2L19 7.3v11.2a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4z"/><path d="M8 4v4h7V4M7.5 20v-5.5h9V20"/></svg></button>
       <div class="tb-drop">
         <button class="pill btn" id="tb-news" aria-haspopup="true" aria-expanded="false" title="Novedades"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14l1.5-2z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span class="tb-t">Novedades</span><svg class="caret gi" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button>
@@ -161,6 +165,8 @@
   <script src="js/data/shop.js"></script>
   <script src="js/data/pergaminos.js"></script>
   <script src="js/data/desafio.js"></script>
+  <script src="js/data/dificultad.js"></script>
+  <script src="js/data/maestria.js"></script>
   <script src="js/data/portraits.js"></script>
   <script src="js/data/charsheets.js"></script>
   <script src="js/data/bosssheets.js"></script>

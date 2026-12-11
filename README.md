@@ -317,6 +317,32 @@ todos juegan la misma partida durante la semana. Datos en `js/data/desafio.js`.
   `assets/ui/src/icons/i_reto.png`, a 128 px en `assets/ui/icons/i_reto.png`). Sale en el botón, la ventana, Récords,
   los resultados y Novedades.
 
+## Dificultades y Maestría
+
+Desde el 10-12-2026 (a petición del usuario, con capturas de otro juego como ejemplo) hay **tres dificultades** y la
+**Maestría** de cada personaje.
+
+- **Dificultades** (`js/data/dificultad.js`, `SS.DIFICULTADES`): Normal, Difícil (×1,5) y Pesadilla (×2). Se eligen en
+  el desplegable de la barra de arriba (`#tb-dif`, `toggleDif` en `js/ui.js`) y se guardan en la cuenta (`d.dif`,
+  `Save.dif`/`Save.setDif`). El multiplicador se aplica a la vida de los enemigos y de los jefes (`hp`, en `spawnFoe` y
+  `spawnBoss`), al daño que hacen (`dmg`, en `hurtPlayer`; no a los golpes que matan de un toque) y a lo que se gana
+  (`premio`: ShuriKoins al final, con su línea en el resumen, y puntos de maestría). Multiplica sobre los valores base
+  de `js/data/` sin cambiarlos. El Desafío semanal se juega siempre en Normal. La partida lleva la dificultad en el
+  HUD, en los resultados y en el historial (`dif` en cada partida que no es Normal).
+- **Maestría** (`js/data/maestria.js`, `SS.MAESTRIA`, `SS.maePts`): cada personaje sube la suya al jugar con él, un
+  punto por cada 6 enemigos derrotados y 25 por cada minuto aguantado, por la dificultad. El Desafío semanal no cuenta.
+  Se guarda en `d.maestria[id]` (puntos, partidas, tiempo, derrotados y llegadas al jefe final); al cargar una cuenta
+  vieja se calcula con su historial, en Normal.
+- **Recompensas** (`SS.MAE_TIERS`): 10.000 Foto de maestría (su cara como foto de la cuenta en la barra de arriba,
+  `d.foto`, `Save.setFoto`), 25.000 Título de maestro («Maestro» bajo su nombre en el inicio y en su ficha), 50.000
+  Marco de maestría (marco dorado en su tarjeta de la Colección, su ficha y el inicio) y 100.000 Aura de maestro (aura
+  dorada en el inicio y en la partida, `drawMaeAura` en `js/game.js`).
+- **Dónde**: el botón de la medalla de la barra de arriba (`#tb-mae`) abre la pantalla «Maestría» (`SCREENS.maestria`):
+  las recompensas, un buscador, el orden (Maestría, Partidas, Tiempo, Derrotados, Llegadas al jefe final y Nombre) y
+  una fila por personaje jugado con su barra hacia la siguiente recompensa. La ficha de la Colección tiene su bloque
+  de Maestría (`colMaeHtml`) y los resultados de la partida, los puntos ganados.
+- Iconos en `js/sprites/icons.js`: `i_maestria`, `m_foto`, `m_titulo`, `m_marco` y `m_aura`.
+
 ## Tabla de tipos
 
 Desde el 03-12-2026 (la «V3» del usuario) **cada técnica tiene un tipo, y cada personaje y cada jefe, uno o dos**, y el
@@ -5491,6 +5517,9 @@ js/data/shop.js        cajas, llaves y sus probabilidades (SS.BOXES, SS.KEYS, SS
 js/data/pergaminos.js  Pergaminos de Técnicas: pergaminos, compatibles y la Tienda del día (SS.PERGAMINOS, SS.pergHoy)
 js/data/desafio.js     Desafío semanal: climas, reglas, premio y el desafío de cada semana (SS.CLIMAS, SS.REGLAS,
                        SS.desafioSemana)
+js/data/dificultad.js  dificultades: Normal, Difícil y Pesadilla con sus multiplicadores (SS.DIFICULTADES, SS.difOf)
+js/data/maestria.js    Maestría: puntos por partida y recompensas de cada personaje (SS.MAESTRIA, SS.maePts,
+                       SS.MAE_TIERS)
 js/logotext.js         letra del menú principal al estilo del logo (títulos dibujados en pixel art: SS.LogoText)
 js/input.js            controles: teclas de cada acción (cambiables en Ajustes → Controles) y mando (SS.Input)
 js/perf.js             contador de FPS y ping de arriba a la derecha (Ajustes → Gráficos: SS.Perf)
