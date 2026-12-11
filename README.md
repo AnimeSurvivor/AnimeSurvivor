@@ -543,9 +543,11 @@ daño depende de ellos. Todo está en `js/data/tipos.js` (se carga después de l
   Oscuro / Natural; Laboon, Momoo, Megalo y Mottled Agua, Señor de la Costa y Wadatsumi Agua / Normal, Zunesha Tierra /
   Natural, Devorador de Islas Agua / Oscuro, Birdy Viento y Pulpo Globo Viento / Agua.
 - **Cómo se ve**:
-  - **Números de daño** (`TIPO_NUM` en `js/game.js`): a un enemigo, **naranjas y grandes** si el golpe es eficaz y
-    **grises** si es poco eficaz (el crítico, amarillo, manda); los que recibes, **rojo vivo y grandes** si son eficaces
-    contra ti y rosa apagado si no.
+  - **Números de daño** (`TIPO_NUM` en `js/game.js`): a un enemigo, **naranjas y grandes** si el golpe es eficaz,
+    **amarillos y grandes** si es crítico (manda sobre los demás), **blancos** si es normal y **morado oscuro grisáceo**
+    si es poco eficaz (11-12-2026, a petición; antes, gris, y los golpes normales de algunos objetos especiales salían de
+    su color: ahora todos blancos); el que se queda entero en el escudo de un enemigo, azul claro; los que recibes,
+    **rojo vivo y grandes** si son eficaces contra ti y rosa apagado si no.
   - **Junto a la barra de vida de cada enemigo** (cuando ya ha recibido daño), a su izquierda, **un cuadradito del color de
     cada uno de sus tipos**, el principal primero (`FOE.bar.tipo`: 3 px del juego de lado; 0, sin ellos). El Oscuro,
     algo más claro para que se vea sobre el fondo oscuro (`dot` de cada tipo).

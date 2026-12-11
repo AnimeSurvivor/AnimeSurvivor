@@ -95,7 +95,7 @@
     const legend = `<div class="tp-leg">${['eff', 'weak', 'ext', 'neu'].map((k) => `<span class="tp-li">${badge(k)}${TIPO_CELL_NAME[k]}</span>`).join('')}${own.length ? '<span class="tp-li"><i class="tp-sw"></i>Tus tipos</span>' : ''}</div>`;
     const how = ['Cada técnica tiene un tipo, y cada personaje y cada jefe, uno o dos.', 'Contra dos tipos, el daño es la media de los dos multiplicadores.',
       'Los golpes de los enemigos y de los jefes son de su tipo principal (el primero): los tipos de tu personaje deciden cuánto daño te hacen.',
-      'En la partida, los números de daño naranjas son golpes eficaces y los grises, poco eficaces; los cuadraditos de color junto a la barra de vida de un enemigo son sus tipos.'];
+      'En la partida, los números de daño blancos son golpes normales; los naranjas, eficaces; los amarillos, críticos, y los morados, poco eficaces. Los cuadraditos de color junto a la barra de vida de un enemigo son sus tipos.'];
     return (own.length ? `<div class="tp-own"><div class="tp-h"><small>Tus tipos</small>${tiposHtml(own)}</div>${tipoDefHtml(own)}</div>` : '')
       + `<div class="tp-tabla"><div class="tp-mx-wrap"><table class="tp-mx">${head}<tbody>${rows}</tbody></table></div><div class="tp-read">${TIPO_READ0}</div></div>`
       + legend + `<div class="tp-howbox"><h4 class="tp-sub">Cómo funciona</h4><ul class="tp-how">${how.map((t) => `<li>${t}</li>`).join('')}</ul></div>`;

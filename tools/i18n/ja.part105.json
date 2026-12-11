@@ -39,5 +39,5 @@
 "Cada técnica tiene un tipo, y cada personaje y cada jefe, uno o dos.": "技にはそれぞれタイプがあり、キャラとボスは1つか2つのタイプを持つ。",
 "Contra dos tipos, el daño es la media de los dos multiplicadores.": "タイプが2つの相手には、2つの倍率の平均でダメージが決まる。",
 "Los golpes de los enemigos y de los jefes son de su tipo principal (el primero): los tipos de tu personaje deciden cuánto daño te hacen.": "敵とボスの攻撃はメインタイプ（1つ目）。自分のキャラのタイプで、受けるダメージが決まる。",
-"En la partida, los números de daño naranjas son golpes eficaces y los grises, poco eficaces; los cuadraditos de color junto a la barra de vida de un enemigo son sus tipos.": "プレイ中、オレンジ色のダメージ数字は効果抜群、灰色はいまひとつの攻撃。敵の体力バーの横にある色付きの小さな四角は、その敵のタイプ。"
+"En la partida, los números de daño blancos son golpes normales; los naranjas, eficaces; los amarillos, críticos, y los morados, poco eficaces. Los cuadraditos de color junto a la barra de vida de un enemigo son sus tipos.": "プレイ中、白いダメージ数字は通常の攻撃、オレンジ色は効果抜群、黄色はクリティカル、紫色はいまひとつの攻撃。敵の体力バーの横にある色付きの小さな四角は、その敵のタイプ。"
 }

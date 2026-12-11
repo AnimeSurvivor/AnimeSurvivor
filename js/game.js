@@ -605,9 +605,12 @@
   const FOE_BURN = { c: '#ff6a1a', a: 0.35 };
   // (y el verde de un enemigo recién curado por uno de cura: FOE_ROL.cura)
   const FOE_HEAL = { c: '#5eff7a', a: 0.4 };
-  // Números de daño según la tabla de tipos (js/data/tipos.js): a un enemigo, eficaz (más grande y naranja) o poco eficaz
-  // (gris; el crítico, amarillo, manda); al jugador, eficaz (más grande y rojo vivo) o poco eficaz (rosa apagado)
-  const TIPO_NUM = { eff: '#ff9a2a', weak: '#9aa4b8', hurtEff: '#ff2236', hurtWeak: '#d89aa4' };
+  // Números de daño según la tabla de tipos (js/data/tipos.js): a un enemigo, eficaz (más grande y naranja), crítico
+  // (amarillo y grande; manda sobre los demás), normal (blanco) o poco eficaz (morado oscuro grisáceo); al jugador, eficaz
+  // (más grande y rojo vivo) o poco eficaz (rosa apagado). (11-12-2026, a petición: el poco eficaz era gris, #9aa4b8, y
+  // los golpes normales de algunos objetos especiales salían de su color: Zeus y Potclean amarillos, Enma rojo,
+  // Amaterasu y Rika morados, Godspeed azul; ahora todos blancos, para que cada color diga solo una cosa)
+  const TIPO_NUM = { eff: '#ff9a2a', crit: '#ffd84a', normal: '#ffffff', weak: '#7a6a8c', hurtEff: '#ff2236', hurtWeak: '#d89aa4' };
   // elige uno de la lista con probabilidad proporcional a w(x)
   function pickW(list, w) {
     let tot = 0; const ws = list.map((x) => { const v = Math.max(0, w(x)); tot += v; return v; });
@@ -2209,9 +2212,10 @@
       // 02-12-2026: ya no los daba nada. Desde el 05-12-2026, las quemaduras las da el Ataque frontal, por su cuenta, al
       // golpear (burnOn; ver js/attacks.js). El empujón, el aturdimiento y la congelación que dio el Barrido horizontal
       // unas horas esa noche se quitaron, a petición)
-      // su número: amarillo y grande si es crítico; si no, por la tabla de tipos, naranja y grande si es eficaz y gris si
-      // es poco eficaz
-      if (!o.noNum && this.save.settings.dmgNums !== false) this.num(e.x + rand(-4, 4), e.y - (e.boss ? e.top : 36) - rand(0, 6), Math.round(dmg), crit ? '#ffd84a' : sh >= dmg ? SHIELD.num : tm > 1 ? TIPO_NUM.eff : tm < 1 ? TIPO_NUM.weak : o.color || '#ffffff', crit || tm > 1);
+      // su número (TIPO_NUM): amarillo y grande si es crítico; si no, por la tabla de tipos, naranja y grande si es eficaz,
+      // morado oscuro grisáceo si es poco eficaz y blanco si es normal (también los de los objetos especiales; o.color ya
+      // no se usa aquí). El que se queda entero en el escudo de un enemigo, azul claro (SHIELD.num)
+      if (!o.noNum && this.save.settings.dmgNums !== false) this.num(e.x + rand(-4, 4), e.y - (e.boss ? e.top : 36) - rand(0, 6), Math.round(dmg), crit ? TIPO_NUM.crit : sh >= dmg ? SHIELD.num : tm > 1 ? TIPO_NUM.eff : tm < 1 ? TIPO_NUM.weak : TIPO_NUM.normal, crit || tm > 1);
       const src = o.src || 'otros';
       this.stats.dmgBy[src] = (this.stats.dmgBy[src] || 0) + dealt;
       if (this.dom && !e.final) this.domHit(e, src, tp, dealt, crit);

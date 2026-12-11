@@ -39,5 +39,5 @@
 "Cada técnica tiene un tipo, y cada personaje y cada jefe, uno o dos.": "每个技能都有一种属性，每个角色和首领有一到两种。",
 "Contra dos tipos, el daño es la media de los dos multiplicadores.": "面对两种属性时，伤害取两个倍率的平均值。",
 "Los golpes de los enemigos y de los jefes son de su tipo principal (el primero): los tipos de tu personaje deciden cuánto daño te hacen.": "敌人和首领的攻击属于其主属性（第一个）：你角色的属性决定你受到多少伤害。",
-"En la partida, los números de daño naranjas son golpes eficaces y los grises, poco eficaces; los cuadraditos de color junto a la barra de vida de un enemigo son sus tipos.": "对局中，橙色的伤害数字表示克制攻击，灰色表示效果不佳；敌人血条旁的彩色小方块是它的属性。"
+"En la partida, los números de daño blancos son golpes normales; los naranjas, eficaces; los amarillos, críticos, y los morados, poco eficaces. Los cuadraditos de color junto a la barra de vida de un enemigo son sus tipos.": "对局中，白色的伤害数字表示普通攻击，橙色表示克制攻击，黄色表示暴击，紫色表示效果不佳；敌人血条旁的彩色小方块是它的属性。"
 }
