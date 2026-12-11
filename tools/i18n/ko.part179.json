@@ -1,5 +1,4 @@
 {
- "Ahora empiezas cada partida con una sola técnica activa. Las técnicas que consigas al subir de nivel ya no tienen límite: mientras no quepan, esperan en la reserva, conservan su nivel y también puedes mejorarlas. Cada jefe de grieta que derrotes te da un Fragmento de Nexo: con el primero eliges las 2 técnicas que forman tu Nexo, y con cada uno de los siguientes, 1 más, hasta 4 técnicas activas a la vez. Las técnicas pasivas, como Frenesí o Robustez, también se pueden elegir, y solo te dan lo suyo dentro del Nexo. Las técnicas que entran en el Nexo ya no se pueden cambiar.": "이제 매 판을 액티브 기술 하나만 가지고 시작합니다. 레벨업으로 얻는 기술에는 더 이상 제한이 없습니다. 자리가 없을 동안에는 예비에서 기다리며, 레벨을 유지하고 강화도 할 수 있습니다. 균열 보스를 쓰러뜨릴 때마다 넥서스 조각을 얻습니다. 첫 조각으로 넥서스를 이룰 기술 2개를 고르고, 그다음 조각마다 1개씩 더해 최대 4개의 기술을 동시에 쓸 수 있습니다. 광란이나 강인함 같은 패시브 기술도 고를 수 있으며, 넥서스 안에 있을 때만 효과가 있습니다. 넥서스에 들어간 기술은 더 이상 바꿀 수 없습니다.",
  "button,.lvc,.mbox,.nx-rl": "button,.lvc,.mbox,.nx-rl",
  "Derrota al jefe de otra grieta dimensional para ganar otro Fragmento de Nexo y elegir 1 técnica más para tu Nexo (llevas {} de {}).": "다른 차원의 균열 보스를 쓰러뜨리면 넥서스 조각을 하나 더 얻고 넥서스에 넣을 기술을 1개 더 고를 수 있습니다(현재 {}/{}).",
  "Derrota al jefe de una grieta dimensional para ganar un Fragmento de Nexo y elegir las 2 técnicas que forman tu Nexo.": "차원의 균열 보스를 쓰러뜨리면 넥서스 조각을 얻고 넥서스를 이룰 기술 2개를 고를 수 있습니다.",
@@ -11,8 +10,17 @@
  "La llevas ahora": "지금 사용 중",
  "Las que entran ya no se pueden cambiar.": "들어간 기술은 더 이상 바꿀 수 없습니다.",
  "Las técnicas que entran en el Nexo ya no se pueden cambiar.": "넥서스에 들어간 기술은 더 이상 바꿀 수 없습니다.",
- "Nexo Dimensional: tú eliges qué técnicas se unen": "차원 넥서스: 합칠 기술을 직접 고릅니다",
  "Tienes un hueco libre en tu Nexo: elige en la reserva qué técnica lo ocupa.": "넥서스에 빈칸이 있습니다: 예비에서 그 자리에 넣을 기술을 고르세요.",
  "Unir al Nexo": "넥서스에 합치기",
- "Ya en tu Nexo": "이미 넥서스에 있음"
+ "Ya en tu Nexo": "이미 넥서스에 있음",
+ "Espera {} s para volver a cambiar": "{}초 후에 다시 바꿀 수 있습니다",
+ "Toca una técnica de la reserva para usarla": "예비 기술을 누르면 사용할 수 있습니다",
+ "{} de {} técnicas unidas en el Nexo y 1 suelta": "넥서스에 합친 기술 {}/{} + 자유 칸 1개",
+ "{} técnicas unidas en el Nexo": "넥서스에 합친 기술 {}개",
+ "Ahora empiezas cada partida con una sola técnica, suelta, sin Nexo todavía. Las técnicas que consigas al subir de nivel ya no tienen límite: las que no estén activas esperan en la reserva, conservan su nivel y también puedes mejorarlas. La técnica suelta la cambias cuando quieras por una de la reserva tocándola en la barra de abajo. Cada jefe de grieta que derrotes te da un Fragmento de Nexo: con el primero eliges las 2 técnicas que forman tu Nexo, y con cada uno de los siguientes, 1 más, hasta 4 dentro del Nexo y la suelta: 5 técnicas activas a la vez. Las técnicas pasivas, como Frenesí o Robustez, también se pueden elegir. Las técnicas que entran en el Nexo ya no se pueden cambiar.": "이제 매 판을 아직 넥서스 없이 자유 칸의 기술 하나만 가지고 시작합니다. 레벨업으로 얻는 기술에는 더 이상 제한이 없습니다. 쓰지 않는 기술은 예비에서 기다리며, 레벨을 유지하고 강화도 할 수 있습니다. 자유 칸의 기술은 아래 바에서 예비 기술을 누르면 언제든 바꿀 수 있습니다. 균열 보스를 쓰러뜨릴 때마다 넥서스 조각을 얻습니다. 첫 조각으로 넥서스를 이룰 기술 2개를 고르고, 그다음 조각마다 1개씩 더해 넥서스에 최대 4개, 자유 칸까지 5개의 기술을 동시에 쓸 수 있습니다. 광란이나 강인함 같은 패시브 기술도 고를 수 있습니다. 넥서스에 들어간 기술은 더 이상 바꿀 수 없습니다.",
+ "Hueco suelto": "자유 칸",
+ "La técnica suelta, fuera del Nexo, la cambias cuando quieras por una de la reserva tocándola en la barra de abajo.": "넥서스 밖 자유 칸의 기술은 아래 바에서 예비 기술을 누르면 언제든 바꿀 수 있습니다.",
+ "Nexo Dimensional: eliges qué técnicas se unen y llevas una suelta": "차원 넥서스: 합칠 기술을 고르고 자유 칸도 하나",
+ "Sin Nexo todavía: 1 técnica suelta": "아직 넥서스 없음: 자유 칸 기술 1개",
+ "Suelta": "자유"
 }

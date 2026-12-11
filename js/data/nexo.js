@@ -5,16 +5,18 @@
      usen, y al subir de nivel también se pueden mejorar las que están en reserva;
    - activas (G.P.attacks, las mismas, en el orden de sus huecos): las que usa ahora. Solo estas se lanzan, y las técnicas
      pasivas (Impulso, Robustez, Concentración y Frenesí) solo suben su estadística mientras están activas.
-   Cuántas activas a la vez: la capacidad del Nexo (G.P.nexo), de 1 a 4 (SS.MAX_SLOTS, js/data/jutsus.js). Empieza en 1,
-   con la técnica inicial y sin Nexo todavía (en la barra de abajo, sin cuadro), y cada jefe de grieta derrotado da un
-   Fragmento de Nexo (G.P.frags, hasta NEXO.maxFrag por partida), que la sube en uno, además de su habilidad especial de
-   siempre (js/game.js → riftWon, nexoFrag). Todo eso se pierde al acabar la partida, como lo demás de la partida.
+   Cuántas activas a la vez: las del Nexo (G.P.nx; su nivel, G.P.nexo, de 1 a 4: SS.MAX_SLOTS, js/data/jutsus.js) y,
+   aparte, una suelta (G.P.suelta; 11-12-2026, a petición: «un hueco suelto aparte del Nexo»). Empieza en 1, sin Nexo
+   todavía (en la barra de abajo, sin cuadro): solo la técnica inicial, suelta. Cada jefe de grieta derrotado da un
+   Fragmento de Nexo (G.P.frags, hasta NEXO.maxFrag por partida), que sube el nivel en uno, además de su habilidad
+   especial de siempre (js/game.js → riftWon, nexoFrag). Todo eso se pierde al acabar la partida.
    Qué técnicas entran (desde el 11-12-2026, a petición; antes se cambiaban tocándolas en la barra): con el primer
-   fragmento, el jugador elige las 2 que forman el Nexo (Nexo II), entre todas las suyas, técnicas pasivas incluidas; con
-   cada uno de los siguientes, 1 más de la reserva, hasta 4 (js/ui.js → UI.nexoPick; G.nexoChoose, nexoJoin). Las que
-   entran ya no se pueden cambiar. La recarga de una técnica no corre mientras está en reserva (y la que nunca ha estado
-   activa, su recarga entera: no ataca nada más entrar). Si la inicial se queda fuera del Nexo, lo que había dejado en el
-   campo (invocaciones, trampas, armas orbitales, torretas, círculos y proyectiles teledirigidos) se deshace. */
+   fragmento, el jugador elige las 2 que forman el Nexo (Nexo II), entre la suelta y las de la reserva, técnicas pasivas
+   incluidas; con cada uno de los siguientes, 1 más, hasta 4 (js/ui.js → UI.nexoPick; G.nexoChoose, nexoJoin). Las que
+   entran ya no se pueden cambiar. La suelta sí: cuando quiera, por una de la reserva, tocándola en la barra (G.nexoSwap,
+   con NEXO.swapCd s entre cambios). La recarga de una técnica no corre mientras está en reserva (y la que nunca ha
+   estado activa, su recarga entera: no ataca nada más entrar). Al cambiar la suelta, lo que había dejado en el campo
+   (invocaciones, trampas, armas orbitales, torretas, círculos y proyectiles teledirigidos) se deshace. */
 (function () {
   'use strict';
   const SS = window.SS || (window.SS = {});
@@ -27,6 +29,7 @@
       { name: 'Nexo IV', sub: 'Trascendencia' },
     ],
     maxFrag: 3, // Fragmentos de Nexo por partida (uno por jefe de grieta derrotado: 1 + 3 = 4 activas)
+    swapCd: 3, // segundos entre un cambio de técnica (antes de tener Nexo, con la reserva: G.nexoSwap) y el siguiente
     color: '#b45cff', // el del Nexo y su Fragmento (su borde en la barra, su animación)
     // el Fragmento de Nexo (su ventana, la ficha de la pausa): su dibujo es el del usuario (assets/ui/nexo/fragmento.png;
     // su icono, i_nexo, en assets/ui/icons/)

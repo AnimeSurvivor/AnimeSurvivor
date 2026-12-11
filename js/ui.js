@@ -535,7 +535,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
-    { ic: 'i_nexo', t: 'Nexo Dimensional: tú eliges qué técnicas se unen', p: 'Ahora empiezas cada partida con una sola técnica activa. Las técnicas que consigas al subir de nivel ya no tienen límite: mientras no quepan, esperan en la reserva, conservan su nivel y también puedes mejorarlas. Cada jefe de grieta que derrotes te da un Fragmento de Nexo: con el primero eliges las 2 técnicas que forman tu Nexo, y con cada uno de los siguientes, 1 más, hasta 4 técnicas activas a la vez. Las técnicas pasivas, como Frenesí o Robustez, también se pueden elegir, y solo te dan lo suyo dentro del Nexo. Las técnicas que entran en el Nexo ya no se pueden cambiar.' },
+    { ic: 'i_nexo', t: 'Nexo Dimensional: eliges qué técnicas se unen y llevas una suelta', p: 'Ahora empiezas cada partida con una sola técnica, suelta, sin Nexo todavía. Las técnicas que consigas al subir de nivel ya no tienen límite: las que no estén activas esperan en la reserva, conservan su nivel y también puedes mejorarlas. La técnica suelta la cambias cuando quieras por una de la reserva tocándola en la barra de abajo. Cada jefe de grieta que derrotes te da un Fragmento de Nexo: con el primero eliges las 2 técnicas que forman tu Nexo, y con cada uno de los siguientes, 1 más, hasta 4 dentro del Nexo y la suelta: 5 técnicas activas a la vez. Las técnicas pasivas, como Frenesí o Robustez, también se pueden elegir. Las técnicas que entran en el Nexo ya no se pueden cambiar.' },
     { ic: 'j_frenesi', t: 'Técnicas pasivas: se ven y se cargan solas hasta x8', p: 'Impulso, Robustez, Concentración y Frenesí se ven ahora alrededor de tu personaje: viento verde, un escudo azul, un círculo mágico con orbes morados y un latido rojo. Mientras están en tu Nexo se cargan solas: una carga cada 2 segundos, con unas flechitas de mejora, hasta x5, o hasta x8 desde su nivel 4. Las verás arriba a la izquierda, junto a tus pasivas. Las cargas no dan más efecto, que depende de su nivel, pero hacen que te dure: si una técnica pasiva queda fuera del Nexo, pierde una carga cada 3 segundos y sigue funcionando hasta que se le acaban.' },
     { ic: 'v_voluntad', t: '¡Voluntades 2.0: ahora son 43!', p: 'Con el Ataque Mágico llegan 24 voluntades nuevas: ya hay seis que suben cada estadística, y el Ataque y el Ataque Mágico van por separado, como Disciplina Marcial (más Ataque) o Despertar Espiritual (más Ataque Mágico). Cada personaje tiene una voluntad innata nueva, pensada para su forma de combatir. La que despiertes con un Sello de Voluntad es su voluntad adquirida, y puedes cambiar entre la innata y la adquirida gratis cuando quieras desde su ficha.' },
     { ic: 'j_frenesi', t: '¡Llegan el Ataque, el Ataque Mágico y las técnicas pasivas!', p: 'El Daño de cada personaje se divide en dos estadísticas: el Ataque, para las técnicas físicas, y el Ataque Mágico, para las mágicas. Cada técnica tiene ahora su categoría, Física o Mágica, que verás junto a su tipo, y no depende de él: un ataque de Fuego puede ser físico, como Diable Jambe, o mágico, como Amaterasu. Sakura o Luffy tienen mucho Ataque; Gojo o Itachi, mucho Ataque Mágico, y Goku, los dos iguales: elige las técnicas que mejor encajen con tu personaje. Los rangos y todo lo que daba más daño suben los dos. Y al subir de nivel pueden salir cuatro técnicas pasivas para cualquier personaje, que ocupan un hueco de tu build y lo mejoran mientras las llevas, hasta el nivel 5: Impulso (más velocidad), Robustez (menos daño recibido), Concentración (más Ataque Mágico) y Frenesí (más Ataque).' },
@@ -3472,7 +3472,7 @@
     slotSig = ''; tpSeen = {}; tpCd = []; tpSig = '';
     // (Nexo Dimensional: nada a medias de la partida anterior, y el dibujo grande del Fragmento de Nexo, ya descargado
     // para cuando se gane el primero: SS.img lo guarda)
-    clearTimeout(nxNewT); nxNew = []; const np = $('#nexo-pop'); if (np) { np.classList.remove('show', 'gone'); np.innerHTML = ''; }
+    clearTimeout(nxNewT); nxNew = []; nxRes = null; nxTold = false; nxHint(''); const np = $('#nexo-pop'); if (np) { np.classList.remove('show', 'gone'); np.innerHTML = ''; }
     if (SS.NEXO && SS.img) SS.img(SS.NEXO.fragmento.img);
     UI.bossBar(null); // por si la partida anterior terminó con un jefe en pantalla
     if (game) game.destroy();
@@ -3499,17 +3499,36 @@
   }
   let slotSig = '', hudT = 0, specCd = [], tpSeen = {}, tpCd = [], tpSig = ''; // (specCd: los iconos de las habilidades especiales con recarga, ver abajo; tpSeen y tpCd: las técnicas pasivas de arriba a la izquierda)
   // ---------- Nexo Dimensional (11-12-2026; js/data/nexo.js): el Fragmento de Nexo y elegir qué técnicas entran ----------
-  // nxNew: las técnicas que acaban de entrar en el Nexo, mientras se abren en la barra (UI.nexoJoined)
-  let nxNew = [], nxNewT = 0;
+  // nxNew: las técnicas que acaban de entrar en el Nexo, mientras se abren en la barra (UI.nexoJoined). nxRes: la reserva
+  // en la barra; nxTold: si ya se ha dicho en esta partida que se puede tocar (ver nexoTap)
+  let nxNew = [], nxNewT = 0, nxRes = null, nxTold = false, nxHintT = 0;
+  // el aviso de encima de la barra (#nx-hint): qué se puede hacer o por qué no se puede (warn); se va solo a los 2,4 s
+  function nxHint(s, warn) {
+    const h = $('#nx-hint'); if (!h) return;
+    clearTimeout(nxHintT);
+    if (s) h.textContent = s;
+    h.classList.toggle('on', !!s); h.classList.toggle('warn', !!warn);
+    if (s) nxHintT = setTimeout(() => h.classList.remove('on'), 2400);
+  }
+  // Tocar una técnica de la reserva en la barra (11-12-2026, a petición: «haz que se pueda cambiar entre las habilidades
+  // que tienes en reserva»): antes de tener Nexo, pasa a ser la activa, y la que había, a la reserva (G.nexoSwap). Si aún
+  // no se puede volver a cambiar (SS.NEXO.swapCd), lo dice con lo que falta. Las del Nexo no se tocan: no se cambian
+  function nexoTap(e) {
+    const el = e.target && e.target.closest && e.target.closest('#hud-build .nx-tap'); if (!el || !game) return;
+    e.preventDefault(); e.stopPropagation();
+    const G = game; if (G.paused || G.over || !G.nexoSwap) return;
+    const r = G.nexoSwap(el.dataset.nx);
+    if (r.ok) { nxHint(''); slotSig = ''; } else if (r.wait) nxHint(`Espera ${Math.ceil(r.wait)} s para volver a cambiar`, true);
+  }
   // Fragmento de Nexo ganado (G.nexoFrag; n: los huecos del Nexo ahora): en el centro, el fragmento (el dibujo del
   // usuario) brillando con su nombre, el nivel del Nexo al que llega y lo que viene ahora (elegir las técnicas que entran:
   // G.nexoChoose, UI.nexoPick); al rato se va
   UI.nexoFrag = (G, n) => {
     const N = SS.NEXO, L = SS.nexoNivel(n), F = N.fragmento, P = G.P, p = $('#nexo-pop'); if (!p) return;
-    // (lo que se elige: con el primero, las 2 del Nexo entre todas; luego, 1 más de la reserva. Si no hay donde elegir,
-    // entran solas)
-    const first = P.frags === 1, k = first ? n : Math.max(0, n - P.attacks.length), pool = first ? P.owned.length : G.nexoReserve().length;
-    const em = pool > k ? (first ? `Elige las ${k} técnicas que se unen` : 'Elige otra técnica para tu Nexo') : `${n} técnicas activas a la vez`;
+    // (lo que se elige: con el primero, las 2 del Nexo; luego, 1 más; entre la suelta y las de la reserva. Si no hay
+    // donde elegir, entran solas)
+    const first = P.frags === 1, k = Math.max(0, n - P.nx.length), pool = P.owned.filter((a) => !P.nx.includes(a)).length;
+    const em = pool > k ? (first ? `Elige las ${k} técnicas que se unen` : 'Elige otra técnica para tu Nexo') : `${n} técnicas unidas en el Nexo`;
     p.style.setProperty('--nx', N.color);
     p.innerHTML = `<div class="np-glow"></div><div class="np-art"><img class="np-frag" src="${F.img}" alt="" draggable="false"></div><small>${F.name}</small><b><span>${L.name}</span> — <span>${L.sub}</span></b><em>${em}</em>`;
     p.classList.remove('show', 'gone'); void p.offsetWidth; p.classList.add('show');
@@ -3532,7 +3551,7 @@
       if (T) return lvOpt(i, ic('j_' + id), J.name, lvTag('lv', 'Nv ' + a.lvl) + lvTag('k-tpas', '<b>Técnica pasiva</b>' + (J.el ? ' · ' + J.el : '')) + catHtml('pasiva') + where, T.fmt(T.at(a.lvl)), lvPips(SS.TEC_PASIVA_MAX || 5, a.lvl), 'tpas', J.color);
       return lvOpt(i, ic('j_' + id), J.name, lvTag('lv', 'Nv ' + a.lvl) + lvTag('k-act', '<b>Activa</b>' + (J.el ? ' · ' + J.el : '')) + tiposHtml(jTipos(J)) + catHtml(jCat(J)) + where, J.t[0], lvPips(5, a.lvl), J.prof);
     };
-    const inN = first ? [] : P.attacks;
+    const inN = P.nx;
     const m = modal(`<div class="panel mbox lvbox nxp" style="--nx:${N.color}"><div class="nxp-h"><img class="nxp-frag" src="${F.img}" alt="" draggable="false"><div><small>${hueco ? 'Nexo Dimensional' : F.name}</small><h2><span>${L.name}</span> — <span>${L.sub}</span></h2></div></div>
       <div class="muted">${hueco ? 'Tienes un hueco libre en tu Nexo: elige en la reserva qué técnica lo ocupa.' : first ? `Elige las ${n} técnicas que se unen al Nexo.` : n > 1 ? `Elige ${n} técnicas más para tu Nexo.` : 'Elige 1 técnica más para tu Nexo.'} <b class="nxp-warn">Las que entran ya no se pueden cambiar.</b></div>
       ${inN.length ? `<div class="nxp-in"><small>Ya en tu Nexo</small>${inN.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}</div>`).join('')}</div>` : ''}
@@ -3591,6 +3610,8 @@
       if (c.h !== h) { c.h = h; c.m.style.setProperty('--p', h); }
       if (c.low !== low) { c.low = low; c.el.classList.toggle('low', low); }
     }
+    // (antes de tener Nexo: mientras no se puede volver a cambiar de técnica, la reserva, más apagada)
+    if (nxRes && G.nexoWait) { const cd = G.nexoWait() > 0; if (nxRes._cd !== cd) { nxRes._cd = cd; nxRes.classList.toggle('cd', cd); } }
     if (G.boss && !G.finalBoss) hudSet('#bossbar .fill', 'width', Math.max(0, (G.boss.hp / G.boss.hpMax) * 100));
     if (hudT > 0) return;
     hudT = 0.12;
@@ -3635,7 +3656,7 @@
     if (lootEl._v !== loot) { lootEl._v = loot; lootEl.innerHTML = loot; } // (solo si ha cambiado)
     // (con el Nexo Dimensional, 11-12-2026: también las de la reserva, cuántas caben y las que acaban de entrar: nxNew,
     // ver UI.nexoJoined)
-    const sps = G.spIds(), sig = P.owned.map((a) => a.id + a.lvl).join() + '|' + P.attacks.map((a) => a.id).join() + '|' + P.nexo + '|' + nxNew.join() + '|' + Object.entries(P.passives).join() + '|' + sps.join() + '|' + P.slots;
+    const sps = G.spIds(), sig = P.owned.map((a) => a.id + a.lvl).join() + '|' + P.nx.map((a) => a.id).join() + '|' + (P.suelta ? P.suelta.id : '') + '|' + P.nexo + '|' + !!P.nxPend + '|' + nxNew.join() + '|' + Object.entries(P.passives).join() + '|' + sps.join() + '|' + P.slots;
     if (sig !== slotSig) {
       slotSig = sig;
       // abajo en el centro: la habilidad especial (si se lleva; a la izquierda, con el borde y el brillo de su color y un
@@ -3648,19 +3669,25 @@
       // cuadro para que ocupen menos espacio y así sepas que están juntas»; y «al principio de la partida no debe haber
       // ningún recuadro indicando el Nexo»): al empezar, la técnica inicial sola, como siempre; desde el primer Fragmento
       // de Nexo, las del Nexo, juntas y más pegadas dentro de un cuadro morado (.nx-box; arriba, su nivel: «Nexo II»), y
-      // sus huecos libres, si los hay, apenas marcados (.nx-free). A la derecha, más pequeñas y apagadas, las de la
-      // reserva (.nx-res). Ya no se tocan: las del Nexo no se pueden cambiar (se eligen al ganar una grieta: UI.nexoPick)
-      const NX = SS.nexoNivel(P.nexo), freeN = Math.max(0, P.nexo - P.attacks.length), nsp = (P.slots || 1) > 1 ? P.slots : sps.length;
-      const res = G.nexoReserve(), box = P.nexo > 1;
+      // sus huecos libres, si los hay, apenas marcados (.nx-free). Al lado, la técnica suelta (.nx-su; 11-12-2026, a
+      // petición: «un hueco suelto aparte del Nexo»: al empezar, la inicial) y, a la derecha, más pequeñas y apagadas,
+      // las de la reserva (.nx-res). Las del Nexo no se pueden cambiar (se eligen al ganar una grieta: UI.nexoPick); las
+      // de la reserva se tocan (.nx-tap) para cambiar por ellas la suelta (nexoTap)
+      const NX = SS.nexoNivel(P.nexo), cap = G.nexoCap(), freeN = Math.max(0, cap - P.nx.length), nsp = (P.slots || 1) > 1 ? P.slots : sps.length;
+      const res = G.nexoReserve(), box = cap > 0, tap = G.nexoCanSwap && G.nexoCanSwap();
       // (las técnicas pasivas, con su nivel, como las demás: sus cargas van arriba a la izquierda)
-      const tech = (a, cls) => { const tp = SS.isTecPasiva && SS.isTecPasiva(a.id); return `<div class="hs nx-t ${cls}${a.lvl >= (tp ? SS.TEC_PASIVA_MAX : SS.JUTSU_MAX_LVL) ? ' max' : ''}${nxNew.includes(a.id) ? ' nx-unlock' : ''}" title="${SS.JUTSU[a.id].name}">${SS.Icons.img('j_' + a.id, 2)}<b>${a.lvl}</b></div>`; };
+      const tech = (a, cls) => { const tp = SS.isTecPasiva && SS.isTecPasiva(a.id); return `<div class="hs nx-t ${cls}${a.lvl >= (tp ? SS.TEC_PASIVA_MAX : SS.JUTSU_MAX_LVL) ? ' max' : ''}${nxNew.includes(a.id) ? ' nx-unlock' : ''}" data-nx="${a.id}" title="${SS.JUTSU[a.id].name}">${SS.Icons.img('j_' + a.id, 2)}<b>${a.lvl}</b></div>`; };
       const bb = $('#hud-build'); bb.classList.toggle('has-spec', nsp > 0); bb.style.setProperty('--nsp', nsp);
       bb.innerHTML = Array.from({ length: nsp }, (_, i) => { const k = sps[i], X = k && SS.SPECIALS[k], last = i === nsp - 1 ? ' last' : ''; return X ? `<div class="hs spec${last}" data-sp="${k}" style="--sc:${X.color}" title="${X.name}">${SS.Icons.img('s_' + k, 2)}${SS.spCdKey(X) ? '<i class="cdm"></i><b class="cds"></b>' : ''}</div>` : `<div class="hs spec free${last}" title="Hueco libre">${SS.Icons.img('i_objeto', 2)}</div>`; }).join('')
         + (box ? `<div class="nx-box n${P.nexo}" style="--nx:${SS.NEXO.color}" title="Nexo Dimensional"><div class="nx-tab">${ic('i_nexo')}<span>${NX.name}</span></div>` : '')
-        + P.attacks.map((a) => tech(a, 'nx-on')).join('')
+        + P.nx.map((a) => tech(a, 'nx-on')).join('')
         + Array.from({ length: freeN }, () => '<div class="hs nx-t nx-free" title="Hueco libre"></div>').join('')
         + (box ? '</div>' : '')
-        + (res.length ? `<div class="nx-res"><div class="nx-tab">Reserva</div><div class="nx-rl">${res.map((a) => tech(a, 'nx-r')).join('')}</div></div>` : '');
+        + (box ? '<div class="nx-sw"><div class="nx-tab">Suelta</div>' : '') + (P.suelta ? tech(P.suelta, 'nx-su') : '<div class="hs nx-t nx-su nx-free" title="Hueco suelto"></div>') + (box ? '</div>' : '')
+        + (res.length ? `<div class="nx-res${tap ? ' can' : ''}"><div class="nx-tab">Reserva</div><div class="nx-rl">${res.map((a) => tech(a, 'nx-r' + (tap ? ' nx-tap' : ''))).join('')}</div></div>` : '');
+      nxRes = $('.nx-res', bb); if (nxRes) nxRes._cd = null;
+      // (la primera vez en la partida que hay algo en la reserva y se puede cambiar, lo dice)
+      if (tap && res.length && !nxTold) { nxTold = true; nxHint('Toca una técnica de la reserva para usarla'); }
       specCd = $$('.hs.spec[data-sp]', bb).map((el) => { const X = SS.SPECIALS[el.dataset.sp], k = SS.spCdKey(X); return k ? { k, cd: X[k].cd, el, m: $('.cdm', el), s: $('.cds', el) } : null; }).filter(Boolean);
     }
     // las pasivas, arriba a la izquierda, debajo de la vida (la habilidad especial iba aquí, delante, hasta el 21-11-2026)
@@ -3812,7 +3839,7 @@
     const J = SS.JUTSU[c.id], a = G.P.owned.find((x) => x.id === c.id), l = a ? a.lvl : 0;
     // (Nexo Dimensional, 11-12-2026: si la que mejora está en la reserva, o si la nueva irá a la reserva porque no le
     // queda ningún hueco libre, lo dice: «En reserva», «A la reserva»)
-    const nx = !SS.NEXO ? '' : a ? (G.P.attacks.includes(a) ? '' : lvTag('k-res', 'En reserva')) : G.P.attacks.length >= G.P.nexo || G.P.nxPend ? lvTag('k-res', 'A la reserva') : '';
+    const nx = !SS.NEXO ? '' : a ? (G.P.attacks.includes(a) ? '' : lvTag('k-res', 'En reserva')) : !G.nexoRoom() ? lvTag('k-res', 'A la reserva') : '';
     // técnica pasiva (11-12-2026: Impulso, Robustez…): «Técnica pasiva · <lo que mejora>» y su categoría, Pasiva (sin
     // tipo); ocupa un hueco de la build, como las técnicas. Su carta, de su color (--cat)
     if (J.pasiva) return lvOpt(i, ic('j_' + c.id), J.name, lvStep(l, l + 1 >= (SS.TEC_PASIVA_MAX || 5)) + lvTag('k-tpas', '<b>Técnica pasiva</b>' + (J.el ? ' · ' + J.el : '')) + catHtml('pasiva') + nx, J.t[l], lvPips(SS.TEC_PASIVA_MAX || 5, l + 1), 'tpas', J.color);
@@ -3901,8 +3928,8 @@
     const P = G.P, N = SS.NEXO; if (!N || !P.owned) return '';
     const L = SS.nexoNivel(P.nexo), res = G.nexoReserve(), F = N.fragmento;
     const pips = Array.from({ length: N.maxFrag }, (_, i) => `<i class="${i < P.frags ? 'on' : ''}">${ic('i_nexo')}</i>`).join('');
-    return `<div class="pz-kind k-nexo">Nexo Dimensional</div><div class="pz-nexo" style="--nx:${N.color}"><div class="pzn-h">${ic('i_nexo')}<div><b><span>${L.name}</span> — <span>${L.sub}</span></b><small>${P.nexo} de ${SS.MAX_SLOTS} técnicas activas a la vez</small></div><div class="pzn-f" title="${F.name}">${pips}</div></div>
-      <div class="pzn-d">${!G.nexoOpen() ? 'Nexo completo: ya tienes todos los Fragmentos de Nexo.' : P.frags ? `Derrota al jefe de otra grieta dimensional para ganar otro Fragmento de Nexo y elegir 1 técnica más para tu Nexo (llevas ${P.frags} de ${N.maxFrag}).` : 'Derrota al jefe de una grieta dimensional para ganar un Fragmento de Nexo y elegir las 2 técnicas que forman tu Nexo.'}</div><div class="pzn-d">Las técnicas que entran en el Nexo ya no se pueden cambiar.</div>
+    return `<div class="pz-kind k-nexo">Nexo Dimensional</div><div class="pz-nexo" style="--nx:${N.color}"><div class="pzn-h">${ic('i_nexo')}<div><b><span>${L.name}</span> — <span>${L.sub}</span></b><small>${G.nexoCap() ? `${P.nx.length} de ${G.nexoCap()} técnicas unidas en el Nexo y 1 suelta` : 'Sin Nexo todavía: 1 técnica suelta'}</small></div><div class="pzn-f" title="${F.name}">${pips}</div></div>
+      <div class="pzn-d">${!G.nexoOpen() ? 'Nexo completo: ya tienes todos los Fragmentos de Nexo.' : P.frags ? `Derrota al jefe de otra grieta dimensional para ganar otro Fragmento de Nexo y elegir 1 técnica más para tu Nexo (llevas ${P.frags} de ${N.maxFrag}).` : 'Derrota al jefe de una grieta dimensional para ganar un Fragmento de Nexo y elegir las 2 técnicas que forman tu Nexo.'}</div><div class="pzn-d">Las técnicas que entran en el Nexo ya no se pueden cambiar.</div><div class="pzn-d">La técnica suelta, fuera del Nexo, la cambias cuando quieras por una de la reserva tocándola en la barra de abajo.</div>
       <div class="pzn-fr">${ic('i_nexo')}<div><b>${F.name}</b><small>${F.kind}</small><span>${F.desc}</span><span class="pzn-max">Máximo: ${N.maxFrag} fragmentos por partida.</span></div></div>
       <div class="pzn-r"><small>En reserva</small>${res.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}${a.stk > 0 ? ' · x' + a.stk : ''}</div>`).join('') || '<span class="muted">Ninguna</span>'}</div></div>`;
   }
@@ -3984,7 +4011,7 @@
       SS.Audio.unlock();
       const fixed = D() && D().settings.joyMode === 'fixed', d = joyDiam();
       for (const t of e.changedTouches) {
-        if (id !== null || t.target.closest('button,.lvc,.mbox,.nx-rl')) continue; // (.nx-rl: la reserva del Nexo, que se desplaza si no cabe)
+        if (id !== null || t.target.closest('button,.lvc,.mbox,.nx-rl')) continue; // (.nx-rl: la reserva del Nexo, que se desplaza si no cabe y se toca para cambiar)
         if (fixed) {
           const c = joyCenter(); if (Math.hypot(t.clientX - c.x, t.clientY - c.y) > d * 0.9) continue;
           id = t.identifier; ox = c.x; oy = c.y;
@@ -4008,6 +4035,7 @@
     const end = (e) => { for (const t of e.changedTouches) if (t.identifier === id) { id = null; knob.style.transform = 'translate(0,0)'; if (!(D() && D().settings.joyMode === 'fixed')) joy.style.display = 'none'; if (game) { game.joy.on = false; game.joy.x = game.joy.y = 0; } } };
     wrap.addEventListener('touchend', end); wrap.addEventListener('touchcancel', end);
     $('#btn-dash').onclick = () => game && game.dash();
+    $('#hud-build').addEventListener('pointerdown', nexoTap); // (Nexo Dimensional: antes de tenerlo, cambiar de técnica tocando la reserva)
     $('#hud-pause').onclick = () => game && !game.over && UI.togglePause(game);
   }
 

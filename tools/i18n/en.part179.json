@@ -1,5 +1,4 @@
 {
- "Ahora empiezas cada partida con una sola técnica activa. Las técnicas que consigas al subir de nivel ya no tienen límite: mientras no quepan, esperan en la reserva, conservan su nivel y también puedes mejorarlas. Cada jefe de grieta que derrotes te da un Fragmento de Nexo: con el primero eliges las 2 técnicas que forman tu Nexo, y con cada uno de los siguientes, 1 más, hasta 4 técnicas activas a la vez. Las técnicas pasivas, como Frenesí o Robustez, también se pueden elegir, y solo te dan lo suyo dentro del Nexo. Las técnicas que entran en el Nexo ya no se pueden cambiar.": "You now start every run with a single active technique. Techniques you get when leveling up no longer have a limit: while they don't fit, they wait in the reserve, keep their level and can still be upgraded. Every rift boss you defeat gives you a Nexus Fragment: with the first one you choose the 2 techniques that form your Nexus, and with each of the next ones, 1 more, up to 4 techniques active at once. Passive techniques, like Frenzy or Toughness, can be chosen too, and only give their bonus inside the Nexus. Techniques that enter the Nexus can no longer be changed.",
  "button,.lvc,.mbox,.nx-rl": "button,.lvc,.mbox,.nx-rl",
  "Derrota al jefe de otra grieta dimensional para ganar otro Fragmento de Nexo y elegir 1 técnica más para tu Nexo (llevas {} de {}).": "Defeat the boss of another dimensional rift to earn another Nexus Fragment and choose 1 more technique for your Nexus ({} of {} so far).",
  "Derrota al jefe de una grieta dimensional para ganar un Fragmento de Nexo y elegir las 2 técnicas que forman tu Nexo.": "Defeat the boss of a dimensional rift to earn a Nexus Fragment and choose the 2 techniques that form your Nexus.",
@@ -11,8 +10,17 @@
  "La llevas ahora": "Equipped now",
  "Las que entran ya no se pueden cambiar.": "Once in, they can no longer be changed.",
  "Las técnicas que entran en el Nexo ya no se pueden cambiar.": "Techniques that enter the Nexus can no longer be changed.",
- "Nexo Dimensional: tú eliges qué técnicas se unen": "Dimensional Nexus: you choose which techniques join",
  "Tienes un hueco libre en tu Nexo: elige en la reserva qué técnica lo ocupa.": "You have a free slot in your Nexus: choose which reserve technique fills it.",
  "Unir al Nexo": "Join the Nexus",
- "Ya en tu Nexo": "Already in your Nexus"
+ "Ya en tu Nexo": "Already in your Nexus",
+ "Espera {} s para volver a cambiar": "Wait {} s to swap again",
+ "Toca una técnica de la reserva para usarla": "Tap a reserve technique to use it",
+ "{} de {} técnicas unidas en el Nexo y 1 suelta": "{} of {} techniques joined in the Nexus, plus 1 loose",
+ "{} técnicas unidas en el Nexo": "{} techniques joined in the Nexus",
+ "Ahora empiezas cada partida con una sola técnica, suelta, sin Nexo todavía. Las técnicas que consigas al subir de nivel ya no tienen límite: las que no estén activas esperan en la reserva, conservan su nivel y también puedes mejorarlas. La técnica suelta la cambias cuando quieras por una de la reserva tocándola en la barra de abajo. Cada jefe de grieta que derrotes te da un Fragmento de Nexo: con el primero eliges las 2 técnicas que forman tu Nexo, y con cada uno de los siguientes, 1 más, hasta 4 dentro del Nexo y la suelta: 5 técnicas activas a la vez. Las técnicas pasivas, como Frenesí o Robustez, también se pueden elegir. Las técnicas que entran en el Nexo ya no se pueden cambiar.": "You now start every run with a single loose technique and no Nexus yet. Techniques you get when leveling up no longer have a limit: the ones that aren't active wait in the reserve, keep their level and can still be upgraded. You can swap your loose technique for one from the reserve whenever you want by tapping it on the bottom bar. Every rift boss you defeat gives you a Nexus Fragment: with the first one you choose the 2 techniques that form your Nexus, and with each of the next ones, 1 more, up to 4 inside the Nexus plus the loose one: 5 techniques active at once. Passive techniques, like Frenzy or Toughness, can be chosen too. Techniques that enter the Nexus can no longer be changed.",
+ "Hueco suelto": "Loose slot",
+ "La técnica suelta, fuera del Nexo, la cambias cuando quieras por una de la reserva tocándola en la barra de abajo.": "Your loose technique, outside the Nexus, can be swapped for one from the reserve whenever you want by tapping it on the bottom bar.",
+ "Nexo Dimensional: eliges qué técnicas se unen y llevas una suelta": "Dimensional Nexus: choose which techniques join, plus one loose",
+ "Sin Nexo todavía: 1 técnica suelta": "No Nexus yet: 1 loose technique",
+ "Suelta": "Loose"
 }
