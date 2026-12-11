@@ -39,5 +39,5 @@
 "Cada técnica tiene un tipo, y cada personaje y cada jefe, uno o dos.": "Every technique has a type, and every character and boss has one or two.",
 "Contra dos tipos, el daño es la media de los dos multiplicadores.": "Against two types, the damage is the average of both multipliers.",
 "Los golpes de los enemigos y de los jefes son de su tipo principal (el primero): los tipos de tu personaje deciden cuánto daño te hacen.": "Enemy and boss attacks are of their main type (the first one): your character's types decide how much damage they deal to you.",
-"En la partida, los números de daño naranjas son golpes eficaces y los grises, poco eficaces; los cuadraditos de color junto a la barra de vida de un enemigo son sus tipos.": "During a run, orange damage numbers are effective hits and grey ones are not very effective; the small colored squares next to an enemy's health bar are its types."
+"En la partida, los números de daño blancos son golpes normales; los naranjas, eficaces; los amarillos, críticos, y los morados, poco eficaces. Los cuadraditos de color junto a la barra de vida de un enemigo son sus tipos.": "During a run, white damage numbers are normal hits, orange ones are effective, yellow ones are critical and purple ones are not very effective. The small colored squares next to an enemy's health bar are its types."
 }
