@@ -21,6 +21,9 @@
   const BASE_SPD = 64, BASE_MAG = 34, CELL = 32;
   // cuántas mejoras se ofrecen al subir de nivel (4 desde el 20-11-2026; antes, 3): ver choices
   const LEVEL_CHOICES = 4;
+  // lo a menudo que sale cada técnica pasiva nueva (Impulso, Robustez…; 11-12-2026) frente a una técnica de su tipo que no
+  // es de sus favoritas (1,3) o que sí (2,6): ver choices. Elegido por Claude: algo menos, para que no tapen los ataques
+  const TEC_PASIVA_W = 1;
   // segundos que el personaje sigue mirando hacia donde lanzó una técnica a distancia (ver aim)
   const AIM_HOLD = 0.35;
   // La partida empieza con la técnica inicial que el personaje tiene elegida en su Entrenamiento (cfg.loadout, de
@@ -773,12 +776,22 @@
       for (const t of SS.TRAINING) { const l = tr[t.id] || 0; if (l && t.s) put(t.s, l); } // (los niveles base de las pasivas ya van en P.passives)
       for (const pid in P.passives) { const pp = SS.PASSIVES[pid], l = P.passives[pid]; put(pp.s, l); if (pp.top && l >= pp.max) put(pp.top); }
       for (const k of this.spIds()) put(SS.SPECIALS[k].s); // sus habilidades especiales (con el Segundo y el Tercer objeto, varias)
-      // sus estadísticas permanentes: las de su ficha con el rango (+7 % de vida y daño cada uno) y su voluntad
-      // (09-12-2026: sube una y baja otra; SS.willBase, js/data/voluntades.js). Todo lo demás va encima
+      // sus técnicas pasivas (11-12-2026: Impulso, Robustez, Concentración y Frenesí; js/data/jutsus.js), las que lleve en
+      // la build: lo de su nivel (todo se suma con lo demás de la misma estadística)
+      for (const a of P.attacks) { const T = SS.TEC_PASIVAS && SS.isTecPasiva(a.id) && SS.TEC_PASIVAS[a.id]; if (T) put(T.s, a.lvl); }
+      // sus estadísticas permanentes: las de su ficha con el rango (+7 % de vida, Ataque y Ataque Mágico cada uno) y su
+      // voluntad (09-12-2026: sube una y baja otra; SS.willBase, js/data/voluntades.js). Todo lo demás va encima
       const rk = 1 + P.rank * SS.RANK_BONUS;
-      const W = SS.willBase ? SS.willBase(P.charId, P.rank, P.will) : { hp: b.hp * rk, spd: b.spd || 1, dmg: (b.dmg || 1) * rk, armor: b.armor || 0, regen: b.regen || 0, crit: b.crit || 0.05 };
+      const W = SS.willBase ? SS.willBase(P.charId, P.rank, P.will) : { hp: b.hp * rk, spd: b.spd || 1, atk: (b.atk || 1) * rk, matk: (b.matk || 1) * rk, dmg: ((b.atk || 1) + (b.matk || 1)) / 2 * rk, armor: b.armor || 0, regen: b.regen || 0, crit: b.crit || 0.05 };
       const S = {};
       S.hpMax = Math.round(W.hp * (1 + (add.hpPct || 0)));
+      // Ataque y Ataque Mágico (11-12-2026, js/data/categorias.js): el daño de las técnicas Físicas (atk) y el de las Mágicas
+      // (matk). Lo que daba más daño (la Potencia, las habilidades especiales, el Entrenamiento: add.dmg) sube los dos; el
+      // Frenesí, solo el Ataque (add.atk), y la Concentración, solo el Ataque Mágico (add.matk). Todo se suma, no se
+      // multiplica. dmg: el Daño de antes (la media de los dos de su ficha, con lo que sube los dos), para lo que hace daño
+      // sin ser una técnica (Rika, Nero, Zeus…; sin Frenesí ni Concentración, que solo valen para su categoría)
+      S.atk = W.atk * (1 + (add.dmg || 0) + (add.atk || 0));
+      S.matk = W.matk * (1 + (add.dmg || 0) + (add.matk || 0));
       S.dmg = W.dmg * (1 + (add.dmg || 0));
       S.spd = BASE_SPD * W.spd * Math.max(0.4, 1 + (add.spd || 0));
       S.armor = W.armor + (add.armor || 0);
@@ -798,8 +811,8 @@
       S.pierce = add.pierce || 0; // enemigos de más que atraviesan los proyectiles que se paran al dar (Unión Diabólica; addProj)
       S.dodge = Math.min(0.5, add.dodge || 0);
       S.fortuna = add.fortuna || 0;
-      // dmgIn: menos daño recibido en cada golpe, después de la armadura (la Arena Protectora de Gaara; 10-12-2026); vuln,
-      // más (el Dedo de Sukuna: entonces dmgIn queda en negativo)
+      // dmgIn: menos daño recibido en cada golpe, después de la armadura (la Arena Protectora de Gaara; 10-12-2026; y la
+      // técnica pasiva Robustez, 11-12-2026); vuln, más (el Dedo de Sukuna: entonces dmgIn queda en negativo)
       S.dmgIn = Math.min(0.6, (add.dmgIn || 0) - (add.vuln || 0));
       // (hasta el 02-12-2026 había más, que nada daba ya: vida fija, recarga, daño crítico, suerte, proyectiles extra,
       // duración, esquiva, espinas, robo de vida, revivir y la reducción de daño de las evoluciones y las mejoras temporales)
@@ -819,8 +832,9 @@
       }
       // (la regla Cañón de cristal del Desafío semanal: más daño y menos vida)
       if (this.regla.hp) S.hpMax = Math.max(1, Math.round(S.hpMax * this.regla.hp));
-      if (this.regla.dmg) S.dmg *= this.regla.dmg;
+      if (this.regla.dmg) { S.dmg *= this.regla.dmg; S.atk *= this.regla.dmg; S.matk *= this.regla.dmg; }
       S.crit = Math.min(1, S.crit); // (el crítico nunca pasa del 100 %: regla de las voluntades)
+      S.spdK = S.spd / BASE_SPD; // (la velocidad en tanto por uno, como en la ficha: la pausa, 11-12-2026)
       const old = this.S;
       this.S = S;
       P.hpMax = S.hpMax;
@@ -997,7 +1011,7 @@
         for (let i = 0; i < C.n; i++) { const side = i % 2 ? 1 : -1, c = { side, x: P.x + side * KAGE.dx * (1 + Math.floor(i / 2)), y: P.y + KAGE.dy, id: null, t: rand(0.4, 0.9) }; this.clones.push(c); puff(c); }
         SS.Audio && SS.Audio.sfx('dash');
       }
-      const ids = P.attacks.map((a) => a.id);
+      const ids = P.attacks.map((a) => a.id).filter((id) => SS.JUTSU[id] && SS.JUTSU[id].prof); // (las técnicas pasivas no se lanzan)
       this.clones.forEach((c, i) => {
         // su técnica: al azar entre las que no lleva otro clon (si no queda ninguna, cualquiera)
         const others = this.clones.filter((o) => o !== c).map((o) => o.id), free = ids.filter((id) => !others.includes(id));
@@ -1855,9 +1869,9 @@
     // grietas ganadas, si llegó al minuto 30 (win), lo que aguantó (s), sus técnicas (tec) y las que tenía al máximo (max)
     domEnd(win) {
       const D = this.dom, P = this.P; if (!D) return null;
-      const ML = SS.JUTSU_MAX_LVL || 5;
+      const ML = SS.JUTSU_MAX_LVL || 5, atk = P.attacks.filter((a) => !SS.isTecPasiva || !SS.isTecPasiva(a.id)); // (sin las técnicas pasivas: no son ataques)
       return { k: D.k, d: D.d, c: D.c, b: D.b, cura: Math.round(D.cura), rec: Math.round(this.stats.dmgTaken || 0), low: D.low, caido: D.caido, jefes: D.jefes,
-        grietas: this.stats.riftWins.length, win: !!win, s: Math.floor(this.time), tec: P.attacks.map((a) => a.id), max: P.attacks.filter((a) => a.lvl >= ML).map((a) => a.id) };
+        grietas: this.stats.riftWins.length, win: !!win, s: Math.floor(this.time), tec: atk.map((a) => a.id), max: atk.filter((a) => a.lvl >= ML).map((a) => a.id) };
     }
     // ================= DAÑO =================
     // o: noCrit, noNum (sin número de daño), color (el del número), src (a qué se apunta el daño en los resultados),
@@ -3113,6 +3127,10 @@
       const ML = SS.JUTSU_MAX_LVL || 5;
       for (const a of P.attacks) if (a.lvl < ML) opts.push({ kind: 'up', id: a.id, w: 3 });
       if (P.attacks.length < SS.MAX_SLOTS) for (const id of pool) if (!owned.has(id)) opts.push({ kind: 'new', id, w: own.includes(id) ? 2.6 : 1.3 });
+      // las técnicas pasivas (11-12-2026: Impulso, Robustez, Concentración y Frenesí; js/data/jutsus.js), a cualquier
+      // personaje, sea cual sea su tipo, mientras quede un hueco en la build: ocupan uno, como un ataque. Al nivel máximo
+      // dejan de salir (como las técnicas: arriba)
+      if (P.attacks.length < SS.MAX_SLOTS) for (const id in SS.TEC_PASIVAS || {}) if (!owned.has(id) && !P.sealed.includes(id)) opts.push({ kind: 'new', id, w: TEC_PASIVA_W });
       const np = Object.keys(P.passives).length;
       for (const pid in P.passives) if (P.passives[pid] < SS.PASSIVES[pid].max) opts.push({ kind: 'pup', id: pid, w: 2.2 }); // hasta su nivel máximo (su tope: ver SS.PASSIVES)
       if (np < (SS.MAX_PASSIVES || SS.MAX_SLOTS)) for (const pid in SS.PASSIVES) if (!P.passives[pid]) opts.push({ kind: 'pnew', id: pid, w: 1.4 });

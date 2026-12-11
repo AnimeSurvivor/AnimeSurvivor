@@ -1720,3 +1720,13 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .res-dom .rd-t { display: flex; flex-direction: column; gap: 4px; }
 .res-dom .rd-n { font-size: 12px; font-weight: 900; color: var(--dc); }
 .res-dom .rm-new { color: #e6c8ff; }
+/* ---------- Ataque y Ataque Mágico (11-12-2026): etiquetas de categoría, siete estadísticas, pausa ---------- */
+.wd-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); } /* (2, 2 y 3: ver style.css) */
+.cw-mods > span { white-space: normal; text-align: center; } /* («▼ Ataque y Ataque Mágico −10 %» no cabe en una línea) */
+.cpill { border-radius: 999px; border-width: 1px; font-family: inherit; font-weight: 850; }
+.pz-stats > div { border-radius: 14px; background: rgba(0,0,0,.22); border: 1px solid var(--gl-line-2); }
+.pz-stats small { font-family: inherit; font-weight: 800; color: var(--tan); } .pz-stats b { font-family: inherit; font-weight: 900; color: var(--gold); }
+.pz-stats > .st-atk b { color: #ff9a7a; } .pz-stats > .st-matk b { color: #c8a8ff; }
+.cd-stats > .st-atk:not(.w-up):not(.w-dn) b { color: #ff9a7a; } .cd-stats > .st-matk:not(.w-up):not(.w-dn) b { color: #c8a8ff; }
+.cd-esp { font-family: inherit; } .cd-esp small { font-weight: 800; color: var(--tan); } .cd-esp b { font-weight: 900; color: var(--cream, #fff); }
+.jchip.pz-tpas { border-color: color-mix(in srgb, var(--cat) 55%, transparent); }

@@ -103,6 +103,43 @@
     p.text = (l) => (p.topT && l >= p.max ? p.topT : l <= 1 ? `${p.fmt(p.at(1))}. ${p.desc}` : `${p.fmt(p.gain(l))} (${p.fmt(p.at(l)).split(' ')[0]} en total).`);
   }
   // (su `icon` con diseño lo registra js/sprites/icons.js, que se carga después)
+
+  // ---------- Técnicas pasivas (11-12-2026, a petición: «Nueva mecánica: Técnicas Pasivas», con sus números tal cual) ----------
+  // Salen al subir de nivel entre las técnicas, a cualquier personaje (no tienen tipo: categoría Pasiva, ver
+  // js/data/categorias.js), y OCUPAN UN HUECO DE LA BUILD como un ataque (SS.MAX_SLOTS, en G.P.attacks), pero no lanzan
+  // nada: sin recarga, sin daño y sin dibujo. Mientras se llevan, suben una estadística del personaje (js/game.js →
+  // recalc). 5 niveles; lo de cada nivel se suma (nivel 3 = 3 veces `s`), y con lo demás de esa estadística también se
+  // suma, no se multiplica (Frenesí con la Potencia: +7 % y +10 %, +17 %). Al nivel máximo dejan de salir. Se pierden
+  // al acabar la partida, como todo lo de la partida. (No son las habilidades pasivas de arriba, SS.PASSIVES, que van
+  // aparte, sin ocupar hueco: estas son técnicas)
+  //   name, tag: qué mejora (en la carta, «Técnica pasiva · Movilidad») · color: el de su carta · s: lo que suma cada nivel
+  //   (spd: +% velocidad de movimiento · dmgIn: −% daño recibido, después de la armadura y de la tabla de tipos, con la
+  //   Arena de Gaara · matk: +% Ataque Mágico · atk: +% Ataque) · fmt(v): cómo se escribe · desc: qué hace ·
+  //   icon: su icono (j_<id>, pixel art de Claude en js/sprites/icons.js, provisional hasta que tengan diseño)
+  const sgn = (v, neg) => (neg ? '−' : '+') + Math.round(v * 100) + '%';
+  SS.TEC_PASIVAS = {
+    impulso: { name: 'Impulso', tag: 'Movilidad', color: '#3ecf5a', s: { spd: 0.05 }, fmt: (v) => sgn(v.spd) + ' de velocidad de movimiento',
+      desc: 'Aumenta la velocidad de movimiento del personaje, permitiéndole desplazarse y esquivar enemigos con mayor facilidad.' },
+    robustez: { name: 'Robustez', tag: 'Resistencia', color: '#3a8dff', s: { dmgIn: 0.04 }, fmt: (v) => sgn(v.dmgIn, true) + ' de daño recibido',
+      desc: 'Fortalece la resistencia del personaje, reduciendo porcentualmente el daño recibido por cualquier ataque enemigo.' },
+    concentracion: { name: 'Concentración', tag: 'Potencia mágica', color: '#a24dff', s: { matk: 0.07 }, fmt: (v) => sgn(v.matk) + ' de Ataque Mágico',
+      desc: 'Permite al personaje concentrar su energía interior, aumentando la potencia de todas sus técnicas de categoría Mágica.' },
+    frenesi: { name: 'Frenesí', tag: 'Potencia física', color: '#e8323a', s: { atk: 0.07 }, fmt: (v) => sgn(v.atk) + ' de Ataque',
+      desc: 'Desata la fuerza corporal y el instinto de combate del personaje, aumentando la potencia de todas sus técnicas de categoría Física.' },
+  };
+  SS.TEC_PASIVA_MAX = 5;
+  for (const id in SS.TEC_PASIVAS) {
+    const T = SS.TEC_PASIVAS[id], at = (l) => { const o = {}; for (const k in T.s) o[k] = T.s[k] * l; return o; };
+    T.id = id; T.at = at;
+    // el texto de cada nivel (t[l − 1]: lo que da al llegar al nivel l): el 1, qué hace; los demás, lo que suma y el total
+    // (las mismas frases que las habilidades pasivas, para traducirlas igual)
+    const t = [];
+    for (let l = 1; l <= SS.TEC_PASIVA_MAX; l++) t.push(l <= 1 ? `${T.fmt(at(1))}. ${T.desc}` : `${T.fmt(at(1))} (${T.fmt(at(l)).split(' ')[0]} en total).`);
+    // también es una técnica (SS.JUTSU: la build, la subida de nivel, el HUD y la pausa), sin perfil de ataque (prof) ni
+    // tipo: js/attacks.js no la lanza (SS.Weapons solo lanza las que tienen perfil)
+    SS.JUTSU[id] = { id, name: T.name, el: T.tag, t, L: [], art: {}, color: T.color, desc: T.desc, tipo: null, cat: 'pasiva', pasiva: T };
+  }
+  SS.isTecPasiva = (id) => Object.prototype.hasOwnProperty.call(SS.TEC_PASIVAS, id);
   // habilidades activas (técnicas) a la vez: la «build» de la partida, hasta 4 ataques distintos de cualquier tipo
   // (desde el 28-11-2026; del 20-11-2026 hasta entonces, 5, y antes, 6). Con las 4, al subir de nivel ya solo se ofrece
   // mejorarlas (y las pasivas); se ven abajo en el centro de la pantalla (#hud-build, js/ui.js)

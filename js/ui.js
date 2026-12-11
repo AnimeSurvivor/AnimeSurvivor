@@ -40,6 +40,18 @@
   // 04-12-2026, las Invocaciones, con un tipo en cada criatura)
   const jTipos = (J) => (J && (J.tipos || (J.tipo ? [J.tipo] : []))) || [];
   const tipoDotHtml = (t) => (SS.TIPOS && SS.TIPOS[t] ? `<i class="tp-dot" style="--tc:${SS.TIPOS[t].dot}"></i>` : '');
+  // ---------- Categoría de una técnica (11-12-2026, a petición: Física, Mágica o Pasiva; js/data/categorias.js) ----------
+  // Su etiqueta, junto a la de su tipo: un icono pequeño (una espada, un destello mágico o un escudo; de línea, como los
+  // del menú, no emojis) y su nombre, en su color. En la subida de nivel, la ficha flotante de las técnicas, los
+  // pergaminos y la pausa. (al pasar el ratón, qué estadística usa)
+  const CAT_SVG = {
+    fisica: '<path d="M12.5 2.5 6 9M13.5 2.5l-.5 2.5-6.5 6.5-1.5-1.5 6.5-6.5 2-1M4 9.5l2.5 2.5M3 13l2-2"/>',
+    magica: '<path d="M8 1.8 9.4 6.6 14.2 8 9.4 9.4 8 14.2 6.6 9.4 1.8 8 6.6 6.6Z"/><circle cx="13" cy="3" r=".9"/>',
+    pasiva: '<path d="M8 1.8 13 3.6v4.1c0 3-2.1 5.3-5 6.5-2.9-1.2-5-3.5-5-6.5V3.6Z"/><path d="M8 5v5.5M5.6 7.6h4.8"/>',
+  };
+  const catIcon = (c) => `<svg class="cp-ic" viewBox="0 0 16 16" aria-hidden="true">${CAT_SVG[c] || ''}</svg>`;
+  const catHtml = (c, cls = '') => { const C = SS.CATS && SS.CATS[c]; return C ? `<span class="cpill c-${c}${cls ? ' ' + cls : ''}" style="--cc:${C.color}" title="${C.desc}">${catIcon(c)}<span class="cp-nm">${C.name}</span></span>` : ''; };
+  const jCat = (J) => (J && J.cat) || null;
   const tipoX = (v) => '×' + v.toLocaleString('es-ES', { maximumFractionDigits: 3 });
   // lo que le hace cada tipo de ataque a quien tiene los tipos defs (con dos, la media): de cuáles recibe más daño (del
   // que más al que menos) y de cuáles menos (del que menos al que más), cada uno con su multiplicador
@@ -523,6 +535,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { ic: 'j_frenesi', t: '¡Llegan el Ataque, el Ataque Mágico y las técnicas pasivas!', p: 'El Daño de cada personaje se divide en dos estadísticas: el Ataque, para las técnicas físicas, y el Ataque Mágico, para las mágicas. Cada técnica tiene ahora su categoría, Física o Mágica, que verás junto a su tipo, y no depende de él: un ataque de Fuego puede ser físico, como Diable Jambe, o mágico, como Amaterasu. Sakura o Luffy tienen mucho Ataque; Gojo o Itachi, mucho Ataque Mágico, y Goku, los dos iguales: elige las técnicas que mejor encajen con tu personaje. Los rangos, las voluntades y todo lo que daba más daño suben los dos. Y al subir de nivel pueden salir cuatro técnicas pasivas para cualquier personaje, que ocupan un hueco de tu build y lo mejoran mientras las llevas, hasta el nivel 5: Impulso (más velocidad), Robustez (menos daño recibido), Concentración (más Ataque Mágico) y Frenesí (más Ataque).' },
     { ic: 'i_skull', t: 'Más oleadas y enemigos más rápidos', p: 'Ahora llega una oleada cada 2 minutos. Las de los minutos 6, 12, 18 y 24 siguen siendo las grandes, un anillo de enemigos a tu alrededor; las de en medio son hordas en fila que entran por un lado de la pantalla o por dos lados a la vez, y una flecha roja en el borde te avisa de por dónde vienen. Los enemigos se mueven un 20 % más rápido. Y las técnicas de Proyectil recto cambian: se detienen en el primer enemigo al que golpean, en el nivel 4 atraviesan a 1 enemigo y en el nivel 5, a 3.' },
     { ic: 'i_maestria', t: 'Tres dificultades y la Maestría', p: 'Elige la dificultad en la barra de arriba: Normal, Difícil (×1,5) o Pesadilla (×2). En Difícil, los enemigos y los jefes tienen un 50 % más de vida y hacen un 50 % más de daño, y ganas un 50 % más de ShuriKoins; en Pesadilla, el doble de todo. Y llega la Maestría, con su botón al lado: cada personaje sube la suya al jugar con él, un punto por cada 6 enemigos derrotados y 25 por cada minuto aguantado (también ×1,5 y ×2). A los 10.000 puntos gana la Foto de maestría (su cara como foto de tu cuenta), a los 25.000 el Título de maestro, a los 50.000 el Marco de maestría, dorado, y a los 100.000 el Aura de maestro, que le acompaña en la partida. Tus partidas de antes ya cuentan.' },
     { ic: 'i_reto', t: '¡Llega el Desafío semanal!', p: 'Cada semana, todos juegan la misma partida: el mismo personaje prestado, sin mejoras, el mismo mapa toda la partida y las mismas condiciones, un clima que potencia unos tipos y debilita los demás y una regla especial. Aguanta 10 minutos y ganas 10 llaves legendarias. Solo hay un intento por semana, y se gasta al empezar. Lo encontrarás con el calendario de la barra de arriba, y su ranking, en Récords.' },
@@ -1491,7 +1504,7 @@
       const act = on ? '' : own && n ? `<button class="btn small green cp-btn" data-cpuse="${p.id}">${pergImgHtml(p, 'cp-pg')}<span>Usar</span><b>x${fmt(n)}</b></button>`
         : `<button class="btn small blue cp-btn" data-cpshop="${p.id}">${pergImgHtml(p, 'cp-pg')}<span>Tienda</span></button>`;
       return `<div class="cp-row${on ? ' on' : ''}"${pergStyle(p)}><button type="button" class="sk-ic" data-sk="${p.jutsu}" aria-label="${J.name}">${ic('j_' + p.jutsu)}</button>`
-        + `<div class="cp-b"><b>${J.name}</b><span class="cp-tags">${tipoHtml(J.tipo, 'xs')}<span class="cp-st">${on ? '✓ Aprendida mediante pergamino' : 'Requiere pergamino'}</span>${!on && SS.pergOnSale(p.id) ? '<span class="pi-sale">Hoy en la Tienda</span>' : ''}</span></div>${act}</div>`;
+        + `<div class="cp-b"><b>${J.name}</b><span class="cp-tags">${tipoHtml(J.tipo, 'xs')}${catHtml(jCat(J), 'xs')}<span class="cp-st">${on ? '✓ Aprendida mediante pergamino' : 'Requiere pergamino'}</span>${!on && SS.pergOnSale(p.id) ? '<span class="pi-sale">Hoy en la Tienda</span>' : ''}</span></div>${act}</div>`;
     }).join('')}</div></section>`;
   }
   // Estadísticas de una técnica en su nivel 1 (las de su perfil con los números propios del ataque y la mejora del nivel
@@ -1521,7 +1534,7 @@
   function skTipHtml(j) {
     const J = SS.JUTSU[j]; if (!J) return '';
     const pr = (SS.ATTACKS && SS.ATTACKS[J.prof]) || {}, cat = pr.color || '#9a9aa6', st = skStats(J);
-    return `<div class="hd-head"><div class="hd-ic" style="--cat:${cat}">${ic('j_' + j)}</div><div class="hd-nm"><h3>${J.name}</h3><div class="hd-tags">${tiposHtml(jTipos(J), 'xs')}</div></div></div>`
+    return `<div class="hd-head"><div class="hd-ic" style="--cat:${cat}">${ic('j_' + j)}</div><div class="hd-nm"><h3>${J.name}</h3><div class="hd-tags">${tiposHtml(jTipos(J), 'xs')}${catHtml(jCat(J), 'xs')}</div></div></div>`
       + `<p class="hd-desc">${J.desc || ''}</p>`
       + `<div class="sk-sec"><small>Mecánica</small><span class="lvt k-act" style="--cat:${cat}"><b>Activa</b> · ${tkKind(J)}</span>${pr.desc && pr.desc !== J.desc ? `<p class="hd-desc">${pr.desc}</p>` : ''}</div>`
       + (st.length ? `<div class="sk-sec"><small>Estadísticas base (nivel 1)</small><div class="sk-st">${st.map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div></div>` : '')
@@ -1631,12 +1644,14 @@
   // ---- Su voluntad (09-12-2026, a petición; SS.VOLUNTADES, js/data/voluntades.js) ----
   // Una estadística como se enseña en la ficha (las de SS.willBase: vida en puntos; velocidad, daño y crítico en %;
   // regeneración por segundo)
-  const WILL_FMT = { hp: (v) => fmt(v), spd: (v) => Math.round(v * 100) + '%', dmg: (v) => Math.round(v * 100) + '%', armor: (v) => String(Math.round(v)), regen: (v) => +v.toFixed(2) + '/s', crit: (v) => Math.round(v * 100) + '%' };
+  // (atk y matk: el Ataque y el Ataque Mágico, desde el 11-12-2026, en %, como el Daño de antes)
+  const WILL_FMT = { hp: (v) => fmt(v), spd: (v) => Math.round(v * 100) + '%', dmg: (v) => Math.round(v * 100) + '%', atk: (v) => Math.round(v * 100) + '%', matk: (v) => Math.round(v * 100) + '%', armor: (v) => String(Math.round(v)), regen: (v) => +v.toFixed(2) + '/s', crit: (v) => Math.round(v * 100) + '%' };
   // «▲ Daño +10 %» y «▼ Vida −10 %» de una voluntad (cada trozo en su elemento, para que se traduzca: js/i18n.js); short:
   // sin las cifras (las tarjetas de la ventana)
   function willModsHtml(V, short) {
     if (!V.up) return `<span class="w-eq">${short ? 'Neutral' : 'Sin cambios en sus estadísticas'}</span>`;
-    const one = (k, s) => `<span class="${s > 0 ? 'w-up' : 'w-dn'}"><i>${s > 0 ? '▲' : '▼'}</i><span>${SS.WILL_STATS[k].name}</span>${short ? '' : `<b>${SS.willAmount(k, s)}</b>`}</span>`;
+    // (en las tarjetas, short, el nombre corto si lo tiene: «Ataques», el Ataque y el Ataque Mágico; 11-12-2026)
+    const one = (k, s) => `<span class="${s > 0 ? 'w-up' : 'w-dn'}"><i>${s > 0 ? '▲' : '▼'}</i><span>${(short && SS.WILL_STATS[k].short) || SS.WILL_STATS[k].name}</span>${short ? '' : `<b>${SS.willAmount(k, s)}</b>`}</span>`;
     return one(V.up, 1) + one(V.down, -1);
   }
   // (Hasta la noche del 10-12-2026, cada voluntad llevaba su emoji delante del nombre, willEmo: en la ficha, en la ventana
@@ -1686,9 +1701,10 @@
   function willPrevHtml(id, wid) {
     const st = Save.charState(id), cur = Save.willOf(id), C = SS.VOL[cur], V = SS.VOL[wid], n = Save.sellos();
     const A = SS.willBase(id, st.rank, cur), B = SS.willBase(id, st.rank, wid), why = SS.willBlocked(id, wid);
-    const stats = SS.WILL_ORDER.map((k) => {
+    // (las siete de la ficha, SS.STATS: desde el 11-12-2026, el Ataque y el Ataque Mágico en vez del Daño)
+    const stats = SS.STATS.map(({ id: k, name }) => {
       const a = WILL_FMT[k](A[k]), b = WILL_FMT[k](B[k]), same = a === b;
-      return `<div class="${same ? '' : B[k] > A[k] ? 'w-up' : 'w-dn'}"><small>${SS.WILL_STATS[k].name}</small><b>${b}</b><span>${same ? 'Sin cambios' : a + ' → ' + b}</span></div>`;
+      return `<div class="${same ? '' : B[k] > A[k] ? 'w-up' : 'w-dn'}"><small>${name}</small><b>${b}</b><span>${same ? 'Sin cambios' : a + ' → ' + b}</span></div>`;
     }).join('');
     let btn, note = '';
     if (wid === cur) btn = '<button class="btn wd-go" disabled>Es su voluntad actual</button>';
@@ -1704,9 +1720,12 @@
   // Ficha del personaje que se está viendo
   function colDetailHtml(id) {
     const d = D(), ch = SS.CHARS[id], st = Save.charState(id), owned = st.owned, A = animeOf(id), use = d.selected === id, fav = Save.isFav(id);
-    // sus estadísticas con el rango y su voluntad (09-12-2026: la que sube, en verde con ▲; la que baja, en rojo con ▼)
+    // sus estadísticas con el rango y su voluntad (09-12-2026: la que sube, en verde con ▲; la que baja, en rojo con ▼).
+    // Desde el 11-12-2026, las siete (SS.STATS): el Ataque y el Ataque Mágico en vez del Daño (una voluntad de daño mueve
+    // los dos) y, debajo, su especialización (SS.repartoOf: «Físico puro»…)
     const V = SS.VOL[Save.willOf(id)], W = SS.willBase(id, st.rank, V.id);
-    const stats = SS.WILL_ORDER.map((k) => [SS.WILL_STATS[k].name, WILL_FMT[k](W[k]), V.up === k ? 'w-up' : V.down === k ? 'w-dn' : '']);
+    const stats = SS.STATS.map((S) => [S.name, WILL_FMT[S.id](W[S.id]), V.up === S.will ? 'w-up' : V.down === S.will ? 'w-dn' : '', S.id]);
+    const esp = SS.repartoOf ? SS.repartoOf(ch.stats.atk || 1, ch.stats.matk || 1) : null;
     // (hasta el 04-12-2026, al final, «Técnicas»: su técnica inicial y sus favoritas, con su tipo; quitado a petición. La
     // técnica inicial se ve y se cambia en el Entrenamiento. Desde el 08-12-2026, al final, «Habilidades disponibles»:
     // colSkillsHtml, abajo)
@@ -1726,10 +1745,11 @@
       ${owned ? colMaeHtml(id) : ''}
       ${colPasivaHtml(id)}
       ${owned ? `<div class="cd-act">${use ? '<span class="cd-inuse">En uso</span>' : '<button class="btn" id="ch-sel">Seleccionar</button>'}</div>
-        <div class="cd-stats">${stats.map(([k, v, c]) => `<div${c ? ` class="${c}" title="${c === 'w-up' ? 'Sube por su voluntad' : 'Baja por su voluntad'}"` : ''}><small>${k}</small><b>${v}${c ? `<i>${c === 'w-up' ? '▲' : '▼'}</i>` : ''}</b></div>`).join('')}</div>
+        <div class="cd-stats">${stats.map(([k, v, c, sid]) => `<div class="st-${sid}${c ? ' ' + c : ''}"${c ? ` title="${c === 'w-up' ? 'Sube por su voluntad' : 'Baja por su voluntad'}"` : ''}><small>${k}</small><b>${v}${c ? `<i>${c === 'w-up' ? '▲' : '▼'}</i>` : ''}</b></div>`).join('')}</div>
+        ${esp ? `<div class="cd-esp"><small>Estilo de combate</small><b>${esp.name}</b></div>` : ''}
         <div class="cd-rank"><span>Rango <b>${SS.RANKS[st.rank]}</b></span><span class="cd-pips" title="Rango ${st.rank} de 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= st.rank ? 'on' : ''}"></i>`).join('')}</span>${st.rank < 5 ? (lock ? `<button class="btn small blue dom-off" id="ch-rank" disabled>${ic('i_lock')}<span>Ascender a ${SS.RANKS[st.rank + 1]}</span></button>` : `<button class="btn small blue" id="ch-rank">Ascender · ${fmt(SS.rankCost(ch.rarity, st.rank))} ShuriKoins</button>`) : '<span class="yellow">MÁX</span>'}</div>
         ${lock ? domLockHtml(id, lock) : ''}
-        <div class="cd-note muted">Cada rango: +7% vida y daño</div>
+        <div class="cd-note muted">Cada rango: +7% vida, ataque y ataque mágico</div>
         ${colWillHtml(id, true)}`
       // (sin él: de qué cajas sale y su probabilidad en cada una; hasta el 01-12-2026, la de la Invocación; y desde el
       // 09-12-2026, debajo, su voluntad innata)
@@ -2532,7 +2552,7 @@
       : `<button class="btn ob-buy${D().ryo < price ? ' off' : ''}" data-pbuy="${p.id}">${ic('ryo')}<b>${fmt(price)}</b></button>`;
     return `<div class="pg${n ? ' own' : ''}" data-pinfo="${p.id}" tabindex="0"${pergStyle(p)}>`
       + `<div class="pg-art">${pergImgHtml(p)}${n ? `<b class="ob-n">x${fmt(n)}</b>` : ''}</div>`
-      + `<div class="pg-t"><b class="pg-name">${SS.pergName(p)}</b><span class="pg-tags">${tipoHtml(SS.pergTipo(p), 'xs')}</span></div>`
+      + `<div class="pg-t"><b class="pg-name">${SS.pergName(p)}</b><span class="pg-tags">${tipoHtml(SS.pergTipo(p), 'xs')}${catHtml(SS.jutsuCat(p.jutsu), 'xs')}</span></div>`
       + `<div class="pg-who"><span class="pg-faces">${who.slice(0, 4).map(pergFace).join('')}${who.length > 4 ? `<i>+${who.length - 4}</i>` : ''}</span><small>${whoTxt}</small></div>`
       + act + '</div>';
   }
@@ -2610,7 +2630,7 @@
     const note = (!sale ? `<p class="pi-off"><span>Hoy no está a la venta. La Tienda cambia sus pergaminos cada 24 horas: los próximos llegan en</span> <b>${pergLeft()}</b></p>` : '')
       + (!n || can ? '' : '<p class="pi-warn">Ninguno de tus personajes compatibles puede aprenderla ahora.</p>');
     const m = dialog(`<div class="panel mbox pg-info" data-p="${pid}"${pergStyle(p)}>
-      <div class="oi-h"><div class="pi-art">${pergImgHtml(p)}</div><div class="oi-t"><small>Pergamino de Técnica · Consumible</small><h2>${SS.pergName(p)}</h2><div class="pi-tags">${tipoHtml(SS.pergTipo(p), 'xs')}${sale ? '<span class="pi-sale">A la venta hoy</span>' : ''}</div><span>Tienes <b>${fmt(n)}</b></span></div></div>
+      <div class="oi-h"><div class="pi-art">${pergImgHtml(p)}</div><div class="oi-t"><small>Pergamino de Técnica · Consumible</small><h2>${SS.pergName(p)}</h2><div class="pi-tags">${tipoHtml(SS.pergTipo(p), 'xs')}${catHtml(SS.jutsuCat(p.jutsu), 'xs')}${sale ? '<span class="pi-sale">A la venta hoy</span>' : ''}</div><span>Tienes <b>${fmt(n)}</b></span></div></div>
       <div class="pi-tech"><button type="button" class="sk-ic" data-sk="${p.jutsu}" aria-label="${J.name}">${ic('j_' + p.jutsu)}</button><div class="pi-tb"><b>${J.name}</b><small>${tkKind(J)}</small><span>${J.desc || ''}</span></div></div>
       <div class="pi-who"><small>Personajes compatibles</small><div class="pi-list">${rows}</div></div>
       <p class="muted t12 oi-note">La técnica conserva su tipo, sus efectividades, sus estadísticas y sus 5 niveles. El personaje no cambia de tipo, de estadísticas, de pasiva ni de resistencias.</p>${note}
@@ -3628,8 +3648,9 @@
   // css/style.css): 'pas', las pasivas; las técnicas, el id de su perfil de ataque (recto, linea, circulo, estallido,
   // meteoritos, teledirigido, invocacion, trampa, orbital, desplegable, barrido, frontal, teletransporte, zona); el ramen y los
   // ShuriKoins, ninguna
-  const lvOpt = (i, icon, name, tags, desc, lv = '', cat = '') =>
-    `<div class="panel lvc lvo${cat ? ' cat-' + cat : ''}" data-i="${i}"><div class="lvo-ic">${icon}</div><div class="lvo-b"><div class="lvo-h"><span class="n">${name}</span>${tags}${lv}</div><p>${desc}</p></div></div>`;
+  // (col: el color de su categoría, si no lo pone el CSS: las técnicas pasivas, cada una del suyo)
+  const lvOpt = (i, icon, name, tags, desc, lv = '', cat = '', col = '') =>
+    `<div class="panel lvc lvo${cat ? ' cat-' + cat : ''}" data-i="${i}"${col ? ` style="--cat:${col}"` : ''}><div class="lvo-ic">${icon}</div><div class="lvo-b"><div class="lvo-h"><span class="n">${name}</span>${tags}${lv}</div><p>${desc}</p></div></div>`;
   const lvTag = (cls, html) => `<span class="lvt${cls ? ' ' + cls : ''}">${html}</span>`;
   // NUEVA, o el nivel al que sube («Nv 4 → MÁX» si es el último). («Nueva», en mayúsculas por CSS: escrita «NUEVA» no se
   // traducía, el extractor la toma por una constante del código)
@@ -3648,10 +3669,13 @@
       return lvOpt(i, ic('p_' + c.id), p.name, lvStep(l, top) + kind, p.text ? p.text(l + 1) : p.desc, lv, 'pas');
     }
     const J = SS.JUTSU[c.id], a = G.P.attacks.find((x) => x.id === c.id), l = a ? a.lvl : 0;
-    // habilidad activa (técnica): «Activa · <tipo>» (el `tag` de su perfil de ataque: Proyectil, Línea…) y la etiqueta de
-    // su tipo de la tabla de tipos (Fuego, Viento…)
+    // técnica pasiva (11-12-2026: Impulso, Robustez…): «Técnica pasiva · <lo que mejora>» y su categoría, Pasiva (sin
+    // tipo); ocupa un hueco de la build, como las técnicas. Su carta, de su color (--cat)
+    if (J.pasiva) return lvOpt(i, ic('j_' + c.id), J.name, lvStep(l, l + 1 >= (SS.TEC_PASIVA_MAX || 5)) + lvTag('k-tpas', '<b>Técnica pasiva</b>' + (J.el ? ' · ' + J.el : '')) + catHtml('pasiva'), J.t[l], lvPips(SS.TEC_PASIVA_MAX || 5, l + 1), 'tpas', J.color);
+    // habilidad activa (técnica): «Activa · <tipo>» (el `tag` de su perfil de ataque: Proyectil, Línea…), la etiqueta de
+    // su tipo de la tabla de tipos (Fuego, Viento…) y la de su categoría (Física o Mágica: 11-12-2026)
     const kind = lvTag('k-act', '<b>Activa</b>' + (J.el ? ' · ' + J.el : ''));
-    return lvOpt(i, ic('j_' + c.id), J.name, lvStep(l) + kind + tiposHtml(jTipos(J)), J.t[l], lvPips(5, l + 1), J.prof);
+    return lvOpt(i, ic('j_' + c.id), J.name, lvStep(l) + kind + tiposHtml(jTipos(J)) + catHtml(jCat(J)), J.t[l], lvPips(5, l + 1), J.prof);
   }
   UI.levelUp = (G, choices, cb) => {
     const render = (ch) => {
@@ -3717,12 +3741,27 @@
   function pauseGameHtml(G) {
     const P = G.P, pv = SS.pasivaOf && SS.pasivaOf(P.charId), wv = SS.VOL && SS.VOL[P.will]; // (y su voluntad, 09-12-2026)
     const sps = G.spIds(); // (sus habilidades especiales: con el Segundo y el Tercer objeto, 10-12-2026, hasta tres)
-    // (con el tipo de cada técnica: tabla de tipos; la tabla entera, en su pestaña)
-    return `<div class="pz-sum"><div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${P.attacks.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}${tiposHtml(jTipos(SS.JUTSU[a.id]), 'xs')}</div>`).join('') || '<span class="muted">Ninguna</span>'}</div>
+    // (con el tipo de cada técnica: tabla de tipos; la tabla entera, en su pestaña. Y su categoría, Física o Mágica,
+    // desde el 11-12-2026; las técnicas pasivas, aparte, debajo, aunque ocupen un hueco de la build como ellas)
+    const act = P.attacks.filter((a) => !SS.JUTSU[a.id].pasiva), tpas = P.attacks.filter((a) => SS.JUTSU[a.id].pasiva);
+    return `<div class="pz-sum">${pauseStatsHtml(G)}<div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${act.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}${tiposHtml(jTipos(SS.JUTSU[a.id]), 'xs')}${catHtml(jCat(SS.JUTSU[a.id]), 'xs')}</div>`).join('') || '<span class="muted">Ninguna</span>'}</div>
+      ${tpas.length ? `<div class="pz-kind k-tpas">Técnicas pasivas</div><div class="jlist">${tpas.map((a) => { const J = SS.JUTSU[a.id], T = J.pasiva; return `<div class="jchip pz-tpas" style="--cat:${J.color}">${ic('j_' + a.id)}<span>${J.name + ' Nv ' + a.lvl}</span><small>${T.fmt(T.at(a.lvl))}</small></div>`; }).join('')}</div>` : ''}
       <div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${Object.keys(P.passives).map((p) => `<div class="jchip">${ic('p_' + p)}${SS.PASSIVES[p].name} ${P.passives[p]}</div>`).join('') || '<span class="muted">Ninguna todavía</span>'}</div>
       <div class="pz-kind k-spec">${sps.length > 1 ? 'Habilidades especiales' : 'Habilidad especial'}</div><div class="jlist">${sps.map((k) => `<div class="jchip pz-spec" data-tobj="${k}" tabindex="0">${ic('s_' + k)}${SS.SPECIALS[k].name}</div>`).join('') || '<span class="muted">Derrota a un jefe para conseguir una</span>'}</div>
       ${pv ? `<div class="pz-kind k-own">Pasiva del personaje</div><div class="jlist"><div class="jchip pz-pas"><b>${pv.name}</b><span>${pasDesc(pv.desc)}</span></div></div>` : ''}
       ${wv ? `<div class="pz-kind k-own">Voluntad</div><div class="jlist"><div class="jchip pz-pas pz-will"><div class="cw-name"><b>${wv.name}</b></div><div class="cw-mods">${willModsHtml(wv)}</div></div></div>` : ''}</div>`;
+  }
+  // Las estadísticas del personaje ahora, en la partida (11-12-2026, a petición: «añade las nuevas estadísticas … a las
+  // estadísticas visibles durante las partidas»): las siete de su ficha (SS.STATS) con todo lo que llevas encima
+  // (entrenamiento, rango, voluntad, pasivas, técnicas pasivas, habilidades especiales…: G.S, js/game.js → recalc). La
+  // velocidad, en % de la de serie (S.spdK); el daño recibido, si algo lo cambia (Robustez, la Arena de Gaara…)
+  function pauseStatsHtml(G) {
+    const S = G.S; if (!S) return '';
+    const pc = (v) => Math.round(v * 100) + '%';
+    const v = { hp: fmt(S.hpMax), spd: pc(S.spdK || 1), atk: pc(S.atk || 0), matk: pc(S.matk || 0), armor: String(Math.round(S.armor)), regen: +S.regen.toFixed(2) + '/s', crit: pc(S.crit) };
+    const L = SS.STATS.map((X) => `<div class="st-${X.id}"><small>${X.name}</small><b>${v[X.id]}</b></div>`);
+    if (S.dmgIn) L.push(`<div class="st-in"><small>Daño recibido</small><b>${pc(1 - S.dmgIn)}</b></div>`);
+    return `<div class="pz-kind k-own">Estadísticas</div><div class="pz-stats">${L.join('')}</div>`;
   }
   // (res.desafio: era el Desafío semanal, 10-12-2026: lo suyo arriba, con el premio, y en vez de «Jugar de nuevo», su
   // ranking: solo hay un intento)

@@ -104,7 +104,7 @@
 
   SS.RANKS = ['Estudiante', 'Genin', 'Chūnin', 'Jōnin', 'ANBU', 'Kage'];
   SS.rankCost = (rarity, rank) => Math.round((800 + rarity * 700) * Math.pow(2, rank) / 10) * 10;
-  SS.RANK_BONUS = 0.07; // +7% vida y daño por rango
+  SS.RANK_BONUS = 0.07; // +7% vida, Ataque y Ataque Mágico por rango (hasta el 11-12-2026, vida y daño)
 
   // Premios: ShuriKoins (ryo) y llaves de la Tienda (llaves: { llave: cuántas }, ver SS.KEYS en js/data/shop.js). Hasta
   // el 01-12-2026 daban tickets de invocación (tk) en vez de llaves; los ya reclamados siguen reclamados.
