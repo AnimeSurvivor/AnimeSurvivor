@@ -263,9 +263,11 @@
   //    (shockHit).
   //  - Potclean (APR) (10-12-2026, Sergio; Compañero): se pega al enemigo más fuerte que tenga cerca (a menos de
   //    potclean.range px; un jefe antes que un élite y un élite antes que uno normal) y le marca: +mark (10 %) de daño
-  //    contra él. Cada golpe que le das sin que te peguen sube la deuda de Nen; a potclean.hits golpes, explota: k × el
-  //    daño de esos golpes al marcado y a los que estén a menos de r px, y los aturde stun s (los jefes, stunBoss s; el
-  //    jefe final, no). Si te pegan, la deuda vuelve a 0 (potTick, potHit y potBoom en js/game.js).
+  //    contra él. Mientras no te peguen, la deuda de Nen se llena sola en potclean.fill s (desde el 11-12-2026, a
+  //    petición de Sergio; antes solo con golpes), y cada golpe que le das la adelanta 1/hits. Llena, explota: dmg × la
+  //    potencia del personaje (S.dmg) más k × el daño de los golpes de la racha, al marcado y a los que estén a menos de
+  //    r px, y los aturde stun s (los jefes, stunBoss s; el jefe final, no). Si te pegan, la deuda vuelve a 0 (potTick,
+  //    potHit y potBoom en js/game.js).
   //  - Cadenas de Kurapika (10-12-2026, Sergio; Reliquia): +chains.boss (12 %) de daño contra jefes y, cada chains.cd s
   //    (6; la recarga P.specCd, con su cortina en el HUD), una cadena envuelve al enemigo más peligroso a menos de
   //    chains.range px y lo inmoviliza chains.dur s (1): ni anda ni ataca. «Vulnerables»: los enemigos normales y los
@@ -314,7 +316,7 @@
     semilla: { name: 'Semilla del Ermitaño', kind: 'Reliquia', desc: 'Se consume automáticamente cuando la salud cae por debajo del 35 %, regenerándose después de un tiempo: recupera 20 % de vida. Recarga de 75 segundos', s: {}, icon: 'assets/specials/semilla/icono.png', color: '#5fd83a', seed: { below: 0.35, heal: 0.2, cd: 75 } },
     scouter: { name: 'Scouter Saiyan', kind: 'Reliquia', desc: 'Detecta puntos débiles de enemigos élite y jefes, marcándolos con un pequeño símbolo: +18 % de daño contra élites y jefes', s: {}, icon: 'assets/specials/scouter/icono.png', color: '#6cf03a', scouter: 0.18 },
     godspeed: { name: 'Godspeed de Killua', kind: 'Transformación', desc: 'Una pequeña aura eléctrica rodea al personaje y añade descargas a sus ataques: +20 % de movimiento, +10 % de velocidad de ataque y posibilidad de electrocutar', s: { spd: 0.2, cast: 0.1 }, icon: 'assets/specials/godspeed/icono.png', color: '#7cc4ff', aura: 'godspeed', shock: { chance: 0.15, k: 0.4, tipo: 'electrico' } },
-    potclean: { name: 'Potclean (APR)', kind: 'Compañero', desc: 'Se adhiere a un enemigo fuerte. Cada golpe sin que te peguen aumenta una deuda de Nen hasta provocar una explosión de daño y un breve aturdimiento: +10 % de daño sobre enemigos marcados', s: {}, icon: 'assets/specials/potclean/icono.png', color: '#ffd84a', potclean: { mark: 0.1, hits: 12, k: 0.5, r: 48, stun: 1, stunBoss: 0.5, range: 220 } },
+    potclean: { name: 'Potclean (APR)', kind: 'Compañero', desc: 'Se adhiere a un enemigo fuerte. Mientras no te peguen, su deuda de Nen se llena sola, y más rápido con cada golpe que le das, hasta provocar una explosión de daño y un breve aturdimiento: +10 % de daño sobre enemigos marcados', s: {}, icon: 'assets/specials/potclean/icono.png', color: '#ffd84a', potclean: { mark: 0.1, fill: 6, hits: 12, dmg: 60, k: 0.5, r: 48, stun: 1, stunBoss: 0.5, range: 220 } },
     cadenas: { name: 'Cadenas de Kurapika', kind: 'Reliquia', desc: 'Una cadena inmoviliza temporalmente al enemigo más peligroso cercano: +12 % de daño contra jefes y una inmovilización periódica de 1 segundo en enemigos vulnerables', s: {}, icon: 'assets/specials/cadenas/icono.png', color: '#ff4a5e', chains: { boss: 0.12, cd: 6, dur: 1, range: 200 } },
     rika: { name: 'Rika', kind: 'Compañero', desc: 'Se manifiesta brevemente cada 8 segundos para golpear a varios enemigos y vuelve a desaparecer: +10 % de daño cuerpo a cuerpo y un golpe en área periódico', s: {}, icon: 'assets/specials/rika/icono.png', color: '#b06cff', rika: { melee: 0.1, prof: ['frontal', 'barrido', 'teletransporte'], cd: 8, dmg: 60, r: 56, range: 220 } },
     seisOjos: { name: 'Seis Ojos', kind: 'Reliquia', desc: 'El jugador percibe mejor a sus enemigos y ejecuta habilidades con mayor precisión: −10 % de tiempo de recarga y +8 % de probabilidad crítica', s: { cdr: 0.1, crit: 0.08 }, icon: 'assets/specials/seis-ojos/icono.png', color: '#4ab8ff' },

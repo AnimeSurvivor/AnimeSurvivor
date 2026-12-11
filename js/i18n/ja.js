@@ -2665,7 +2665,7 @@ SS.I18N.add('ja', {
 "Se abre un agujero negro a tus pies, entre humo oscuro, que daña y aparta a los enemigos que están dentro.": "黒い煙の中、足元にブラックホールが開き、範囲内の敵にダメージを与えて押しのける。",
 "Se abre un portal morado a los pies de los enemigos de alrededor y una roca gigante cae del cielo y los aplasta.": "周囲の敵の足元に紫のポータルが開き、空から巨大な岩が落ちてきて押しつぶす。",
 "Se abre una nube de fuego en el cielo y de ella caen meteoritos en llamas sobre los enemigos de alrededor, que estallan en una gran explosión.": "空に炎の雲が開き、燃え盛る隕石が周囲の敵に降り注いで大爆発を起こす。",
-"Se adhiere a un enemigo fuerte. Cada golpe sin que te peguen aumenta una deuda de Nen hasta provocar una explosión de daño y un breve aturdimiento: +10 % de daño sobre enemigos marcados": "強い敵に取りつく。攻撃を受けずに当てた一撃ごとに念の負債が増え、やがて爆発してダメージを与え、短時間気絶させる：マークした敵へのダメージ+10%",
+"Se adhiere a un enemigo fuerte. Mientras no te peguen, su deuda de Nen se llena sola, y más rápido con cada golpe que le das, hasta provocar una explosión de daño y un breve aturdimiento: +10 % de daño sobre enemigos marcados": "強い敵に取りつく。攻撃を受けていない間、念の負債が自然にたまり、その敵に攻撃を当てるたびにさらに早くたまる。満タンになると爆発してダメージを与え、短時間気絶させる：マークした敵へのダメージ+10%",
 "Se arriesga sin miedo para asestar golpes decisivos.": "恐れずに危険を冒し、決定的な一撃を放つ。",
 "Se borrará": "アカウント",
 "Se centra en esquivar y moverse, y deja de lado su energía mágica.": "回避と移動に集中し、魔力は後回しにする。",

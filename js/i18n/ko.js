@@ -2665,7 +2665,7 @@ SS.I18N.add('ko', {
 "Se abre un agujero negro a tus pies, entre humo oscuro, que daña y aparta a los enemigos que están dentro.": "어두운 연기 속에서 발밑에 블랙홀이 열려 안에 있는 적에게 피해를 주고 밀어내요.",
 "Se abre un portal morado a los pies de los enemigos de alrededor y una roca gigante cae del cielo y los aplasta.": "주변 적의 발밑에 보라색 포털이 열리고, 하늘에서 거대한 바위가 떨어져 적을 짓눌러요.",
 "Se abre una nube de fuego en el cielo y de ella caen meteoritos en llamas sobre los enemigos de alrededor, que estallan en una gran explosión.": "하늘에 불구름이 열리고 주변 적에게 불타는 운석이 떨어져 거대한 폭발을 일으켜요.",
-"Se adhiere a un enemigo fuerte. Cada golpe sin que te peguen aumenta una deuda de Nen hasta provocar una explosión de daño y un breve aturdimiento: +10 % de daño sobre enemigos marcados": "강한 적에게 달라붙는다. 맞지 않고 때린 공격마다 염의 빚이 늘어나, 결국 폭발해 피해를 주고 잠깐 기절시킨다: 표식이 붙은 적에게 주는 피해 +10%",
+"Se adhiere a un enemigo fuerte. Mientras no te peguen, su deuda de Nen se llena sola, y más rápido con cada golpe que le das, hasta provocar una explosión de daño y un breve aturdimiento: +10 % de daño sobre enemigos marcados": "강한 적에게 달라붙는다. 맞지 않는 동안 염의 빚이 저절로 차오르고, 그 적을 때릴 때마다 더 빨리 차올라, 결국 폭발해 피해를 주고 잠깐 기절시킨다: 표식이 붙은 적에게 주는 피해 +10%",
 "Se arriesga sin miedo para asestar golpes decisivos.": "두려움 없이 위험을 감수하고 결정적인 일격을 날려요.",
 "Se borrará": "계정",
 "Se centra en esquivar y moverse, y deja de lado su energía mágica.": "회피와 이동에 집중하고 마력은 뒤로 미뤄요.",

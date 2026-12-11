@@ -280,9 +280,10 @@
   // dibujo). 0 y 7: quieto (se alternan, idle veces por segundo); 1: contento, happy s cada vez que un golpe sube la
   // deuda; 2: cargando, desde la mitad de la deuda; 3: a punto, desde load; 4-6: la explosión (boom s entre los tres).
   // h: su alto en px del juego; flota a un lado de la cabeza del enemigo marcado (side px más allá de su cuerpo) y va de
-  // uno a otro volando (fly: lo que se acerca por segundo). bar: la barrita de la deuda, debajo. stars: las estrellas
-  // que giran sobre la cabeza del aturdido (n de r px, spin vueltas por segundo)
-  const POT = { img: new Image(), cell: 160, n: 8, base: 159, top: 18, h: 19, side: 8, fly: 8, idle: 2.2, happy: 0.14, load: 0.8, boom: 0.6, bob: 1.2, bar: { w: 13, h: 1.6 }, stars: { n: 3, r: 5, spin: 1.2 } };
+  // uno a otro volando (fly: lo que se acerca por segundo); con la deuda llena, explota en cuanto llega a menos de reach
+  // px de su sitio junto al marcado. bar: la barrita de la deuda, debajo. stars: las estrellas que giran sobre la cabeza
+  // del aturdido (n de r px, spin vueltas por segundo)
+  const POT = { img: new Image(), cell: 160, n: 8, base: 159, top: 18, h: 19, side: 8, fly: 8, reach: 24, idle: 2.2, happy: 0.14, load: 0.8, boom: 0.6, bob: 1.2, bar: { w: 13, h: 1.6 }, stars: { n: 3, r: 5, spin: 1.2 } };
   POT.img.src = 'assets/specials/potclean/apr.png';
   // Las Cadenas de Kurapika al atrapar a un enemigo (fx 'cadenas', ver chainTick y drawChains): la tira de sus 10
   // fotogramas (cadenas.png, de la hoja de Sergio con tools/pack-especial.py tira: celdas de 160 px; base, la fila del
@@ -1387,7 +1388,7 @@
       // Rouge, el Gato del Destino: con el gato listo, el golpe importante (el que le quitaría sp.rouge.big de su vida
       // máxima o más, o le mataría; también el del jefe final) no le llega (rougeHit)
       if (spR && !(P.cds.rouge > 0) && (d >= P.hp || d >= P.hpMax * spR.rouge.big)) { this.rougeHit(spR.rouge, src); return; }
-      if (this.pot && this.pot.hits) { this.pot.hits = 0; this.pot.debt = 0; } // (Potclean: le han pegado, la deuda vuelve a 0)
+      if (this.pot) { this.pot.fill = 0; this.pot.debt = 0; } // (Potclean: le han pegado, la deuda vuelve a 0)
       P.hp -= d; P.inv = 0.45; P.hitT = 0.18; P.hurtT = P.set && P.set.anims.hurt ? P.set.anims.hurt.dur : 0.25; P.lastHurt = this.time;
       this.stats.dmgTaken = (this.stats.dmgTaken || 0) + d;
       this.domLow();
@@ -2051,17 +2052,21 @@
     }
     // Potclean (APR) (habilidad especial, Compañero; K: SS.SPECIALS[id].potclean). Se pega al enemigo más fuerte de los
     // que están a menos de K.range px (un jefe antes que un élite, y un élite antes que uno normal; entre iguales, el de
-    // más vida máxima) y le marca: le haces K.mark más de daño. Cada golpe que le das sin que te peguen sube la deuda de
-    // Nen (pot.hits y, en pot.debt, el daño de esos golpes); a K.hits golpes, explota (potBoom). Si te pegan, la deuda
-    // vuelve a 0 (hurtPlayer). Cuando el marcado muere o se queda lejos, busca otro (y la deuda empieza de 0); si aparece
-    // uno más fuerte (de una clase más alta), se cambia a él. Sin ninguno, vuelve a flotar junto al jugador
-    // this.pot: { e: el marcado, hits, debt, x, y: dónde se dibuja (va volando hacia su sitio), look: cuándo vuelve a
+    // más vida máxima) y le marca: le haces K.mark más de daño. Mientras no te peguen, la deuda de Nen (pot.fill, de 0 a
+    // 1: la barrita) se llena sola, en K.fill s, y cada golpe que le das al marcado la adelanta 1/K.hits (y suma su daño
+    // a pot.debt). Llena, explota sobre el marcado (potBoom); sin ninguno, se queda llena esperando a que aparezca uno.
+    // Si te pegan, la deuda vuelve a 0 (hurtPlayer). Cuando el marcado muere o se queda lejos, busca otro (la deuda
+    // sigue donde estaba); si aparece uno más fuerte (de una clase más alta), se cambia a él. Sin ninguno, vuelve a flotar
+    // junto al jugador. (Hasta el 11-12-2026 solo la subían los golpes al marcado, 12 para llenarla, y se perdía al
+    // cambiar de marcado; Sergio pidió que se llenara sola mientras no te peguen)
+    // this.pot: { e: el marcado, fill, debt, x, y: dónde se dibuja (va volando hacia su sitio), look: cuándo vuelve a
     // buscar, happy, boom: el tiempo de sus fotogramas de contento y de explosión, t }
     potTick(dt) {
       const P = this.P, sp = this.spWith('potclean'), K = sp && sp.potclean;
       if (!K) { this.pot = null; return; }
-      const pt = this.pot || (this.pot = { e: null, hits: 0, debt: 0, x: P.x, y: P.y - 40, look: 0, happy: 0, boom: 0, t: 0 });
+      const pt = this.pot || (this.pot = { e: null, fill: 0, debt: 0, x: P.x, y: P.y - 40, look: 0, happy: 0, boom: 0, t: 0 });
       pt.t += dt; pt.happy = Math.max(0, pt.happy - dt); pt.boom = Math.max(0, pt.boom - dt);
+      if (pt.boom <= 0 && P.hp > 0) pt.fill = Math.min(1, pt.fill + dt / K.fill);
       const cls = (e) => (e.boss ? 2 : e.elite ? 1 : 0), ok = (e) => e && !e.dead && e.hp > 0 && !e.chest && !e.prop && (!e.final || this.finalTarget() === e);
       let e = pt.e;
       if (e && (!ok(e) || Math.hypot(e.x - P.x, e.y - P.y) > K.range * 1.5)) e = null;
@@ -2075,27 +2080,30 @@
         }
         if (best && (!e || cls(best) > cls(e))) e = best;
       }
-      if (e !== pt.e) { pt.e = e; pt.hits = 0; pt.debt = 0; }
+      pt.e = e;
       // su sitio: a un lado de la cabeza del marcado (del lado del jugador) o, sin ninguno, junto al jugador
       let tx, ty;
       if (e) { const s = P.x < e.x ? -1 : 1, h = this.potTop(e); tx = e.x + s * ((e.boss ? e.r * 0.8 : 9) + POT.side); ty = e.y - h * 0.8; }
       else { tx = P.x - (P.face || 1) * 16; ty = P.y - (P.set ? this.auraH(P.set) : 40) * 0.85; }
       const k = 1 - Math.exp(-POT.fly * dt); pt.x += (tx - pt.x) * k; pt.y += (ty - pt.y) * k;
+      // la deuda llena: explota en cuanto llega junto al marcado
+      if (pt.fill >= 1 && e && pt.boom <= 0 && P.hp > 0 && Math.hypot(tx - pt.x, ty - pt.y) < POT.reach) this.potBoom(e, K);
     }
     // la altura de la cabeza de un enemigo (lo alto de su dibujo) o de un jefe (su boca: su dibujo llega mucho más arriba,
     // con las colas o el cuerpo), en px del juego
     potTop(e) { return e.boss ? (e.mouth || e.body || 40) + 8 : e.set ? this.auraH(e.set) : 36; }
+    // un golpe al marcado (no de daño continuo, ni de su explosión): adelanta la deuda 1/K.hits (explota en potTick)
     potHit(e, dealt, K) {
       const pt = this.pot; if (!pt || pt.boom > 0) return;
-      pt.hits++; pt.debt += dealt; pt.happy = POT.happy;
-      if (pt.hits >= K.hits) this.potBoom(e, K);
+      pt.fill = Math.min(1, pt.fill + 1 / K.hits); pt.debt += dealt; pt.happy = POT.happy;
     }
-    // Cobro de la deuda: explota sobre el marcado, que recibe K.k × la deuda (el daño de los golpes de la racha), sin
-    // crítico, igual que los que estén a menos de K.r px de él; y todos quedan aturdidos (e.stunT: quietos, sin atacar)
-    // K.stun s (los jefes, K.stunBoss s; el jefe final, no). En los resultados, «Potclean»
+    // Cobro de la deuda: explota sobre el marcado, que recibe K.dmg × la potencia del personaje (S.dmg, como Rika) más
+    // K.k × el daño de los golpes que le diste durante la racha (pot.debt), sin crítico, igual que los que estén a menos
+    // de K.r px de él; y todos quedan aturdidos (e.stunT: quietos, sin atacar) K.stun s (los jefes, K.stunBoss s; el jefe
+    // final, no). En los resultados, «Potclean»
     potBoom(e, K) {
-      const pt = this.pot, dmg = Math.max(1, pt.debt * K.k);
-      pt.hits = 0; pt.debt = 0; pt.boom = POT.boom;
+      const pt = this.pot, dmg = Math.max(1, K.dmg * this.S.dmg + pt.debt * K.k);
+      pt.fill = 0; pt.debt = 0; pt.boom = POT.boom;
       const y = e.y - (e.boss ? e.body : 16);
       this.addFx({ type: 'ring', x: e.x, y, r0: 6, r1: K.r, c: '#ffe066', life: 0.4 });
       this.addFx({ type: 'ring', x: e.x, y, r0: 4, r1: K.r * 0.7, c: '#5ff0ff', life: 0.3 });
@@ -3910,22 +3918,22 @@
       ctx.restore();
     }
     // Potclean (this.pot; POT): el fotograma que toca (quieto, contento, cargando según la deuda o explotando), flotando
-    // donde lo ha dejado potTick, y debajo la barrita de la deuda (los golpes de la racha sobre los que hacen falta)
+    // donde lo ha dejado potTick, y debajo la barrita de la deuda (pot.fill; también junto al jugador, sin marcado)
     drawPotclean(ctx, cx, cy) {
       const pt = this.pot, P = this.P, sp = this.spWith('potclean'), K = sp && sp.potclean, im = POT.img;
       if (!pt || !K || (this.over && P.hp <= 0) || !(im.complete && im.naturalWidth)) return;
-      const u = pt.hits / K.hits;
+      const u = pt.fill;
       let f;
       if (pt.boom > 0) f = 4 + Math.min(2, Math.floor((1 - pt.boom / POT.boom) * 3));
       else if (pt.happy > 0) f = 1;
-      else if (pt.e && u >= POT.load) f = 3;
-      else if (pt.e && u >= 0.5) f = 2;
+      else if (u >= POT.load) f = 3;
+      else if (u >= 0.5) f = 2;
       else f = Math.floor(pt.t * POT.idle) % 2 ? 7 : 0;
       const k = (POT.base - POT.top) / POT.h, S = POT.cell / k, cv = FX.pixCell(POT, f, this.rs / k);
       const x = pt.x - cx, y = pt.y - cy + Math.sin(pt.t * 3) * POT.bob;
       ctx.save(); ctx.imageSmoothingEnabled = true;
       ctx.drawImage(cv, x - S / 2, y + POT.h / 2 - POT.base / k, S, S);
-      if (pt.e && pt.boom <= 0) {
+      if (pt.boom <= 0) {
         const B = POT.bar, bx = x - B.w / 2, by = y + POT.h / 2 + 1.5;
         ctx.fillStyle = 'rgba(10,12,20,0.75)'; ctx.fillRect(bx - 0.5, by - 0.5, B.w + 1, B.h + 1);
         ctx.fillStyle = u >= POT.load ? '#ffe066' : '#f2c230'; ctx.fillRect(bx, by, B.w * Math.min(1, u), B.h);
