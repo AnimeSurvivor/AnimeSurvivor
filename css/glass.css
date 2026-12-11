@@ -740,6 +740,21 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 #hud-build .hs.free { background: rgba(22,22,26,.22); border: 1px dashed rgba(255,255,255,.18); box-shadow: none; }
 #hud-build .hs.max { border-color: #fff; box-shadow: 0 0 0 1px #fff, 0 0 14px rgba(255,255,255,.45); }
 .hs.spec { box-shadow: 0 0 14px var(--sc, #ff8a1a); }
+/* las técnicas pasivas activas, arriba a la izquierda detrás de las pasivas (11-12-2026): el borde y el brillo de su
+   color (--tc) y cuántas lleva, x1…x5, en su color; en la x5, el borde blanco. Al ganarla o subirla (.up), un salto con
+   un destello de su color */
+#hud-slots .hs.tp { margin-right: 4px; border-color: var(--tc); box-shadow: 0 0 0 1px color-mix(in srgb, var(--tc) 45%, transparent), 0 0 10px color-mix(in srgb, var(--tc) 70%, transparent); }
+#hud-slots .hs.tp b { color: var(--tc); font-size: 11px; padding: 0 4px; right: -7px; letter-spacing: -.02em; }
+#hud-slots .hs.tp.max { border-color: #fff; box-shadow: 0 0 0 1px #fff, 0 0 12px var(--tc); }
+#hud-slots .hs.tp.max b { color: #fff; background: var(--tc); }
+#hud-slots .hs.tp.up { animation: tpUp .7s var(--ease, ease-out); }
+#hud-slots .hs.tp.up b { animation: tpUpN .7s var(--ease, ease-out); }
+@keyframes tpUp {
+  0% { transform: scale(.6); box-shadow: 0 0 0 2px #fff, 0 0 26px var(--tc); }
+  35% { transform: scale(1.28); box-shadow: 0 0 0 2px #fff, 0 0 22px var(--tc); }
+  100% { transform: scale(1); }
+}
+@keyframes tpUpN { 0%, 30% { transform: scale(1.3); } 100% { transform: scale(1); } }
 #bossbar { top: 124px; }
 #bossbar .bname { font-weight: 900; text-shadow: 0 2px 8px rgba(0,0,0,.85); }
 #bossbar .bbar { height: 12px; border: 1px solid rgba(255,255,255,.3); border-radius: 99px; box-shadow: 0 6px 16px rgba(0,0,0,.4); }

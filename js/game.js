@@ -102,6 +102,16 @@
     return (halos[key] = c);
   };
   const coinHalo = () => halo('coin', '255,236,140', '255,200,60', '255,170,0');
+  // el de una burbuja (el escudo de la Robustez, drawTecAura): transparente en el centro y de su color hacia el borde (c),
+  // con el borde más claro (c2); se pinta una vez y se estira a la elipse
+  const rimImg = (key, c, c2) => {
+    if (halos[key + '-rim']) return halos[key + '-rim'];
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(' + c + ',0)'); g.addColorStop(0.55, 'rgba(' + c + ',0.05)'); g.addColorStop(0.84, 'rgba(' + c + ',0.2)');
+    g.addColorStop(0.96, 'rgba(' + c2 + ',0.55)'); g.addColorStop(1, 'rgba(' + c2 + ',0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    return (halos[key + '-rim'] = cv);
+  };
   // el de cada llave, de su color (el centro, más claro)
   const keyHalo = (k) => {
     const n = parseInt(((SS.KEY && SS.KEY[k]) || { color: '#ffd84a' }).color.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255];
@@ -243,6 +253,27 @@
   // stack de sangrado), cada una en fall s; y el enemigo parpadea en rojo (tint, como FOE_BURN)
   const BLEED = { base: 2, fall: 0.55, tint: { c: '#e0101e', a: 0.38 } };
   const DIABOLICA = { cy: 0.47, rx: 0.34, ry: 0.55, n: 36, wob: 0.07, flame: 0.36, glow: 0.32, wisps: 10, sparks: 7, rise: [0.7, 1.3] };
+  // Auras de las técnicas pasivas (11-12-2026, a petición: «las habilidades pasivas tienen que tener un efecto alrededor
+  // del personaje… cuanto más acumulable haya, más efecto»; drawTecAura). Una por cada técnica pasiva activa en el Nexo
+  // (las de la reserva no hacen nada, ver recalc), de su color, y más fuerte cuanto más nivel (L, de 1 a 5; k = L / 5):
+  // más elementos, más opacos y más deprisa. Las medidas, en fracciones de la altura del personaje (H):
+  //   impulso: 1 + L ráfagas de viento verdes (arcos de span rad) que giran alrededor de sus piernas, de y0 a y1 sobre los
+  //     pies, con radio r (aplastado flat) y spin + spinL × L rad/s; al moverse, 1 + L estelas detrás de él (trail px, más
+  //     largas con el nivel)
+  //   robustez: un escudo azul alrededor de él (elipse rx × ry con su centro a cy, algo más grande con el nivel), con un
+  //     borde que brilla más con el nivel (desde el 4, doble), 2 × L hexágonos que se encienden y apagan en su superficie
+  //     (hex px) y un reflejo que lo recorre de arriba abajo cada sweep s; al recibir un golpe destella (flash s)
+  //   concentracion: L orbes morados que giran a la altura del pecho (cy; radios rx × ry; spin rad/s) y, a sus pies, un
+  //     círculo mágico que gira despacio (radio r + rL × L, aplastado flat), más claro con el nivel
+  //   frenesi: un brillo rojo detrás de él que late como un corazón (dos latidos cada beat − beatL × L s), en cada latido
+  //     una onda roja a sus pies, y 3 + 2 × L rayas de energía roja que suben a su alrededor (cada una en rise s, al azar
+  //     entre los dos valores)
+  const TEC_AURA = {
+    impulso: { y0: 0.05, y1: 0.5, r: 0.36, flat: 0.32, span: 1.7, spin: 5, spinL: 0.7, trail: [7, 3] },
+    robustez: { cy: 0.47, rx: 0.44, ry: 0.62, hex: 3.2, sweep: 2.6, flash: 0.35 },
+    concentracion: { cy: 0.56, rx: 0.5, ry: 0.13, spin: 2.1, r: 0.38, rL: 0.03, flat: 0.34 },
+    frenesi: { beat: 1.15, beatL: 0.08, rise: [0.45, 0.8] },
+  };
   // Potclean (APR) (SS.SPECIALS.potclean; ver potTick y drawPotclean): la tira de sus 8 fotogramas (apr.png, de la hoja
   // que mandó Sergio, con tools/pack-especial.py tira: celdas de 160 px; base, la fila del suelo; top, lo más alto del
   // dibujo). 0 y 7: quieto (se alternan, idle veces por segundo); 1: contento, happy s cada vez que un golpe sube la
@@ -3456,7 +3487,7 @@
       for (const it of list) {
         if (it.k === 0) { ctx.globalAlpha = na; this.world.drawProp(ctx, it.o, cx, cy); ctx.globalAlpha = 1; }
         else if (it.k === 1) this.drawEnemy(ctx, it.o, cx, cy);
-        else if (it.k === 2) { this.drawMaeAura(ctx, cx, cy, false); this.drawAura(ctx, cx, cy, false); this.drawSand(ctx, cx, cy, false); this.drawPlayer(ctx, cx, cy); this.drawAura(ctx, cx, cy, true); this.drawSand(ctx, cx, cy, true); this.drawEyes(ctx, cx, cy); this.drawSeed(ctx, cx, cy); this.drawPlayerZone(ctx, cx, cy); this.drawMaeAura(ctx, cx, cy, true); }
+        else if (it.k === 2) { this.drawTecAura(ctx, cx, cy, false); this.drawMaeAura(ctx, cx, cy, false); this.drawAura(ctx, cx, cy, false); this.drawSand(ctx, cx, cy, false); this.drawPlayer(ctx, cx, cy); this.drawAura(ctx, cx, cy, true); this.drawSand(ctx, cx, cy, true); this.drawTecAura(ctx, cx, cy, true); this.drawEyes(ctx, cx, cy); this.drawSeed(ctx, cx, cy); this.drawPlayerZone(ctx, cx, cy); this.drawMaeAura(ctx, cx, cy, true); }
         else if (it.k === 5) this.drawChest(ctx, it.o, cx, cy);
         else if (it.k === 6) this.drawFinal(ctx, it.o, cx, cy);
         else if (it.k === 7) this.drawNero(ctx, it.o, cx, cy);
@@ -3476,7 +3507,7 @@
       const near = (x, y) => Math.abs(x - P.x) < 80 && y > P.y - 110 && y < P.y + 120;
       for (const p of this.proj) { const A = p.prof && SS.ATTACKS && SS.ATTACKS[p.prof]; if (A) { A.draw(this, ctx, p, cx, cy); if (!cover && near(p.x, p.y)) cover = true; } }
       for (const f of this.fx) if (!f.under && !f.ysort && mine(f)) { this.drawFx(ctx, f, cx, cy); if (!cover && (f.part === 'beam' || near(f.x, f.y))) cover = true; }
-      if (cover && !this.over) { this.drawPlayer(ctx, cx, cy, null, true); this.drawAura(ctx, cx, cy, true); this.drawSand(ctx, cx, cy, true); this.drawEyes(ctx, cx, cy); }
+      if (cover && !this.over) { this.drawPlayer(ctx, cx, cy, null, true); this.drawAura(ctx, cx, cy, true); this.drawSand(ctx, cx, cy, true); this.drawTecAura(ctx, cx, cy, true); this.drawEyes(ctx, cx, cy); }
       if (this.eproj.length) this.drawEProjPaths(ctx, cx, cy); // (debajo de los proyectiles: su trayectoria, ver abajo)
       for (const q of this.eproj) this.drawEProj(ctx, q, cx, cy);
       for (const f of this.fx) if (!f.under && !f.ysort && !mine(f)) this.drawFx(ctx, f, cx, cy);
@@ -3608,6 +3639,195 @@
         else { const s = ph < 0.5 ? 2 : 1.5; ctx.fillRect(snap(px), snap(py), s, s); }
       }
       ctx.globalAlpha = op;
+    }
+    // Auras de las técnicas pasivas activas en el Nexo (TEC_AURA; 11-12-2026, a petición): cada una, de su color y más
+    // fuerte con su nivel (las de la reserva no hacen nada: no se ven). Detrás del personaje (front false) y delante (front
+    // true): de lo que gira a su alrededor, lo del lado de la cámara (la mitad de abajo de cada elipse) va delante
+    drawTecAura(ctx, cx, cy, front) {
+      const P = this.P;
+      if (!P.set || P.hp <= 0 || this.over || (P.warp && P.warp.hide > 0) || !SS.isTecPasiva) return;
+      let any = false;
+      for (const a of P.attacks) if (SS.isTecPasiva(a.id)) { any = true; break; }
+      if (!any) return;
+      const H = this.auraH(P.set), x = P.x - cx, y = P.y - cy, t = this.realTime, MX = SS.TEC_PASIVA_MAX || 5;
+      // (hacia dónde va y cuánto: lo que se ha movido desde el último dibujo, suavizado; para las estelas del Impulso)
+      if (!front) {
+        const v = this.tpV || (this.tpV = { x: P.x, y: P.y, t, vx: 0, vy: 0 }), dt = t - v.t;
+        if (dt > 0) {
+          const kk = dt < 0.25 ? 1 - Math.exp(-dt * 12) : 1;
+          v.vx += ((P.x - v.x) / dt - v.vx) * kk; v.vy += ((P.y - v.y) / dt - v.vy) * kk;
+          v.x = P.x; v.y = P.y; v.t = t;
+        }
+      }
+      ctx.save();
+      for (const a of P.attacks) {
+        if (!SS.isTecPasiva(a.id)) continue;
+        const L = Math.max(1, Math.min(MX, a.lvl || 1)), k = L / MX;
+        if (a.id === 'impulso') this.tpImpulso(ctx, x, y, H, L, k, t, front);
+        else if (a.id === 'robustez') this.tpRobustez(ctx, x, y, H, L, k, t, front);
+        else if (a.id === 'concentracion') this.tpConcentracion(ctx, x, y, H, L, k, t, front);
+        else if (a.id === 'frenesi') this.tpFrenesi(ctx, x, y, H, L, k, t, front);
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      }
+      ctx.restore();
+    }
+    // Impulso: ráfagas de viento que giran alrededor de sus piernas (cada una, un arco verde con el centro casi blanco,
+    // que se apaga hacia la cola; se ve también sobre la hierba) y, al moverse, estelas detrás de él
+    tpImpulso(ctx, x, y, H, L, k, t, front) {
+      const A = TEC_AURA.impulso, h = PX.hash2, n = 1 + L, rx = H * A.r * (0.9 + 0.1 * k), ry = rx * A.flat, spin = A.spin + A.spinL * L, al = 0.45 + 0.5 * k, SEG = 9;
+      ctx.lineCap = 'butt';
+      // (los trozos j de todas las ráfagas, juntos en un solo trazo: tienen la misma opacidad y el mismo grosor; trazo a
+      // trazo, con nivel 5 eran más de cien por fotograma)
+      const arcs = [];
+      for (let i = 0; i < n; i++) {
+        const u = i / Math.max(1, n - 1);
+        arcs.push({ hy: y - H * (A.y0 + (A.y1 - A.y0) * u), rr: 0.92 + 0.12 * Math.sin(t * 3 + i * 1.9), head: t * spin * (0.9 + 0.2 * h(i, 1, 91)) + i * 2.4 });
+      }
+      for (let j = 0; j < SEG; j++) {
+        const f = 1 - j / SEG;
+        ctx.beginPath();
+        let any = false;
+        for (const r of arcs) {
+          const a0 = r.head - (A.span * (j + 1)) / SEG, a1 = r.head - (A.span * j) / SEG;
+          if (Math.sin((a0 + a1) / 2) > 0 !== !!front) continue;
+          ctx.moveTo(x + Math.cos(a0) * rx * r.rr, r.hy + Math.sin(a0) * ry * r.rr); ctx.lineTo(x + Math.cos(a1) * rx * r.rr, r.hy + Math.sin(a1) * ry * r.rr); any = true;
+        }
+        if (!any) continue;
+        ctx.globalAlpha = al * f;
+        ctx.lineWidth = (1.3 + 0.25 * L) * (0.35 + 0.65 * f); ctx.strokeStyle = '#139a35'; ctx.stroke();
+        ctx.lineWidth = (0.5 + 0.1 * L) * (0.35 + 0.65 * f); ctx.strokeStyle = '#e6ffdf'; ctx.stroke();
+      }
+      // estelas (detrás): solo al moverse, más cuanto más deprisa (m: su velocidad entre la del personaje)
+      if (front) return;
+      const v = this.tpV, sp = Math.hypot(v.vx, v.vy), m = Math.min(1.3, sp / Math.max(1, this.S.spd));
+      if (m < 0.25) return;
+      const ux = v.vx / sp, uy = v.vy / sp, len = A.trail[0] + A.trail[1] * L;
+      for (let i = 0; i < 1 + L; i++) {
+        const T = 0.32 + 0.12 * h(i, 3, 92), o = h(i, 4, 92), ph = (t / T + o) % 1, cyc = Math.floor(t / T + o);
+        const by = y - H * (0.12 + 0.74 * h(i, cyc, 93)), bx = x + (h(i, cyc, 94) - 0.5) * H * 0.4 * Math.abs(uy);
+        const d0 = 3 + ph * 12, x0 = bx - ux * d0, y0 = by - uy * d0 * 0.7, l = len * (1 - ph * 0.4);
+        ctx.globalAlpha = Math.min(1, m) * (0.3 + 0.6 * k) * (1 - ph);
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 - ux * l, y0 - uy * l * 0.7);
+        ctx.lineWidth = 1.5; ctx.strokeStyle = '#139a35'; ctx.stroke();
+        ctx.lineWidth = 0.6; ctx.strokeStyle = '#e6ffdf'; ctx.stroke();
+      }
+    }
+    // Robustez: un escudo azul a su alrededor. Detrás, un brillo azul que suma luz; delante, la burbuja (transparente en
+    // el centro y azul hacia el borde), su borde (desde el nivel 4, doble), un reflejo que la recorre de arriba abajo y
+    // hexágonos que se encienden y se apagan cerca del borde (en la cara, no). Al recibir un golpe, todo destella
+    tpRobustez(ctx, x, y, H, L, k, t, front) {
+      const A = TEC_AURA.robustez, h = PX.hash2, sz = 0.9 + 0.1 * k, mx = x, my = y - H * A.cy, rx = H * A.rx * sz, ry = H * A.ry * sz;
+      const hit = Math.max(0, 1 - (this.time - (this.P.lastHurt === undefined ? -1e9 : this.P.lastHurt)) / A.flash);
+      if (!front) {
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, (0.05 + 0.11 * k) * (0.85 + 0.15 * Math.sin(t * 3)) + hit * 0.4);
+        ctx.drawImage(halo('tp-robustez', '170,215,255', '58,141,255', '20,70,220'), mx - rx * 1.25, my - ry * 1.2, rx * 2.5, ry * 2.4);
+        return;
+      }
+      ctx.globalAlpha = Math.min(1, 0.15 + 0.75 * k + hit * 0.5);
+      ctx.drawImage(rimImg('tp-robustez', '40,120,255', '170,220,255'), mx - rx, my - ry, rx * 2, ry * 2);
+      ctx.globalAlpha = 1;
+      const ring = (r, a, w) => { ctx.beginPath(); ctx.ellipse(mx, my, rx * r, ry * r, 0, 0, TAU); ctx.lineWidth = w; ctx.strokeStyle = 'rgba(150,205,255,' + Math.min(1, a).toFixed(2) + ')'; ctx.stroke(); };
+      if (L >= 4) ring(0.92, (0.15 + 0.25 * (L - 3) / 2) + hit * 0.3, 0.45);
+      ring(1, 0.2 + 0.65 * k + hit * 0.5, 0.4 + 0.18 * L + hit * 0.7);
+      ctx.save(); ctx.clip();
+      // el reflejo: una franja clara que baja
+      const ph = (t / A.sweep) % 1, by = my - ry * 1.25 + ph * ry * 2.5, g = ctx.createLinearGradient(0, by - 5, 0, by + 5);
+      g.addColorStop(0, 'rgba(190,230,255,0)'); g.addColorStop(0.5, 'rgba(210,238,255,' + (0.06 + 0.2 * k + hit * 0.3).toFixed(2) + ')'); g.addColorStop(1, 'rgba(190,230,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(mx - rx, by - 5, rx * 2, 10);
+      // los hexágonos: 2 por nivel, cada uno en una celda de la rejilla (radio s) cerca del borde, que cambia cada vez
+      const s = A.hex, cols = Math.floor(rx / (1.5 * s)), rows = Math.floor(ry / (1.732 * s));
+      ctx.lineWidth = 0.5; ctx.strokeStyle = '#d4ecff'; ctx.fillStyle = 'rgba(70,150,255,0.32)';
+      for (let i = 0; i < 2 * L; i++) {
+        const T = 1.2 + 0.5 * h(i, 5, 97), o = h(i, 6, 97), cyc = Math.floor(t / T + o), q = (t / T + o) % 1;
+        const c = Math.round((h(i, cyc, 98) * 2 - 1) * cols), r = Math.round((h(i, cyc, 99) * 2 - 1) * rows);
+        const hx = mx + c * 1.5 * s, hy = my + r * 1.732 * s + (c & 1 ? 0.866 * s : 0), d = ((hx - mx) / rx) ** 2 + ((hy - my) / ry) ** 2;
+        if (d < 0.3 || d > 0.92) continue;
+        ctx.globalAlpha = Math.sin(q * Math.PI) * Math.min(1, 0.45 + 0.5 * k + hit);
+        ctx.beginPath();
+        for (let j = 0; j < 6; j++) { const a = (j * TAU) / 6; ctx[j ? 'lineTo' : 'moveTo'](hx + Math.cos(a) * s * 0.9, hy + Math.sin(a) * s * 0.9); }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // Concentración: a sus pies, un círculo mágico morado que gira despacio (dos anillos, una estrella de seis puntas y
+    // marcas entre los anillos, que giran al revés; más con el nivel), sobre una mancha de luz morada; y tantos orbes
+    // morados como nivel girando a la altura del pecho, cada uno con su brillo y una pequeña estela. (El morado, pintado
+    // encima y no sumando luz: sumando, sobre la hierba se volvía blanco)
+    tpConcentracion(ctx, x, y, H, L, k, t, front) {
+      const A = TEC_AURA.concentracion, u = 0.5, snap = (v) => Math.round(v / u) * u;
+      const tint = () => halo('tp-concentracion', '200,140,255', '150,60,245', '110,30,220');
+      if (!front) {
+        const R = H * (A.r + A.rL * L), pu = 0.82 + 0.18 * Math.sin(t * 2.2);
+        ctx.save(); ctx.translate(x, y); ctx.scale(1, A.flat);
+        ctx.globalAlpha = (0.22 + 0.3 * k) * pu;
+        ctx.drawImage(tint(), -R * 1.15, -R * 1.15, R * 2.3, R * 2.3);
+        const al = Math.min(1, (0.4 + 0.55 * k) * pu);
+        const lines = (w, c) => {
+          ctx.strokeStyle = c; ctx.lineWidth = w * 1.4;
+          ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke();
+          ctx.lineWidth = w; ctx.beginPath(); ctx.arc(0, 0, R * 0.8, 0, TAU); ctx.stroke();
+          ctx.save(); ctx.rotate(t * 0.7); ctx.beginPath();
+          for (const off of [0, Math.PI / 3]) for (let i = 0; i <= 3; i++) { const a = off + (i * TAU) / 3; ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * R * 0.8, Math.sin(a) * R * 0.8); }
+          ctx.stroke(); ctx.restore();
+        };
+        ctx.globalAlpha = al * 0.6; lines(1.6, '#3d0b78');
+        ctx.globalAlpha = al; lines(0.75, '#c27dff');
+        ctx.rotate(-t * 0.45); ctx.fillStyle = '#e7c8ff';
+        const nr = 6 + 2 * L;
+        for (let i = 0; i < nr; i++) { ctx.save(); ctx.rotate((i * TAU) / nr); ctx.fillRect(R * 0.84, -1, R * 0.12, i % 2 ? 1 : 2); ctx.restore(); }
+        ctx.restore();
+      }
+      const n = L, rx = H * A.rx, ry = H * A.ry, oy = y - H * A.cy;
+      for (let i = 0; i < n; i++) {
+        const a = t * A.spin + (i * TAU) / n;
+        if (Math.sin(a) > 0 !== !!front) continue;
+        const dep = 0.82 + 0.18 * Math.sin(a), bob = Math.sin(t * 3 + i * 1.3) * 1.2, at = (b) => [x + Math.cos(b) * rx, oy + Math.sin(b) * ry + bob];
+        // la estela: tres puntos detrás, cada vez más pequeños y apagados
+        ctx.fillStyle = '#9a3dff';
+        for (let j = 3; j >= 1; j--) { const [px, py] = at(a - j * 0.17); ctx.globalAlpha = (0.55 + 0.35 * k) * (1 - j / 4); const s = (1.8 - j * 0.3) * dep; ctx.fillRect(snap(px - s / 2), snap(py - s / 2), s, s); }
+        const [ox, oyy] = at(a), R = (3.8 + 0.3 * L) * dep;
+        ctx.globalAlpha = 0.6 + 0.3 * k; ctx.drawImage(tint(), ox - R, oyy - R, R * 2, R * 2);
+        ctx.globalAlpha = 1;
+        const c = (2 + 0.12 * L) * dep;
+        ctx.fillStyle = '#7a22e0'; ctx.fillRect(snap(ox - c / 2 - 0.5), snap(oyy - c / 2 - 0.5), c + 1, c + 1);
+        ctx.fillStyle = '#f8eeff'; ctx.fillRect(snap(ox - c / 2), snap(oyy - c / 2), c, c);
+      }
+    }
+    // Frenesí: detrás, un brillo rojo que late como un corazón (dos latidos seguidos; más deprisa con el nivel) y, en cada
+    // latido, una onda roja que sale de sus pies; alrededor, rayas de energía roja que suben de los pies a la cabeza (las
+    // del lado de la cámara, delante). (El rojo, pintado encima y no sumando luz: sumando, sobre la hierba salía amarillo)
+    tpFrenesi(ctx, x, y, H, L, k, t, front) {
+      const A = TEC_AURA.frenesi, h = PX.hash2, u = 0.5, snap = (v) => Math.round(v / u) * u, my = y - H * 0.45;
+      if (!front) {
+        const T = A.beat - A.beatL * L, ph = (t % T) / T, bump = (c) => Math.exp(-((ph - c) ** 2) / 0.0025);
+        const p = Math.max(bump(0.03), 0.7 * bump(0.19)), R = H * (0.56 + 0.04 * L) * (1 + 0.08 * p);
+        ctx.globalAlpha = Math.min(1, (0.07 + 0.15 * k) * (0.6 + 0.8 * p));
+        ctx.drawImage(halo('tp-frenesi', '255,70,60', '225,24,36', '170,0,20'), x - R * 0.66, my - R * 0.92, R * 1.32, R * 1.84);
+        const w = Math.min(1, ph / 0.45);
+        if (w < 1) {
+          ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.36);
+          const r = 6 + w * (12 + 2 * L), a = (1 - w) * (0.35 + 0.55 * k);
+          ctx.globalAlpha = a * 0.6; ctx.strokeStyle = '#7a0010'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+          ctx.globalAlpha = a; ctx.strokeStyle = '#ff4a50'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+          ctx.restore();
+        }
+      }
+      const n = 3 + 2 * L, len = 6 + 1.6 * L;
+      for (let i = 0; i < n; i++) {
+        const T = A.rise[0] + h(i, 1, 71) * (A.rise[1] - A.rise[0]), o = h(i, 2, 71), cyc = Math.floor(t / T + o), ph = (t / T + o) % 1;
+        const a = h(i, cyc, 72) * TAU;
+        if (Math.sin(a) > 0 !== !!front) continue;
+        const rr = H * 0.27 * (0.75 + 0.5 * h(i, cyc, 73)), sx = x + Math.cos(a) * rr, sy = y + Math.sin(a) * 3 - ph * H * (0.85 + 0.35 * h(i, cyc, 74));
+        // (cada raya, en tres trozos que se afinan y se apagan hacia abajo, con la punta de arriba clara; afinándose y no
+        // solo apagándose: muy transparente, el rojo sobre la hierba se volvía marrón)
+        const al = Math.min(1, 0.5 + 0.5 * k) * Math.sin(ph * Math.PI), y0 = snap(sy - len), q = len / 3;
+        for (let j = 0; j < 3; j++) {
+          const w = 2 - j * 0.5;
+          ctx.globalAlpha = al * (1 - j * 0.18);
+          ctx.fillStyle = '#ff2a36'; ctx.fillRect(snap(sx - w / 2), y0 + j * q, w, q);
+          ctx.fillStyle = j ? '#ff8a7a' : '#ffe0d4'; ctx.fillRect(snap(sx - w / 4), y0 + j * q, w / 2, q);
+        }
+      }
     }
     // la altura del personaje (px del juego), la de su fotograma en reposo: a ella se ajustan las auras y la cúpula de arena
     auraH(set) {
