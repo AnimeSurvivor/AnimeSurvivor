@@ -1908,8 +1908,6 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .pzn-h > img { width: 34px; height: 34px; flex: none; }
 .pzn-h b { display: block; font-weight: 900; } .pzn-h small { display: block; font-size: 12px; color: var(--tan); }
 .pzn-f { margin-left: auto; display: flex; gap: 2px; } .pzn-f i img { width: 22px; height: 22px; filter: grayscale(1) brightness(.5); opacity: .55; } .pzn-f i.on img { filter: none; opacity: 1; }
-.pzn-d { font-size: 12px; color: var(--tan); text-align: left; }
-.pzn-d.pzn-warn { color: #ffd3da; }
 /* (con varios Nexos: cada uno con sus técnicas; el activo, resaltado) */
 .pzn-ns { display: flex; flex-direction: column; gap: 4px; }
 .pzn-n { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; padding: 4px 6px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--nx) 40%, transparent); }
@@ -1917,10 +1915,6 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .pzn-n.on { border-style: solid; border-color: color-mix(in srgb, var(--nx) 75%, transparent); background: color-mix(in srgb, var(--nx) 12%, transparent); }
 .pzn-n.on > small { color: #e6caff; }
 .pzn-n:not(.on) .jchip { opacity: .8; }
-.pzn-fr { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 10px; background: rgba(0,0,0,.22); text-align: left; }
-.pzn-fr > img { width: 28px; height: 28px; flex: none; }
-.pzn-fr b { display: block; font-size: 12.5px; font-weight: 900; color: #e6caff; } .pzn-fr small { display: block; font-size: 10.5px; font-weight: 800; color: var(--tan); text-transform: uppercase; letter-spacing: .04em; }
-.pzn-fr span { display: block; font-size: 12px; color: var(--cream); opacity: .9; } .pzn-fr .pzn-max { margin-top: 2px; font-weight: 800; color: #e6caff; opacity: 1; }
 .pzn-r { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .pzn-r > small { width: 100%; text-align: left; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--tan); }
 .pzn-r .jchip { opacity: .8; }
