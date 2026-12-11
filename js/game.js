@@ -535,10 +535,72 @@
     bar: { w: 14, wElite: 20, h: 1.5, gap: 3, alpha: 0.85, tipo: 3 },
   };
   const FOE_ANIMS = ['idle', 'walk', 'run', 'punch', 'dead']; // las que usan (se preparan solo esas)
+  // ---------- Enemigos con papel (11-12-2026) ----------
+  // A petición de Sergio: «que algunos enemigos puedan poner escudos a otros enemigos y otros puedan curar, diferenciados
+  // con un símbolo encima; que algunos se te lancen, y para que sepas que se te va a lanzar saldrá un círculo en la zona
+  // en la que va a caer; y que lancen unos rayos, que primero se indicará la trayectoria y luego lo lanzará; los colores
+  // de los ataques, los de su tipo». Cada enemigo que sale puede llevar uno de estos papeles (e.rol; ver rolFor), con
+  // probabilidad p[0] + p[1] × minuto (como mucho pMax) desde el minuto `from`, y como mucho max[0] + max[1] × minuto
+  // vivos a la vez de cada uno (hasta max[2]). Los que llevan uno no lanzan el Tirador (cada uno se reconoce por lo
+  // suyo) y todos llevan su símbolo encima de la cabeza (ROL_ICON, drawRoles). Lo que hacen (rolAI):
+  //   escudo: cada cd s, a hasta n compañeros a menos de `range` px (antes los élite y los que están más cerca de ti) les
+  //     pone un escudo de k × su vida máxima durante dur s, que se lleva los golpes antes que su vida (hitEnemy). No se lo
+  //     pone a sí mismo ni a los jefes. Se ve una burbuja celeste alrededor (drawShield) y una rayita celeste sobre su
+  //     barra de vida. Se queda atrás, a entre keep[0] y keep[1] px de ti
+  //   cura: cada cd s, si algún compañero a menos de `range` px está herido, suelta una onda verde que les devuelve
+  //     k × su vida máxima a todos ellos (a sí mismo, no; a los jefes, tampoco). También se queda atrás
+  //   salto: si estás a entre range[0] y range[1] px y en pantalla, cada cd s se agacha (crouch s) y salta hacia donde
+  //     estabas: el círculo del color de su tipo (r px) sale en el suelo en cuanto se agacha y se va llenando hasta que
+  //     cae (fly s de vuelo, h px de alto). Al caer, si sigues dentro, dmg × su daño
+  //   rayo: guarda las distancias como el Tirador; cada cd s, a menos de `range` px, marca la trayectoria (una franja
+  //     del color de su tipo, de w px de ancho y hasta len px, que paran los edificios) durante warn s y luego dispara
+  //     el rayo por ella (life s): si estás en ella, dmg × su daño. La dirección no cambia: se esquiva apartándose
+  // Sus ataques son de su tipo principal (tabla de tipos, hurtPlayer) y del color de ese tipo (SS.TIPOS[…].dot).
+  // Los números, elegidos por Claude
+  const FOE_ROL = {
+    escudo: { from: 1.5, p: [0.035, 0.002], pMax: 0.06, max: [2, 0.2, 6], cd: [5, 7], range: 120, n: 3, k: 0.5, dur: 8, keep: [70, 125] },
+    cura: { from: 2, p: [0.035, 0.002], pMax: 0.06, max: [2, 0.2, 6], cd: [4, 6], range: 100, k: 0.3, keep: [70, 125] },
+    salto: { from: 0.75, p: [0.045, 0.003], pMax: 0.09, max: [3, 0.3, 10], cd: [4.5, 6.5], range: [45, 165], r: 24, crouch: 0.4, fly: 0.55, h: 30, dmg: 1.4 },
+    rayo: { from: 1, p: [0.04, 0.003], pMax: 0.08, max: [2, 0.25, 8], cd: [4.5, 6.5], range: 200, keep: [85, 150], len: 260, w: 9, warn: 0.9, life: 0.4, dmg: 1.3 },
+  };
+  SS.FOE_ROL = FOE_ROL;
+  // Su símbolo encima de la cabeza: pixel art de 9 px del juego de ancho (cada letra, un píxel: k contorno, a su color, b
+  // brillo, c sombra, _ nada), centrado sobre la barra de vida (aunque no la lleve aún). Escudo celeste, cruz verde, flecha naranja
+  // hacia abajo (caerá sobre ti) y rayo amarillo. Elegidos por Claude
+  const ROL_ICON = {
+    escudo: { c: ['#1a0c22', '#5cc8ff', '#dcf4ff', '#2a7ec4'], m: ['_kkkkkkk_', 'kbbbbaaak', 'kbaaaaack', 'kbaaaaack', 'kbaaaaack', '_kaaaaak_', '_kaaaack_', '__kaack__', '___kak___', '____k____'] },
+    cura: { c: ['#1a0c22', '#4ee06a', '#d8ffdc', '#1f9a3c'], m: ['__kkkkk__', '__kbbak__', 'kkkbaakkk', 'kbbbaaaak', 'kbaaaaack', 'kaaaaaack', 'kkkaackkk', '__kaack__', '__kkkkk__'] },
+    salto: { c: ['#1a0c22', '#ffa23a', '#ffe6b8', '#cc6414'], m: ['__kkkkk__', '__kbaak__', '__kbaak__', 'kkkbaakkk', 'kbbaaaack', '_kbaaack_', '__kaack__', '___kak___', '____k____'] },
+    rayo: { c: ['#1a0c22', '#ffe14a', '#fffbd8', '#d4a010'], m: ['_____kkkk', '____kbbk_', '___kbak__', '__kbaakkk', '_kbaaaaak', 'kkkkaaak_', '___kaak__', '__kaak___', '__kak____', '__kk_____'] },
+  };
+  // la imagen del símbolo de un papel a la escala rs (cada píxel del dibujo, s píxeles de la pantalla); lit: encendido
+  // (al usar su papel: más claro)
+  const rolIcons = {};
+  function rolIcon(rol, rs, lit) {
+    const s = Math.max(1, Math.round(rs)), key = rol + s + (lit ? 'l' : '');
+    if (rolIcons[key]) return rolIcons[key];
+    const I = ROL_ICON[rol], m = I.m, w = m[0].length, h = m.length, c = document.createElement('canvas');
+    c.width = w * s; c.height = h * s;
+    const x = c.getContext('2d'), col = { k: I.c[0], a: lit ? I.c[2] : I.c[1], b: lit ? '#ffffff' : I.c[2], c: lit ? I.c[1] : I.c[3] };
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const ch = m[j][i]; if (col[ch]) { x.fillStyle = col[ch]; x.fillRect(i * s, j * s, s, s); } }
+    c.gw = (w * s) / rs; c.gh = (h * s) / rs; // (su tamaño en px del juego)
+    return (rolIcons[key] = c);
+  }
+  // La burbuja del escudo (drawShield): una elipse celeste translúcida con el borde claro, que late un poco y parpadea
+  // antes de acabarse (sus últimos `blink` s); al ponerse, crece desde pop × su tamaño en `in` s. rx, ry: px del juego
+  // (a FOE.scale). Al romperse, unos trozos y un anillo (shieldBreak)
+  // num: el color del número de daño de un golpe que se lleva entero el escudo
+  const SHIELD = { c: '#7fd8ff', rim: '#e6f8ff', rx: 13, ry: 21, blink: 1.5, in: 0.22, pop: 0.4, num: '#8fe4ff' };
+  // el color de los ataques de un enemigo: el de su tipo principal (el más claro, dot, para que se vea el Oscuro)
+  const tipoCol = (e) => { const T = e && e.tipos && SS.TIPOS[e.tipos[0]]; return T ? T.dot : '#ff5a4a'; };
+  // un color #rrggbb más claro (k: cuánto se acerca al blanco, de 0 a 1)
+  const lightHex = (h, k) => { const [r, g, b] = hexRgb(h); const f = (v) => Math.round(v + (255 - v) * k).toString(16).padStart(2, '0'); return '#' + f(r) + f(g) + f(b); };
   // El velo de color de un enemigo que arde (las quemaduras del Ataque frontal, e.burnT: Calidus Brachium), parpadeando:
   // su silueta de ese color, con esa opacidad, encima de su dibujo (SS.Anim.draw, o.tint; 05-12-2026). (Los del
   // Barrido horizontal, congelado y aturdido, se quitaron la noche del 05-12-2026 con sus efectos, a petición)
   const FOE_BURN = { c: '#ff6a1a', a: 0.35 };
+  // (y el verde de un enemigo recién curado por uno de cura: FOE_ROL.cura)
+  const FOE_HEAL = { c: '#5eff7a', a: 0.4 };
   // Números de daño según la tabla de tipos (js/data/tipos.js): a un enemigo, eficaz (más grande y naranja) o poco eficaz
   // (gris; el crítico, amarillo, manda); al jugador, eficaz (más grande y rojo vivo) o poco eficaz (rosa apagado)
   const TIPO_NUM = { eff: '#ff9a2a', weak: '#9aa4b8', hurtEff: '#ff2236', hurtWeak: '#d89aa4' };
@@ -1742,7 +1804,8 @@
       if (!set) return null;
       // su técnica a distancia, solo si tiene diseño (si no, de momento solo golpea cuerpo a cuerpo)
       // (las reglas Élites y Enemigos veloces del Desafío semanal: más élites y más rápidos)
-      const elite = Math.random() < (FOE.elite[0] + FOE.elite[1] * min) * (this.regla.elite || 1), sk0 = r >= FOE.ranged && SS.foeSkillOf ? SS.foeSkillOf(id) : null, skill = sk0 && SS.foeSkillReady(sk0) ? sk0 : null;
+      // (con un papel, escudo, cura, salto o rayo, no lanza el Tirador: ver FOE_ROL y rolFor)
+      const elite = Math.random() < (FOE.elite[0] + FOE.elite[1] * min) * (this.regla.elite || 1), rol = this.rolFor(min), sk0 = !rol && r >= FOE.ranged && SS.foeSkillOf ? SS.foeSkillOf(id) : null, skill = sk0 && SS.foeSkillReady(sk0) ? sk0 : null;
       const hp = FOE.hp[r] * this.foeHpMul(min) * (elite ? 7 : 1);
       const spd = FOE.spd * ((c.stats && c.stats.spd) || 1) * rand(0.9, 1.1) * (elite ? 0.9 : 1) * (this.regla.foeSpd || 1), dead = set.anims.dead;
       const e = {
@@ -1753,6 +1816,7 @@
         flash: 0, elite, cd: rand(0.3, 0.8), rcd: rand(3, 7),
         set, dead: false, deadT: 0, deadDur: Math.min(1.4, dead ? dead.dur : 0.5) + 0.35,
         hitCd: new Map(), wallT: 0, side: 0,
+        rol, rcd2: rol ? rand(1.5, 3) : 0, // (su papel y cuándo puede usarlo por primera vez: ver rolAI)
       };
       if (this.dif.hp !== 1) e.hp = e.hpMax = e.hp * this.dif.hp; // (la dificultad: más vida)
       this.enemies.push(e);
@@ -1765,8 +1829,10 @@
     // se queda quieto, 2 si empieza a lanzar su técnica y -1 si se aleja.
     foeAI(e, dt, d, dx, dy) {
       const P = this.P, A = e.set.anims, dn = dy < 0 ? Math.hypot(dx, dy * FOE.below) : d; // (dy < 0: está por debajo)
-      const sk = e.skill && SS.ATTACKS && SS.ATTACKS[e.skill];
+      const sk = e.skill && SS.ATTACKS && SS.ATTACKS[e.skill], R = e.rol ? FOE_ROL[e.rol] : null;
       e.cd -= dt; e.rcd -= dt;
+      // (su papel, FOE_ROL: el rayo que está marcando sigue, quieto, hasta dispararse, salvo que le aturdan; ver beamTick)
+      if (R) { e.rcd2 -= dt; if (e.beam && this.beamTick(e, dt)) return 1; }
       // (aturdido o congelado, el Thunderbolt y Soul Parade del Barrido horizontal, se quitó la noche del 05-12-2026 con
       // los efectos de los barridos, a petición). Desde el 10-12-2026 aturde la explosión de Potclean (potBoom): quieto,
       // sin golpear ni lanzar nada, y lo que estaba haciendo se corta
@@ -1786,13 +1852,17 @@
         else this.hurtPlayer(e.dmg, e);
         return 1;
       }
+      // su papel (escudo, cura, salto o rayo), cuando puede: ver rolAI
+      if (R && e.rcd2 <= 0 && this.rolAI(e, R, d)) return 2;
       if (sk && e.rcd <= 0 && sk.can(this, e, d) && this.onScreen(e, 6)) {
         sk.cast(this, e);
         e.rcd = rand(sk.base.cd[0], sk.base.cd[1]) * this.skillPace() * (e.elite ? 0.7 : 1);
         return 2;
       }
       let mv = near ? 1 : 0;
-      if (!near && sk && sk.keep) mv = d < sk.keep[0] ? -1 : d < sk.keep[1] ? 1 : 0;
+      // (los que guardan las distancias: el Tirador y los de escudo, cura y rayo)
+      const keep = (sk && sk.keep) || (R && R.keep);
+      if (!near && keep) mv = d < keep[0] ? -1 : d < keep[1] ? 1 : 0;
       const an = mv === 1 || e.held > this.time ? 'idle' : e.mv; // (inmovilizado por una trampa: quieto, ver updateEnemies)
       if (an !== e.an) { e.an = an; e.at = 0; }
       if (mv === 1) e.face = dx >= 0 ? 1 : -1;
@@ -1807,6 +1877,138 @@
         if (!this.world.blocked(x, y, 7)) return [x, y];
       }
       return [P.x + rand(-1, 1) * D, P.y - D];
+    }
+    // ================= ENEMIGOS CON PAPEL (11-12-2026; ver FOE_ROL) =================
+    // El papel del enemigo que sale ahora (minuto min): cada uno, desde su minuto, con su probabilidad, si no hay ya su
+    // máximo vivos a la vez. Ninguno: null
+    rolFor(min) {
+      let n = null;
+      for (const id in FOE_ROL) {
+        const R = FOE_ROL[id]; if (min < R.from) continue;
+        if (Math.random() >= Math.min(R.pMax, R.p[0] + R.p[1] * min)) continue;
+        if (!n) { n = {}; for (const e of this.enemies) if (e.rol && !e.dead) n[e.rol] = (n[e.rol] || 0) + 1; }
+        if ((n[id] || 0) < Math.min(R.max[2], Math.floor(R.max[0] + R.max[1] * min))) return id;
+      }
+      return null;
+    }
+    // Usa su papel si puede (a distancia d de ti): true si empieza (se queda quieto ese instante). Si no puede, lo vuelve a
+    // probar en un rato
+    rolAI(e, R, d) {
+      if (e.held > this.time || !this.onScreen(e, 6)) { e.rcd2 = 0.3; return false; }
+      let ok = false;
+      if (e.rol === 'salto') ok = d > R.range[0] && d < R.range[1] && this.leapStart(e, R);
+      else if (e.rol === 'rayo') ok = d < R.range && this.beamStart(e, R);
+      else if (e.rol === 'escudo' || e.rol === 'cura') ok = this.supportCast(e, R);
+      e.rcd2 = ok ? rand(R.cd[0], R.cd[1]) * (e.elite ? 0.75 : 1) : 0.4;
+      if (ok) e.rolT = this.time; // (su símbolo se enciende un momento: drawRoles)
+      return ok;
+    }
+    // quita un aviso del suelo (si sigue)
+    teleDrop(t) { const i = this.tele.indexOf(t); if (i >= 0) this.tele.splice(i, 1); }
+    // --- Salto: se agacha y salta hacia donde estabas; el círculo, del color de su tipo, desde que se agacha ---
+    leapStart(e, R) {
+      const P = this.P, x1 = P.x, y1 = P.y;
+      if (this.world.blocked(x1, y1, 8)) return false;
+      const T = R.crouch + R.fly, tl = { type: 'circle', x: x1, y: y1, r: R.r, t: T, tMax: T, col: tipoCol(e), host: e };
+      this.tele.push(tl);
+      e.leap = { t: 0, x0: e.x, y0: e.y, x1, y1, R, tele: tl };
+      e.face = x1 >= e.x ? 1 : -1; e.act = null; e.an = 'idle'; e.at = 0;
+      return true;
+    }
+    leapTick(e, dt) {
+      const L = e.leap, R = L.R; L.t += dt;
+      if (L.t < R.crouch) {
+        // agachado: si le aturden o le atrapan antes de saltar, no salta
+        if (e.stunT > this.time || e.bindT > this.time || e.held > this.time) this.leapEnd(e);
+        else e.hop = -0.8 * Math.min(1, L.t / R.crouch); // (se encoge un poco)
+        return;
+      }
+      const u = Math.min(1, (L.t - R.crouch) / R.fly);
+      if (e.an !== e.mv) { e.an = e.mv; e.at = 0; }
+      e.x = L.x0 + (L.x1 - L.x0) * u; e.y = L.y0 + (L.y1 - L.y0) * u; e.hop = R.h * Math.sin(Math.PI * u);
+      if (u < 1) return;
+      // cae: si sigues dentro del círculo, te da (de su tipo)
+      const P = this.P, col = L.tele.col;
+      this.leapEnd(e);
+      if (Math.hypot(P.x - e.x, P.y - e.y) < R.r + 4) this.hurtPlayer(e.dmg * R.dmg, e);
+      this.addFx({ type: 'ring', x: e.x, y: e.y, r0: 6, r1: R.r + 6, c: col, w: 2, life: 0.32 });
+      this.addFx({ type: 'smoke', x: e.x, y: e.y - 4, life: 0.4, size: 0.8 });
+      if (this.onScreen(e)) this.cam.shake = Math.max(this.cam.shake, 2.5);
+      e.cd = rand(0.4, 0.8); e.an = 'idle'; e.at = 0;
+    }
+    leapEnd(e) { if (e.leap) this.teleDrop(e.leap.tele); e.leap = null; e.hop = 0; }
+    // --- Rayo: marca la trayectoria (del color de su tipo) y luego dispara por ella ---
+    beamStart(e, R) {
+      const P = this.P, a = Math.atan2(P.y - e.y, P.x - e.x), ca = Math.cos(a), sa = Math.sin(a), H = 13;
+      const L = Math.max(30, R.len * this.world.rayClip(e.x, e.y, e.x + ca * R.len, e.y + sa * R.len)), col = tipoCol(e), T = e.tipos && SS.TIPOS[e.tipos[0]];
+      const x0 = e.x + ca * 6, y0 = e.y + sa * 6 - H, x2 = e.x + ca * L, y2 = e.y + sa * L - H;
+      const tl = { type: 'line', x: x0, y: y0, x2, y2, w: R.w, t: R.warn, tMax: R.warn, col, host: e };
+      this.tele.push(tl);
+      e.beam = { t: 0, x0, y0, x2, y2, R, col, body: T ? T.color : col, tele: tl, anim: false };
+      e.face = ca >= 0 ? 1 : -1; e.act = null; if (e.an !== 'idle') { e.an = 'idle'; e.at = 0; }
+      return true;
+    }
+    // mientras marca: true. Su puñetazo al aire empieza para que el puño se estire justo al disparar
+    beamTick(e, dt) {
+      const B = e.beam, R = B.R;
+      if (e.stunT > this.time || e.bindT > this.time) { this.beamEnd(e); return false; }
+      B.t += dt;
+      const pa = e.set.anims.punch, ht = pa ? (pa.hit || 0) / pa.fps : 0;
+      if (pa && !B.anim && B.t >= R.warn - ht) { B.anim = true; e.act = { name: 'punch', a: pa, t: 0, ht: 0, hit: true }; }
+      if (e.act) e.act.t += dt;
+      if (B.t < R.warn) return true;
+      // dispara: si estás en su trayectoria, te da (de su tipo)
+      const P = this.P;
+      this.beamEnd(e);
+      this.addFx({ type: 'rayo', x: B.x0, y: B.y0, x2: B.x2, y2: B.y2, w: R.w, c: B.body, glow: B.col, core: lightHex(B.col, 0.6), life: R.life });
+      this.addFx({ type: 'ring', x: B.x0, y: B.y0, r0: 2, r1: 9, c: B.col, w: 2, life: 0.22 });
+      this.addFx({ type: 'ring', x: B.x2, y: B.y2, r0: 3, r1: 12, c: B.col, w: 2, life: 0.28 });
+      if (segDist(P.x, P.y - 10, B.x0, B.y0, B.x2, B.y2) < R.w / 2 + 4) this.hurtPlayer(e.dmg * R.dmg, e);
+      SS.Audio && SS.Audio.sfx('throw');
+      return true;
+    }
+    beamEnd(e) { if (e.beam) this.teleDrop(e.beam.tele); e.beam = null; }
+    // --- Escudo y cura: a sus compañeros cercanos (ni a sí mismo ni a los jefes), con su gesto de lanzar ---
+    supportCast(e, R) {
+      const T = this.time, shield = e.rol === 'escudo', r2 = R.range * R.range, list = [];
+      this.query(e.x, e.y, R.range, (o) => {
+        if (o === e || !o.foe || o.boss || o.dead || !(o.hp > 0) || (o.x - e.x) ** 2 + (o.y - e.y) ** 2 > r2) return;
+        if (shield ? o.shield > 0 && o.shieldT > T && o.shield > o.shieldMax * 0.5 : o.hp >= o.hpMax * 0.9) return;
+        list.push(o);
+      });
+      if (!list.length) return false;
+      let pick = list;
+      if (shield) { const P = this.P, sc = (o) => (o.elite ? -1e6 : 0) + Math.hypot(o.x - P.x, o.y - P.y); pick = list.sort((a, b) => sc(a) - sc(b)).slice(0, R.n); }
+      const go = () => { if (!e.dead) shield ? this.shieldGive(e, pick, R) : this.healGive(e, pick, R); };
+      const pa = e.set.anims.punch;
+      e.face = this.P.x >= e.x ? 1 : -1;
+      if (pa) { e.act = { name: 'punch', a: pa, t: 0, ht: (pa.hit || 0) / pa.fps, hit: false, onHit: go }; e.at = 0; } else go();
+      return true;
+    }
+    shieldGive(e, list, R) {
+      const T = this.time;
+      this.addFx({ type: 'ring', x: e.x, y: e.y - 14, r0: 4, r1: 14, c: SHIELD.c, w: 2, life: 0.3 });
+      for (const o of list) {
+        if (o.dead || !(o.hp > 0)) continue;
+        o.shield = o.shieldMax = o.hpMax * R.k; o.shieldT = T + R.dur; o.shieldIn = T;
+        this.addFx({ type: 'enlace', x: e.x, y: e.y - 14, host: o, c: SHIELD.c, life: 0.35 });
+      }
+    }
+    healGive(e, list, R) {
+      const T = this.time;
+      this.addFx({ type: 'ring', x: e.x, y: e.y - 6, r0: 6, r1: R.range, c: '#5eff7a', w: 2, life: 0.45 });
+      for (const o of list) {
+        if (o.dead || !(o.hp > 0)) continue;
+        o.hp = Math.min(o.hpMax, o.hp + o.hpMax * R.k); o.healT = T;
+        this.addFx({ type: 'cura', x: o.x, y: o.y, host: o, life: 0.8 });
+      }
+    }
+    // el escudo de un enemigo se rompe: trozos celestes y un anillo
+    shieldBreak(e) {
+      e.shield = 0; e.shieldT = 0;
+      const top = e.set ? this.auraH(e.set) * 0.5 : 18;
+      this.addFx({ type: 'ring', x: e.x, y: e.y - top, r0: 8, r1: 20, c: SHIELD.rim, w: 1, life: 0.25 });
+      this.addFx({ type: 'escudoRoto', x: e.x, y: e.y - top, life: 0.4, a0: Math.random() * TAU });
     }
     // (Los esbirros clásicos de SS.ENEMIES, con su IA propia, se quitaron el 02-12-2026: los enemigos son los personajes)
     // ================= ENEMIGOS =================
@@ -1859,6 +2061,8 @@
         e.at += dt;
         e.flash = Math.max(0, e.flash - dt);
         const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
+        // (saltando hacia ti, un enemigo de salto: lo lleva leapTick, por el aire, sin chocar ni apartarse)
+        if (e.leap) { this.leapTick(e, dt); continue; }
         if (d > far && !e.boss) { const [nx, ny] = this.spawnPoint(); e.x = nx; e.y = ny; continue; }
         const sp = e.spd * this.world.slowAt(e.x, e.y);
         // si choca con un edificio, rodea el obstáculo hacia el lado más prometedor
@@ -1963,8 +2167,12 @@
       let crit = false;
       if (!o.noCrit && Math.random() < S.crit) { dmg *= 1.5 + (S.critDmg || 0) + (this.pas && this.pas.critDmg ? this.pasCritDmg(tp) : 0); crit = true; } // (el crítico: ×1,5; más con el Destello Negro y la pasiva)
       dmg = Math.max(1, dmg);
-      const dealt = Math.min(dmg, e.hp);
-      e.hp -= dmg; e.flash = 0.08;
+      // el escudo que le ha puesto un enemigo de escudo (FOE_ROL.escudo) se lleva el golpe antes que su vida; si se acaba,
+      // se rompe. (Lo que se lleva el escudo cuenta como daño hecho, en los resultados y en las Pruebas de Dominio)
+      let sh = 0;
+      if (e.shield > 0) { if (e.shieldT > this.time) { sh = Math.min(e.shield, dmg); e.shield -= sh; if (e.shield < 0.5) this.shieldBreak(e); } else e.shield = 0; }
+      const dealt = Math.min(dmg - sh, e.hp) + sh;
+      e.hp -= dmg - sh; e.flash = 0.08;
       // Mangekyō Sharingan: un crítico (no de un daño continuo) a veces prende Amaterasu en el que sigue en pie. Godspeed
       // de Killua: un golpe (tampoco de daño continuo, ni otra descarga) a veces le electrocuta. Gear 5: a veces le hace
       // rebotar. Enma: le suma un stack de sangrado
@@ -1983,7 +2191,7 @@
       // unas horas esa noche se quitaron, a petición)
       // su número: amarillo y grande si es crítico; si no, por la tabla de tipos, naranja y grande si es eficaz y gris si
       // es poco eficaz
-      if (!o.noNum && this.save.settings.dmgNums !== false) this.num(e.x + rand(-4, 4), e.y - (e.boss ? e.top : 36) - rand(0, 6), Math.round(dmg), crit ? '#ffd84a' : tm > 1 ? TIPO_NUM.eff : tm < 1 ? TIPO_NUM.weak : o.color || '#ffffff', crit || tm > 1);
+      if (!o.noNum && this.save.settings.dmgNums !== false) this.num(e.x + rand(-4, 4), e.y - (e.boss ? e.top : 36) - rand(0, 6), Math.round(dmg), crit ? '#ffd84a' : sh >= dmg ? SHIELD.num : tm > 1 ? TIPO_NUM.eff : tm < 1 ? TIPO_NUM.weak : o.color || '#ffffff', crit || tm > 1);
       const src = o.src || 'otros';
       this.stats.dmgBy[src] = (this.stats.dmgBy[src] || 0) + dealt;
       if (this.dom && !e.final) this.domHit(e, src, tp, dealt, crit);
@@ -2801,6 +3009,8 @@
       this.saved = { world: this.world, enemies: this.enemies, picks: this.picks, eproj: this.eproj, tele: this.tele, chests: this.chests, vaults: this.vaults, boss: this.boss && !this.boss.dead ? this.boss : null, px: P.x, py: P.y, portal: null };
       this.boss = null; this.cfg.ui.bossBar(null);
       this.portal = null;
+      // (los enemigos con papel que estaban saltando o marcando un rayo lo dejan: sus avisos no vuelven; ver FOE_ROL)
+      for (const e of this.enemies) { if (e.leap) { e.leap = null; e.hop = 0; } e.beam = null; }
       // la arena de la grieta: el Coliseo Final (SS.RIFT_TERRAIN; hasta el 05-12-2026, también el del jefe final),
       // cerrada en un cuadrado
       this.world = new SS.World(SS.RIFT_TERRAIN.biome, this.seed + 77, { origin: { x: 0, y: 0 }, bound: RIFT_R });
@@ -3410,6 +3620,8 @@
     updateTele(dt) {
       for (let i = this.tele.length - 1; i >= 0; i--) {
         const t = this.tele[i];
+        // (el de un enemigo con papel que ha caído, se quita: ya no saltará ni disparará; ver FOE_ROL)
+        if (t.host && t.host.dead) { this.tele.splice(i, 1); continue; }
         t.t -= dt;
         if (t.t <= 0) {
           this.tele.splice(i, 1);
@@ -3565,6 +3777,7 @@
       }
       if (this.save.settings.hpBars !== false) this.drawFoeBars(ctx, list, cx, cy); // (encima de los personajes y del decorado: no las tapa nada; Ajustes → Gráficos: Mostrar barras de vida)
       this.drawVaultBars(ctx, cx, cy); // (y la de apertura de los cofres malditos)
+      this.drawRoles(ctx, list, cx, cy); // (y los símbolos de los enemigos con papel: FOE_ROL)
       this.drawScouter(ctx, list, cx, cy); // (y las marcas del Scouter Saiyan en élites y jefes)
       this.drawStuns(ctx, list, cx, cy); this.drawPotclean(ctx, cx, cy); this.drawSylph(ctx, cx, cy); this.drawZeus(ctx, cx, cy); // (los aturdidos, Potclean, Sylph y Zeus)
       // proyectiles del jugador (cada uno lo dibuja su perfil de ataque, js/attacks.js) y los efectos de sus técnicas; y
@@ -4206,7 +4419,8 @@
       if (!e.foe || !e.set) return;
       const set = e.set, K = FOE.scale, x = Math.round((e.x - cx) * this.rs) / this.rs;
       // (rebotando, por el Gear 5: dos botes, el segundo más bajo; su mancha se queda en el suelo)
-      const bu = e.bounce !== undefined ? (this.time - e.bounce) / GEAR5.hopT : 1, hop = bu < 1 ? GEAR5.hop * Math.abs(Math.sin(bu * Math.PI * 2)) * (bu < 0.5 ? 1 : 0.45) : 0;
+      // (y saltando hacia ti, un enemigo de salto: e.hop, ver leapTick; si cae en pleno salto, se queda en el suelo)
+      const bu = e.bounce !== undefined ? (this.time - e.bounce) / GEAR5.hopT : 1, hop = (bu < 1 ? GEAR5.hop * Math.abs(Math.sin(bu * Math.PI * 2)) * (bu < 0.5 ? 1 : 0.45) : 0) + (e.dead ? 0 : e.hop || 0);
       const y = Math.round((e.y - hop - cy) * this.rs) / this.rs;
       const rs = this.foeRsOf(e.type); // (la de sus fotogramas preparados: tras cambiar el tamaño de la ventana, la anterior un rato)
       const fade = e.dead ? clamp((e.deadDur - e.deadT) / 0.35, 0, 1) : 1;
@@ -4217,8 +4431,43 @@
       // (y Amaterasu, del Mangekyō Sharingan: oscurecido, parpadeando)
       // (y sangrando, por Enma: un parpadeo rojo)
       const bleeding = e.bleed && e.bleed.host === e && e.bleed.t < e.bleed.life;
-      const tint = e.dead ? null : e.amaT > this.time && Math.floor(this.time * 8) % 2 ? AMAT.tint : e.burnT > this.time && Math.floor(this.time * 8) % 2 ? FOE_BURN : bleeding && Math.floor(this.time * 6) % 2 ? BLEED.tint : null;
+      // (y recién curado por un enemigo de cura: un parpadeo verde, FOE_HEAL)
+      const tint = e.dead ? null : e.amaT > this.time && Math.floor(this.time * 8) % 2 ? AMAT.tint : e.burnT > this.time && Math.floor(this.time * 8) % 2 ? FOE_BURN : bleeding && Math.floor(this.time * 6) % 2 ? BLEED.tint : this.time - e.healT < 0.5 && Math.floor(this.time * 10) % 2 ? FOE_HEAL : null;
       SS.Anim.draw(ctx, set, SS.Anim.frame(set, name, t), x, y, e.face, { rs, scale: K, flash: e.flash > 0.02, alpha: fade, outline: this.foeOutline(rs), exact: rs === this.rs, tint });
+      if (!e.dead && e.shield > 0 && e.shieldT > this.time) this.drawShield(ctx, e, x, y); // (su escudo, encima)
+    }
+    // La burbuja del escudo de un enemigo (SHIELD; se lo pone un enemigo de escudo, FOE_ROL.escudo), alrededor de su
+    // cuerpo (x, y: sus pies en la pantalla, en px del juego): una imagen ya hecha a la resolución de ahora y a su alto
+    // (shieldImg), que crece al ponerse, late un poco y parpadea antes de acabarse
+    drawShield(ctx, e, x, y) {
+      const T = this.time, left = e.shieldT - T, H = e.set ? this.auraH(e.set) : 40;
+      if (left < SHIELD.blink && Math.floor(T * 10) % 2) return;
+      const im = this.shieldImg(H), u = clamp((T - (e.shieldIn || 0)) / SHIELD.in, 0, 1), sc = (SHIELD.pop + (1 - SHIELD.pop) * ease(u)) * (1 + 0.03 * Math.sin(T * 6 + e.x));
+      const w = im.gw * sc, h = im.gh * sc;
+      ctx.save(); ctx.globalAlpha = 0.55 + 0.35 * (e.shield / (e.shieldMax || 1));
+      ctx.drawImage(im, x - w / 2, y - H * 0.5 - h / 2, w, h);
+      ctx.restore();
+    }
+    shieldImg(H) {
+      const rs = this.rs, hh = Math.round(H), k = rs * 1000 + hh, C = this._shImg || (this._shImg = {}); // (k: a esta resolución y a este alto)
+      if (C[k]) return C[k];
+      const rx = SHIELD.rx, ry = Math.max(14, hh * 0.56), W = Math.ceil((rx * 2 + 4) * rs), Hc = Math.ceil((ry * 2 + 4) * rs), c = document.createElement('canvas');
+      c.width = W; c.height = Hc;
+      const x = c.getContext('2d'), [r, g, b] = hexRgb(SHIELD.c);
+      x.scale(rs, rs);
+      const cx = W / rs / 2, cy = Hc / rs / 2;
+      x.save(); x.translate(cx, cy); x.scale(1, ry / rx);
+      const gr = x.createRadialGradient(0, 0, rx * 0.2, 0, 0, rx);
+      gr.addColorStop(0, 'rgba(' + r + ',' + g + ',' + b + ',0.04)'); gr.addColorStop(0.75, 'rgba(' + r + ',' + g + ',' + b + ',0.16)'); gr.addColorStop(1, 'rgba(' + r + ',' + g + ',' + b + ',0.42)');
+      x.fillStyle = gr; x.beginPath(); x.arc(0, 0, rx, 0, TAU); x.fill();
+      x.restore();
+      x.lineWidth = Math.max(1 / rs, 0.7); x.strokeStyle = SHIELD.rim; x.globalAlpha = 0.9;
+      x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, TAU); x.stroke();
+      // un brillo arriba a la izquierda
+      x.globalAlpha = 0.85; x.lineWidth = Math.max(1 / rs, 1.1); x.strokeStyle = '#ffffff';
+      x.beginPath(); x.ellipse(cx, cy, rx * 0.72, ry * 0.8, 0, Math.PI * 1.1, Math.PI * 1.45); x.stroke();
+      c.gw = W / rs; c.gh = Hc / rs;
+      return (C[k] = c);
     }
     // Las manchas del suelo de los enemigos (roja; dorada, los élite), todas de una vez antes que los personajes y el
     // decorado: una imagen ya hecha por color (foeShadow), no una elipse que trazar en cada uno (28-11-2026, para que no
@@ -4260,16 +4509,32 @@
         if (f > 0) { ctx.fillStyle = '#ff3048'; ctx.fillRect(x, y, f, H); ctx.fillStyle = '#ff9aa6'; ctx.fillRect(x, y, f, 1); ctx.fillStyle = '#a8122a'; ctx.fillRect(x, y + H - 1, f, 1); }
       }
     }
+    // Los símbolos de los enemigos con papel (ROL_ICON; FOE_ROL): encima de la cabeza, por encima de su barra de vida
+    // (aunque aún no la lleven) y de la rayita de su escudo, en píxeles enteros de la pantalla. Al usar su papel, se
+    // enciende un momento (más claro, parpadeando). Siempre, aunque estén ocultas las barras de vida
+    drawRoles(ctx, list, cx, cy) {
+      const rs = this.rs, snap = (v) => Math.round(v * rs) / rs, T = this.time;
+      for (const it of list) {
+        const e = it.o; if (it.k !== 1 || !e.rol || e.dead || !e.set) continue;
+        const set = e.set;
+        if (set._barTop === undefined) { const f = SS.Anim.frame(set, 'idle', 0); set._barTop = f && f.ay ? (f.ay / set.k) * FOE.scale : 44; }
+        const lit = T - e.rolT < 0.45 && Math.floor(T * 12) % 2, im = rolIcon(e.rol, rs, lit);
+        ctx.drawImage(im, snap(e.x - cx - im.gw / 2), snap(e.y - (e.hop || 0) - cy - set._barTop - FOE.bar.gap - 4) - im.gh, im.gw, im.gh);
+      }
+    }
     drawFoeBars(ctx, list, cx, cy) {
       const rs = this.rs, px = 1 / rs, snap = (v) => Math.round(v * rs) / rs;
       const h = Math.max(2, Math.round(rs * FOE.bar.h)) / rs, bars = [];
       for (const it of list) {
         const e = it.o;
-        if (it.k !== 1 || !e.foe || e.boss || e.dead || !(e.hp > 0 && e.hp < e.hpMax) || !e.set) continue;
+        // (también los que tienen escudo, aunque estén enteros: encima de su barra, una rayita celeste con lo que le queda
+        // al escudo; ver FOE_ROL.escudo)
+        const sh = e.shield > 0 && e.shieldT > this.time ? e.shield / (e.shieldMax || 1) : 0;
+        if (it.k !== 1 || !e.foe || e.boss || e.dead || !(e.hp > 0 && (e.hp < e.hpMax || sh)) || !e.set) continue;
         const set = e.set;
         if (set._barTop === undefined) { const f = SS.Anim.frame(set, 'idle', 0); set._barTop = f && f.ay ? (f.ay / set.k) * FOE.scale : 44; }
         const w = e.elite ? FOE.bar.wElite : FOE.bar.w;
-        bars.push({ x: snap(e.x - cx - w / 2), y: snap(e.y - cy - set._barTop - FOE.bar.gap) - h, w, k: e.hp / e.hpMax, elite: e.elite, tp: e.tipos });
+        bars.push({ x: snap(e.x - cx - w / 2), y: snap(e.y - (e.hop || 0) - cy - set._barTop - FOE.bar.gap) - h, w, k: e.hp / e.hpMax, elite: e.elite, tp: e.tipos, sh });
       }
       if (!bars.length) return;
       // sus tipos (tabla de tipos): un cuadradito de su color por tipo a la izquierda de la barra, el principal primero,
@@ -4291,6 +4556,9 @@
         for (const b of bars) if (b.elite === elite) ctx.fillRect(b.x, b.y, Math.max(px, snap(b.w * b.k)), h);
       }
       for (const p of pips) { ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, ts, ts); }
+      // los escudos: su rayita, justo encima de la barra
+      ctx.globalAlpha = 1;
+      for (const b of bars) if (b.sh) { const y = b.y - 2 * px - h; ctx.fillStyle = 'rgba(8,24,40,0.8)'; ctx.fillRect(b.x - px, y - px, b.w + 2 * px, h + 2 * px); ctx.fillStyle = SHIELD.c; ctx.fillRect(b.x, y, Math.max(px, snap(b.w * b.sh)), h); }
       ctx.restore();
     }
     // Jefe, con su hoja de animación ('boss:<id>', pixel art en 8 direcciones): en la dirección en la que mira (look),
@@ -4351,21 +4619,28 @@
       ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, TAU); ctx.fill();
       ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x - 0.8, y - 0.8, 1.6, 0, TAU); ctx.fill();
     }
-    // Avisos en el suelo: borde rojo parpadeante + relleno que se va llenando hasta que golpea
+    // Avisos en el suelo: borde rojo parpadeante + relleno que se va llenando hasta que golpea. Los de los enemigos con
+    // papel (el círculo del salto y la trayectoria del rayo; FOE_ROL), del color de su tipo (t.col)
     drawTele(ctx, t, cx, cy) {
       if (!t.tMax || !['circle', 'line'].includes(t.type)) return;
-      const k = 1 - t.t / t.tMax, blink = Math.floor(this.realTime * 12) % 2, fill = '#ff2a2a', edge = blink ? '#ff4a4a' : '#ffe0e0';
+      if (t.col && !t.edge) t.edge = [lightHex(t.col, 0.25), lightHex(t.col, 0.85)];
+      const k = 1 - t.t / t.tMax, blink = Math.floor(this.realTime * 12) % 2, fill = t.col || '#ff2a2a', edge = t.edge ? t.edge[blink] : blink ? '#ff4a4a' : '#ffe0e0';
+      // (los de color, más marcados: con un contorno oscuro por fuera y el borde de 2 px, para que se vean sobre cualquier
+      // suelo también los de los tipos de colores apagados, como Normal o Tierra)
+      const C = !!t.col, dk = '#120818';
       if (t.type === 'circle') {
         const r = Math.round(t.r), X = Math.round(t.x - cx), Y = Math.round(t.y - cy), ri = Math.max(1, Math.round(r * k));
-        ctx.globalAlpha = 0.18 + k * 0.16; ctx.drawImage(FX.circ(r, fill), X - r - 1, Y - r - 1);
-        ctx.globalAlpha = 0.38; ctx.drawImage(FX.circ(ri, fill), X - ri - 1, Y - ri - 1);
-        ctx.globalAlpha = 1; ctx.drawImage(FX.ring(r, 1, edge), X - r - 1, Y - r - 1);
+        ctx.globalAlpha = (C ? 0.24 : 0.18) + k * (C ? 0.2 : 0.16); ctx.drawImage(FX.circ(r, fill), X - r - 1, Y - r - 1);
+        ctx.globalAlpha = C ? 0.5 : 0.38; ctx.drawImage(FX.circ(ri, fill), X - ri - 1, Y - ri - 1);
+        if (C) { ctx.globalAlpha = 0.6; ctx.drawImage(FX.ring(r + 1, 1, dk), X - r - 2, Y - r - 2); }
+        ctx.globalAlpha = 1; ctx.drawImage(FX.ring(r, C ? 2 : 1, edge), X - r - 1, Y - r - 1);
       } else if (t.type === 'line') {
         ctx.save(); ctx.translate(Math.round(t.x - cx), Math.round(t.y - cy)); ctx.rotate(Math.atan2(t.y2 - t.y, t.x2 - t.x));
-        const L = Math.hypot(t.x2 - t.x, t.y2 - t.y);
-        ctx.fillStyle = fill; ctx.globalAlpha = 0.2 + k * 0.16; ctx.fillRect(0, -t.w / 2, L, t.w);
-        ctx.globalAlpha = 0.38; ctx.fillRect(0, -t.w / 2, L * k, t.w);
-        ctx.globalAlpha = 1; ctx.fillStyle = edge; ctx.fillRect(0, -t.w / 2, L, 1); ctx.fillRect(0, t.w / 2 - 1, L, 1); ctx.fillRect(L - 1, -t.w / 2, 1, t.w);
+        const L = Math.hypot(t.x2 - t.x, t.y2 - t.y), e = C ? 1.5 : 1;
+        ctx.fillStyle = fill; ctx.globalAlpha = (C ? 0.26 : 0.2) + k * (C ? 0.2 : 0.16); ctx.fillRect(0, -t.w / 2, L, t.w);
+        ctx.globalAlpha = C ? 0.5 : 0.38; ctx.fillRect(0, -t.w / 2, L * k, t.w);
+        if (C) { ctx.globalAlpha = 0.55; ctx.fillStyle = dk; ctx.fillRect(0, -t.w / 2 - 1, L + 1, 1); ctx.fillRect(0, t.w / 2, L + 1, 1); ctx.fillRect(L, -t.w / 2 - 1, 1, t.w + 2); }
+        ctx.globalAlpha = 1; ctx.fillStyle = edge; ctx.fillRect(0, -t.w / 2, L, e); ctx.fillRect(0, t.w / 2 - e, L, e); ctx.fillRect(L - e, -t.w / 2, e, t.w);
         ctx.restore();
       }
     }
@@ -4510,11 +4785,56 @@
         case 'ring': { const r = Math.round(f.r0 + (f.r1 - f.r0) * k); ctx.globalAlpha = 1 - k; ctx.drawImage(FX.ring(r, f.w || 2, f.c), Math.round(f.x - r - 1 - cx), Math.round(f.y - r - 1 - cy)); ctx.globalAlpha = 1; break; }
         // un rayo de luz que se apaga y se estrecha (el aliento de Shenron): de (x, y) a (x2, y2), de w px, de color c con
         // el centro casi blanco
+        // (el de los enemigos de rayo, FOE_ROL.rayo: del color de su tipo, con el centro de ese color más claro, `core`, y un
+        // halo más ancho de su color claro, `glow`, que tiembla un poco)
         case 'rayo': {
-          const L = Math.hypot(f.x2 - f.x, f.y2 - f.y), w = f.w * (1 - k * 0.6);
+          const L = Math.hypot(f.x2 - f.x, f.y2 - f.y);
           ctx.save(); ctx.translate(Math.round(f.x - cx), Math.round(f.y - cy)); ctx.rotate(Math.atan2(f.y2 - f.y, f.x2 - f.x));
+          if (f.glow) {
+            // (el de un enemigo: entero el primer 40 % de su vida y luego se estrecha y se apaga; con un contorno oscuro
+            // para que se vea sobre cualquier suelo)
+            const a = k < 0.4 ? 1 : (1 - k) / 0.6, w = f.w * (k < 0.4 ? 1 : 1 - ((k - 0.4) / 0.6) * 0.7), g = w * (2.2 + 0.3 * Math.sin(f.t * 60));
+            ctx.globalAlpha = 0.35 * a; ctx.fillStyle = f.glow; ctx.fillRect(0, -g / 2, L, g);
+            ctx.globalAlpha = 0.5 * a; ctx.fillStyle = '#120818'; ctx.fillRect(0, -w / 2 - 1, L, w + 2);
+            ctx.globalAlpha = 0.95 * a; ctx.fillStyle = f.c; ctx.fillRect(0, -w / 2, L, w);
+            ctx.globalAlpha = a; ctx.fillStyle = f.core; ctx.fillRect(0, -w * 0.22, L, w * 0.44);
+            ctx.restore(); break;
+          }
+          const w = f.w * (1 - k * 0.6);
           ctx.globalAlpha = 0.5 * (1 - k); ctx.fillStyle = f.c; ctx.fillRect(0, -w / 2, L, w);
-          ctx.globalAlpha = 0.95 * (1 - k); ctx.fillStyle = '#fffbe0'; ctx.fillRect(0, -w / 6, L, w / 3);
+          ctx.globalAlpha = 0.95 * (1 - k); ctx.fillStyle = f.core || '#fffbe0'; ctx.fillRect(0, -w / 6, L, w / 3);
+          ctx.restore(); break;
+        }
+        // el escudo que pone un enemigo de escudo (FOE_ROL.escudo): un hilo de luz celeste de él a su compañero, que se apaga
+        case 'enlace': {
+          const o = f.host; if (!o || o.dead) break;
+          const x0 = f.x - cx, y0 = f.y - cy, x1 = o.x - cx, y1 = o.y - cy - 16;
+          ctx.save(); ctx.lineCap = 'round';
+          for (const [lw, a, c] of [[2.4, 0.35, f.c], [0.9, 0.95, '#ffffff']]) { ctx.globalAlpha = a * (1 - k); ctx.lineWidth = lw; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+          ctx.restore(); break;
+        }
+        // la cura de un enemigo de cura (FOE_ROL.cura) en un compañero: cruces verdes que suben de su cuerpo y se apagan
+        case 'cura': {
+          const o = f.host; if (o && !o.dead) { f.x = o.x; f.y = o.y; }
+          const x = f.x - cx, y = f.y - cy, h = PX.hash2;
+          ctx.save();
+          for (let i = 0; i < 4; i++) {
+            const d = h(i, 1, 57) * 0.35, u = clamp((k - d) / (1 - d), 0, 1); if (u <= 0) continue;
+            const px = Math.round(x + (h(i, 2, 57) * 2 - 1) * 8), py = Math.round(y - 10 - h(i, 3, 57) * 14 - u * 14), s = i % 2 ? 1 : 1.5;
+            ctx.globalAlpha = 1 - u * u;
+            ctx.fillStyle = '#0e3a14'; ctx.fillRect(px - s - 0.5, py - s / 3 - 0.5, 2 * s + 1, (2 * s) / 3 + 1); ctx.fillRect(px - s / 3 - 0.5, py - s - 0.5, (2 * s) / 3 + 1, 2 * s + 1);
+            ctx.fillStyle = '#6dff8a'; ctx.fillRect(px - s, py - s / 3, 2 * s, (2 * s) / 3); ctx.fillRect(px - s / 3, py - s, (2 * s) / 3, 2 * s);
+          }
+          ctx.restore(); break;
+        }
+        // un escudo que se rompe: trozos celestes que salen despedidos y se apagan
+        case 'escudoRoto': {
+          const x = f.x - cx, y = f.y - cy;
+          ctx.save(); ctx.globalAlpha = 1 - k;
+          for (let i = 0; i < 8; i++) {
+            const a = f.a0 + (i * TAU) / 8, r = 9 + k * 14, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * 1.3 + k * k * 6;
+            ctx.fillStyle = i % 2 ? SHIELD.c : SHIELD.rim; ctx.fillRect(px - 1, py - 1, 2, 2);
+          }
           ctx.restore(); break;
         }
         // partes de las técnicas (rayos, círculos, meteoritos, impactos…): las dibuja su perfil (js/attacks.js)

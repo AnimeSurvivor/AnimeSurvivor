@@ -947,6 +947,30 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     otros 3 perfiles de enemigo sin diseño, Onda, Rayo y Meteorito individual, repartidos por turnos o fijos en la
     ficha, `foeSkill`, y los que tenían uno solo golpeaban cuerpo a cuerpo; se quitaron y desde entonces **todos los
     que tienen técnica a distancia lanzan el Tirador**.)
+  - **Enemigos con papel** (desde el 11-12-2026, a petición: `FOE_ROL` en `js/game.js`): algunos de los que salen
+    llevan uno de cuatro papeles, con **su símbolo encima de la cabeza** (pixel art de 9 px, `ROL_ICON`, por encima de
+    la barra de vida y siempre a la vista; se enciende un momento al usarlo). Los que tienen papel no lanzan el Tirador.
+    Cada papel sale desde su minuto, con probabilidad `p[0] + p[1] × minuto` (como mucho `pMax`) y como mucho
+    `max[0] + max[1] × minuto` vivos a la vez (hasta `max[2]`); los números los eligió Claude:
+    - **Escudo** (escudo celeste; desde el minuto 1,5, 3,5 %, hasta 6 a la vez): se queda atrás (a 70-125 px) y cada
+      5-7 s pone a hasta 3 compañeros a menos de 120 px (antes los élite y los más cercanos a ti) un **escudo** del 50 %
+      de su vida máxima durante 8 s, que se lleva los golpes antes que la vida (`hitEnemy`; un golpe que se lleva entero
+      sale en celeste). Se ve una burbuja celeste alrededor (`drawShield`), que parpadea su último segundo y medio, y una
+      rayita celeste encima de su barra de vida; al romperse, trozos y un anillo (`shieldBreak`). Ni a sí mismo ni a los jefes.
+    - **Cura** (cruz verde; desde el minuto 2, 3,5 %, hasta 6): también atrás; cada 4-6 s, si algún compañero a menos de
+      100 px tiene menos del 90 % de su vida, suelta una onda verde que devuelve el 30 % de su vida máxima a todos ellos
+      (parpadean en verde y les suben cruces). Ni a sí mismo ni a los jefes.
+    - **Salto** (flecha naranja hacia abajo; desde el minuto 0,75, 4,5 %, hasta 10): si estás a 45-165 px y en pantalla,
+      cada 4,5-6,5 s se agacha 0,4 s y salta hacia donde estabas (0,55 s de vuelo, 30 px de alto). **El círculo** (24 px
+      de radio) sale en el suelo en cuanto se agacha y se va llenando hasta que cae; si sigues dentro, ×1,4 de su daño.
+      Si le aturden o le atrapan antes de saltar, no salta.
+    - **Rayo** (rayo amarillo; desde el minuto 1, 4 %, hasta 8): guarda las distancias (85-150 px) y cada 4,5-6,5 s, a
+      menos de 200 px, **marca la trayectoria** hacia donde estás (una franja de 9 px de ancho y hasta 260 px, que paran
+      los edificios) durante 0,9 s; luego dispara por ella (×1,3 de su daño si estás dentro). No cambia de dirección: se
+      esquiva apartándose.
+    - **Los saltos y los rayos son de su tipo** (tabla de tipos, `hurtPlayer`) **y de su color** (`SS.TIPOS[…].dot`; el
+      cuerpo del rayo, `color`): el círculo y la franja, con un contorno oscuro y el borde de 2 px para que se vean sobre
+      cualquier suelo (`drawTele`, `t.col`). Los élite usan su papel algo más a menudo (×0,75 de espera).
   - **Qué personajes salen:** no todos a la vez, sino un **grupo de 8** (`FOE.roster`) con su hoja descargada y
     preparada. Cada 75 s (`FOE.rotate`) entran 2 nuevos y, en cuanto están listos, se retiran los 2 más antiguos (dejan
     de salir; los que quedan vivos siguen). Los nuevos se eligen por rareza: al empezar solo Comunes y Raros; los
