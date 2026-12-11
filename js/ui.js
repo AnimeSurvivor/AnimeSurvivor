@@ -535,7 +535,8 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
-    { ic: 'j_frenesi', t: '¡Llegan el Ataque, el Ataque Mágico y las técnicas pasivas!', p: 'El Daño de cada personaje se divide en dos estadísticas: el Ataque, para las técnicas físicas, y el Ataque Mágico, para las mágicas. Cada técnica tiene ahora su categoría, Física o Mágica, que verás junto a su tipo, y no depende de él: un ataque de Fuego puede ser físico, como Diable Jambe, o mágico, como Amaterasu. Sakura o Luffy tienen mucho Ataque; Gojo o Itachi, mucho Ataque Mágico, y Goku, los dos iguales: elige las técnicas que mejor encajen con tu personaje. Los rangos, las voluntades y todo lo que daba más daño suben los dos. Y al subir de nivel pueden salir cuatro técnicas pasivas para cualquier personaje, que ocupan un hueco de tu build y lo mejoran mientras las llevas, hasta el nivel 5: Impulso (más velocidad), Robustez (menos daño recibido), Concentración (más Ataque Mágico) y Frenesí (más Ataque).' },
+    { ic: 'v_voluntad', t: '¡Voluntades 2.0: ahora son 43!', p: 'Con el Ataque Mágico llegan 24 voluntades nuevas: ya hay seis que suben cada estadística, y el Ataque y el Ataque Mágico van por separado, como Disciplina Marcial (más Ataque) o Despertar Espiritual (más Ataque Mágico). Cada personaje tiene una voluntad innata nueva, pensada para su forma de combatir. La que despiertes con un Sello de Voluntad es su voluntad adquirida, y puedes cambiar entre la innata y la adquirida gratis cuando quieras desde su ficha.' },
+    { ic: 'j_frenesi', t: '¡Llegan el Ataque, el Ataque Mágico y las técnicas pasivas!', p: 'El Daño de cada personaje se divide en dos estadísticas: el Ataque, para las técnicas físicas, y el Ataque Mágico, para las mágicas. Cada técnica tiene ahora su categoría, Física o Mágica, que verás junto a su tipo, y no depende de él: un ataque de Fuego puede ser físico, como Diable Jambe, o mágico, como Amaterasu. Sakura o Luffy tienen mucho Ataque; Gojo o Itachi, mucho Ataque Mágico, y Goku, los dos iguales: elige las técnicas que mejor encajen con tu personaje. Los rangos y todo lo que daba más daño suben los dos. Y al subir de nivel pueden salir cuatro técnicas pasivas para cualquier personaje, que ocupan un hueco de tu build y lo mejoran mientras las llevas, hasta el nivel 5: Impulso (más velocidad), Robustez (menos daño recibido), Concentración (más Ataque Mágico) y Frenesí (más Ataque).' },
     { ic: 'i_skull', t: 'Más oleadas y enemigos más rápidos', p: 'Ahora llega una oleada cada 2 minutos. Las de los minutos 6, 12, 18 y 24 siguen siendo las grandes, un anillo de enemigos a tu alrededor; las de en medio son hordas en fila que entran por un lado de la pantalla o por dos lados a la vez, y una flecha roja en el borde te avisa de por dónde vienen. Los enemigos se mueven un 20 % más rápido. Y las técnicas de Proyectil recto cambian: se detienen en el primer enemigo al que golpean, en el nivel 4 atraviesan a 1 enemigo y en el nivel 5, a 3.' },
     { ic: 'i_maestria', t: 'Tres dificultades y la Maestría', p: 'Elige la dificultad en la barra de arriba: Normal, Difícil (×1,5) o Pesadilla (×2). En Difícil, los enemigos y los jefes tienen un 50 % más de vida y hacen un 50 % más de daño, y ganas un 50 % más de ShuriKoins; en Pesadilla, el doble de todo. Y llega la Maestría, con su botón al lado: cada personaje sube la suya al jugar con él, un punto por cada 6 enemigos derrotados y 25 por cada minuto aguantado (también ×1,5 y ×2). A los 10.000 puntos gana la Foto de maestría (su cara como foto de tu cuenta), a los 25.000 el Título de maestro, a los 50.000 el Marco de maestría, dorado, y a los 100.000 el Aura de maestro, que le acompaña en la partida. Tus partidas de antes ya cuentan.' },
     { ic: 'i_reto', t: '¡Llega el Desafío semanal!', p: 'Cada semana, todos juegan la misma partida: el mismo personaje prestado, sin mejoras, el mismo mapa toda la partida y las mismas condiciones, un clima que potencia unos tipos y debilita los demás y una regla especial. Aguanta 10 minutos y ganas 10 llaves legendarias. Solo hay un intento por semana, y se gasta al empezar. Lo encontrarás con el calendario de la barra de arriba, y su ranking, en Récords.' },
@@ -1650,35 +1651,53 @@
   // sin las cifras (las tarjetas de la ventana)
   function willModsHtml(V, short) {
     if (!V.up) return `<span class="w-eq">${short ? 'Neutral' : 'Sin cambios en sus estadísticas'}</span>`;
-    // (en las tarjetas, short, el nombre corto si lo tiene: «Ataques», el Ataque y el Ataque Mágico; 11-12-2026)
+    // (en las tarjetas, short, el nombre corto si lo tiene: «At. Mágico»; 11-12-2026)
     const one = (k, s) => `<span class="${s > 0 ? 'w-up' : 'w-dn'}"><i>${s > 0 ? '▲' : '▼'}</i><span>${(short && SS.WILL_STATS[k].short) || SS.WILL_STATS[k].name}</span>${short ? '' : `<b>${SS.willAmount(k, s)}</b>`}</span>`;
     return one(V.up, 1) + one(V.down, -1);
   }
   // (Hasta la noche del 10-12-2026, cada voluntad llevaba su emoji delante del nombre, willEmo: en la ficha, en la ventana
   // para cambiarla, en el aviso al cambiarla y en la pausa. Se quitaron todos a petición; el `emoji` sigue en sus datos)
-  // En la ficha, bajo el rango: su voluntad (la que tiene, o la innata si no es suyo), qué sube y qué baja, su frase y,
-  // si es suyo, el botón para cambiarla con un Sello de Voluntad («✦ Cambiar voluntad», con los sellos que tienes)
+  // En la ficha, bajo el rango: su voluntad activa (la innata, si no es suyo), qué sube y qué baja y su frase. Si es suyo
+  // (Voluntades 2.0, 11-12-2026), debajo, su innata y su adquirida, una al lado de la otra: la que no está activa se activa
+  // gratis con un toque (Save.useWill); y el botón para despertar otra con un Sello de Voluntad («✦ Cambiar voluntad»,
+  // con los sellos que tienes)
   function colWillHtml(id, owned) {
-    const wid = Save.willOf(id), V = SS.VOL[wid], innate = wid === SS.willInnate(id);
-    return `<div class="cd-will"><div class="cw-h"><img class="cw-emb" src="assets/tienda/voluntad/voluntad.png" alt="" draggable="false"><small>${owned ? 'Voluntad' : 'Voluntad innata'}</small></div>
-      <div class="cw-name"><b>${V.name}</b>${owned && innate ? '<em class="cw-tag">Innata</em>' : ''}</div>
+    const wid = Save.willOf(id), V = SS.VOL[wid], inn = SS.willInnate(id), adq = owned ? Save.willAdq(id) : null;
+    const src = (k, w, name) => `<button class="cw-s${w === wid ? ' on' : ''}"${w ? ` data-ws="${w}"` : ' disabled'}${w && w !== wid ? ' title="Activar gratis"' : ''}><small>${k}</small><b>${name}</b></button>`;
+    return `<div class="cd-will"><div class="cw-h"><img class="cw-emb" src="assets/tienda/voluntad/voluntad.png" alt="" draggable="false"><small>${owned ? 'Voluntad activa' : 'Voluntad innata'}</small></div>
+      <div class="cw-name"><b>${V.name}</b>${owned ? `<em class="cw-tag${wid === inn ? '' : ' adq'}">${wid === inn ? 'Innata' : 'Adquirida'}</em>` : ''}</div>
       <div class="cw-mods">${willModsHtml(V)}</div>
       <span class="cw-d">${V.desc}</span>
-      ${owned ? `<button class="btn cw-btn" id="ch-will"><i class="cw-star">✦</i><span>Cambiar voluntad</span><span class="cw-n">${ic('v_sello')}<b>×${fmt(Save.sellos())}</b></span></button>` : ''}</div>`;
+      ${owned ? `<div class="cw-src">${src('Innata', inn, SS.VOL[inn].name)}${src('Adquirida', adq, adq ? SS.VOL[adq].name : 'Ninguna')}</div>
+      <button class="btn cw-btn" id="ch-will"><i class="cw-star">✦</i><span>Cambiar voluntad</span><span class="cw-n">${ic('v_sello')}<b>×${fmt(Save.sellos())}</b></span></button>` : ''}</div>`;
   }
-  // Ventana para cambiarla: a la izquierda, las 19 (la actual, «Actual»; la innata, «Innata»; las que no se pueden
-  // elegir, apagadas, con el porqué al pasar el ratón); a la derecha, cómo quedan sus estadísticas con la elegida (antes
-  // → después, o «Sin cambios»), la actual y la nueva, su frase y el botón, que gasta un sello (sin sellos, lleva a la
-  // Tienda). Elegir otra solo rehace la derecha (la lista no se mueve)
+  // activa gratis su voluntad innata o su adquirida (wid) y rehace la pantalla
+  function willUse(id, wid) {
+    const r = Save.useWill(id, wid);
+    if (!r.ok) { toast(r.msg); return false; }
+    SS.Audio.sfx('levelup');
+    toast(`<span>${SS.CHARS[id].short} activa la voluntad</span> <b>${SS.VOL[wid].name}</b>`);
+    refresh();
+    return true;
+  }
+  // Ventana para cambiarla: a la izquierda, las 43 en grupos según la estadística que suben (▲ Vida, ▲ Velocidad…; la
+  // activa, «Activa»; la innata, «Innata»; la adquirida, «Adquirida»; las que no se pueden elegir, apagadas, con el porqué
+  // al pasar el ratón); a la derecha, cómo quedan sus estadísticas con la elegida (antes → después, o «Sin cambios»), la
+  // activa y la nueva, su frase y el botón: la innata y la adquirida se activan gratis; otra gasta un sello y pasa a ser la
+  // adquirida (sin sellos, lleva a la Tienda). Elegir otra solo rehace la derecha (la lista no se mueve)
   function willDialog(id) {
-    const ch = SS.CHARS[id], cur = Save.willOf(id), inn = SS.willInnate(id);
+    const ch = SS.CHARS[id], cur = Save.willOf(id), inn = SS.willInnate(id), adq = Save.willAdq(id);
     const card = (X) => {
-      const off = SS.willBlocked(id, X.id), tag = X.id === cur ? '<em class="wv-tag">Actual</em>' : X.id === inn ? '<em class="wv-tag inn">Innata</em>' : '';
-      return `<button class="wv${X.id === cur ? ' cur on' : ''}${off ? ' off' : ''}" data-w="${X.id}"${off ? ` title="${off}"` : ''}>${tag}<b>${X.name}</b><span class="wv-m">${willModsHtml(X, true)}</span></button>`;
+      const off = SS.willBlocked(id, X.id);
+      const tags = (X.id === cur ? '<em class="wv-tag w-act">Activa</em>' : '') + (X.id === inn ? '<em class="wv-tag inn">Innata</em>' : '') + (X.id === adq ? '<em class="wv-tag adq">Adquirida</em>' : '');
+      return `<button class="wv${X.id === cur ? ' cur on' : ''}${off ? ' off' : ''}" data-w="${X.id}"${off ? ` title="${off}"` : ''}>${tags ? `<span class="wv-tags">${tags}</span>` : ''}<b>${X.name}</b><span class="wv-m">${willModsHtml(X, true)}</span></button>`;
     };
+    // (los grupos: uno por estadística, en su orden, y la neutra al final)
+    const groups = SS.WILL_ORDER.map((k) => [`<i>▲</i><span>${SS.WILL_STATS[k].name}</span>`, SS.VOLUNTADES.filter((X) => X.up === k)])
+      .concat([['<span>Neutral</span>', SS.VOLUNTADES.filter((X) => !X.up)]]).filter((g) => g[1].length);
     const m = dialog(`<div class="panel mbox will-box" data-id="${id}">
-      <div class="wd-h"><img class="wd-emb" src="assets/tienda/voluntad/voluntad.png" alt="" draggable="false"><div class="wd-t"><small>Cambiar voluntad</small><h2>${ch.name}</h2><span class="muted">Elige la voluntad que quieres despertar: cada cambio gasta un Sello de Voluntad y dura hasta que la vuelvas a cambiar.</span></div><div class="wd-have" title="Sellos de Voluntad">${ic('v_sello')}<b>×${fmt(Save.sellos())}</b></div></div>
-      <div class="wd-body"><div class="wd-grid">${SS.VOLUNTADES.map(card).join('')}</div><div class="wd-prev"></div></div></div>`);
+      <div class="wd-h"><img class="wd-emb" src="assets/tienda/voluntad/voluntad.png" alt="" draggable="false"><div class="wd-t"><small>Cambiar voluntad</small><h2>${ch.name}</h2><span class="muted">Despertar una voluntad nueva gasta un Sello de Voluntad y sustituye a la adquirida. Cambiar entre la innata y la adquirida es gratis.</span></div><div class="wd-have" title="Sellos de Voluntad">${ic('v_sello')}<b>×${fmt(Save.sellos())}</b></div></div>
+      <div class="wd-body"><div class="wd-grid">${groups.map(([h, L]) => `<div class="wd-gh">${h}</div>${L.map(card).join('')}`).join('')}</div><div class="wd-prev"></div></div></div>`);
     const prev = $('.wd-prev', m);
     const show = (wid) => {
       $$('.wv', m).forEach((b) => b.classList.toggle('on', b.dataset.w === wid));
@@ -1692,29 +1711,40 @@
         toast(`<span>${ch.short} despierta la voluntad</span> <b>${SS.VOL[wid].name}</b>`);
         refresh();
       };
+      const use = $('#wd-use', prev); if (use) use.onclick = () => { if (willUse(id, wid)) closeDialog(); };
       const shop = $('#wd-shop', prev); if (shop) shop.onclick = () => { click(); closeDialog(); openScreen('shop', 'sellos'); };
     };
     $$('.wv', m).forEach((b) => (b.onclick = () => { if (b.classList.contains('on')) return; click(); show(b.dataset.w); }));
     show(cur);
+    const on = $('.wv.on', m); if (on) on.scrollIntoView({ block: 'nearest' });
   }
   // La parte derecha de la ventana con la voluntad wid elegida
   function willPrevHtml(id, wid) {
     const st = Save.charState(id), cur = Save.willOf(id), C = SS.VOL[cur], V = SS.VOL[wid], n = Save.sellos();
+    const inn = SS.willInnate(id), adq = Save.willAdq(id);
     const A = SS.willBase(id, st.rank, cur), B = SS.willBase(id, st.rank, wid), why = SS.willBlocked(id, wid);
     // (las siete de la ficha, SS.STATS: desde el 11-12-2026, el Ataque y el Ataque Mágico en vez del Daño)
     const stats = SS.STATS.map(({ id: k, name }) => {
       const a = WILL_FMT[k](A[k]), b = WILL_FMT[k](B[k]), same = a === b;
       return `<div class="${same ? '' : B[k] > A[k] ? 'w-up' : 'w-dn'}"><small>${name}</small><b>${b}</b><span>${same ? 'Sin cambios' : a + ' → ' + b}</span></div>`;
     }).join('');
-    let btn, note = '';
-    if (wid === cur) btn = '<button class="btn wd-go" disabled>Es su voluntad actual</button>';
-    else if (why) { btn = '<button class="btn wd-go" disabled>No disponible</button>'; note = why; }
+    let btn, note = '', note2 = '';
+    if (wid === cur) btn = '<button class="btn wd-go" disabled>Es su voluntad activa</button>';
+    else if (wid === inn || wid === adq) {
+      btn = '<button class="btn green wd-go" id="wd-use"><i class="cw-star">✦</i><span>Activar gratis</span></button>';
+      note = wid === inn ? 'Es su voluntad innata: puedes volver a ella gratis cuando quieras.' : 'Es su voluntad adquirida: puedes volver a ella gratis cuando quieras.';
+    } else if (why) { btn = '<button class="btn wd-go" disabled>No disponible</button>'; note = why; }
     else if (n < 1) { btn = `<button class="btn blue wd-go" id="wd-shop">${ic('v_sello')}<span>Conseguir Sellos en la Tienda</span></button>`; note = 'No tienes Sellos de Voluntad.'; }
-    else { btn = `<button class="btn green wd-go" id="wd-go"><i class="cw-star">✦</i><span>Cambiar voluntad</span><span class="cw-n">${ic('v_sello')}<b>×${fmt(n)}</b></span></button>`; note = n === 1 ? 'Gastarás tu único Sello de Voluntad.' : `Gastarás 1 de tus ${fmt(n)} Sellos de Voluntad.`; }
+    else {
+      btn = `<button class="btn green wd-go" id="wd-go"><i class="cw-star">✦</i><span>Cambiar voluntad</span><span class="cw-n">${ic('v_sello')}<b>×${fmt(n)}</b></span></button>`;
+      note = n === 1 ? 'Gastarás tu único Sello de Voluntad.' : `Gastarás 1 de tus ${fmt(n)} Sellos de Voluntad.`;
+      if (adq) note2 = `Sustituirá a ${SS.VOL[adq].name} como su voluntad adquirida.`;
+    }
     return `<div class="wd-stats">${stats}</div>
-      <div class="wd-cmp"><div class="wd-was"><small>Voluntad actual</small><div class="wd-wn"><b>${C.name}</b></div></div><i class="wd-arrow">→</i><div class="wd-new"><small>Nueva voluntad</small><div class="wd-wn"><b>${V.name}</b></div><div class="cw-mods">${willModsHtml(V)}</div></div></div>
+      <div class="wd-cmp"><div class="wd-was"><small>Voluntad activa</small><div class="wd-wn"><b>${C.name}</b></div></div><i class="wd-arrow">→</i><div class="wd-new"><small>Nueva voluntad</small><div class="wd-wn"><b>${V.name}</b></div><div class="cw-mods">${willModsHtml(V)}</div></div></div>
+      <div class="wd-src"><span><small>Innata</small><b>${SS.VOL[inn].name}</b></span><span><small>Adquirida</small><b>${adq ? SS.VOL[adq].name : 'Ninguna'}</b></span></div>
       <p class="wd-d">${V.desc}</p>
-      ${note ? `<p class="wd-note${why ? ' bad' : ''}">${note}</p>` : ''}
+      ${note ? `<p class="wd-note${why && wid !== cur && wid !== inn && wid !== adq ? ' bad' : ''}">${note}</p>` : ''}${note2 ? `<p class="wd-note">${note2}</p>` : ''}
       <div class="row wd-btns"><button class="btn ghost" id="wd-close">Cerrar</button>${btn}</div>`;
   }
   // Ficha del personaje que se está viendo
@@ -2045,6 +2075,7 @@
     const mb = $('#ch-mae'); if (mb) mb.onclick = () => { click(); openScreen('maestria', { q: ch.short }); }; // (su maestría, 10-12-2026)
     const cm = $('.cd-mae .mae-ics'); if (cm) { const re = () => { cm.innerHTML = maeIcons(id, Save.maestria(id).pts); maeFotoBind(cm, re); }; maeFotoBind(cm, re); }
     const wb = $('#ch-will'); if (wb) wb.onclick = () => { click(); willDialog(id); };
+    for (const b of $$('.cw-s[data-ws]')) b.onclick = () => { if (b.classList.contains('on')) return; click(); willUse(id, b.dataset.ws); };
     for (const b of $$('[data-cpuse]')) b.onclick = () => { click(); pergUse(b.dataset.cpuse, id); };
     for (const b of $$('[data-cpshop]')) b.onclick = () => { click(); openScreen('shop', 'tecnicas:' + b.dataset.cpshop); };
     bindColSkills(document);

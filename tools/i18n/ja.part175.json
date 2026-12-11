@@ -4,8 +4,6 @@
  "{} de Ataque Mágico": "魔法攻撃{}",
  "{} de daño recibido": "被ダメージ{}",
  "Ataque Mágico": "魔法攻撃",
- "Ataque y Ataque Mágico": "攻撃と魔法攻撃",
- "Ataques": "攻撃系",
  "Aumenta la velocidad de movimiento del personaje, permitiéndole desplazarse y esquivar enemigos con mayor facilidad.": "キャラクターの移動速度が上がり、移動や敵の回避がしやすくなる。",
  "Cada rango: +7% vida, ataque y ataque mágico": "ランクごとにHP・攻撃・魔法攻撃+7%",
  "Concentración": "集中",
@@ -13,7 +11,6 @@
  "de Ataque": "攻撃",
  "de Ataque Mágico": "魔法攻撃",
  "Desata la fuerza corporal y el instinto de combate del personaje, aumentando la potencia de todas sus técnicas de categoría Física.": "キャラクターの肉体の力と戦闘本能を解き放ち、物理カテゴリーのすべての技の威力を高める。",
- "El Daño de cada personaje se divide en dos estadísticas: el Ataque, para las técnicas físicas, y el Ataque Mágico, para las mágicas. Cada técnica tiene ahora su categoría, Física o Mágica, que verás junto a su tipo, y no depende de él: un ataque de Fuego puede ser físico, como Diable Jambe, o mágico, como Amaterasu. Sakura o Luffy tienen mucho Ataque; Gojo o Itachi, mucho Ataque Mágico, y Goku, los dos iguales: elige las técnicas que mejor encajen con tu personaje. Los rangos, las voluntades y todo lo que daba más daño suben los dos. Y al subir de nivel pueden salir cuatro técnicas pasivas para cualquier personaje, que ocupan un hueco de tu build y lo mejoran mientras las llevas, hasta el nivel 5: Impulso (más velocidad), Robustez (menos daño recibido), Concentración (más Ataque Mágico) y Frenesí (más Ataque).": "各キャラクターのダメージが2つのステータスに分かれました：物理技に使う「攻撃」と、魔法技に使う「魔法攻撃」です。すべての技にカテゴリー（物理または魔法）が付き、タイプの横に表示されます。カテゴリーはタイプとは関係ありません：火タイプの攻撃でも、悪魔風脚のように物理のものもあれば、天照のように魔法のものもあります。サクラやルフィは攻撃が高く、五条やイタチは魔法攻撃が高く、悟空は両方同じ：キャラクターに合った技を選ぼう。ランク、意志、ダメージを上げていたものはすべて両方を上げます。さらにレベルアップ時に、どのキャラクターにも4つのパッシブ技が出るようになりました。ビルドの枠を1つ使い、装備している間キャラクターを強化します（最大Lv.5）：インパルス（速度アップ）、頑強（被ダメージ減少）、集中（魔法攻撃アップ）、狂乱（攻撃アップ）。",
  "Especialista físico": "物理特化",
  "Especialista mágico": "魔法特化",
  "Estilo de combate": "戦闘スタイル",
@@ -40,5 +37,6 @@
  "Técnica pasiva": "パッシブ技",
  "Técnicas pasivas": "パッシブ技",
  "Usa el Ataque del personaje": "キャラクターの攻撃を使う",
- "Usa el Ataque Mágico del personaje": "キャラクターの魔法攻撃を使う"
+ "Usa el Ataque Mágico del personaje": "キャラクターの魔法攻撃を使う",
+ "El Daño de cada personaje se divide en dos estadísticas: el Ataque, para las técnicas físicas, y el Ataque Mágico, para las mágicas. Cada técnica tiene ahora su categoría, Física o Mágica, que verás junto a su tipo, y no depende de él: un ataque de Fuego puede ser físico, como Diable Jambe, o mágico, como Amaterasu. Sakura o Luffy tienen mucho Ataque; Gojo o Itachi, mucho Ataque Mágico, y Goku, los dos iguales: elige las técnicas que mejor encajen con tu personaje. Los rangos y todo lo que daba más daño suben los dos. Y al subir de nivel pueden salir cuatro técnicas pasivas para cualquier personaje, que ocupan un hueco de tu build y lo mejoran mientras las llevas, hasta el nivel 5: Impulso (más velocidad), Robustez (menos daño recibido), Concentración (más Ataque Mágico) y Frenesí (más Ataque).": "各キャラクターのダメージが2つのステータスに分かれました：物理技に使う「攻撃」と、魔法技に使う「魔法攻撃」です。すべての技にカテゴリー（物理または魔法）が付き、タイプの横に表示されます。カテゴリーはタイプとは関係ありません：火タイプの攻撃でも、悪魔風脚のように物理のものもあれば、天照のように魔法のものもあります。サクラやルフィは攻撃が高く、五条やイタチは魔法攻撃が高く、悟空は両方同じ：キャラクターに合った技を選ぼう。ランクやダメージを上げていたものはすべて両方を上げます。さらにレベルアップ時に、どのキャラクターにも4つのパッシブ技が出るようになりました。ビルドの枠を1つ使い、装備している間キャラクターを強化します（最大Lv.5）：インパルス（速度アップ）、頑強（被ダメージ減少）、集中（魔法攻撃アップ）、狂乱（攻撃アップ）。"
 }

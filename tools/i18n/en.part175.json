@@ -4,8 +4,6 @@
  "{} de Ataque Mágico": "{} Magic Attack",
  "{} de daño recibido": "{} damage taken",
  "Ataque Mágico": "Magic Attack",
- "Ataque y Ataque Mágico": "Attack and Magic Attack",
- "Ataques": "Attacks",
  "Aumenta la velocidad de movimiento del personaje, permitiéndole desplazarse y esquivar enemigos con mayor facilidad.": "Raises the character's movement speed, making it easier to move around and dodge enemies.",
  "Cada rango: +7% vida, ataque y ataque mágico": "Each rank: +7% HP, attack and magic attack",
  "Concentración": "Focus",
@@ -13,7 +11,6 @@
  "de Ataque": "Attack",
  "de Ataque Mágico": "Magic Attack",
  "Desata la fuerza corporal y el instinto de combate del personaje, aumentando la potencia de todas sus técnicas de categoría Física.": "Unleashes the character's physical strength and fighting instinct, raising the power of all their Physical techniques.",
- "El Daño de cada personaje se divide en dos estadísticas: el Ataque, para las técnicas físicas, y el Ataque Mágico, para las mágicas. Cada técnica tiene ahora su categoría, Física o Mágica, que verás junto a su tipo, y no depende de él: un ataque de Fuego puede ser físico, como Diable Jambe, o mágico, como Amaterasu. Sakura o Luffy tienen mucho Ataque; Gojo o Itachi, mucho Ataque Mágico, y Goku, los dos iguales: elige las técnicas que mejor encajen con tu personaje. Los rangos, las voluntades y todo lo que daba más daño suben los dos. Y al subir de nivel pueden salir cuatro técnicas pasivas para cualquier personaje, que ocupan un hueco de tu build y lo mejoran mientras las llevas, hasta el nivel 5: Impulso (más velocidad), Robustez (menos daño recibido), Concentración (más Ataque Mágico) y Frenesí (más Ataque).": "Each character's Damage is split into two stats: Attack, for physical techniques, and Magic Attack, for magic ones. Every technique now has a category, Physical or Magic, shown next to its type, and it doesn't depend on it: a Fire attack can be physical, like Diable Jambe, or magic, like Amaterasu. Sakura or Luffy have lots of Attack; Gojo or Itachi, lots of Magic Attack; and Goku has both equal: pick the techniques that best fit your character. Ranks, Wills and everything that gave more damage raise both. And when you level up, four passive techniques can appear for any character. They take a slot in your build and improve you while you carry them, up to level 5: Impulse (more speed), Toughness (less damage taken), Focus (more Magic Attack) and Frenzy (more Attack).",
  "Especialista físico": "Physical specialist",
  "Especialista mágico": "Magic specialist",
  "Estilo de combate": "Fighting style",
@@ -40,5 +37,6 @@
  "Técnica pasiva": "Passive technique",
  "Técnicas pasivas": "Passive techniques",
  "Usa el Ataque del personaje": "Uses the character's Attack",
- "Usa el Ataque Mágico del personaje": "Uses the character's Magic Attack"
+ "Usa el Ataque Mágico del personaje": "Uses the character's Magic Attack",
+ "El Daño de cada personaje se divide en dos estadísticas: el Ataque, para las técnicas físicas, y el Ataque Mágico, para las mágicas. Cada técnica tiene ahora su categoría, Física o Mágica, que verás junto a su tipo, y no depende de él: un ataque de Fuego puede ser físico, como Diable Jambe, o mágico, como Amaterasu. Sakura o Luffy tienen mucho Ataque; Gojo o Itachi, mucho Ataque Mágico, y Goku, los dos iguales: elige las técnicas que mejor encajen con tu personaje. Los rangos y todo lo que daba más daño suben los dos. Y al subir de nivel pueden salir cuatro técnicas pasivas para cualquier personaje, que ocupan un hueco de tu build y lo mejoran mientras las llevas, hasta el nivel 5: Impulso (más velocidad), Robustez (menos daño recibido), Concentración (más Ataque Mágico) y Frenesí (más Ataque).": "Each character's Damage is split into two stats: Attack, for physical techniques, and Magic Attack, for magic ones. Every technique now has a category, Physical or Magic, shown next to its type, and it doesn't depend on it: a Fire attack can be physical, like Diable Jambe, or magic, like Amaterasu. Sakura or Luffy have lots of Attack; Gojo or Itachi, lots of Magic Attack; and Goku has both equal: pick the techniques that best fit your character. Ranks and everything that gave more damage raise both. And when you level up, four passive techniques can appear for any character. They take a slot in your build and improve you while you carry them, up to level 5: Impulse (more speed), Toughness (less damage taken), Focus (more Magic Attack) and Frenzy (more Attack)."
 }

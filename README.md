@@ -240,22 +240,31 @@ Desde el 09-12-2026 (el sistema que propuso el usuario, con sus valores y sus re
 voluntad**: su mentalidad y su forma de combatir, que **sube una estadística y baja otra**. Datos en
 `js/data/voluntades.js`.
 
-- **18 voluntades y una neutra (Equilibrio)**, válidas para cualquier personaje (`SS.VOLUNTADES`). Cada estadística
-  sube en tres y baja en otras tres. Cuánto (`SS.WILL_STATS`): vida y daño (desde el 11-12-2026, Ataque y Ataque
-  Mágico a la vez) ±10 %, velocidad ±5 puntos, armadura ±1,
+- **42 voluntades y una neutra (Equilibrio)**, válidas para cualquier personaje (`SS.VOLUNTADES`): desde las
+  **Voluntades 2.0** (11-12-2026, a petición, al llegar el Ataque Mágico), todas las combinaciones de las siete
+  estadísticas, seis que suben cada una y seis que la bajan (`SS.willFind(sube, baja)`: la tabla de combinaciones del
+  usuario). Hasta entonces eran 18 y la neutra, con el Daño; las 19 conservan su id y las que movían el Daño ahora mueven
+  el Ataque. Cuánto (`SS.WILL_STATS`): vida, Ataque y Ataque Mágico ±10 %, velocidad ±5 puntos, armadura ±1,
   regeneración ±20 %, crítico ±3 puntos.
-- **Voluntad innata** de cada personaje según su personalidad en el anime (`SS.WILL_INNATE`; las eligió Claude, se
-  pueden cambiar en esa tabla). La que tiene ahora: `d.chars[id].will` en la cuenta o, sin ella, la innata (`SS.willOf`).
+- **Voluntad innata** de cada personaje (`SS.WILL_INNATE`): desde el 11-12-2026, la de la tabla del usuario, que tiene en
+  cuenta si es más físico o más mágico (antes las había elegido Claude). Secre Swallowtail, en su tabla, es Nero.
+- **Innata, adquirida y activa** (Voluntades 2.0): la innata no se pierde nunca; la **adquirida** es la última despertada
+  con un sello (`d.chars[id].will`, `SS.willAdq`); la **activa**, la única que mueve sus estadísticas, es la adquirida
+  salvo que haya vuelto a la innata (`d.chars[id].willInn`, `SS.willOf`). Entre la innata y la adquirida se cambia
+  **gratis** (`Save.useWill`); despertar otra gasta un sello, sustituye a la adquirida y pasa a ser la activa
+  (`Save.setWill`). Las dos, solo fuera de las partidas. Las cuentas de antes: la que despertaron con un sello pasa a ser
+  su adquirida, y sigue activa.
 - Va sobre sus **estadísticas permanentes con el rango** (`SS.willBase`), y lo demás de la partida (Entrenamiento,
-  pasivas, habilidad pasiva) encima: `recalc` en `js/game.js`. El crítico no pasa del 100 % y nada baja de 0. No se puede
-  elegir una cuya penalización no haría nada (`SS.willBlocked`: hoy, las que quitan armadura a los 8 personajes sin
-  armadura).
+  pasivas, habilidad pasiva, técnicas pasivas como Frenesí o Concentración) encima: `recalc` en `js/game.js`. El crítico
+  no pasa del 100 % y nada baja de 0. No se puede elegir una cuya penalización no haría nada (`SS.willBlocked`: hoy, las
+  seis que quitan armadura a los 8 personajes sin armadura).
 - **Sello de Voluntad**: un consumible universal (`d.sellos`) que cambia una vez la voluntad de un personaje por la que se
   elija, sin azar. Se vende en la **Tienda**, debajo de «Tus llaves» (`SS.SELLOS`: suelto, 1.200 ShuriKoins; pack de
   tres, 3.000). Precios orientativos.
-- Se ve y se cambia en la **ficha de la Colección** (bajo el rango: «✦ Cambiar voluntad»), con una ventana que enseña
-  cómo quedan sus estadísticas antes de gastar el sello (`willDialog` en `js/ui.js`). No se cambia en partida; en la
-  pausa se ve la que lleva.
+- Se ve y se cambia en la **ficha de la Colección** (bajo el rango): la activa, y debajo la innata y la adquirida, que
+  se activan con un toque, y «✦ Cambiar voluntad», con una ventana que agrupa las 43 por la estadística que suben y
+  enseña cómo quedan sus estadísticas antes de confirmar (en verde la que sube, en rojo la que baja; `willDialog` en
+  `js/ui.js`). No se cambia en partida; en la pausa se ve la que lleva.
 - Dibujos del usuario en `assets/tienda/voluntad/`: `voluntad.png` (el emblema), `sello.png` (el sello) y
   `sellos-x3.png` (el pack), con sus iconos `*-icono.png` (`v_voluntad`, `v_sello`, `v_pack` en `js/sprites/icons.js`).
 
@@ -365,8 +374,9 @@ nivel. Datos en `js/data/categorias.js` y `js/data/jutsus.js`.
   tipo: un ataque de Fuego puede ser Físico o Mágico. Sus tipos, efectividades, animaciones y niveles no cambian. Daño de
   un golpe: daño de la técnica × el ataque de su categoría (`SS.catMul` en `SS.Weapons.stats`, `js/attacks.js`) × la
   efectividad, y luego críticos, armadura y lo demás, como antes.
-- **Bonus de daño de antes** (rangos +7 %, voluntades de daño, Entrenamiento, pasivas, habilidad pasiva, objetos…): suben
-  los dos (`recalc` en `js/game.js`: `S.atk` y `S.matk`). Lo que no es de una técnica con categoría (los especiales de
+- **Bonus de daño de antes** (rangos +7 %, Entrenamiento, pasivas, habilidad pasiva, objetos…): suben los dos (`recalc`
+  en `js/game.js`: `S.atk` y `S.matk`). Las voluntades, desde las Voluntades 2.0, mueven uno u otro (ver **Voluntades y
+  Sellos de Voluntad**). Lo que no es de una técnica con categoría (los especiales de
   los jefes de grieta, como Rika, Nero o Zeus) usa `S.dmg`, la media de los dos con los mismos bonus.
 - **Técnicas pasivas** (`SS.TEC_PASIVAS`): **Impulso** (+5 % de velocidad por nivel), **Robustez** (−4 % de daño
   recibido por nivel, después de la armadura y los tipos, en `S.dmgIn`), **Concentración** (+7 % de Ataque Mágico por
