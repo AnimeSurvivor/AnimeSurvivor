@@ -834,7 +834,7 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     - En el Santuario Celestial, el Coliseo Final y las grietas (mundos cerrados) no hay mesetas ni charcos.
   - La dificultad sube un escalón cada 2 minutos (`WAVE_T` y `wave()` en `js/game.js`: 1 al empezar, 16 al minuto 30):
     el ritmo de las técnicas de los enemigos y el botín (la vida, el daño y el ritmo de aparición de
-    los enemigos crecen por minuto: ver **Enemigos**). Además, **oleadas** cada 6 minutos y **jefes en el mapa** cada 3
+    los enemigos crecen por minuto: ver **Enemigos**). Además, **oleadas** cada 2 minutos (las grandes, cada 6) y **jefes en el mapa** cada 3
     (ver **Equilibrio de la partida**). (Los jefes por minuto de cada territorio, `bosses`, se quitaron con ellos el
     29-11-2026; ninguno tenía.)
 - **Enemigos: de momento, los personajes de la Colección** (todos los que tienen hoja de animación, **menos el que se
@@ -859,7 +859,7 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     veces y, desde el 01-12-2026, una llave de la Tienda (normal 1 %, rara 0,2 %; ver **Tienda**). (Hasta el 01-12-2026, también un ticket de invocación un 6 % de las veces, `TICKETS.elite`, y los enemigos
     normales un 0,09 %, `TICKETS.foe`; hasta el 21-11-2026, el Pergamino secreto la mitad de las veces.)
   - **Todos atacan cuerpo a cuerpo:** van hacia el jugador (andando con `walk` o corriendo con `run` según su
-    velocidad: 44 px/s × la de su ficha, 40 hasta el 21-11-2026; el jugador va a 64), se paran a 24 px (`FOE.reach`; a 40 px los que llegan por
+    velocidad: 53 px/s × la de su ficha desde el 11-12-2026, un 20 % más rápidos, a petición; 44 hasta entonces y 40 hasta el 21-11-2026; el jugador va a 64), se paran a 24 px (`FOE.reach`; a 40 px los que llegan por
     debajo, para no taparlo) y le dan un **puñetazo** con su animación `punch` cada 1,3 a 1,9 s. El daño llega en el
     fotograma de golpe y solo si sigue a su alcance, así que se puede esquivar. Ya no hacen daño solo por tocarle.
   - **Los de rareza Épica o más tienen además una técnica a distancia: el Tirador** (guarda las distancias y dispara
@@ -939,7 +939,7 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
   - **Enemigos** (`FOE`): salen más (0,35 por segundo al empezar, 3,3 al minuto 10, 7,9 al 25; hasta 160 a la vez),
     con una vida que crece con el minuto en curva (×3,2 al 10, ×7,8 al 20, ×10,5 al 25; antes, un 10 % cada minuto,
     ×17 al 30), un daño que empieza bajo y crece en curva (×4,7 al 10, ×19,6 al 25; desde el 10-12-2026: antes, en
-    línea, ×2,2 al 10 y ×4 al 25), algo más rápidos (44 px/s; antes, 40)
+    línea, ×2,2 al 10 y ×4 al 25), algo más rápidos (44 px/s; antes, 40; desde el 11-12-2026, 53)
     y una experiencia que sube con el minuto (×2 al 10, ×3,5 al 25). Detalle en **Enemigos**.
   - **Más daño de los enemigos** (10-12-2026, a petición: «ahora mismo es muy fácil aguantar»): base de cada rareza
     ×1,5 (6, 8, 10, 13 y 18) y su escala en curva (`FOE.dmgCurve` = [0,12, 0,025]: 1 + 0,12 × minuto + 0,025 ×
@@ -958,10 +958,20 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     nivel + nivel^1,65, que con tantos enemigos se quedaba corta al final): en las partidas simuladas, nivel ~10 al
     minuto 5, ~25-30 al 10, ~70-100 al 25. Con las técnicas de la build (4 desde el 28-11-2026; antes, 5) al máximo hacia el minuto 10-12, desde ahí todo lo que
     se sube son pasivas.
-  - **Oleadas** (`WAVES`, `startWave`): cada **6 minutos** (6, 12, 18 y 24; al 30 llega el jefe final) aparece de golpe
-    un **anillo de enemigos** alrededor del personaje, justo fuera de la pantalla (18 + 8 × oleada: 26, 34, 42 y 50; sin
-    contar para el máximo), con el aviso «¡Oleada de enemigos!»; y durante 20 s salen 2,5 veces más (y caben 1,5 veces
-    más). Si los enemigos aún se están preparando, en cuanto estén.
+  - **Oleadas** (`WAVES`, `startWave`, `startHorde`): una cada **2 minutos** desde el 11-12-2026 (a petición: «añadir
+    oleadas»; antes, solo las grandes), del minuto 2 al 28 (al 30 llega el jefe final). Ninguna cuenta para el máximo de
+    enemigos. Si los enemigos aún se están preparando, en cuanto estén.
+    - **Las grandes**, cada **6 minutos** (6, 12, 18 y 24): aparece de golpe un **anillo de enemigos** alrededor del
+      personaje, justo fuera de la pantalla (18 + 8 × la grande que es: 26, 34, 42 y 50), con el aviso «¡Oleada de
+      enemigos!»; y durante 20 s salen 2,5 veces más (y caben 1,5 veces más).
+    - **Las de en medio, hordas en fila** (11-12-2026; formas y números, elección de Claude): 12 + 1,6 × minuto enemigos
+      (15 al minuto 2, 28 al 10, 44 al 20, 57 al 28) en fila justo fuera de un borde de la pantalla, de punta a punta (en
+      2 o 3 filas si no caben a 20 px), que van a por el personaje como todos. **Frente** (minutos 2, 8, 14, 20 y 26):
+      todos por un lado al azar, con el aviso «¡Oleada por la izquierda!» (o derecha, arriba, abajo). **Pinza** (minutos
+      4, 10, 16, 22 y 28): la mitad por cada uno de dos lados opuestos, «¡Oleada por los dos lados!». Durante 3 s, una
+      **flecha roja parpadeante** con un «!» en el borde por el que vienen (arriba y abajo, dos, a los lados del reloj y
+      de la barra de técnicas: `drawWaveWarn`). Donde hay un obstáculo salen un poco más lejos, y si ese lado se sale del
+      mapa, los que no caben salen por fuera de la pantalla como los demás.
   - **Jefes en el mapa** (`MAP_BOSS`, `callMapBoss`): cada **3 minutos** (3, 6… 27) aparece un jefe en el mapa (uno de
     los de las grietas con hoja, al azar; hoy, los 20), con su aviso «¡JEFE!» y su barra, si no queda otro vivo. Dan
     experiencia (30 + 9 × minuto), su botín y a veces una llave de la Tienda (desde el 01-12-2026: normal 15 %, rara
@@ -4239,7 +4249,7 @@ blanca de Celestial, `_retirado\celestial-blanco\celestial.png`, que salió de l
   × 234 px, todas alineadas por el centro del núcleo), e icono `icono.png` (el shuriken entero, 128 px). Los fotogramas
   1-5 son la esfera de chakra que se forma y le crecen las cuatro aspas: los primeros 0,2 s del vuelo, saliendo de su
   mano. Los 6-7, el shuriken entero girando, y los 8-10, en pleno vuelo con su estela, cada vez más pequeño: el resto
-  del recorrido (unos 2,2 s, hasta su alcance de 510 px). Como todo Proyectil recto, atraviesa a los enemigos. Gira
+  del recorrido (unos 2,2 s, hasta su alcance de 510 px). Como todo Proyectil recto, se detiene en el primer enemigo al que golpea (con perforación en los niveles 4 y 5). Gira
   hacia donde va (la estela, siempre detrás). Mide 34 px del juego de celda (el shuriken entero, unos 28) y golpea con
   un radio de 8 px en vez de los 4 del perfil, para que acierte a lo que toca su dibujo. Su impacto aún no tiene
   diseño: un destello azul. Niveles, los del Proyectil recto (1 → 3 → 5 Rasen Shuriken en cono, +10 % de velocidad de
@@ -4880,16 +4890,19 @@ cofre o abrirse uno maldito (el sonido `chestOpen`, que ya no sonaba, se quitó 
 suena (`xp`, `coin`, `ramen`; y `ticket`, hasta que se quitaron los tickets el 01-12-2026), igual que los chasquidos mientras se abre el cofre maldito (`chestHit`).
 
 - **Proyectil recto** (`recto`): un proyectil recto hacia el enemigo más cercano (se lanza si hay alguno a 390 px como
-  mucho, `range`), que **atraviesa a todos los enemigos** que toca en todos sus niveles (daña una vez a cada uno, con
-  su impacto en cada uno; solo lo paran los edificios) y llega hasta 510 px (`reach`). Al añadir proyectiles, los
+  mucho, `range`), que **se detiene en el primer enemigo al que golpea** (desde el 11-12-2026, a petición; antes
+  atravesaba a todos en todos sus niveles) y llega hasta 510 px (`reach`). **Perforación** (`pierce`, los enemigos que
+  atraviesa antes de detenerse): 0 al empezar, +1 en el nivel 4 y +2 más en el 5 (atraviesa a 3 y se detiene en el
+  4.º); la Unión Diabólica suma otros 2. Los elementos pequeños que se rompen (la hierba…) no le gastan perforación
+  (`propsFree`): los rompe y sigue. Los edificios lo paran igual. Al añadir proyectiles, los
   nuevos no salen rectos: salen en diagonal, abiertos en cono alrededor del primero, y se van separando poco a poco a
   medida que avanzan: 0,16 rad entre uno y el siguiente (`spread`; un 20 % más juntos que los 0,2 de antes: dos
   vecinos van a 4 px a los 0,08 s, a 15 px a los 0,4 s y a 29 px a los 0,8 s). Base: 12 de daño cada 1,2 s, 210 px/s.
   Vale también para sus ataques con nombre (Rasen Shuriken, Bijudama, Kunai Gigante, Chidori, Flecha de Fuego, Katon,
   Ráfaga de Ki y Tajo Antimagia; el Oni Giri, hasta el 05-12-2026).
   - Tuvo una **puntería automática** (los proyectiles se curvaban hacia el enemigo) que se probó y se quitó: van rectos.
-  - Nv 1: un proyectil · Nv 2: +2 proyectiles (3, en cono) · Nv 3: +10 % de velocidad de lanzamiento · Nv 4: +2
-    proyectiles (5) · Nv 5 (máx.): +25 % de potencia.
+  - Nv 1: un proyectil, que se detiene al golpear · Nv 2: +2 proyectiles (3, en cono) · Nv 3: +10 % de velocidad de
+    lanzamiento · Nv 4: +2 proyectiles (5) y perforación +1 · Nv 5 (máx.): +25 % de potencia y perforación +2 (3).
   - Partes del diseño: `proj` (el proyectil en vuelo) y `hit` (el impacto).
 - **Ataque distante en línea** (`linea`): un rayo en forma de cilindro hacia delante (hacia el enemigo más cercano), que aparece
   entero de golpe (0,3 s) y daña una vez a **todos** los enemigos que atraviesa; los edificios lo cortan. Mientras se

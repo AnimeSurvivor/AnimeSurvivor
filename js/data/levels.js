@@ -287,7 +287,8 @@
   //    P.specCd, con su cortina en el HUD), anula un golpe importante: el que le quitaría rouge.big (15 %) de su vida
   //    máxima o más, o le mataría (rougeHit en js/game.js; el gato que cruza, ROUGE); queda invulnerable rouge.inv s.
   //  - Unión Diabólica (10-12-2026, Sergio; Transformación): +15 % de potencia (s.dmg) y +2 perforaciones (s.pierce: los
-  //    proyectiles que se paran al dar a alguien, el Estallido y el teledirigido, atraviesan a dos más; los demás ya
+  //    proyectiles que se paran al dar a alguien, el Estallido, el teledirigido y, desde el 11-12-2026, el Proyectil
+  //    recto, atraviesan a dos más; los demás ya
   //    atraviesan a todos; ver addProj), siempre (Sergio lo pensó para 12 s; como con el Modo Sabio, siempre activo), y
   //    un aura oscura con detalles rojos (aura 'diabolica', drawDiabolica).
   //  - Grimorio de Cuatro Hojas (10-12-2026, Sergio; Reliquia): +10 % de potencia (s.dmg: el daño de las técnicas) y
