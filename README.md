@@ -430,12 +430,16 @@ Desde el 11-12-2026 (a petición: «Nueva mecánica: Nexo Dimensional», con sus
   técnicas pasivas pierden cargas, como en la reserva. La suelta sigue aparte.
 - **Subir de nivel**: ya no hay tope de técnicas; con 5 adquiridas o más (4 más por cada Nexo completo, hasta
   `maxNexos`), las nuevas salen la mitad de a menudo (`NEXO_NEW_W`) y las de la reserva y de los otros Nexos se ofrecen
-  a mejorar algo menos que las activas. Las cartas dicen «En reserva» o «A la reserva».
-- **Barra de abajo**: al empezar, la técnica inicial sola, sin cuadro; desde el primer fragmento, las del Nexo juntas
-  dentro de un cuadro morado con su nivel («Nexo II») y sus huecos libres, si los hay; a la derecha, la reserva, más
-  pequeña. Al ganar un fragmento, su dibujo (el del usuario, `assets/ui/nexo/fragmento.png`; icono `i_nexo`) sale en
+  a mejorar algo menos que las activas.
+- **Barra de abajo** (desde el 11-12-2026, a petición: «olvídate el término reserva, que salgan todas las habilidades,
+  y las que se junten que salgan en un cuadro dividido en parcelas de 1/4»): al empezar, solo las técnicas; desde el
+  primer fragmento, cada Nexo es un cuadro morado partido en 4 (`.nx-q`: una técnica en cada cuarto, los huecos libres
+  apenas marcados y los que aún no tiene casi invisibles), con su nivel encima («Nexo II»; con varios, su número). El
+  activo, encendido; los otros, apagados, se tocan para cambiar a ellos. Detrás, todas las demás técnicas, del tamaño de
+  siempre y en el orden en que las consiguió (`.nx-all`): la suelta, encendida, y las otras, apagadas, se tocan para
+  usarlas. En los textos ya no se dice «reserva» (las cartas: «Sin usar», «Quedará sin usar», «En otro Nexo»). Al ganar un fragmento, su dibujo (el del usuario, `assets/ui/nexo/fragmento.png`; icono `i_nexo`) sale en
   grande con el nivel nuevo (`UI.nexoFrag`), y las que entran se abren con un destello (`UI.nexoJoined`). La pausa
-  enseña el Nexo, los fragmentos, cada Nexo con sus técnicas (con varios) y la reserva.
+  enseña el Nexo, los fragmentos, cada Nexo con sus técnicas (con varios) y las que no usa.
 - **Pruebas de Dominio**: «técnicas al máximo» cuenta todas las adquiridas. Los resultados guardan todas, con `on`.
 
 ## Tabla de tipos

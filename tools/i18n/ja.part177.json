@@ -1,18 +1,12 @@
 {
- "{} de {} técnicas activas a la vez": "同時に使える技 {}/{}",
- "{} técnicas activas a la vez": "同時に使える技 {}個",
- "A la reserva": "控えへ",
  "Conexión": "接続",
- "En reserva": "控え中",
  "Fragmento de Nexo": "ネクサスの欠片",
  "Máximo: {} fragmentos por partida.": "最大:1プレイにつき欠片{}個",
- "Nexo completo: ya tienes todos los Fragmentos de Nexo.": "ネクサス完成:欠片をすべて集めた。",
  "Nexo Dimensional": "次元ネクサス",
  "Nexo I": "ネクサスI",
  "Nexo II": "ネクサスII",
  "Nexo III": "ネクサスIII",
  "Nexo IV": "ネクサスIV",
  "Objeto dimensional · Exclusivo de partida": "次元アイテム · このプレイ限定",
- "Reserva": "控え",
  "Un fragmento de energía dimensional capaz de conectar los poderes del personaje, permitiéndole utilizar una técnica adicional simultáneamente.": "キャラクターの力をつなぐ次元エネルギーの欠片。技をもう1つ同時に使えるようになる。"
 }

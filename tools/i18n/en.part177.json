@@ -1,18 +1,12 @@
 {
- "{} de {} técnicas activas a la vez": "{} of {} techniques active at once",
- "{} técnicas activas a la vez": "{} techniques active at once",
- "A la reserva": "To reserve",
  "Conexión": "Connection",
- "En reserva": "In reserve",
  "Fragmento de Nexo": "Nexus Fragment",
  "Máximo: {} fragmentos por partida.": "Maximum: {} fragments per run.",
- "Nexo completo: ya tienes todos los Fragmentos de Nexo.": "Nexus complete: you have every Nexus Fragment.",
  "Nexo Dimensional": "Dimensional Nexus",
  "Nexo I": "Nexus I",
  "Nexo II": "Nexus II",
  "Nexo III": "Nexus III",
  "Nexo IV": "Nexus IV",
  "Objeto dimensional · Exclusivo de partida": "Dimensional item · This run only",
- "Reserva": "Reserve",
  "Un fragmento de energía dimensional capaz de conectar los poderes del personaje, permitiéndole utilizar una técnica adicional simultáneamente.": "A fragment of dimensional energy that can connect the character's powers, letting them use one extra technique at the same time."
 }
