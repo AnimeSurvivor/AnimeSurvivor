@@ -1598,6 +1598,35 @@
     const pv = SS.pasivaOf && SS.pasivaOf(id); if (!pv) return '';
     return `<div class="cd-pas"><small>Habilidad pasiva</small><b>${pv.name}</b><span class="cd-pas-d">${pasDesc(pv.desc)}</span></div>`;
   }
+  // ---- Pruebas de Dominio (11-12-2026, a petición; js/data/dominio.js) ----
+  // la unidad del contador de la parte k de la prueba P («586 / 750 enemigos»)
+  const domUnit = (P, k) => SS.DOMINIO.unidad[P.k === 'all' ? P.parts[k].k : P.k] || '';
+  // los contadores de un nivel T (de Save.dom: D) con su barra: uno por parte (dos en las de varios objetivos)
+  const domCounts = (D, T) => T.meta.map((m, k) => {
+    const h = Math.min(D.have[k] || 0, m);
+    return `<div class="dom-bar"><i style="width:${((h / m) * 100).toFixed(1)}%"></i></div><div class="dom-c"><b>${fmt(h)} / ${fmt(m)}</b> <span class="dom-u">${domUnit(D.P, k)}</span></div>`;
+  }).join('');
+  // En la ficha: su prueba, con los tres niveles (lo que pide cada uno, para qué rango, su barra, cuánto lleva y si está
+  // completado). Si aún no tiene al personaje, empieza a contar al conseguirlo
+  function colDomHtml(id) {
+    const D = Save.dom(id); if (!D) return '';
+    const st = Save.charState(id);
+    const tiers = D.tiers.map((T) => {
+      const pre = !T.done && st.owned && st.rank >= T.N.rank; // (ya tenía ese rango de antes de las pruebas)
+      return `<div class="dom-t${T.done ? ' done' : ''}" style="--dc:${T.N.color}">
+        <div class="dom-th"><div class="dom-tt"><small class="dom-k">Dominio ${T.N.n}</small><b>${T.N.name}</b><small>${pre ? 'Ya tenía el rango ' + SS.RANKS[T.N.rank] : 'Para ascender a ' + SS.RANKS[T.N.rank]}</small></div><span class="dom-st">${T.done ? '<i>✓</i><span>Completado</span>' : Math.floor(T.pct * 100) + '%'}</span></div>
+        <p class="dom-req">${SS.domTxt(D.P, T.meta.length > 1 ? T.meta : T.meta[0], fmt)}</p>
+        ${domCounts(D, T)}</div>`;
+    }).join('');
+    return `<div class="cd-dom"><div class="dom-h">${ic('i_dominio')}<div class="dom-ht"><small>Pruebas de Dominio</small><b>${D.P.name}</b></div></div>
+      ${tiers}
+      <small class="dom-foot">${st.owned ? 'El progreso es suyo para siempre y cuenta desde ya, sin esperar al rango. No cuenta el Desafío semanal.' : 'Empieza a contar cuando lo consigas.'}</small></div>`;
+  }
+  // bajo el botón de Ascender apagado: qué nivel de su prueba le falta y cuánto lleva (T: de Save.rankBlock)
+  function domLockHtml(id, T) {
+    const D = Save.dom(id);
+    return `<div class="dom-lock" style="--dc:${T.N.color}">${ic('i_lock')}<div><span>Para ascender a ${SS.RANKS[T.N.rank]}, completa el Dominio ${T.N.n} — ${T.N.name}:</span> <b>${SS.domTxt(D.P, T.meta.length > 1 ? T.meta : T.meta[0], fmt)}</b> <span class="dom-lock-c">${T.meta.map((m, k) => fmt(Math.min(D.have[k] || 0, m)) + ' / ' + fmt(m)).join(' · ')}</span></div></div>`;
+  }
   // ---- Su voluntad (09-12-2026, a petición; SS.VOLUNTADES, js/data/voluntades.js) ----
   // Una estadística como se enseña en la ficha (las de SS.willBase: vida en puntos; velocidad, daño y crítico en %;
   // regeneración por segundo)
@@ -1683,6 +1712,7 @@
     // sus tipos (tabla de tipos), con el botón de la tabla al lado (desde el 04-12-2026, a petición, solo eso: sin «Recibe
     // más/menos daño de», que sigue en la tabla de la pausa y del Entrenamiento)
     const nt = (ch.tipos || []).length;
+    const lock = owned && st.rank < 5 ? Save.rankBlock(id) : null; // (su Prueba de Dominio, si no le deja ascender: colDomHtml)
     const tipos = nt ? `<div class="cd-tipos"><div class="cd-tp"><small>${nt > 1 ? 'Tipos' : 'Tipo'}</small>${tiposHtml(ch.tipos)}<button class="btn small ghost" id="ch-tipos">Tabla de tipos</button></div></div>` : '';
     // (desde el 04-12-2026, a petición, sin «Cuerpo a cuerpo» / «A distancia» junto a la rareza y sin la descripción del
     // personaje; role y desc siguen en js/data/characters.js, pero ya no se enseñan)
@@ -1696,12 +1726,14 @@
       ${colPasivaHtml(id)}
       ${owned ? `<div class="cd-act">${use ? '<span class="cd-inuse">En uso</span>' : '<button class="btn" id="ch-sel">Seleccionar</button>'}</div>
         <div class="cd-stats">${stats.map(([k, v, c]) => `<div${c ? ` class="${c}" title="${c === 'w-up' ? 'Sube por su voluntad' : 'Baja por su voluntad'}"` : ''}><small>${k}</small><b>${v}${c ? `<i>${c === 'w-up' ? '▲' : '▼'}</i>` : ''}</b></div>`).join('')}</div>
-        <div class="cd-rank"><span>Rango <b>${SS.RANKS[st.rank]}</b></span><span class="cd-pips" title="Rango ${st.rank} de 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= st.rank ? 'on' : ''}"></i>`).join('')}</span>${st.rank < 5 ? `<button class="btn small blue" id="ch-rank">Ascender · ${fmt(SS.rankCost(ch.rarity, st.rank))} ShuriKoins</button>` : '<span class="yellow">MÁX</span>'}</div>
+        <div class="cd-rank"><span>Rango <b>${SS.RANKS[st.rank]}</b></span><span class="cd-pips" title="Rango ${st.rank} de 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= st.rank ? 'on' : ''}"></i>`).join('')}</span>${st.rank < 5 ? (lock ? `<button class="btn small blue dom-off" id="ch-rank" disabled>${ic('i_lock')}<span>Ascender a ${SS.RANKS[st.rank + 1]}</span></button>` : `<button class="btn small blue" id="ch-rank">Ascender · ${fmt(SS.rankCost(ch.rarity, st.rank))} ShuriKoins</button>`) : '<span class="yellow">MÁX</span>'}</div>
+        ${lock ? domLockHtml(id, lock) : ''}
         <div class="cd-note muted">Cada rango: +7% vida y daño</div>
         ${colWillHtml(id, true)}`
       // (sin él: de qué cajas sale y su probabilidad en cada una; hasta el 01-12-2026, la de la Invocación; y desde el
       // 09-12-2026, debajo, su voluntad innata)
       : `<div class="cd-get"><div>${ic('k_' + SS.BOXES.reduce((a, B) => (SS.boxOdds(ch.anime, B.id).per[ch.rarity] > SS.boxOdds(ch.anime, a.id).per[ch.rarity] ? B : a)).key)} Consíguelo en las cajas de <b data-ctx="serie">${A.name}</b> en la Tienda</div><div class="muted cd-odds">Probabilidad en cada caja: ${SS.BOXES.map((B) => `<span class="nw"><span class="rtext rar${B.rar}">${B.cat}</span> <b class="yellow">${pct(SS.boxOdds(ch.anime, B.id).per[ch.rarity])}%</b></span>`).join(' · ')}</div><button class="btn blue" id="ch-shop">Ir a la Tienda</button></div>${colWillHtml(id, false)}`}
+      ${colDomHtml(id)}
       ${colSkillsHtml(id)}
       ${colPergHtml(id)}`;
   }
@@ -1985,7 +2017,8 @@
     const ch = SS.CHARS[id], st = Save.charState(id);
     const sb = $('#ch-sel'); if (sb) sb.onclick = () => colEquip(id);
     const gb = $('#ch-shop'); if (gb) gb.onclick = () => { click(); openScreen('shop', ch.anime); };
-    const rb = $('#ch-rank'); if (rb) rb.onclick = () => { if (!Save.spend(SS.rankCost(ch.rarity, st.rank))) { toast('No tienes suficientes ShuriKoins.'); return; } st.rank++; Save.persist(); SS.Audio.sfx('levelup'); toast(ch.short + ' asciende a ' + SS.RANKS[st.rank]); refresh(); };
+    // (desde el 11-12-2026, a Jōnin, ANBU y Kage solo con su Prueba de Dominio: Save.rankUp; el botón ya sale apagado)
+    const rb = $('#ch-rank'); if (rb) rb.onclick = () => { const r = Save.rankUp(id); if (!r.ok) { if (r.msg) toast(r.msg); return; } SS.Audio.sfx('levelup'); toast(r.msg); refresh(); };
     const fb = $('#ch-fav'); if (fb) fb.onclick = () => { click(); const on = Save.toggleFav(id); toast(on ? ch.short + ' añadido a favoritos' : ch.short + ' quitado de favoritos'); colFavSync(id, on); };
     const tb = $('#ch-tipos'); if (tb) tb.onclick = tiposDialog;
     const mb = $('#ch-mae'); if (mb) mb.onclick = () => { click(); openScreen('maestria', { q: ch.short }); }; // (su maestría, 10-12-2026)
@@ -3696,6 +3729,8 @@
     // maestría que ha ganado el personaje, con su barra y, si ha llegado a una recompensa, cuál)
     const RF = SS.difOf(res.dif), difTag = RF.mul !== 1 ? ` · <span class="res-dif" style="color:${RF.color}">${RF.name} ${SS.difMulTxt(RF)}</span>` : '';
     const MA = rec.mae, maeHtml = MA ? `<div class="res-mae${MA.nuevas.length ? ' new' : ''}">${ic('i_maestria')}<div class="rm-t"><span>Maestría de ${SS.CHARS[res.charId].short}: <b>+${fmt(MA.add)}</b> (${fmt(MA.pts)} puntos)</span><div class="mae-bar"><i style="width:${maeBar(MA.pts).toFixed(1)}%"></i></div>${MA.nuevas.map((T) => `<span class="rm-new">${ic(T.icon)}¡${T.name} conseguida!</span>`).join('')}</div></div>` : '';
+    // (y su Prueba de Dominio, 11-12-2026: el siguiente nivel que le falta, con lo que lleva, o los que acaba de completar)
+    const DM = rec.dom, domHtml = DM ? resDomHtml(res.charId, DM) : '';
     const RD = res.desafio, retoHtml = RD ? `<div class="res-reto${RD.meta ? ' ok' : ''}">${ic('i_reto')}<span>${RD.premio ? '¡Desafío semanal superado!' : RD.meta ? 'Desafío semanal superado (el premio de esta semana ya era tuyo)' : 'Desafío semanal: no has llegado a la meta (' + clock(SS.DESAFIO.meta) + ')'}</span>${RD.premio ? Object.keys(SS.DESAFIO.premio).map((k) => `<b class="pill res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${SS.DESAFIO.premio[k]}</b>`).join('') : ''}</div>` : '';
     const best = Object.entries(res.stats.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 4);
     const nm = (k) => (SS.JUTSU[k] ? SS.JUTSU[k].name : k === 'bomba' ? 'Sello explosivo gigante' : k === 'nero' ? 'Ayuda de Nero' : k === 'bunshin' ? 'Kage Bunshin' : k === 'amaterasu' ? 'Amaterasu' : k === 'godspeed' ? 'Godspeed' : k === 'potclean' ? 'Potclean' : k === 'rika' ? 'Rika' : k === 'sylph' ? 'Sylph' : k === 'zeus' ? 'Zeus' : k === 'enma' ? 'Enma' : k);
@@ -3705,7 +3740,7 @@
       <div class="res-stats"><div><b>${fmt(res.kills)}</b>Enemigos</div><div><b>${res.lvl}</b>Nivel</div><div><b>${res.stats.bossKills.length}</b>Jefes</div><div><b>${res.stats.riftWins.length}</b>Grietas</div><div><b>${res.stats.ramen}</b>Ramen</div></div>
       <div class="row" style="justify-content:center;gap:24px"><div class="pill t24">${ic('ryo')} +${fmt(res.ryo)}</div>${Object.keys(res.keys || {}).filter((k) => res.keys[k] > 0 && SS.KEY[k]).map((k) => `<div class="pill t24 res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${res.keys[k]}</div>`).join('')}</div>
       <div class="muted t12" style="margin-top:6px">Botín ${fmt(res.ryoParts.botin)} · Tiempo ${fmt(res.ryoParts.tiempo)} · Bajas ${fmt(res.ryoParts.bajas)}${res.ryoParts.victoria ? '<span> · Llegar al final ' + fmt(res.ryoParts.victoria) + '</span>' : ''}${res.ryoParts.fortuna ? '<span> · Codicia de Nami ' + fmt(res.ryoParts.fortuna) + '</span>' : ''}${res.ryoParts.pasiva ? '<span> · <span>' + res.ryoParts.pasivaName + '</span> ' + fmt(res.ryoParts.pasiva) + '</span>' : ''}${res.ryoParts.dificultad ? '<span> · <span>' + RF.name + '</span> ' + fmt(res.ryoParts.dificultad) + '</span>' : ''}</div>
-      ${maeHtml}
+      ${maeHtml}${domHtml}
       ${best.length ? `<div class="jlist" style="justify-content:center;margin-top:10px">${best.map(([k, v]) => `<div class="jchip">${SS.JUTSU[k] ? ic('j_' + k) : k === 'bunshin' ? ic('s_kageBunshin') : k === 'nero' ? ic('s_nero') : k === 'amaterasu' ? ic('s_mangekyo') : k === 'godspeed' ? ic('s_godspeed') : k === 'potclean' ? ic('s_potclean') : k === 'rika' ? ic('s_rika') : k === 'sylph' ? ic('s_sylph') : k === 'zeus' ? ic('s_zeus') : k === 'enma' ? ic('s_enma') : ic('i_bolt')}${nm(k)}: <b class="yellow">${fmt(v)}</b></div>`).join('')}</div>` : ''}
       <p class="muted t12">${res.win ? '¡Llegar al minuto 30 te da una llave única! Úsala para abrir una caja única en la Tienda.' : 'Abre cajas en la Tienda para ampliar tu Colección y usa los ShuriKoins en Entrenamiento.'}</p>
       <div class="row r-btns" style="margin-top:12px"><button class="btn big" id="r-menu">Volver al menú</button>${RD ? '<button class="btn big blue" id="r-rank">Ranking del desafío</button>' : '<button class="btn big blue" id="r-again">Jugar de nuevo</button>'}</div></div>`);
@@ -3713,6 +3748,15 @@
     if (RD) $('#r-rank', m).onclick = () => { closeModal(); exitGame(); retoRanking(); };
     else $('#r-again', m).onclick = () => { closeModal(); startGame(loadout); };
     prepNext(); // (el mundo de la siguiente, mientras se miran los resultados: ver prepNext)
+  }
+
+  // La Prueba de Dominio en los resultados (DM: de Save.applyRun): los niveles que acaba de completar (y a qué rango ya
+  // puede ascender) o, si no, el siguiente que le falta con su barra
+  function resDomHtml(id, DM) {
+    const D = DM.after, T = D.tiers.find((x) => !x.done), ch = SS.CHARS[id];
+    const nuevas = DM.nuevas.map((N) => `<span class="rm-new">¡Dominio ${N.N.n} completado! Ya puede ascender a ${SS.RANKS[N.N.rank]}</span>`).join('');
+    return `<div class="res-mae res-dom${DM.nuevas.length ? ' new' : ''}">${ic('i_dominio')}<div class="rm-t"><span>Prueba de Dominio de ${ch.short}: <b>${D.P.name}</b></span>
+      ${T ? `<div class="rd-t" style="--dc:${T.N.color}"><small class="rd-n">Dominio ${T.N.n} — ${T.N.name}</small>${domCounts(D, T)}</div>` : '<span class="rm-new">¡Prueba de Dominio superada!</span>'}${nuevas}</div></div>`;
   }
 
   // ---------- Controles táctiles ----------
