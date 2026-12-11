@@ -1458,8 +1458,9 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
      desplegable (#dif-drop), como el de la captura: una fila por dificultad con su punto, su nombre y su multiplicador a
      la derecha; la elegida, en dorado con el borde dorado. Debajo, lo que hace la que tiene el ratón encima.
    - Al lado, el botón de la Maestría (#tb-mae, cristal dorado con la medalla; en móvil, solo la medalla).
-   - La pantalla de la Maestría (.mae-scr): las cuatro recompensas en cuatro casillas, el buscador, el orden y una fila por
-     personaje con su barra dorada y los iconos de sus recompensas (encendidos, los conseguidos).
+   - La pantalla de la Maestría (.mae-scr; rehecha el 11-12-2026): una cabecera con el texto y cómo se ganan los
+     puntos, el camino de las recompensas, el buscador con el orden y una tarjeta por personaje con su anillo dorado,
+     sus puntos, los iconos de sus recompensas (encendidos, los conseguidos) y sus números.
    - Las recompensas: la foto de la cuenta (#tb-profile .tb-face), el título (.mae-tit), el marco dorado (.mae-marco:
      el del inicio, el de la ficha y la tarjeta de la Colección) y el aura dorada del inicio (.mae-aura; la de la
      partida la dibuja js/game.js).
@@ -1516,34 +1517,100 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 96px; }
 .ccard.mae-marco.sel { box-shadow: 0 0 0 3px rgba(255,207,74,.75), 0 0 22px -4px rgba(255,197,49,.8); }
 /* el Aura de maestro en el inicio: el fondo animado del protagonista, en dorado */
 #hero-card .frame.mae-aura { --fx: #ffc531; --fa: 1.25; }
-/* la pantalla */
-.mae-scr { display: flex; flex-direction: column; gap: 12px; }
-.mae-intro { margin: 0; font-size: 13.5px; font-weight: 650; line-height: 1.45; color: var(--tan); text-wrap: pretty; }
-.mae-tiers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.mae-tier { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px 10px; border-radius: 16px; text-align: center; background: rgba(0,0,0,.22); border: 1px solid var(--gl-line-2); }
-.mae-tier img { width: 30px; height: 30px; margin-bottom: 2px; image-rendering: pixelated; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
-.mae-tier b { font-size: 16px; font-weight: 900; color: #ffc531; }
-.mae-tier span { font-size: 12px; font-weight: 800; color: var(--cream); }
-.mae-tier small { margin-top: 3px; font-size: 11px; font-weight: 650; line-height: 1.35; color: var(--tan); text-wrap: pretty; }
-.mae-q { flex: none; display: flex; align-items: center; gap: 8px; }
+/* la pantalla (11-12-2026, a petición, rehecha a criterio de Claude: una cabecera, el camino de las recompensas, el
+   buscador con el orden en un desplegable y una tarjeta por personaje en rejilla) */
+.mae-scr { display: flex; flex-direction: column; gap: 14px; }
+/* la cabecera: la medalla, el título, el texto, cómo se ganan los puntos y el resumen */
+.mae-hero { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-radius: 20px;
+  background: radial-gradient(120% 160% at 0% 0%, rgba(255,197,49,.22), transparent 55%), linear-gradient(135deg, rgba(110,82,30,.34), rgba(36,30,58,.34));
+  border: 1px solid rgba(255,207,74,.35); box-shadow: inset 0 1px 0 rgba(255,236,190,.18), 0 10px 30px -18px rgba(255,197,49,.6); }
+.mae-hero .mh-ic { flex: none; width: 64px; height: 64px; image-rendering: pixelated; filter: drop-shadow(0 4px 10px rgba(255,197,49,.45)); }
+.mh-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.mh-t h3 { margin: 0; font-size: 20px; font-weight: 900; color: #ffe08a; text-shadow: 0 0 18px rgba(255,197,49,.35); }
+.mh-t p { margin: 0; font-size: 13.5px; font-weight: 650; line-height: 1.45; color: var(--cream); text-wrap: pretty; }
+.mh-rules { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.mh-r { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: var(--cream);
+  background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.1); white-space: nowrap; }
+.mh-r .gi { width: 14px; height: 14px; stroke-width: 2.2; color: #ffd24a; }
+.mh-r .dif-dot { width: 8px; height: 8px; }
+.mh-r b { font-weight: 850; }
+.mh-r span { opacity: .75; }
+.mh-r.off { color: var(--tan); background: transparent; border-style: dashed; }
+.mh-sum { flex: none; display: flex; flex-direction: column; gap: 10px; padding-left: 18px; border-left: 1px solid rgba(255,207,74,.25); text-align: center; }
+.mh-sum div { display: flex; flex-direction: column; }
+.mh-sum b { font-size: 22px; font-weight: 900; line-height: 1.1; color: #ffc531; }
+.mh-sum small { font-size: 10.5px; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; color: var(--tan); }
+/* el camino de las recompensas: una línea con las cuatro como hitos, rellena hasta donde va el personaje en uso */
+.mae-path { padding: 12px 16px 14px; border-radius: 20px; background: rgba(0,0,0,.22); border: 1px solid var(--gl-line-2); }
+.mp-h { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.mp-h > b { flex: 1; font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--tan); }
+.mp-who { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 800; color: var(--cream); }
+.mp-who b { color: #ffd24a; font-weight: 900; }
+.mp-face { width: 24px; height: 24px; border-radius: 50%; background: rgba(0,0,0,.3); box-shadow: 0 0 0 1.5px rgba(255,207,74,.6); }
+.mp-track { --mp-y: 48px; position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mp-line { position: absolute; left: 0; right: 0; top: calc(var(--mp-y) - 3px); height: 6px; border-radius: 99px; background: rgba(255,255,255,.08); box-shadow: inset 0 1px 2px rgba(0,0,0,.5); overflow: hidden; }
+.mp-line i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f5a316, #ffd24a); box-shadow: 0 0 10px rgba(255,197,49,.7); }
+.mp-node { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 6px; text-align: center; }
+.mp-pts { height: 20px; font-size: 15px; font-weight: 900; line-height: 20px; color: var(--cream); }
+.mp-ic { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #1e2032; border: 2px solid rgba(255,255,255,.16); box-shadow: 0 0 0 4px rgba(14,14,22,.6); }
+.mp-ic img { width: 28px; height: 28px; image-rendering: pixelated; filter: saturate(.6) drop-shadow(0 1px 1px rgba(0,0,0,.5)); opacity: .8; }
+.mp-node.on .mp-pts { color: #ffc531; }
+.mp-node.on .mp-ic { background: radial-gradient(circle, rgba(255,214,90,.45), rgba(110,74,10,.95)); border-color: #ffcf4a; box-shadow: 0 0 0 4px rgba(255,197,49,.16), 0 0 18px rgba(255,197,49,.6); }
+.mp-node.on .mp-ic img { filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); opacity: 1; }
+.mp-node.on .mp-ic::after { content: '✓'; position: absolute; right: -4px; bottom: -4px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 11px; font-weight: 900; color: #1a1206; background: #ffc531; box-shadow: 0 0 0 2px #1e2032; }
+.mp-nm { margin-top: 2px; font-size: 13px; font-weight: 900; color: var(--cream); }
+.mp-node small { max-width: 220px; font-size: 11px; font-weight: 650; line-height: 1.35; color: var(--tan); text-wrap: pretty; }
+/* el buscador y el orden */
+.mae-tools { display: flex; align-items: stretch; gap: 10px; }
+.mae-q { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .mae-q input[type=text] { flex: 1; min-width: 0; font-size: 14px; }
-.mae-sort { display: flex; flex-wrap: wrap; gap: 6px; }
-.mae-sort .chip { --rc: #ffc531; }
-.mae-list { display: flex; flex-direction: column; gap: 8px; }
-.mae-none { padding: 24px 12px; text-align: center; font-weight: 700; }
-.mae-row { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid var(--gl-line-2); }
-.mae-row.full { border-color: rgba(255,207,74,.45); background: linear-gradient(90deg, rgba(255,197,49,.1), rgba(255,255,255,.03)); }
-.mae-row .rk-av { width: 46px; height: 46px; padding: 0; border-radius: 12px; cursor: pointer; }
-.mae-row .rk-av canvas { width: 100%; height: 100%; display: block; }
-.mae-mid { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-.mae-nm { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
-.mae-nm b { font-size: 15px; font-weight: 900; color: #fff; cursor: pointer; overflow: hidden; text-overflow: ellipsis; }
-.mae-nm b:hover { text-decoration: underline; }
-.mae-nm small { font-size: 12px; font-weight: 800; color: var(--tan); }
-.mae-nm .mae-tit { margin-left: 2px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.mae-dd { flex: none; display: flex; }
+.mae-dd .cx-dd-btn { height: auto; min-width: 0; padding: 0 12px 0 14px; }
+.mae-dd .cx-dd-btn:hover, .mae-dd.open .cx-dd-btn { border-color: rgba(255,207,74,.6); background: rgba(255,197,49,.08); }
+.mae-dd-l { font-size: 12px; font-weight: 750; color: var(--tan); }
+.mae-dd .cx-dd-btn .cx-dd-nm { color: #ffd24a; font-weight: 850; }
+.mae-dd .cx-dd-list { left: auto; right: 0; }
+.mae-dd .cx-dd-it.on { color: #ffd24a; background: rgba(255,197,49,.14); box-shadow: inset 0 0 0 1px rgba(255,207,74,.55); }
+/* las tarjetas */
+.mae-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; }
+.mae-none { grid-column: 1 / -1; padding: 24px 12px; text-align: center; font-weight: 700; }
+.mae-card { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; grid-template-areas: "av main ics" "st st st"; align-items: center; gap: 10px 12px; padding: 12px 14px 10px;
+  border-radius: 18px; background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02) 60%); border: 1px solid var(--gl-line-2); transition: border-color .2s; }
+.mae-card:hover { border-color: rgba(255,207,74,.35); }
+.mae-card.full { border-color: rgba(255,207,74,.55); background: linear-gradient(160deg, rgba(255,197,49,.16), rgba(255,197,49,.03) 60%); box-shadow: 0 0 24px -12px rgba(255,197,49,.8); }
+.mc-av { grid-area: av; position: relative; width: 64px; height: 64px; padding: 0; border: 0; background: none; cursor: pointer; transition: transform .3s var(--ease-pop); }
+.mc-av:hover { transform: scale(1.05); }
+.mc-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.mc-ring circle { fill: none; stroke: rgba(255,255,255,.1); stroke-width: 4; }
+.mc-ring circle.on { stroke: #ffc531; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(255,197,49,.8)); }
+.mc-av .rk-av { position: absolute; inset: 8px; width: auto; height: auto; padding: 0; border-radius: 50%; }
+.mc-pos { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); min-width: 22px; height: 18px; padding: 0 5px; border-radius: 99px; font-style: normal;
+  font-size: 11px; font-weight: 900; line-height: 18px; text-align: center; color: var(--cream); background: #2a2c40; box-shadow: 0 0 0 2px rgba(14,14,22,.8); }
+.mc-pos.p1 { color: #2a1a00; background: linear-gradient(180deg, #ffe58a, #f0a818); }
+.mc-pos.p2 { color: #1c2230; background: linear-gradient(180deg, #f2f6ff, #9eabc2); }
+.mc-pos.p3 { color: #2a1406; background: linear-gradient(180deg, #f3b07a, #b0602a); }
+.mc-main { grid-area: main; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mc-nm { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 8px; min-width: 0; }
+.mc-nm b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 900; color: #fff; cursor: pointer; }
+.mc-nm b:hover { text-decoration: underline; }
+.mc-use { padding: 1px 7px; border-radius: 99px; font-size: 10px; font-weight: 900; letter-spacing: .05em; text-transform: uppercase; color: #a6efb6; background: rgba(90,223,106,.13); border: 1px solid rgba(90,223,106,.4); }
+.mc-nm .mae-tit { margin-left: 0; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; }
+.mc-pts { display: flex; align-items: baseline; gap: 5px; }
+.mc-pts b { font-size: 22px; font-weight: 900; line-height: 1.15; color: #ffc531; }
+.mc-pts span { font-size: 12px; font-weight: 800; color: var(--tan); text-transform: lowercase; }
+.mc-next { font-size: 11.5px; font-weight: 700; line-height: 1.3; color: var(--tan); }
+.mae-card.full .mc-next { color: #ffe08a; }
+.mc-ics { grid-area: ics; align-self: start; gap: 4px; }
+.mc-ics .mae-ic { width: 26px; height: 26px; } .mc-ics .mae-ic img { width: 15px; height: 15px; }
+.mc-stats { grid-area: st; display: flex; justify-content: space-between; gap: 4px 10px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,.07); }
+.mc-st { display: grid; grid-template-columns: auto auto; column-gap: 6px; align-items: center; min-width: 0; }
+.mc-st .gi { grid-row: 1 / 3; width: 16px; height: 16px; color: var(--tan); }
+.mc-st b { white-space: nowrap; font-size: 13.5px; font-weight: 900; color: var(--cream); }
+.mc-st small { white-space: nowrap; font-size: 10.5px; font-weight: 750; color: var(--tan); }
+.mc-st.on .gi, .mc-st.on b { color: #ffc531; }
 .mae-bar { height: 7px; border-radius: 99px; background: rgba(0,0,0,.4); box-shadow: inset 0 1px 2px rgba(0,0,0,.5); overflow: hidden; }
 .mae-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f5a316, #ffd24a); box-shadow: 0 0 8px rgba(255,197,49,.55); }
-.mae-sub { font-size: 12px; font-weight: 750; color: var(--tan); }
 .mae-ics { display: flex; gap: 6px; }
 .mae-ic { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border-radius: 50%; background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.08); }
 .mae-ic img { width: 18px; height: 18px; image-rendering: pixelated; filter: grayscale(1) brightness(.55); opacity: .55; }
@@ -1574,14 +1641,30 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 #hud-timer .info .hud-dif { font-weight: 900; }
 /* pantallas estrechas y móvil en horizontal */
 @media (max-width: 900px), (max-height: 500px) {
-  .mae-tiers { gap: 6px; }
-  .mae-tier { padding: 7px 4px; } .mae-tier small { display: none; }
-  .mae-tier img { width: 24px; height: 24px; } .mae-tier b { font-size: 14px; } .mae-tier span { font-size: 11px; }
-  .mae-intro { font-size: 12px; }
-  .mae-row { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 9px; padding: 7px 10px 7px 7px; }
-  .mae-row .rk-av { width: 40px; height: 40px; }
+  .mae-scr { gap: 10px; }
+  .mae-hero { gap: 12px; padding: 10px 12px; }
+  .mae-hero .mh-ic { width: 44px; height: 44px; }
+  .mh-t { gap: 4px; } .mh-t h3 { font-size: 16px; } .mh-t p { font-size: 12px; }
+  .mh-r { height: 22px; padding: 0 8px; font-size: 11px; }
+  .mh-sum { gap: 6px; padding-left: 12px; } .mh-sum b { font-size: 17px; } .mh-sum small { font-size: 9.5px; }
+  .mae-path { padding: 8px 10px 10px; }
+  .mp-h { margin-bottom: 4px; }
+  .mp-track { --mp-y: 40px; }
+  .mp-pts { height: 18px; font-size: 13px; line-height: 18px; }
+  .mp-ic { width: 40px; height: 40px; } .mp-ic img { width: 22px; height: 22px; }
+  .mp-nm { font-size: 11.5px; } .mp-node small { display: none; }
+  .mae-grid { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 8px; }
+  .mae-card { grid-template-columns: 54px minmax(0, 1fr) auto; gap: 8px 10px; padding: 10px 12px 8px; }
+  .mc-av { width: 54px; height: 54px; } .mc-av .rk-av { inset: 7px; }
+  .mc-pts b { font-size: 18px; }
+  .mc-ics .mae-ic { width: 24px; height: 24px; } .mc-ics .mae-ic img { width: 14px; height: 14px; }
   .mae-ic { width: 26px; height: 26px; } .mae-ic img { width: 15px; height: 15px; }
-  .mae-ics { gap: 4px; }
+}
+@media (max-width: 600px) {
+  .mae-hero { flex-wrap: wrap; }
+  .mh-sum { flex-direction: row; justify-content: space-around; width: 100%; padding: 8px 0 0; border-left: 0; border-top: 1px solid rgba(255,207,74,.25); }
+  .mae-dd-l { display: none; }
+}
 }
 /* (escritorio algo estrecho: para que la barra superior siga en una fila con la dificultad y la Maestría, se quedan solo
    con su icono, por orden, el multiplicador de la dificultad y la Maestría; luego Novedades; y luego el Desafío semanal y
