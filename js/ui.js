@@ -3468,7 +3468,7 @@
     $('#screen').classList.add('hidden'); $('#menu').classList.add('hidden'); $('#menu-bg').classList.add('hidden'); $('#menu-fondo').classList.add('hidden');
     $('#game-wrap').classList.remove('hidden');
     $('#modal').classList.add('hidden');
-    slotSig = '';
+    slotSig = ''; tpSeen = {};
     // (Nexo Dimensional: nada tocado ni a medias de la partida anterior, y el dibujo grande del Fragmento de Nexo, ya
     // descargado para cuando se gane el primero: SS.img lo guarda)
     nxSel = null; nxIn = nxUnlock = 0; nxBox = null; nxHint(''); const np = $('#nexo-pop'); if (np) { np.classList.remove('show', 'gone'); np.innerHTML = ''; }
@@ -3496,7 +3496,7 @@
     UI.home();
     prepNext(); // (el mundo de la siguiente)
   }
-  let slotSig = '', hudT = 0, specCd = []; // (specCd: los iconos de las habilidades especiales con recarga, ver abajo)
+  let slotSig = '', hudT = 0, specCd = [], tpSeen = {}; // (specCd: los iconos de las habilidades especiales con recarga, ver abajo; tpSeen: ver las técnicas pasivas de arriba a la izquierda)
   // ---------- Nexo Dimensional (11-12-2026; js/data/nexo.js): cambiar técnicas desde la barra de abajo ----------
   // nxSel: la técnica tocada, a la espera de la otra con la que cambiarla ({ id, on: si es de las activas, t: cuándo });
   // nxIn / nxUnlock: el hueco (1 a 4) que acaba de abrir un Fragmento de Nexo, mientras el fragmento vuela hacia él y
@@ -3668,7 +3668,18 @@
       nxBox = $('.nx-box', bb); nxBox._k = null;
       specCd = $$('.hs.spec[data-sp]', bb).map((el) => { const X = SS.SPECIALS[el.dataset.sp], k = SS.spCdKey(X); return k ? { k, cd: X[k].cd, el, m: $('.cdm', el), s: $('.cds', el) } : null; }).filter(Boolean);
       // las pasivas, arriba a la izquierda, debajo de la vida (la habilidad especial iba aquí, delante, hasta el 21-11-2026)
-      $('#hud-slots').innerHTML = Object.keys(P.passives).map((p) => `<div class="hs pas" title="${SS.PASSIVES[p].name}">${SS.Icons.img('p_' + p, 2)}<b>${P.passives[p]}</b></div>`).join('');
+      // y detrás, las técnicas pasivas activas en el Nexo (11-12-2026, a petición: «en la zona de arriba a la izquierda
+      // donde salen todas las mejoras… debe subir el icono de la habilidad del x1 al x5»): su icono con el borde y el brillo
+      // de su color y cuántas lleva acumuladas, de x1 a x5 (su nivel; en el 5, con el borde blanco, como en la build). Al
+      // ganarla o subirla, el icono da un salto con un destello (.up; tpSeen: el nivel que tenía cada una en el HUD). Las
+      // de la reserva no salen: ahí no hacen nada
+      const tps = P.attacks.filter((a) => SS.isTecPasiva && SS.isTecPasiva(a.id)), seen = {};
+      $('#hud-slots').innerHTML = Object.keys(P.passives).map((p) => `<div class="hs pas" title="${SS.PASSIVES[p].name}">${SS.Icons.img('p_' + p, 2)}<b>${P.passives[p]}</b></div>`).join('')
+        + tps.map((a) => {
+          const T = SS.TEC_PASIVAS[a.id], up = a.lvl > (tpSeen[a.id] || 0); seen[a.id] = a.lvl;
+          return `<div class="hs pas tp${a.lvl >= (SS.TEC_PASIVA_MAX || 5) ? ' max' : ''}${up ? ' up' : ''}" data-tp="${a.id}" style="--tc:${T.color}" title="${T.name} · ${T.fmt(T.at(a.lvl))}">${SS.Icons.img('j_' + a.id, 2)}<b>x${a.lvl}</b></div>`;
+        }).join('');
+      tpSeen = seen;
     }
   };
   UI.banner = (text, color, dur = 1.6, big) => { const b = $('#banner'); b.textContent = text; b.style.color = color || '#fff'; b.style.setProperty('--dur', dur + 's'); b.classList.remove('show', 'big'); void b.offsetWidth; b.classList.add('show'); if (big) b.classList.add('big'); };
