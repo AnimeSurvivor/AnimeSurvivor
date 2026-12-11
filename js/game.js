@@ -255,8 +255,9 @@
   const DIABOLICA = { cy: 0.47, rx: 0.34, ry: 0.55, n: 36, wob: 0.07, flame: 0.36, glow: 0.32, wisps: 10, sparks: 7, rise: [0.7, 1.3] };
   // Auras de las técnicas pasivas (11-12-2026, a petición: «las habilidades pasivas tienen que tener un efecto alrededor
   // del personaje… cuanto más acumulable haya, más efecto»; drawTecAura). Una por cada técnica pasiva activa en el Nexo
-  // (las de la reserva no hacen nada, ver recalc), de su color, y más fuerte cuanto más nivel (L, de 1 a 5; k = L / 5):
-  // más elementos, más opacos y más deprisa. Las medidas, en fracciones de la altura del personaje (H):
+  // (las de la reserva no hacen nada, ver recalc), de su color, y más fuerte cuantas más cargas le quedan (de x1 a x8, en
+  // 5 pasos: L, de 1 a 5; k = L / 5): más elementos, más opacos y más deprisa; así se ve también cuánto le dura. Solo se
+  // ve: lo que da es siempre lo mismo. Las medidas, en fracciones de la altura del personaje (H):
   //   impulso: 1 + L ráfagas de viento verdes (arcos de span rad) que giran alrededor de sus piernas, de y0 a y1 sobre los
   //     pies, con radio r (aplastado flat) y spin + spinL × L rad/s; al moverse, 1 + L estelas detrás de él (trail px, más
   //     largas con el nivel)
@@ -827,9 +828,10 @@
       for (const t of SS.TRAINING) { const l = tr[t.id] || 0; if (l && t.s) put(t.s, l); } // (los niveles base de las pasivas ya van en P.passives)
       for (const pid in P.passives) { const pp = SS.PASSIVES[pid], l = P.passives[pid]; put(pp.s, l); if (pp.top && l >= pp.max) put(pp.top); }
       for (const k of this.spIds()) put(SS.SPECIALS[k].s); // sus habilidades especiales (con el Segundo y el Tercer objeto, varias)
-      // sus técnicas pasivas (11-12-2026: Impulso, Robustez, Concentración y Frenesí; js/data/jutsus.js), las que lleve en
-      // la build: lo de su nivel (todo se suma con lo demás de la misma estadística)
-      for (const a of P.attacks) { const T = SS.TEC_PASIVAS && SS.isTecPasiva(a.id) && SS.TEC_PASIVAS[a.id]; if (T) put(T.s, a.lvl); }
+      // sus técnicas pasivas (11-12-2026: Impulso, Robustez, Concentración y Frenesí; js/data/jutsus.js), las que lleve
+      // activas en el Nexo: siempre lo mismo, tenga las cargas que tenga (las cargas solo hacen que dure más: tecTick). Todo
+      // se suma con lo demás de la misma estadística
+      for (const a of P.attacks) { const T = SS.TEC_PASIVAS && SS.isTecPasiva(a.id) && SS.TEC_PASIVAS[a.id]; if (T && a.lvl > 0) put(T.s); }
       // sus estadísticas permanentes: las de su ficha con el rango (+7 % de vida, Ataque y Ataque Mágico cada uno) y su
       // voluntad (09-12-2026: sube una y baja otra; SS.willBase, js/data/voluntades.js). Todo lo demás va encima
       const rk = 1 + P.rank * SS.RANK_BONUS;
@@ -1181,6 +1183,7 @@
       this.updateTime(dt);
       this.updateFoes(dt);
       this.updatePlayer(dt);
+      this.tecTick(dt);
       this.buildGrid();
       this.updateNero(dt);
       this.updateClones(dt);
@@ -2853,6 +2856,27 @@
       SS.Audio && SS.Audio.music('partida');
     }
 
+    // Las cargas de las técnicas pasivas (11-12-2026, a petición; ver js/data/jutsus.js): mientras están activas en el
+    // Nexo, se gastan sus segundos (a.tp; en la reserva, no) y su nivel son las cargas que le quedan (a.lvl, de 1 a 8).
+    // Al acabarse, se va de la build y de lo adquirido («Fin de Impulso» sobre el personaje, en su color): deja de dar lo
+    // suyo y su hueco se llena con la técnica de la reserva de más nivel, como el hueco nuevo de un Fragmento de Nexo
+    // (elegido por Claude: si no, se quedaba vacío hasta la siguiente técnica nueva). Puede volver a salir como nueva
+    tecTick(dt) {
+      const P = this.P, TT = SS.TEC_PASIVA_T || 60;
+      if (this.over || P.hp <= 0 || !SS.isTecPasiva) return;
+      for (let i = P.attacks.length - 1; i >= 0; i--) {
+        const a = P.attacks[i];
+        if (!SS.isTecPasiva(a.id)) continue;
+        if (a.tp === undefined) a.tp = a.lvl * TT; // (por si llega sin segundos)
+        a.tp -= dt;
+        if (a.tp > 0) { a.lvl = Math.ceil(a.tp / TT - 1e-6); continue; }
+        P.attacks.splice(i, 1); P.owned.splice(P.owned.indexOf(a), 1);
+        const J = SS.JUTSU[a.id];
+        this.num(P.x, P.y - 58, 'Fin de ' + J.name, J.color);
+        let best = null; for (const b of this.nexoReserve()) if (!best || b.lvl > best.lvl) best = b;
+        if (best) this.nexoSwap(best.id, null, true); else this.recalc();
+      }
+    }
     // ================= NEXO DIMENSIONAL =================
     // (11-12-2026, a petición; ver js/data/nexo.js) Las técnicas adquiridas que no están activas: la reserva, en el orden
     // en que las consiguió
@@ -3243,12 +3267,13 @@
       // Nexo Dimensional (11-12-2026): se mejoran también las de la reserva (algo menos a menudo que las activas) y ya no
       // hay límite de técnicas adquiridas: con SS.MAX_SLOTS (4) o más, las nuevas salen la mitad de a menudo (NEXO_NEW_W),
       // para que no tapen las mejoras de las que ya lleva. (Hasta entonces, con 4 técnicas, ya no salían nuevas)
-      for (const a of P.owned) if (a.lvl < ML) opts.push({ kind: 'up', id: a.id, w: on.has(a.id) ? 3 : 1.5 });
+      // (las técnicas pasivas, hasta sus 8 cargas, SS.TEC_PASIVA_MAX: al gastar una, vuelven a salir)
+      for (const a of P.owned) if (a.lvl < (SS.isTecPasiva(a.id) ? SS.TEC_PASIVA_MAX : ML)) opts.push({ kind: 'up', id: a.id, w: on.has(a.id) ? 3 : 1.5 });
       const nw = P.owned.length < SS.MAX_SLOTS ? 1 : NEXO_NEW_W;
       for (const id of pool) if (!owned.has(id)) opts.push({ kind: 'new', id, w: (own.includes(id) ? 2.6 : 1.3) * nw });
       // las técnicas pasivas (11-12-2026: Impulso, Robustez, Concentración y Frenesí; js/data/jutsus.js), a cualquier
-      // personaje, sea cual sea su tipo: ocupan un hueco del Nexo, como un ataque. Al nivel máximo dejan de salir (como
-      // las técnicas: arriba)
+      // personaje, sea cual sea su tipo: ocupan un hueco del Nexo, como un ataque. Las que ya lleva salen arriba, para
+      // sumarles una carga
       for (const id in SS.TEC_PASIVAS || {}) if (!owned.has(id) && !P.sealed.includes(id)) opts.push({ kind: 'new', id, w: TEC_PASIVA_W * nw });
       const np = Object.keys(P.passives).length;
       for (const pid in P.passives) if (P.passives[pid] < SS.PASSIVES[pid].max) opts.push({ kind: 'pup', id: pid, w: 2.2 }); // hasta su nivel máximo (su tope: ver SS.PASSIVES)
@@ -3269,8 +3294,10 @@
       if (!c) return;
       // (una técnica nueva, con el Nexo Dimensional: activa si le queda un hueco libre y, si no, a la reserva, sin haber
       // estado activa nunca: t null, ver nexoSwap)
-      if (c.kind === 'new') { const a = { id: c.id, lvl: 1, t: 0.3, st: {} }; P.owned.push(a); if (P.attacks.length < P.nexo) P.attacks.push(a); else a.t = null; if (SS.warmJutsuArt) SS.warmJutsuArt(c.id); }
-      else if (c.kind === 'up') { const a = P.owned.find((x) => x.id === c.id); a.lvl++; if (P.attacks.includes(a) && SS.Weapons && SS.Weapons.levelUp) SS.Weapons.levelUp(this, a); } // (las Armas orbitales activas sacan ya las nuevas)
+      // (una técnica pasiva, nueva o mejorada: una carga más, SS.TEC_PASIVA_T s más, hasta SS.TEC_PASIVA_MAX; ver tecTick)
+      const TT = SS.TEC_PASIVA_T || 60, tec = (a) => { a.tp = Math.min(SS.TEC_PASIVA_MAX * TT, (a.tp || 0) + TT); a.lvl = Math.ceil(a.tp / TT - 1e-6); };
+      if (c.kind === 'new') { const a = { id: c.id, lvl: 1, t: 0.3, st: {} }; if (SS.isTecPasiva(c.id)) tec(a); P.owned.push(a); if (P.attacks.length < P.nexo) P.attacks.push(a); else a.t = null; if (SS.warmJutsuArt) SS.warmJutsuArt(c.id); }
+      else if (c.kind === 'up') { const a = P.owned.find((x) => x.id === c.id); if (SS.isTecPasiva(a.id)) tec(a); else { a.lvl++; if (P.attacks.includes(a) && SS.Weapons && SS.Weapons.levelUp) SS.Weapons.levelUp(this, a); } } // (las Armas orbitales activas sacan ya las nuevas)
       else if (c.kind === 'pnew') P.passives[c.id] = 1;
       else if (c.kind === 'pup') P.passives[c.id]++;
       else if (c.kind === 'ramen') this.heal(P.hpMax * 0.4, true, true);
@@ -3649,7 +3676,7 @@
       let any = false;
       for (const a of P.attacks) if (SS.isTecPasiva(a.id)) { any = true; break; }
       if (!any) return;
-      const H = this.auraH(P.set), x = P.x - cx, y = P.y - cy, t = this.realTime, MX = SS.TEC_PASIVA_MAX || 5;
+      const H = this.auraH(P.set), x = P.x - cx, y = P.y - cy, t = this.realTime, MX = SS.TEC_PASIVA_MAX || 8;
       // (hacia dónde va y cuánto: lo que se ha movido desde el último dibujo, suavizado; para las estelas del Impulso)
       if (!front) {
         const v = this.tpV || (this.tpV = { x: P.x, y: P.y, t, vx: 0, vy: 0 }), dt = t - v.t;
@@ -3662,7 +3689,10 @@
       ctx.save();
       for (const a of P.attacks) {
         if (!SS.isTecPasiva(a.id)) continue;
-        const L = Math.max(1, Math.min(MX, a.lvl || 1)), k = L / MX;
+        // (sus cargas, de 1 a 8, en los 5 pasos del dibujo: L de 1 a 5; k, de 0,2 a 1. En los últimos segundos de la
+        // última, parpadea: se está acabando)
+        const L = Math.max(1, Math.min(5, Math.ceil(((a.lvl || 1) * 5) / MX))), k = L / 5;
+        if (a.tp !== undefined && a.tp < 4 && (t * (a.tp < 1.5 ? 8 : 4)) % 1 < 0.4) continue;
         if (a.id === 'impulso') this.tpImpulso(ctx, x, y, H, L, k, t, front);
         else if (a.id === 'robustez') this.tpRobustez(ctx, x, y, H, L, k, t, front);
         else if (a.id === 'concentracion') this.tpConcentracion(ctx, x, y, H, L, k, t, front);
