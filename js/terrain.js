@@ -242,8 +242,8 @@
   // El mapa de los dibujos del usuario (su carpeta en assets/terrain/src/KONOHA/, preparada con tools/pack-konoha.py en
   // assets/terrain/konoha/), todo en una rejilla de baldosas de 32 x 32 px:
   //   - El suelo (desde el 12-12-2026, de otras dos imágenes del usuario): Hierba lisa con manchas grandes de Tierra de
-  //     borde punteado (ver KONOHA.tierra; desde esa tarde, en color arena de playa). Sus texturas, de 256 x 256 (un
-  //     sector), se repiten sin juntas.
+  //     borde ondulado y difuminado (ver KONOHA.tierra; desde esa tarde, en color arena de playa). Sus texturas, de
+  //     256 x 256 (un sector), se repiten sin juntas.
   //   - Los elementos (desde el 12-12-2026, solo los árboles, la Roca con musgo y la Hierba de campo del usuario; los
   //     demás dibujos siguen en el atlas, sin usar), cada uno en 1 o más baldosas (su dibujo, en el atlas elementos.png;
   //     sus datos, KONOHA_ATLAS): Árboles (grande, con copa irregular, mediano y pequeño), que chocan solo con el tronco y
@@ -272,11 +272,13 @@
     // el suelo (12-12-2026, el usuario: «cambia la superficie del juego para que sea como esta [su Hierba lisa] y que
     // contraste con esta otra [su Tierra con matojos]; prioriza la simpleza y la calidad», como el suelo nevado de otro
     // juego, con sus manchas grandes): Hierba lisa en todo y manchas grandes de Tierra donde el ruido del suelo (de lado
-    // scale px, con algo de detalle) pasa de th, con el borde punteado píxel a píxel (borde: cuánto se mueve el umbral
-    // en cada píxel, al azar; ver paint). En la tierra no van árboles ni campos de hierba (sí rocas). (Hasta entonces:
+    // scale px, con algo de detalle) pasa de th. Su borde (12-12-2026, Sergio: «haz que la transición entre arena y
+    // césped sea más orgánica y difuminada»; antes, punteado píxel a píxel): ondulado (ondas: cuánto mueve el umbral un
+    // ruido suave de grumos de 8 a 32 px, ver ONDA) y difuminado (la arena se funde con la hierba entre th − difu y
+    // th + difu; ver tierraEnSector). En la tierra no van árboles ni campos de hierba (sí rocas). (Hasta entonces:
     // hierba con helechos, manchas de hierba oscura y caminos de tierra; y hasta la petición siguiente, unos matojos y
     // piedrecitas sueltos sobre la tierra)
-    tierra: { scale: 230, th: 0.6, borde: 0.05 },
+    tierra: { scale: 230, th: 0.6, ondas: 0.07, difu: 0.03 },
     // los bosques, donde se juntan los árboles: donde este otro ruido (de lado scale px) pasa de th (ya sin dibujarse:
     // antes eran las manchas de hierba oscura)
     bosque: { scale: 300, th: 0.57 },
@@ -447,8 +449,9 @@
       return pats;
     };
     // ---- el suelo de un sector: F, el ruido de la tierra en los puntos de su rejilla de KG px (de su esquina de arriba a
-    // la izquierda a la de abajo a la derecha, incluidas), y G, por casillas de KC px, 0 hierba o 2 tierra (cada sector
-    // se calcula una vez) ----
+    // la izquierda a la de abajo a la derecha, incluidas), y G, por casillas de KC px, 0 hierba o 2 tierra: donde ya se
+    // ve algo de arena (con sus ondas, desde un poco antes de la mitad de su borde difuminado: ver tierraEnSector), para
+    // que no quede hierba ni árboles sobre ella (cada sector se calcula una vez) ----
     const vn = SS.PX.vnoise;
     const tierraV = (x, y, s) => { const S = KONOHA.tierra.scale; x /= S; y /= S; return 0.62 * vn(x, y, s) + 0.27 * vn(x * 2.3 + 17.3, y * 2.3 - 9.1, s + 1) + 0.11 * vn(x * 5.3 - 3.7, y * 5.3 + 11.9, s + 2); };
     // (el ruido en un punto del sector, en px desde su esquina: entre los de la rejilla)
@@ -456,23 +459,41 @@
       const u = x / KG, v = y / KG, i = Math.min(KGN - 2, u | 0), j = Math.min(KGN - 2, v | 0), a = u - i, b = v - j, k = j * KGN + i;
       return (F[k] * (1 - a) + F[k + 1] * a) * (1 - b) + (F[k + KGN] * (1 - a) + F[k + KGN + 1] * a) * b;
     };
+    // las ondas del borde de la tierra: por píxel, de 0 a 1, un ruido suave (grumos de 32, 16 y 8 px) en una tabla de
+    // DN x DN que se repite sin juntas. (Hasta el 12-12-2026 por la tarde, un punteado: ruido al azar con grumos de 4 px)
+    const DN = 128, ONDA = (() => {
+      const r = SS.PX.rng(9127), t = new Float32Array(DN * DN), sm = (v) => v * v * (3 - 2 * v);
+      for (const [c, w] of [[32, 0.5], [16, 0.32], [8, 0.18]]) {
+        const n = DN / c, gr = new Float32Array(n * n);
+        for (let k = 0; k < n * n; k++) gr[k] = r();
+        for (let y = 0; y < DN; y++) for (let x = 0; x < DN; x++) {
+          const i = (x / c) | 0, j = (y / c) | 0, a = sm(x / c - i), b = sm(y / c - j), i1 = (i + 1) % n, j1 = (j + 1) % n;
+          t[y * DN + x] += w * ((gr[j * n + i] * (1 - a) + gr[j * n + i1] * a) * (1 - b) + (gr[j1 * n + i] * (1 - a) + gr[j1 * n + i1] * a) * b);
+        }
+      }
+      return t;
+    })();
     function ground(world, cx, cy) {
       const fc = world._kg || (world._kg = new Map()), key = cx + ',' + cy;
       let G = fc.get(key);
       if (G) return G;
-      const s = world.seed, F = new Float32Array(KGN * KGN), th = KONOHA.tierra.th;
+      const s = world.seed, F = new Float32Array(KGN * KGN), T = KONOHA.tierra, th = T.th - T.difu * 0.8;
       for (let j = 0; j < KGN; j++) for (let i = 0; i < KGN; i++) F[j * KGN + i] = tierraV(cx * CP + i * KG, cy * CP + j * KG, s + 801);
       G = new Uint8Array(KCN * KCN);
-      for (let j = 0; j < KCN; j++) for (let i = 0; i < KCN; i++) if (enF(F, i * KC + KC / 2, j * KC + KC / 2) > th) G[j * KCN + i] = 2;
+      for (let j = 0; j < KCN; j++) for (let i = 0; i < KCN; i++) {
+        const x = i * KC + KC / 2, y = j * KC + KC / 2;
+        if (enF(F, x, y) + (ONDA[((cy * CP + y) & (DN - 1)) * DN + ((cx * CP + x) & (DN - 1))] - 0.5) * T.ondas > th) G[j * KCN + i] = 2;
+      }
       G.F = F;
       fc.set(key, G);
       if (fc.size > 160) fc.delete(fc.keys().next().value);
       return G;
     }
-    // si la baldosa (del mundo) tx, ty es de tierra (por su centro)
+    // si la baldosa (del mundo) tx, ty tiene tierra (en su centro o cerca de alguna de sus esquinas)
     const tierraEn = (world, tx, ty) => {
-      const scx = Math.floor(tx / KN), scy = Math.floor(ty / KN), n = KT / KC;
-      return ground(world, scx, scy)[((ty - scy * KN) * n + n / 2) * KCN + (tx - scx * KN) * n + n / 2] === 2;
+      const scx = Math.floor(tx / KN), scy = Math.floor(ty / KN), n = KT / KC, G = ground(world, scx, scy), i = (tx - scx * KN) * n, j = (ty - scy * KN) * n;
+      for (const [a, b] of [[n / 2, n / 2], [1, 1], [n - 2, 1], [1, n - 2], [n - 2, n - 2]]) if (G[(j + b) * KCN + i + a] === 2) return true;
+      return false;
     };
     // cuánto bosque hay en un punto (0 a 1): lo oscuro de su ruido, algo más ancho que donde pasa del umbral
     const forest = (world, x, y) => { const O = KONOHA.bosque, v = fbm(x / O.scale, y / O.scale, world.seed + 811); return Math.max(0, Math.min(1, (v - (O.th - 0.1)) / 0.2)); };
@@ -775,34 +796,27 @@
       const w = im.naturalWidth, h = im.naturalHeight;
       for (let j = Math.floor(y0 / h); j * h < y0 + CP; j++) for (let i = Math.floor(x0 / w); i * w < x0 + CP; i++) g.drawImage(im, i * w, j * h);
     };
-    // el punteado del borde de la tierra: por píxel, de 0 a 1, ruido al azar mezclado con grumos de unos 4 px (así sale
-    // como en el suelo nevado de referencia), en una tabla de DN x DN que se repite
-    const DN = 128, DIT = (() => {
-      const r = SS.PX.rng(9127), c = 4, n = DN / c, gr = new Float32Array(n * n), t = new Float32Array(DN * DN);
-      for (let k = 0; k < n * n; k++) gr[k] = r();
-      const sm = (v) => v * v * (3 - 2 * v);
-      for (let y = 0; y < DN; y++) for (let x = 0; x < DN; x++) {
-        const i = (x / c) | 0, j = (y / c) | 0, a = sm(x / c - i), b = sm(y / c - j), i1 = (i + 1) % n, j1 = (j + 1) % n;
-        const v = (gr[j * n + i] * (1 - a) + gr[j * n + i1] * a) * (1 - b) + (gr[j1 * n + i] * (1 - a) + gr[j1 * n + i1] * a) * b;
-        t[y * DN + x] = 0.55 * r() + 0.45 * v;
-      }
-      return t;
-    })();
-    // la tierra de un sector: su textura donde el ruido de la tierra, más el punteado (por borde), pasa del umbral; píxel
+    // la tierra de un sector: su textura donde el ruido de la tierra, más las ondas, pasa del umbral (difuminada); píxel
     // a píxel, en un lienzo aparte con esa máscara (si no hay ningún borde en el sector, todo o nada)
     const tierraEnSector = (g, G, x0, y0) => {
-      const T = KONOHA.tierra, F = G.F;
+      const T = KONOHA.tierra, F = G.F, mg0 = T.ondas / 2 + T.difu;
       let lo = 1, hi = 0;
       for (const v of F) { if (v < lo) lo = v; if (v > hi) hi = v; }
-      if (hi + T.borde / 2 <= T.th) return;
+      if (hi + mg0 <= T.th) return;
       const c = canvas(CP, CP), cg = c.getContext('2d');
       cg.imageSmoothingEnabled = false;
       cg.translate(-x0, -y0); drawTex(cg, tex.tierra, x0, y0); cg.setTransform(1, 0, 0, 1, 0, 0);
-      if (lo - T.borde / 2 <= T.th) {
-        const m = canvas(CP, CP), mg = m.getContext('2d'), id = mg.createImageData(CP, CP), d = id.data;
+      if (lo - mg0 <= T.th) {
+        // (cuánta arena en cada píxel: 0 en la hierba, 1 en la arena, y en medio, de th − difu a th + difu, suave)
+        const m = canvas(CP, CP), mg = m.getContext('2d'), id = mg.createImageData(CP, CP), d = id.data, k = 1 / (2 * T.difu);
         for (let y = 0; y < CP; y++) {
           const dr = ((y0 + y) & (DN - 1)) * DN;
-          for (let x = 0; x < CP; x++) if (enF(F, x + 0.5, y + 0.5) + (DIT[dr + ((x0 + x) & (DN - 1))] - 0.5) * T.borde > T.th) d[(y * CP + x) * 4 + 3] = 255;
+          for (let x = 0; x < CP; x++) {
+            let a = (enF(F, x + 0.5, y + 0.5) + (ONDA[dr + ((x0 + x) & (DN - 1))] - 0.5) * T.ondas - T.th + T.difu) * k;
+            if (a <= 0) continue;
+            if (a > 1) a = 1;
+            d[(y * CP + x) * 4 + 3] = Math.round(255 * a * a * (3 - 2 * a));
+          }
         }
         mg.putImageData(id, 0, 0);
         cg.globalCompositeOperation = 'destination-in';
