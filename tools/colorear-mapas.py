@@ -21,6 +21,10 @@ y brillo, en HSV; el tono, al del mapa de antes tal cual). Por partes:
   Marineford (12-12-2026 por la noche, Sergio: «quiero cambiar Wano Kuni por Marineford», con dos imágenes de
   Marineford) no tenía mapa de antes: todos sus colores son FIJOS, sacados de esas imágenes (la explanada de piedra
   clara gris azulada, las murallas blancas, los árboles verde oscuro de la isla).
+  La Grieta Dimensional y la Arena Final (12-12-2026 por la noche, Sergio: «vamos a cambiar también los mapas de la
+  grieta y también del final igual que los otros mapas»): tampoco tenían árboles ni hierba de los que sacar un cambio,
+  solo su suelo; sus colores también son FIJOS, sacados de su suelo de antes (la Grieta, morado oscuro con grietas de
+  luz violeta; la Arena, mármol crema con vetas doradas).
 Deja en assets/terrain/<mapa>/: hierba.png (el suelo, 256 x 256, como el de Konoha) y elementos.png (el atlas de
 Konoha, con las mismas casillas: KONOHA_ATLAS), y en js/terrain.js, entre las marcas <paletas-mapas>, los colores que
 el juego pinta él mismo (PALETAS: el fondo mientras carga, el tinte y el borde de luz de la cima de los muros y su
@@ -41,18 +45,30 @@ from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 TER = os.path.join(ROOT, 'assets', 'terrain')
 JS = os.path.join(ROOT, 'js', 'terrain.js')
-MAPAS = ['marineford', 'namek', 'shibuya', 'palacio', 'continente']
+MAPAS = ['marineford', 'namek', 'shibuya', 'palacio', 'continente', 'grieta', 'arena']
 # Partes con un color fijo (no sacado de su dibujo de antes): mapa -> parte (suelo, hojas, hierba; arbol: solo los
-# árboles grandes; piedra: la de cada dibujo) -> (tono, saturación, brillo) de destino para el color medio de esa parte
-# (de lo verde; de la piedra, lo que no es verde) en el dibujo de Konoha; piedra 'igual': sin cambiar; contorno: el
-# color del contorno de los muros (RGB).
+# árboles grandes; tronco: los de los árboles y pinos; piedra: la de cada dibujo) -> (tono, saturación, brillo) de
+# destino para el color medio de esa parte (de lo verde; del tronco y de la piedra, lo que no es verde) en el dibujo de
+# Konoha (con un cuarto valor, cuánto se juntan sus tonos: ver cambio); piedra 'igual': sin cambiar; contorno: el
+# color del contorno de los muros (RGB); tinte y borde: los de la cima de los muros (RGB; si no, los de Konoha con el
+# cambio del suelo); tonos: los colores por los que se multiplica el suelo en sus manchas (ver KONOHA.tierra.tonos en
+# js/terrain.js; si no, los de Konoha, algo azulados).
 #   Marineford: todo (ver arriba).
 #   Palacio Negro: con su cambio, todo salía casi negro (su suelo de antes era muy oscuro, pero con manchas moradas
 #   claras, y sus árboles, de un morado más claro que el suelo): el suelo, algo más claro, y los árboles, los pinos y
 #   la hierba, de un morado más claro que el suelo, como sus árboles de antes, para que se vean.
+#   Grieta Dimensional: suelo morado oscuro y más saturado que el del Palacio (como el suyo de antes); árboles, pinos y
+#   hierba del violeta claro de sus grietas de luz; troncos, piedra y muros, morado oscuro.
+#   Arena Final: suelo de mármol crema; árboles y hierba dorados, como sus vetas (con sus tonos más juntos: si no, las
+#   puntas salían rojas, de otoño); rocas y muros de mármol blanco, con la cima crema (con el cambio del suelo salía
+#   rosa); las manchas del suelo, de un crema más oscuro (con las de Konoha salían grises).
 FIJOS = {
     'marineford': {'suelo': (0.58, 0.12, 0.72), 'hojas': (0.40, 0.55, 0.47), 'hierba': (0.38, 0.62, 0.25), 'piedra': (0.59, 0.09, 0.66), 'contorno': (22, 30, 44)},
     'palacio': {'suelo': (0.749, 0.36, 0.19), 'hojas': (0.79, 0.36, 0.44), 'hierba': (0.77, 0.30, 0.34)},
+    'grieta': {'suelo': (0.76, 0.74, 0.32), 'hojas': (0.84, 0.55, 0.62), 'hierba': (0.81, 0.60, 0.50), 'tronco': (0.78, 0.40, 0.30),
+               'piedra': (0.72, 0.35, 0.36), 'contorno': (14, 6, 26)},
+    'arena': {'suelo': (0.09, 0.16, 0.90), 'hojas': (0.13, 0.62, 0.82, 0.45), 'hierba': (0.135, 0.58, 0.82, 0.45), 'piedra': (0.10, 0.10, 0.92),
+              'contorno': (84, 58, 22), 'tinte': (255, 244, 222), 'borde': (255, 251, 238), 'tonos': ('#ece0cc', '#dccab0')},
 }
 # Lo que se pinta en el juego con colores de Konoha (ver KONOHA.muro en js/terrain.js): tinte y borde de luz de la cima
 # de los muros (con su opacidad) y su contorno
@@ -104,13 +120,17 @@ def cambio(de, a, nuevo=None):
     cual), y la saturación y el brillo cambian lo mismo que de de a a (así los dibujos nuevos, menos saturados que los
     de antes, siguen siéndolo)."""
     dh = ((a[0] - (nuevo or de)[0] + 0.5) % 1) - 0.5
-    return (dh, a[1] / max(de[1], 1e-3), a[2] / max(de[2], 1e-3))
+    c = (dh, a[1] / max(de[1], 1e-3), a[2] / max(de[2], 1e-3))
+    # (con un cuarto valor, k, los tonos se juntan alrededor del de destino: k 0.5, la mitad de separados)
+    return c + (a[3], a[0]) if len(a) > 3 else c
 
 
 def aplica(rgb, c):
     """Aplica un cambio a colores RGB de 0 a 255 (array ..., 3)."""
     hsv = rgb_hsv(np.asarray(rgb, float) / 255)
     hsv[..., 0] = (hsv[..., 0] + c[0]) % 1
+    if len(c) > 3:
+        hsv[..., 0] = (c[4] + (((hsv[..., 0] - c[4] + 0.5) % 1) - 0.5) * c[3]) % 1
     hsv[..., 1] = np.clip(hsv[..., 1] * c[1], 0, 1)
     hsv[..., 2] = np.clip(hsv[..., 2] * c[2], 0, 1)
     return np.round(hsv_rgb(hsv) * 255)
@@ -193,7 +213,11 @@ def colorea(mapa, A, base, hierba):
             nuevo[v] = aplica(rgb[v], c)
             o = al & ~v
             if o.any():
-                nuevo[o] = aplica(rgb[o], C['tronco'] if parte == 'hojas' else piedra(rgb[o]))
+                if parte == 'hojas':
+                    t = cambio(medias(rgb[o]), fijos['tronco']) if 'tronco' in fijos else C['tronco']
+                else:
+                    t = piedra(rgb[o])
+                nuevo[o] = aplica(rgb[o], t)
             reg[..., :3] = nuevo
     suelo = hierba.copy()
     suelo[..., :3] = aplica(hierba[..., :3], C['suelo'])
@@ -204,10 +228,12 @@ def colorea(mapa, A, base, hierba):
         'bg': hexa(np.median(suelo[..., :3].reshape(-1, 3), 0)),
         # (la cima de los muros, más clara que el suelo, como en Konoha: con su brillo cambiado menos que el del suelo,
         # o en los mapas oscuros apenas se distinguía)
-        'tinte': rgba(aplica([MURO['tinte'][0]], cima)[0], MURO['tinte'][1]),
-        'borde': rgba(aplica([MURO['borde'][0]], cima)[0], MURO['borde'][1]),
+        'tinte': rgba(fijos.get('tinte') or aplica([MURO['tinte'][0]], cima)[0], MURO['tinte'][1]),
+        'borde': rgba(fijos.get('borde') or aplica([MURO['borde'][0]], cima)[0], MURO['borde'][1]),
         'contorno': hexa(fijos['contorno'] if 'contorno' in fijos else aplica([MURO['contorno']], C['tronco'] if mapa != 'palacio' else C['suelo'])[0]),
     }
+    if 'tonos' in fijos:
+        pal['tonos'] = list(fijos['tonos'])
     return at, suelo, pal, C
 
 

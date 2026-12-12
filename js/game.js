@@ -419,6 +419,9 @@
   // la mitad del lado de la arena cuadrada de las grietas (desde el 02-12-2026: 328, la superficie del círculo de 370 px
   // de radio que era desde el 21-11-2026; antes, 230)
   const RIFT_R = 328;
+  // el mundo con el que empieza la partida (T0: su terreno): alrededor de la aparición; en la partida de prueba de la
+  // Grieta Dimensional (ver SS.MAPA_PRUEBA), cerrado en el cuadrado de las grietas (la Arena Final ya lleva el suyo)
+  const worldOpts = (T0) => ({ origin: { x: 0, y: 30 }, bound: T0 === SS.RIFT_TERRAIN ? RIFT_R : undefined });
   const RIFT_BOSS_WAIT = 9; // s dentro de la grieta: si la hoja del jefe aún no ha cargado, sale igualmente (provisional)
   // Caer dentro de una grieta no acaba la partida (desde el 21-11-2026): te expulsa de ella (riftLost), sin su
   // recompensa, con esta parte de la vida
@@ -697,11 +700,11 @@
       this.maeAura = !R && !!(SS.Save && SS.Save.maeHas && SS.Save.maeHas(cfg.charId, 'aura'));
       // (con ?mapa=<id> en la dirección, una partida de prueba de ese mapa: empieza en él y no cambia; ver SS.MAPA_PRUEBA en
       // js/data/levels.js. No en el Desafío semanal)
-      this.mapaPrueba = !R && SS.MAPA_PRUEBA > 0;
-      const T0 = R ? SS.TERRAINS[R.mapa] || SS.TERRAINS[0] : this.mapaPrueba ? SS.TERRAINS[SS.MAPA_PRUEBA] : SS.TERRAINS[0];
+      this.mapaPrueba = !R && !!SS.MAPA_PRUEBA;
+      const T0 = R ? SS.TERRAINS[R.mapa] || SS.TERRAINS[0] : this.mapaPrueba ? SS.MAPA_PRUEBA : SS.TERRAINS[0];
       const pre = !R && nextRun && nextRun.biome === T0.biome ? nextRun : null; if (!R) nextRun = null;
       this.seed = R ? R.seed : pre ? pre.seed : (Math.random() * 1e9) | 0;
-      this.world = this.mainWorld = pre ? pre.world : new SS.World(T0.biome, this.seed, { origin: { x: 0, y: 30 } });
+      this.world = this.mainWorld = pre ? pre.world : new SS.World(T0.biome, this.seed, worldOpts(T0));
       this.terrainDef = T0;
       // (el personaje prestado del desafío, sin sus técnicas de pergamino: ver SS.learnedOf en js/save.js)
       SS.prestado = R ? cfg.charId : null;
@@ -3577,7 +3580,7 @@
         for (let n = 0; n < 6 && !out; n++) {
           const x = i * V.grid + V.edge + h(i, j, sd + 611 + n * 2) * span, y = j * V.grid + V.edge + h(i, j, sd + 612 + n * 2) * span;
           if (Math.hypot(x - W.origin.x, y - W.origin.y) < V.clear) continue;
-          if (W.groundAt(x, y) === 'void' || W.zoneAt(x, y) || W.blocked(x, y, 20) || W.blocked(x - 14, y, 10) || W.blocked(x + 14, y, 10)) continue;
+          if (W.groundAt(x, y) === 'void' || W.zoneAt(x, y) || W.blocked(x, y, 20) || W.blocked(x - 14, y, 10) || W.blocked(x + 14, y, 10) || W.outside(x, y, 40)) continue;
           if (crowded(x, y)) continue;
           const r = h(i, j, sd + 603);
           out = { x: Math.round(x), y: Math.round(y), tier: r < 0.07 ? 2 : r < 0.34 ? 1 : 0 };
@@ -3613,7 +3616,8 @@
         for (let n = 0; n < 6 && !out; n++) {
           const x = i * M.grid + M.edge + h(i, j, sd + 511 + n * 2) * span, y = j * M.grid + M.edge + h(i, j, sd + 512 + n * 2) * span;
           if (Math.hypot(x - W.origin.x, y - W.origin.y) < M.clear) continue;
-          if (W.groundAt(x, y) === 'void' || W.zoneAt(x, y) || W.blocked(x, y, 14)) continue;
+          // (ni fuera de una arena cerrada: la partida de prueba de la Grieta o de la Arena Final, ver SS.MAPA_PRUEBA)
+          if (W.groundAt(x, y) === 'void' || W.zoneAt(x, y) || W.blocked(x, y, 14) || W.outside(x, y, 30)) continue;
           const r = h(i, j, sd + 503);
           out = { x: Math.round(x), y: Math.round(y), tier: r < 0.07 ? 2 : r < 0.34 ? 1 : 0 };
         }
@@ -5220,10 +5224,10 @@
   // prepareNext(ms): sigue preparando durante unos ms (al menos un sector); devuelve true cuando está todo hecho
   let nextRun = null;
   Game.prepareNext = (ms) => {
-    const T0 = SS.TERRAINS[SS.MAPA_PRUEBA > 0 ? SS.MAPA_PRUEBA : 0]; // (o el de la partida de prueba de un mapa)
+    const T0 = SS.MAPA_PRUEBA || SS.TERRAINS[0]; // (o el de la partida de prueba de un mapa)
     if (!nextRun || nextRun.biome !== T0.biome) {
       if (SS.Terrain && SS.Terrain.ready && !SS.Terrain.ready(T0.biome)) return false; // (sus imágenes, aún descargándose)
-      const seed = (Math.random() * 1e9) | 0, world = new SS.World(T0.biome, seed, { origin: { x: 0, y: 30 } });
+      const seed = (Math.random() * 1e9) | 0, world = new SS.World(T0.biome, seed, worldOpts(T0));
       // lo que se verá al empezar: la vista de resize (sin la Ayuda de Nero, que se gana en la partida) centrada en el
       // personaje (ver la cámara en el constructor)
       const st = (SS.Save && SS.Save.data && SS.Save.data.settings) || {}, Q = SS.QUALITY[SS.QUALITY[st.quality] ? st.quality : SS.qualityAuto()];

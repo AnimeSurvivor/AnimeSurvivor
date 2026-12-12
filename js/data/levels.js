@@ -206,18 +206,19 @@
     { name: 'Continente Oscuro', biome: 'continente', color: '#ff8a6a' },
   ];
   SS.FINAL_TERRAIN = { name: 'Arena Final', biome: 'arena', color: '#ffd27a' };
+  SS.RIFT_TERRAIN = { name: 'Grieta Dimensional', biome: 'grieta', color: '#b46aff' };
   // Partida de prueba de un mapa (12-12-2026, Sergio: «dame una versión de prueba de todos los mapas que has cambiado»):
   // con ?mapa=<su biome> (o #mapa=...) en la dirección, por ejemplo ?mapa=namek, la partida empieza en ese mapa y se
-  // queda en él hasta el minuto 30 (ver el constructor de Game, updateTime y terrainIntro en js/game.js). Su índice en
-  // SS.TERRAINS (-1: sin prueba, o el primero, que ya es donde empieza toda partida)
+  // queda en él hasta el minuto 30 (ver el constructor de Game, updateTime y terrainIntro en js/game.js). También la
+  // Arena Final (?mapa=arena) y la Grieta Dimensional (?mapa=grieta), cerradas en su cuadrado, con los enemigos de
+  // siempre. El terreno (de SS.TERRAINS, salvo el primero, que ya es donde empieza toda partida, o uno de esos dos), o
+  // null: sin prueba
   SS.MAPA_PRUEBA = (() => {
     try {
       const m = /[?#&]mapa=([a-z]+)/i.exec((location.search || '') + (location.hash || ''));
-      const i = m ? SS.TERRAINS.findIndex((T) => T.biome === m[1].toLowerCase()) : -1;
-      return i > 0 ? i : -1;
-    } catch (e) { return -1; }
+      return (m && [...SS.TERRAINS.slice(1), SS.FINAL_TERRAIN, SS.RIFT_TERRAIN].find((T) => T.biome === m[1].toLowerCase())) || null;
+    } catch (e) { return null; }
   })();
-  SS.RIFT_TERRAIN = { name: 'Grieta Dimensional', biome: 'grieta', color: '#b46aff' };
 
   // (Hasta el 29-11-2026 había 6 territorios, SS.LEVELS: cada partida era de uno, con su dificultad y su música, y
   // aguantar 30 minutos desbloqueaba el siguiente. Se quitaron: están en _retirado/territorios/. Toda partida es igual.)
