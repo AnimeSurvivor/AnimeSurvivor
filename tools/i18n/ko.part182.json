@@ -1,0 +1,7 @@
+{
+ "Habilidades especiales en cofres y jefes": "상자와 보스에서 특수 능력",
+ "Los cofres, los cofres malditos y los jefes que salen en el mapa tienen ahora un 30 % de probabilidad de soltar una habilidad especial. Cae al suelo con un halo de su color y, si queda fuera de la pantalla, una flecha en el borde te indica dónde está. Al recogerla, se queda en un hueco libre o puedes cambiarla por una de las tuyas. Los jefes de las grietas te siguen dando una siempre.": "상자, 저주받은 상자, 맵에 나타나는 보스가 이제 30% 확률로 특수 능력을 떨어뜨려요. 그 색의 후광과 함께 땅에 떨어지고, 화면 밖에 있으면 가장자리의 화살표가 위치를 알려 줘요. 주우면 빈 칸에 들어가거나, 가진 능력 하나와 교체할 수 있어요. 균열의 보스는 여전히 항상 하나를 줘요.",
+ "Derrota a un jefe o rompe cofres para conseguir una": "보스를 처치하거나 상자를 부숴 획득하세요",
+ "Su poder se queda contigo durante esta partida. Llevas {} de {}: con todos los huecos llenos, cuando consigas otra podrás cambiar una por ella.": "그 힘은 이번 판 동안 계속됩니다. {1}칸 중 {0}칸 사용 중: 칸이 모두 차면, 다른 능력을 얻을 때마다 하나를 그것으로 교체할 수 있어요.",
+ "Su poder se queda contigo durante esta partida. Solo puedes llevar una: cuando consigas otra, podrás cambiarla por ella.": "이번 판 동안 이 힘이 유지돼요. 하나만 가질 수 있고, 다른 능력을 얻으면 교체할 수 있어요."
+}

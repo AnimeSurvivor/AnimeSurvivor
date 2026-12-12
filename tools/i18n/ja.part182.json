@@ -1,0 +1,7 @@
+{
+ "Habilidades especiales en cofres y jefes": "宝箱とボスから特殊能力",
+ "Los cofres, los cofres malditos y los jefes que salen en el mapa tienen ahora un 30 % de probabilidad de soltar una habilidad especial. Cae al suelo con un halo de su color y, si queda fuera de la pantalla, una flecha en el borde te indica dónde está. Al recogerla, se queda en un hueco libre o puedes cambiarla por una de las tuyas. Los jefes de las grietas te siguen dando una siempre.": "宝箱、呪いの宝箱、マップに出現するボスが30%の確率で特殊能力を落とすようになりました。その色のオーラをまとって地面に落ち、画面の外にある時は端の矢印が場所を教えてくれます。拾うと空いている枠に入るか、手持ちの1つと入れ替えられます。裂け目のボスはこれまで通り必ず1つくれます。",
+ "Derrota a un jefe o rompe cofres para conseguir una": "ボスを倒すか宝箱を壊すと手に入る",
+ "Su poder se queda contigo durante esta partida. Llevas {} de {}: con todos los huecos llenos, cuando consigas otra podrás cambiar una por ella.": "その力はこのプレイ中ずっと続きます。{1}枠中{0}つ所持:枠がすべて埋まった後は、別の能力を手に入れるたびに1つと入れ替えられます。",
+ "Su poder se queda contigo durante esta partida. Solo puedes llevar una: cuando consigas otra, podrás cambiarla por ella.": "この力は今回のプレイ中ずっと続きます。持てるのは1つだけ：別の能力を手に入れたら、交換できます。"
+}

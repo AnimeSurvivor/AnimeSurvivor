@@ -1,0 +1,7 @@
+{
+ "Habilidades especiales en cofres y jefes": "宝箱和首领会掉落特殊能力",
+ "Los cofres, los cofres malditos y los jefes que salen en el mapa tienen ahora un 30 % de probabilidad de soltar una habilidad especial. Cae al suelo con un halo de su color y, si queda fuera de la pantalla, una flecha en el borde te indica dónde está. Al recogerla, se queda en un hueco libre o puedes cambiarla por una de las tuyas. Los jefes de las grietas te siguen dando una siempre.": "宝箱、诅咒宝箱和地图上出现的首领现在有30%的概率掉落一项特殊能力。它会带着自身颜色的光晕落在地上；如果在屏幕外，边缘的箭头会告诉你它在哪里。拾取后，它会放进空栏位，或者你可以用它替换你的一项。裂隙首领依然每次都会给你一项。",
+ "Derrota a un jefe o rompe cofres para conseguir una": "击败首领或打破宝箱即可获得一项",
+ "Su poder se queda contigo durante esta partida. Llevas {} de {}: con todos los huecos llenos, cuando consigas otra podrás cambiar una por ella.": "它的力量在本局中一直伴随你。已携带{0}/{1}件:栏位全满后,每获得一项新的,都可以用它替换一件。",
+ "Su poder se queda contigo durante esta partida. Solo puedes llevar una: cuando consigas otra, podrás cambiarla por ella.": "它的力量会在本局中伴随你。只能携带一项：获得新的特殊能力时，可以选择替换。"
+}

@@ -76,6 +76,14 @@
   // destello y, mientras no se recoge, una flecha en el borde de la pantalla si queda fuera
   const KEY_ART = {};
   for (const K of SS.KEYS || []) { const a = (KEY_ART[K.id] = { img: new Image(), cell: 128, d: 20 }); a.img.src = 'assets/tienda/llaves/' + K.id + '-icono.png'; }
+  // Habilidades especiales en el suelo (12-12-2026, a petición de Sergio: «que en los cofres y los bosses que salen en el
+  // mapa tengan una probabilidad del 30 % de soltar habilidades especiales»). Al romper un cofre (normal o maldito) o
+  // derrotar a un jefe del mapa, con probabilidad chest / vault / mapBoss, cae una al azar de las que no lleva (ni hay ya
+  // en el suelo): su icono (s_<id>), de d px del juego, con un halo de su color que late, un destello y, mientras no se
+  // recoge, una flecha de su color en el borde de la pantalla. Se recoge como las llaves (desde reach × el radio del
+  // imán) y se gana como la de una grieta (grantSpecial: a un hueco libre o la ventana para cambiar una por ella). Los
+  // jefes de las grietas siguen dando la suya siempre (riftWon); en el Desafío semanal con la regla Sin objetos, no cae
+  const SPECIAL_DROP = { chest: 0.3, vault: 0.3, mapBoss: 0.3, d: 22, reach: 1.6 };
   // halos de lo que brilla en el suelo (ShuriKoins, orbes de experiencia): un círculo difuminado de su color, que se pinta
   // una vez (rgb: el centro, el medio y el borde) y se dibuja sumando luz
   // El borde de un aura de llama (el Manto del Kyubi y la Unión Diabólica; A: su configuración, con n, wob y flame):
@@ -132,6 +140,11 @@
   const keyHalo = (k) => {
     const n = parseInt(((SS.KEY && SS.KEY[k]) || { color: '#ffd84a' }).color.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255];
     return halo('key-' + k, c.map((v) => Math.round(v + (255 - v) * 0.55)).join(','), c.join(','), c.join(','));
+  };
+  // el de cada habilidad especial en el suelo (SPECIAL_DROP), del color de la habilidad, como el de las llaves
+  const specHalo = (id) => {
+    const n = parseInt(((SS.SPECIALS && SS.SPECIALS[id]) || { color: '#ffd84a' }).color.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255];
+    return halo('spec-' + id, c.map((v) => Math.round(v + (255 - v) * 0.55)).join(','), c.join(','), c.join(','));
   };
   const orbHalo = () => halo('orb', '190,240,255', '90,200,255', '40,150,255');
   // destello en forma de estrella blanca en (gx, gy) (px del juego): crece y se apaga en 0,3 s (k: de 0 a 1 y vuelta)
@@ -2648,7 +2661,9 @@
       if (e.rift) { this.riftWon(e); return; }
       this.stats.bossKills.push(e.id);
       this.banner(e.B.name + ' derrotado', '#ffd84a', 2);
-      // (los jefes del mapa no dan habilidad especial: solo los de las grietas, en riftWon)
+      // (hasta el 12-12-2026 los jefes del mapa no daban habilidad especial: solo los de las grietas, en riftWon. Desde
+      // entonces, a veces la sueltan: SPECIAL_DROP)
+      this.rollSpecial('mapBoss', e.x, e.y - 6);
     }
     // Las habilidades especiales que lleva (desde el 10-12-2026, con el Segundo y el Tercer objeto del Entrenamiento,
     // hasta tres): la del hueco principal (P.special: la del Objeto inicial o la que gana a los jefes de las grietas) y
@@ -2677,8 +2692,9 @@
     // ya lleva (las que le salieron antes y dejó pueden volver a salir; hasta el 21-11-2026 cada una salía una sola vez
     // por partida). Con un hueco libre (el principal, P.special, o uno del Segundo y el Tercer objeto, P.slots), se la
     // queda ahí; con todos llenos, decide si cambia una de las suyas por la nueva (UI.specialGain; con varias, cualquiera
-    // de ellas). done: al acabar
-    grantSpecial(done) {
+    // de ellas). done: al acabar. want: la que se ha recogido del suelo (SPECIAL_DROP), si aún no la lleva (si ya la
+    // lleva, otra al azar)
+    grantSpecial(done, want) {
       // (la regla Sin objetos del Desafío semanal: en su lugar, una bolsa de ShuriKoins, que viene sola hacia él)
       if (this.reto && this.reto.regla === 'sinObjetos') {
         const P = this.P, v = Math.round(150 + this.wave() * 25);
@@ -2689,7 +2705,7 @@
       }
       const P = this.P, held = this.spIds().slice(), pool = Object.keys(SS.SPECIALS || {}).filter((k) => !held.includes(k));
       if (!pool.length || !this.cfg.ui.specialGain) { if (done) done(); return; }
-      const id = pool[Math.floor(Math.random() * pool.length)];
+      const id = want && pool.includes(want) ? want : pool[Math.floor(Math.random() * pool.length)];
       const free = held.length < (P.slots || 1), cur = free ? [] : held; // (las que puede cambiar por ella: ninguna si va a un hueco libre)
       if (free) { if (!P.special) P.special = id; else P.extras.push(id); this.specialChanged(id); }
       // i: cuál de las suyas (cur[i]) deja por la nueva; -1, ninguna
@@ -3358,6 +3374,19 @@
     }
     // tirada de llave de una fuente de SS.KEY_DROPS (jefes, cofres, élites): suelta la que toque, o nada
     rollKey(src, x, y) { const L = 1 + ((this.S && this.S.luck) || 0), k = SS.keyDrop ? SS.keyDrop(src, () => Math.random() / L) : null; if (k) this.dropKey(k, x, y); } // (con suerte, más a menudo)
+    // tirada de habilidad especial de un cofre, un cofre maldito o un jefe del mapa (SPECIAL_DROP[src]): si toca, cae una
+    // al azar de las que no lleva ni están ya en el suelo, y salta como los demás objetos
+    rollSpecial(src, x, y) {
+      if (!(Math.random() < SPECIAL_DROP[src])) return;
+      if (this.reto && this.reto.regla === 'sinObjetos') return; // (Desafío semanal sin objetos)
+      const held = this.spIds(), lying = this.picks.filter((p) => p.type === 'special').map((p) => p.id);
+      const pool = Object.keys(SS.SPECIALS || {}).filter((k) => !held.includes(k) && !lying.includes(k));
+      if (!pool.length) return;
+      const id = pool[Math.floor(Math.random() * pool.length)];
+      this.picks.push({ type: 'special', id, icon: 's_' + id, v: 1, x, y, t: 0, pop: 0.5, vx: rand(-20, 20), vy: -95 });
+      this.addFx({ type: 'ring', x, y: y - 8, r0: 4, r1: 34, c: SS.SPECIALS[id].color, life: 0.5 });
+      this.stats.specDrops = (this.stats.specDrops || 0) + 1;
+    }
     // Junta los orbes de experiencia de cada casilla de XP_MERGE.cell px en el primero de ellos, con lo que valían todos
     // (y el icono de su valor, el de mientras carga la imagen)
     clusterXp() {
@@ -3383,7 +3412,10 @@
         p.t += dt;
         if (p.pop > 0) { p.pop -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; continue; }
         const dx = P.x - p.x, dy = P.y - 8 - p.y, d = Math.hypot(dx, dy);
-        const big = p.type === 'key' ? 1.6 : p.type === 'xp' ? 1 : 1.2; // (las llaves, desde más lejos)
+        // (una habilidad especial, solo sin ninguna ventana abierta: su ventana para la partida; si se recogen dos a la
+        // vez, la segunda espera en el suelo a que se cierre la de la primera)
+        if (p.type === 'special' && (this.paused || this.over || P.hp <= 0)) continue;
+        const big = p.type === 'key' ? 1.6 : p.type === 'special' ? SPECIAL_DROP.reach : p.type === 'xp' ? 1 : 1.2; // (las llaves y las habilidades especiales, desde más lejos)
         if (!p.mag && d < mag * big) p.mag = true;
         if (p.mag) { p.sp = Math.min(420, (p.sp || 40) + 600 * dt); p.x += (dx / d) * p.sp * dt; p.y += (dy / d) * p.sp * dt; }
         if (d < 9) { this.picks.splice(i, 1); this.collect(p); }
@@ -3403,6 +3435,8 @@
           SS.Audio && SS.Audio.sfx('keyGet');
           break;
         }
+        // habilidad especial del suelo (SPECIAL_DROP): como la de una grieta, a un hueco libre o la ventana para cambiarla
+        case 'special': this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 4, r1: 40, c: (SS.SPECIALS[p.id] || {}).color || '#ffd84a', life: 0.45 }); this.grantSpecial(null, p.id); break;
         case 'magnet': for (const q of this.picks) if (q.type === 'xp' || q.type === 'ryo') q.mag = true; this.banner('¡Imán: todo viene hacia ti!', '#ff6a5a', 1.2); break;
         case 'bomb': { const vis = this.visibleEnemies(); this.flashT = 0.3; for (const e of vis) if (!e.boss) this.hitEnemy(e, e.hp + 1, { noCrit: true, noNum: true, src: 'bomba' }); else if (!e.final) this.hitEnemy(e, e.hpMax * 0.05, { src: 'bomba' }); /* (al jefe final no: su vida es infinita) */ this.cam.shake = 10; this.banner('¡Sello explosivo gigante!', '#ff8a2a', 1.2); SS.Audio && SS.Audio.sfx('boom'); break; }
       }
@@ -3501,6 +3535,7 @@
       this.chestLoot(v);
       const x = v.x, y = v.y - 6, spot = () => [x + rand(-10, 10), y + rand(-5, 5)];
       this.rollKey('vault', ...spot()); // (y a veces una llave de la Tienda: SS.KEY_DROPS)
+      this.rollSpecial('vault', ...spot()); // (y a veces, una habilidad especial: SPECIAL_DROP)
       // (sin sonido al soltar los objetos desde el 28-11-2026; antes, `chestOpen`. Sus chasquidos al abrirlo siguen)
     }
     // El cofre de la casilla (i, j) del terreno W: { x, y, tier } o null si no tiene. Sale de la semilla del terreno; si el
@@ -3542,6 +3577,7 @@
       this.stats.chests = (this.stats.chests || 0) + 1;
       this.chestLoot(c);
       this.rollKey('chest', c.x, c.y - 4); // (a veces, una llave de la Tienda: SS.KEY_DROPS)
+      this.rollSpecial('chest', c.x, c.y - 6); // (y a veces, una habilidad especial: SPECIAL_DROP)
       // (sin sonido al soltar los objetos desde el 28-11-2026; antes, `chestOpen`. El golpe al cofre, chestHit, sigue)
     }
     chestLoot(c) {
@@ -3968,6 +4004,8 @@
       }
       // las llaves del suelo que aún no vienen hacia ti, con una flecha de su color (como los tickets hasta el 01-12-2026)
       for (const p of this.picks) if (p.type === 'key' && !p.mag) this.drawArrow(ctx, p.x, p.y, (SS.KEY[p.k] || {}).color || '#ffd84a', cx, cy, null, true);
+      // (y las habilidades especiales, con la del color de cada una: SPECIAL_DROP)
+      for (const p of this.picks) if (p.type === 'special' && !p.mag) this.drawArrow(ctx, p.x, p.y, (SS.SPECIALS[p.id] || {}).color || '#ffd84a', cx, cy, null, true);
       if (this.finalBoss && !this.inRift && !this.cine && P.hp > 0) this.drawArrow(ctx, this.finalBoss.x, this.finalBoss.y - 60, '#ff3a4a', cx, cy, '!'); // por dónde viene
       this.drawWaveWarn(ctx, cx, cy); // (por dónde viene la última horda: WAVES)
       // viñeta de vida baja / destello
@@ -4868,6 +4906,10 @@
         const bob = Math.round(Math.sin(p.t * 5 + p.x) * 1.5), X = p.x - cx, Y = p.y - cy - 6 + bob;
         const pu = 0.5 + 0.5 * Math.sin(p.t * 4), R = KEY_ART[p.k] ? KEY_ART[p.k].d * (1.15 + 0.3 * pu) : 22;
         ctx.globalAlpha = 0.45 + 0.35 * pu; ctx.drawImage(keyHalo(p.k), X - R, Y - R, R * 2, R * 2);
+      } else if (p.type === 'special') {
+        const bob = Math.round(Math.sin(p.t * 4 + p.x) * 2), X = p.x - cx, Y = p.y - cy - 8 + bob;
+        const pu = 0.5 + 0.5 * Math.sin(p.t * 4), R = SPECIAL_DROP.d * (0.95 + 0.3 * pu);
+        ctx.globalAlpha = 0.5 + 0.35 * pu; ctx.drawImage(specHalo(p.id), X - R, Y - R, R * 2, R * 2);
       }
     }
     drawPick(ctx, p, cx, cy) {
@@ -4910,6 +4952,17 @@
         } else ctx.drawImage(ic, x - 8, y - 14 + bob);
         const g = (p.t + (Math.abs(p.x) % 5) * 0.31) % 1.6;
         if (g < 0.3) glint(ctx, Math.round(X + 6), Math.round(Y - 6), Math.sin((g / 0.3) * Math.PI), 2.5);
+        return;
+      }
+      // habilidad especial (SPECIAL_DROP): su icono, nítido a su tamaño (su halo, en drawPickHalo), con su sombra en el
+      // suelo y un destello de vez en cuando
+      if (p.type === 'special') {
+        const W = SPECIAL_DROP.d, b2 = Math.round(Math.sin(p.t * 4 + p.x) * 2), X = p.x - cx, Y = p.y - cy - 8 + b2;
+        ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(p.x - cx, p.y - cy + 2, W * 0.36 - b2 * 0.5, W * 0.13, 0, 0, TAU); ctx.fill();
+        const c = SS.Icons.get(p.icon, Math.max(16, Math.round(W * this.rs))), sm = ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled = true; ctx.drawImage(c, X - W / 2, Y - W / 2, W, W); ctx.imageSmoothingEnabled = sm;
+        const g = (p.t + (Math.abs(p.x) % 5) * 0.31) % 1.4;
+        if (g < 0.3) glint(ctx, Math.round(X + W * 0.32), Math.round(Y - W * 0.32), Math.sin((g / 0.3) * Math.PI), 3);
         return;
       }
       // ramen, Imán y sello: su dibujo, nítido a su tamaño (ver ITEM_ART)
