@@ -1,36 +1,23 @@
-/* Anime Survivor — los mapas de la partida (09-12-2026, los nuevos del usuario: su carpeta «NUEVOS MAPAS», ahora en
-   assets/terrain/src/, preparada con tools/pack-mapas.py).
-   La Aldea de Konoha, desde el 12-12-2026, es otra cosa: un mapa de baldosas de 32 x 32 con los dibujos del usuario
-   (sceneKonoha, más abajo). Y ese mismo día, a petición del usuario, los otros de la partida (Planeta Namek, Shibuya
-   Town, Palacio Negro y Continente Oscuro) también: el diseño de Konoha con los colores de cada uno (ver PALETAS y
-   tools/colorear-mapas.py). Y esa noche, Wano Kuni cambió por Marineford (también con el diseño de Konoha, con los
-   colores de las imágenes de Marineford del usuario), y los mapas de antes se borraron, a petición suya. Lo de aquí abajo
-   es para los que siguen como antes: la Grieta Dimensional y la Arena Final.
-   Cada mapa (MAPS, un bioma de SS.BIOMES con el mismo nombre; la lista de la partida está en SS.TERRAINS, en
-   js/data/levels.js) tiene:
-   - Su suelo: la textura del usuario en mosaico (assets/terrain/suelo/<suelo>.png, ya repetida en espejo para que no se
-     vean las costuras), anclada al mundo, a 1 px del juego por píxel.
-   - Sus elementos (assets/terrain/elementos/):
-     · Árboles (arbol-<mapa>): obstáculos grandes; solo choca el tronco; no se rompen.
-     · Rocas (roca, la misma en todos): obstáculos medianos; las técnicas las rompen (def.brk; a veces sueltan un objeto,
-       ver PROP_BREAK en js/game.js).
-     · Hierba (hierba-<mapa>): decoración plana que se pisa (no choca); las técnicas también la rompen y a veces suelta
-       un objeto, como las rocas.
-   - Charcos (los rectángulos de agua y lava, assets/terrain/liquidos/, con su borde): el agua frena y la lava quema
-     (lo hace js/game.js, ZONES). Y baldosas de curación (elementos/curacion.png): mientras se está encima, curan
-     (ZONES.heal en js/game.js); brillan con un resplandor verde que late (drawHealGlow en js/game.js, con heals).
-   Nada sale a menos de CLEAR px del origen del mundo (donde aparece el personaje al cambiar de mapa). Todo se genera
-   por sectores (CP px) a partir de la semilla del mundo: siempre igual para la misma semilla.
-   Las arenas cerradas (world.bound: la Arena Final del jefe final y la Grieta Dimensional de las grietas): sin charcos ni
-   baldosas; fuera del cuadrado, el suelo se oscurece, con una línea en el borde.
-   (Del 09-12-2026 por la mañana a este cambio, sin mapas: un único bioma vacío, «vacio», un suelo liso de un color; los
-   mapas de antes, en el historial de git, antes del commit «Quitar todos los mapas y sus elementos».) */
+/* Anime Survivor — los mapas (MAPS, cada uno un bioma de SS.BIOMES con el mismo nombre; la lista de la partida está en
+   SS.TERRAINS, en js/data/levels.js, y aparte la Arena Final del jefe final y la Grieta Dimensional de las grietas).
+   Desde el 12-12-2026, todos son el mapa de baldosas de 32 x 32 de la Aldea de Konoha, con los dibujos del usuario
+   (sceneKonoha, más abajo), cada uno con sus colores (ver PALETAS y tools/colorear-mapas.py): ese día, a petición del
+   usuario, Konoha; luego los demás de la partida (Planeta Namek, Shibuya Town, Palacio Negro y Continente Oscuro), con
+   los colores de cada uno; esa noche, Marineford en lugar de Wano Kuni, y al final la Grieta Dimensional. Los mapas de
+   antes (de la carpeta «NUEVOS MAPAS» del usuario, del 09-12-2026, con su suelo en mosaico, sus árboles, rocas, hierba
+   y charcos rectangulares) se borraron a petición suya: están en el historial de git. Menos la Arena Final, que sigue
+   como antes, a petición suya (scene: su suelo de mármol en mosaico, assets/terrain/suelo/arena.png, sin nada encima).
+   Todo se genera por sectores (CP px) a partir de la semilla del mundo: siempre igual para la misma semilla. Nada sale
+   a menos de CLEAR px del origen del mundo (donde aparece el personaje al cambiar de mapa).
+   Las arenas cerradas (world.bound: la Arena Final y la Grieta Dimensional): sin baldosas de curación ni nada a menos
+   de una baldosa de su borde; fuera del cuadrado, el suelo se oscurece, con una línea en el borde. */
 (function () {
   'use strict';
   const SS = window.SS, { hash2 } = SS.PX;
   const { CP, TC } = SS.WorldConst, TN = CP / TC;
   const DIR = 'assets/terrain/';
   const CLEAR = 120; // radio libre alrededor del origen
+  // (la escena de antes, scene, solo para la Arena Final: G, la rejilla de sus elementos; POOL, sus charcos)
   const G = 64; // rejilla de los elementos: como mucho un obstáculo y una mata de hierba por celda
   // Charcos: uno como mucho por celda de POOL.grid px (con probabilidad chance del mapa), de w x h px (en múltiplos de
   // snap), dentro de su celda con margen. Baldosas de curación: como mucho una por celda de HEAL.grid px
@@ -39,13 +26,11 @@
   const ZONE_ID = [null, 'water', 'lava', 'elec', 'heal'];
   const ZN = { water: 1, lava: 2, elec: 3, heal: 4 };
 
-  // Los mapas. suelo: su textura; bg: el color que se ve un instante donde aún no se ha pintado; arbol / hierba: sus
-  // dibujos (null, sin); trees / rocks: probabilidad de que una celda de G px tenga un árbol o una roca; grass: la de
-  // que tenga una mata de hierba; pools: [tipo, peso] de sus charcos; poolChance: probabilidad de charco por celda;
-  // heal: probabilidad de baldosa de curación por celda; bound: arena cerrada (la mitad de su lado); dark: mapa oscuro
-  // (el personaje ilumina su alrededor: el Palacio Negro y la Grieta Dimensional, a petición del usuario)
+  // Los mapas. heal: probabilidad de baldosa de curación por celda de HEAL.grid; bound: arena cerrada (la mitad de su
+  // lado); dark: mapa oscuro (el personaje ilumina su alrededor: el Palacio Negro y la Grieta Dimensional, a petición
+  // del usuario); bg: el color que se ve un instante donde aún no se ha pintado (si no, el de PALETAS)
   const MAPS = {
-    // los seis de la partida, desde el 12-12-2026: el diseño de Konoha, de baldosas de 32 x 32 (KONOHA, más abajo;
+    // todos, desde el 12-12-2026: el diseño de Konoha, de baldosas de 32 x 32 (KONOHA, más abajo;
     // sceneKonoha), cada uno con sus dibujos en assets/terrain/<dir>/ (los de Konoha, de tools/pack-konoha.py; los
     // demás, los de Konoha con los colores del mapa de antes, de tools/colorear-mapas.py) y sus colores en PALETAS.
     // charcos: los tipos de sus charcos, con su peso (si no, los de KONOHA.charco.tipos: agua, lava y electricidad);
@@ -60,8 +45,15 @@
     shibuya: { konoha: true, dir: 'shibuya', heal: 0.4, charcos: [['water', 1]] },
     palacio: { konoha: true, dir: 'palacio', dark: true, heal: 0.4, charcos: [['lava', 1]] },
     continente: { konoha: true, dir: 'continente', heal: 0.4, charcos: [['lava', 2], ['water', 1]] },
-    // los de antes (ver scene, abajo): el de las grietas y el del jefe final
-    grieta: { dark: true, suelo: 'grieta', bg: '#1a0f2e', arbol: null, hierba: null, trees: 0, rocks: 0.03, grass: 0, pools: [], poolChance: 0, heal: 0 },
+    // y la arena cerrada de las grietas (12-12-2026 por la noche, Sergio: «vamos a cambiar también los mapas de la grieta
+    // y también del final igual que los otros mapas»; su cuadrado, RIFT_R en js/game.js). Como antes, sin baldosas de
+    // curación; sus charcos (antes no tenía), de electricidad (Claude). Su color, desde que Sergio pidió «la grieta hazla
+    // de otro color» (era morada, como la de antes): rojo carmesí (Claude), ver tools/colorear-mapas.py
+    grieta: { konoha: true, dir: 'grieta', dark: true, heal: 0, charcos: [['elec', 1]] },
+    // La Arena Final, la del jefe final, sigue como antes (scene, abajo): su suelo de mármol, sin nada encima. (Esa noche
+    // tuvo un rato el diseño de Konoha; Sergio: «la arena final déjala como estaba antes».) suelo: su textura
+    // (assets/terrain/suelo/); bg: el color mientras carga; arbol / hierba: sus dibujos (null, sin); trees / rocks /
+    // grass: probabilidad de árbol, roca o mata por celda de G px; pools, poolChance: sus charcos (ninguno)
     arena: { suelo: 'arena', bg: '#efe3cc', arbol: null, hierba: null, trees: 0, rocks: 0, grass: 0, pools: [], poolChance: 0, heal: 0, bound: 496 },
   };
   // (Hasta el 12-12-2026 por la noche había aquí una copia de los mapas de antes, MAPAS_ANTERIORES, y antes aún del
@@ -133,7 +125,7 @@
     return out;
   }
 
-  // ---- El bioma de un mapa ----
+  // ---- El bioma de un mapa con el diseño de antes (desde el 12-12-2026, solo la Arena Final: ver MAPS) ----
   function scene(id, M) {
     const list = (bySc[id] = []);
     const use = (path) => { const im = img(path); if (!list.includes(im)) list.push(im); return im; };
@@ -249,6 +241,7 @@
   }
 
 
+
   // ================= ALDEA DE KONOHA (12-12-2026) =================
   // El mapa de los dibujos del usuario (su carpeta en assets/terrain/src/KONOHA/, preparada con tools/pack-konoha.py en
   // assets/terrain/konoha/), todo en una rejilla de baldosas de 32 x 32 px:
@@ -268,8 +261,8 @@
   //   - Proporciones (de las baldosas, contando lo que ocupa cada dibujo): se ajustan con KONOHA.veg, .deco, .charco y
   //     .muro (medido con muchos sectores: ver SS.Terrain.KONOHA.stats). Las baldosas de curación siguen, en la rejilla.
   // Los elementos caben dentro de su sector (CP px = 8 x 8 baldosas); los charcos y muros, dentro de su región.
-  // Desde el 12-12-2026, también los otros cinco mapas de la partida: los mismos dibujos con los colores de cada uno (su
-  // carpeta, M.dir; sus colores, PALETAS). Todo lo de KONOHA vale para todos.
+  // Desde el 12-12-2026, también todos los demás mapas (menos la Arena Final): los mismos dibujos con los colores de cada
+  // uno (su carpeta, M.dir; sus colores, PALETAS). Todo lo de KONOHA vale para todos.
   // KONOHA_ATLAS (lo escribe tools/pack-konoha.py): por dibujo, t: sus baldosas [ancho, alto]; p: sus partes, cada una
   // con r: su recorte del atlas [x, y, ancho, alto]; o: dónde empieza dentro del dibujo (px desde su izquierda); a: sus
   // pies dentro de la parte [x, y] (por ellos se ordena con los personajes); b: su caja de colisión respecto a los pies
@@ -280,9 +273,10 @@
   // </atlas-konoha>
   // Los colores que pinta el juego de cada mapa con el diseño de Konoha (los escribe tools/colorear-mapas.py, con los de
   // su mapa de antes): bg, el fondo mientras cargan sus imágenes; tinte y borde, los de la cima de sus muros (ver
-  // KONOHA.muro); contorno, el de sus muros. (Konoha, sin entrada: los de KONOHA.muro)
+  // KONOHA.muro); contorno, el de sus muros; tonos (si los tiene), los de las manchas de su suelo, en vez de los de
+  // KONOHA.tierra.tonos. (Konoha, sin entrada: los de KONOHA.muro)
   // <paletas-mapas>
-  const PALETAS = {"marineford":{"bg":"#a2adb8","tinte":"rgba(205,228,230,0.42)","borde":"rgba(243,254,255,0.55)","contorno":"#161e2c"},"namek":{"bg":"#2ea084","tinte":"rgba(78,215,128,0.42)","borde":"rgba(174,242,198,0.55)","contorno":"#0f160a"},"shibuya":{"bg":"#74767b","tinte":"rgba(178,185,189,0.42)","borde":"rgba(208,211,213,0.55)","contorno":"#10160c"},"palacio":{"bg":"#281f30","tinte":"rgba(84,80,118,0.42)","borde":"rgba(116,114,133,0.55)","contorno":"#060507"},"continente":{"bg":"#1a412b","tinte":"rgba(63,137,66,0.42)","borde":"rgba(118,155,119,0.55)","contorno":"#11170c"}};
+  const PALETAS = {"marineford":{"bg":"#a2adb8","tinte":"rgba(205,228,230,0.42)","borde":"rgba(243,254,255,0.55)","contorno":"#161e2c"},"namek":{"bg":"#2ea084","tinte":"rgba(78,215,128,0.42)","borde":"rgba(174,242,198,0.55)","contorno":"#0f160a"},"shibuya":{"bg":"#74767b","tinte":"rgba(178,185,189,0.42)","borde":"rgba(208,211,213,0.55)","contorno":"#10160c"},"palacio":{"bg":"#281f30","tinte":"rgba(84,80,118,0.42)","borde":"rgba(116,114,133,0.55)","contorno":"#060507"},"continente":{"bg":"#1a412b","tinte":"rgba(63,137,66,0.42)","borde":"rgba(118,155,119,0.55)","contorno":"#11170c"},"grieta":{"bg":"#5c181e","tinte":"rgba(206,62,58,0.42)","borde":"rgba(244,150,136,0.55)","contorno":"#1a0408"}};
   // </paletas-mapas>
   const KT = 32, KN = CP / KT; // la baldosa (px) y cuántas hay por lado de sector
   const KC = 4, KCN = CP / KC; // casillas del suelo (px; por lado de sector): dónde hay tierra, para colocar los elementos
@@ -468,6 +462,13 @@
     // sus colores (ver PALETAS)
     const PAL = Object.assign({ bg: M.bg, tinte: KONOHA.muro.tinte, borde: KONOHA.muro.borde, contorno: KONOHA.muro.color }, PALETAS[id] || {});
     const cura = M.heal ? use('elementos/curacion.png') : null;
+    // (en las arenas cerradas, world.bound: si la baldosa tx, ty del mundo queda fuera de su cuadrado o a menos de una
+    // baldosa de su borde; ahí no va nada, como antes en las arenas)
+    const fuera = (world, tx, ty) => {
+      if (!world.bound) return false;
+      const o = world.origin, b = world.bound - KT;
+      return tx * KT < o.x - b || (tx + 1) * KT > o.x + b || ty * KT < o.y - b || (ty + 1) * KT > o.y + b;
+    };
     const liq = { [ZN.water]: use('liquidos/agua.png'), [ZN.lava]: use('liquidos/lava.png'), [ZN.elec]: use('liquidos/electricidad.png') };
     // los dibujos de cada parte: lienzos que se rellenan con el atlas en cuanto llega (hasta entonces, vacíos)
     const kinds = {}, partCv = [];
@@ -569,7 +570,7 @@
       if (zc.has(key)) return zc.get(key);
       let z = null;
       const s = world.seed, h = (k) => hash2(i, j, s + 500 + k * 23);
-      if (M.heal && h(0) < M.heal) {
+      if (!world.bound && M.heal && h(0) < M.heal) {
         const n = HEAL.grid / KT, tx = i * n + 1 + Math.floor(h(1) * (n - 2)), ty = j * n + 1 + Math.floor(h(2) * (n - 2)), S = HEAL.size, m = (KT - S) / 2;
         z = { t: ZN.heal, x0: tx * KT + m, y0: ty * KT + m, x1: tx * KT + m + S, y1: ty * KT + m + S, tx, ty };
         const o = world.origin;
@@ -598,7 +599,7 @@
       const occ = new Uint8Array(N * N);
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
         const x = (tx0 + i) * KT + KT / 2, y = (ty0 + j) * KT + KT / 2;
-        if (Math.max(Math.abs(x - o.x), Math.abs(y - o.y)) < CLEAR + KT * 2) occ[j * N + i] = 1;
+        if (Math.max(Math.abs(x - o.x), Math.abs(y - o.y)) < CLEAR + KT * 2 || fuera(world, tx0 + i, ty0 + j)) occ[j * N + i] = 1;
       }
       for (const z of healsIn(world, tx0 * KT, ty0 * KT, (tx0 + N) * KT, (ty0 + N) * KT)) {
         for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const i = z.tx - tx0 + a, j = z.ty - ty0 + b; if (i >= 0 && j >= 0 && i < N && j < N) occ[j * N + i] = 1; }
@@ -654,7 +655,7 @@
       const occ = new Uint8Array(KN * KN), tierra = new Uint8Array(KN * KN), tx0 = cx * KN, ty0 = cy * KN;
       for (let j = 0; j < KN; j++) for (let i = 0; i < KN; i++) {
         const x = (tx0 + i) * KT, y = (ty0 + j) * KT;
-        if (Math.max(Math.abs(x + KT / 2 - o.x), Math.abs(y + KT / 2 - o.y)) < CLEAR + KT / 2) occ[j * KN + i] = 1;
+        if (Math.max(Math.abs(x + KT / 2 - o.x), Math.abs(y + KT / 2 - o.y)) < CLEAR + KT / 2 || fuera(world, tx0 + i, ty0 + j)) occ[j * KN + i] = 1;
         tierra[j * KN + i] = tierraEn(world, tx0 + i, ty0 + j) ? 1 : 0;
       }
       for (const z of healsIn(world, cx * CP, cy * CP, (cx + 1) * CP, (cy + 1) * CP)) { const i = z.tx - tx0, j = z.ty - ty0; if (i >= 0 && i < KN && j >= 0 && j < KN) occ[j * KN + i] = 1; }
@@ -938,7 +939,7 @@
       if (tonos[k]) return tonos[k];
       const im = tex.hierba, c = canvas(im.naturalWidth, im.naturalHeight), g = c.getContext('2d');
       g.drawImage(im, 0, 0);
-      g.globalCompositeOperation = 'multiply'; g.fillStyle = KONOHA.tierra.tonos[k].mul; g.fillRect(0, 0, c.width, c.height);
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = (PAL.tonos && PAL.tonos[k]) || KONOHA.tierra.tonos[k].mul; g.fillRect(0, 0, c.width, c.height);
       g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0);
       return (tonos[k] = c);
     };
@@ -988,12 +989,19 @@
       for (const q of Q) if (q.cat === 'muro') drawMuro(g, q, P);
       if (cura && done(cura)) for (const z of healsIn(world, x0, y0, x0 + CP, y0 + CP)) g.drawImage(cura, z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0);
       g.setTransform(1, 0, 0, 1, 0, 0);
+      if (world.bound) {
+        // (las arenas cerradas, como antes: fuera del cuadrado de lado 2 * bound, oscuro; en su borde, una línea)
+        const o = world.origin, b = world.bound, ax = o.x - b - x0, ay = o.y - b - y0, bx = o.x + b - x0, by = o.y + b - y0;
+        g.fillStyle = 'rgba(8,4,16,0.74)';
+        g.beginPath(); g.rect(0, 0, CP, CP); g.rect(ax, ay, bx - ax, by - ay); g.fill('evenodd');
+        g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 3; g.strokeRect(ax - 1.5, ay - 1.5, bx - ax + 3, by - ay + 3);
+      }
       return cv;
     }
     return {
-      bound: 0,
+      bound: M.bound || 0, // (la arena de las grietas lo recibe al crearse, ver enterRift en js/game.js)
       bg: PAL.bg,
-      dark: !!M.dark, // (el Palacio Negro: el personaje lleva luz, como antes)
+      dark: !!M.dark, // (el Palacio Negro y la Grieta: el personaje lleva luz, como antes)
       clouds: false,
       terrain: { paint, props, cells, anim, groundAt: () => 'llano', heals: (world, x0, y0, x1, y1) => healsIn(world, x0, y0, x1, y1) },
       place, // (para medir las proporciones: SS.Terrain.KONOHA.stats)
