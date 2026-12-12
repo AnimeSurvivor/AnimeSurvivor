@@ -242,8 +242,9 @@
   // El mapa de los dibujos del usuario (su carpeta en assets/terrain/src/KONOHA/, preparada con tools/pack-konoha.py en
   // assets/terrain/konoha/), todo en una rejilla de baldosas de 32 x 32 px:
   //   - El suelo (desde el 12-12-2026, de otras dos imágenes del usuario): Hierba lisa con manchas grandes de Tierra de
-  //     borde ondulado y punteado (ver KONOHA.tierra; desde esa tarde, en color arena de playa). Sus texturas, de
-  //     256 x 256 (un sector), se repiten sin juntas.
+  //     borde ondulado y punteado (ver KONOHA.tierra; esa tarde, en color arena de playa, y después, sin arena: manchas
+  //     de la misma hierba en tonos más oscuros). Sus texturas, de 256 x 256 (un sector), se repiten sin juntas
+  //     (tierra.png ya no se carga).
   //   - Los elementos (desde el 12-12-2026, solo los árboles, la Roca con musgo y la Hierba de campo del usuario; los
   //     demás dibujos siguen en el atlas, sin usar), cada uno en 1 o más baldosas (su dibujo, en el atlas elementos.png;
   //     sus datos, KONOHA_ATLAS): Árboles (grande, con copa irregular, mediano y pequeño), que chocan solo con el tronco y
@@ -280,7 +281,13 @@
     // grande»: menos arena). En la tierra no van árboles ni campos de hierba (sí rocas). (Hasta entonces:
     // hierba con helechos, manchas de hierba oscura y caminos de tierra; y hasta la petición siguiente, unos matojos y
     // piedrecitas sueltos sobre la tierra)
-    tierra: { scale: 230, th: 0.635, ondas: 0.07, difu: 0.03 },
+    // (12-12-2026, 17:23 UTC, Sergio: «quita la arena, que sean simplemente diferentes tonos de gradiente del terreno
+    // principal», como las manchas más oscuras de la nieve de su captura: ya no hay arena; las manchas son la misma Hierba
+    // lisa en tonos más oscuros, uno dentro de otro (tonos: cuánto más adentro empieza cada uno, sobre th, y el color por
+    // el que se multiplica la hierba), cada uno con su borde punteado. Lo que se pone en el mapa no cambia: en las manchas
+    // (donde antes estaba la arena) siguen sin ir árboles ni campos de hierba). El punteado del borde, en píxeles de px
+    // px del juego (2, como los charcos)
+    tierra: { scale: 230, th: 0.635, ondas: 0.07, difu: 0.03, tonos: [{ th: 0, mul: '#d6dde6' }, { th: 0.07, mul: '#b8c4d6' }], px: 2 },
     // los bosques, donde se juntan los árboles: donde este otro ruido (de lado scale px) pasa de th (ya sin dibujarse:
     // antes eran las manchas de hierba oscura)
     bosque: { scale: 300, th: 0.57 },
@@ -427,7 +434,7 @@
   function sceneKonoha(id, M) {
     const list = (bySc[id] = []);
     const use = (path) => { const im = img(path); if (!list.includes(im)) list.push(im); return im; };
-    const tex = { hierba: use('konoha/hierba.png'), tierra: use('konoha/tierra.png') };
+    const tex = { hierba: use('konoha/hierba.png') };
     const atlas = use('konoha/elementos.png');
     const cura = M.heal ? use('elementos/curacion.png') : null;
     const liq = { [ZN.water]: use('liquidos/agua.png'), [ZN.lava]: use('liquidos/lava.png'), [ZN.elec]: use('liquidos/electricidad.png') };
@@ -468,7 +475,7 @@
     };
     // ---- el suelo de un sector: F, el ruido de la tierra en los puntos de su rejilla de KG px (de su esquina de arriba a
     // la izquierda a la de abajo a la derecha, incluidas), y G, por casillas de KC px, 0 hierba o 2 tierra: donde ya se
-    // ve algo de arena (con sus ondas, desde un poco antes de la mitad de su borde punteado: ver tierraEnSector), para
+    // ve algo de la mancha (antes, la arena; con sus ondas, desde un poco antes de la mitad de su borde punteado: ver tierraEnSector), para
     // que no quede hierba ni árboles sobre ella (cada sector se calcula una vez) ----
     const vn = SS.PX.vnoise;
     const tierraV = (x, y, s) => { const S = KONOHA.tierra.scale; x /= S; y /= S; return 0.62 * vn(x, y, s) + 0.27 * vn(x * 2.3 + 17.3, y * 2.3 - 9.1, s + 1) + 0.11 * vn(x * 5.3 - 3.7, y * 5.3 + 11.9, s + 2); };
@@ -870,41 +877,55 @@
     };
     // una textura en el sector (g, con el origen ya en el del mundo), en bloques de su tamaño
     const drawTex = (g, im, x0, y0) => {
-      const w = im.naturalWidth, h = im.naturalHeight;
+      const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
       for (let j = Math.floor(y0 / h); j * h < y0 + CP; j++) for (let i = Math.floor(x0 / w); i * w < x0 + CP; i++) g.drawImage(im, i * w, j * h);
     };
-    // la tierra de un sector: su textura donde el ruido de la tierra, más las ondas, pasa del umbral (punteada); píxel
-    // a píxel, en un lienzo aparte con esa máscara (si no hay ningún borde en el sector, todo o nada)
+    // los tonos de las manchas (ver KONOHA.tierra.tonos): la Hierba lisa multiplicada por su color (una vez, al llegar)
+    const tonos = [];
+    const tono = (k) => {
+      if (tonos[k]) return tonos[k];
+      const im = tex.hierba, c = canvas(im.naturalWidth, im.naturalHeight), g = c.getContext('2d');
+      g.drawImage(im, 0, 0);
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = KONOHA.tierra.tonos[k].mul; g.fillRect(0, 0, c.width, c.height);
+      g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0);
+      return (tonos[k] = c);
+    };
+    // las manchas de un sector, tono a tono: su textura donde el ruido de la tierra, más las ondas, pasa del umbral del
+    // tono (punteada); píxel a píxel, en un lienzo aparte con esa máscara (si no hay ningún borde en el sector, todo o nada)
     const tierraEnSector = (g, G, x0, y0) => {
       const T = KONOHA.tierra, F = G.F, mg0 = T.ondas / 2 + T.difu;
       let lo = 1, hi = 0;
       for (const v of F) { if (v < lo) lo = v; if (v > hi) hi = v; }
-      if (hi + mg0 <= T.th) return;
-      const c = canvas(CP, CP), cg = c.getContext('2d');
-      cg.imageSmoothingEnabled = false;
-      cg.translate(-x0, -y0); drawTex(cg, tex.tierra, x0, y0); cg.setTransform(1, 0, 0, 1, 0, 0);
-      if (lo - mg0 <= T.th) {
-        // (cuánta arena en cada píxel: 0 en la hierba, 1 en la arena, y en medio, de th − difu a th + difu, cada vez
-        // más; y con el punteado, DIT, el píxel es de arena o de hierba: pixel art, sin difuminar)
-        const m = canvas(CP, CP), mg = m.getContext('2d'), id = mg.createImageData(CP, CP), d = id.data, k = 1 / (2 * T.difu);
-        for (let y = 0; y < CP; y++) {
-          const dr = ((y0 + y) & (DN - 1)) * DN;
-          for (let x = 0; x < CP; x++) {
-            const a = (enF(F, x + 0.5, y + 0.5) + (ONDA[dr + ((x0 + x) & (DN - 1))] - 0.5) * T.ondas - T.th + T.difu) * k;
-            if (a > DIT[dr + ((x0 + x) & (DN - 1))]) d[(y * CP + x) * 4 + 3] = 255;
+      T.tonos.forEach((t, n) => {
+        const th = T.th + t.th, dx = n * 37, dy = n * 59;
+        if (hi + mg0 <= th) return;
+        const c = canvas(CP, CP), cg = c.getContext('2d');
+        cg.imageSmoothingEnabled = false;
+        cg.translate(-x0, -y0); drawTex(cg, tono(n), x0, y0); cg.setTransform(1, 0, 0, 1, 0, 0);
+        if (lo - mg0 <= th) {
+          // (cuánto tono en cada píxel: 0 fuera, 1 dentro, y en medio, de th − difu a th + difu, cada vez más; y con el
+          // punteado, DIT (en otro sitio de la tabla para cada tono), el píxel es de un tono o del otro: pixel art)
+          const m = canvas(CP, CP), mg = m.getContext('2d'), id = mg.createImageData(CP, CP), d = id.data, k = 1 / (2 * T.difu);
+          const S = T.px;
+          for (let y = 0; y < CP; y += S) {
+            const dr = ((y0 + y) & (DN - 1)) * DN, dr2 = (((y0 + y) / S + dy) & (DN - 1)) * DN;
+            for (let x = 0; x < CP; x += S) {
+              const a = (enF(F, x + S / 2, y + S / 2) + (ONDA[dr + ((x0 + x) & (DN - 1))] - 0.5) * T.ondas - th + T.difu) * k;
+              if (a > DIT[dr2 + (((x0 + x) / S + dx) & (DN - 1))]) for (let b = 0; b < S; b++) for (let c2 = 0; c2 < S; c2++) d[((y + b) * CP + x + c2) * 4 + 3] = 255;
+            }
           }
+          mg.putImageData(id, 0, 0);
+          cg.globalCompositeOperation = 'destination-in';
+          cg.drawImage(m, 0, 0);
         }
-        mg.putImageData(id, 0, 0);
-        cg.globalCompositeOperation = 'destination-in';
-        cg.drawImage(m, 0, 0);
-      }
-      g.drawImage(c, 0, 0);
+        g.drawImage(c, 0, 0);
+      });
     };
     // el suelo de un sector: la hierba, la tierra, las manchas, los charcos, los muros y las baldosas de curación
     function paint(world, cx, cy) {
       const cv = canvas(CP, CP), g = cv.getContext('2d'), x0 = cx * CP, y0 = cy * CP, P = patterns();
       g.imageSmoothingEnabled = false;
-      if (!done(tex.hierba) || !done(tex.tierra) || !P || !fill()) { g.fillStyle = M.bg; g.fillRect(0, 0, CP, CP); cv.temp = true; return cv; } // (aún sin sus imágenes: se repinta)
+      if (!done(tex.hierba) || !P || !fill()) { g.fillStyle = M.bg; g.fillRect(0, 0, CP, CP); cv.temp = true; return cv; } // (aún sin sus imágenes: se repinta)
       const s = world.seed, G = ground(world, cx, cy);
       g.translate(-x0, -y0); drawTex(g, tex.hierba, x0, y0); g.setTransform(1, 0, 0, 1, 0, 0);
       tierraEnSector(g, G, x0, y0);
