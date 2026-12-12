@@ -1,7 +1,10 @@
 /* Anime Survivor — los mapas de la partida (09-12-2026, los nuevos del usuario: su carpeta «NUEVOS MAPAS», ahora en
    assets/terrain/src/, preparada con tools/pack-mapas.py).
    La Aldea de Konoha, desde el 12-12-2026, es otra cosa: un mapa de baldosas de 32 x 32 con los dibujos del usuario
-   (sceneKonoha, más abajo; el de antes, guardado en KONOHA_ANTIGUA). Lo de aquí abajo es para los demás.
+   (sceneKonoha, más abajo). Y ese mismo día, a petición del usuario, los otros cinco de la partida (Wano Kuni, Planeta
+   Namek, Shibuya Town, Palacio Negro y Continente Oscuro) también: el diseño de Konoha con los colores de cada uno (ver
+   PALETAS y tools/colorear-mapas.py; los de antes, guardados en MAPAS_ANTERIORES). Lo de aquí abajo es para los que
+   siguen como antes (la Grieta Dimensional y la Arena Final) y para los guardados.
    Cada mapa (MAPS, un bioma de SS.BIOMES con el mismo nombre; la lista de la partida está en SS.TERRAINS, en
    js/data/levels.js) tiene:
    - Su suelo: la textura del usuario en mosaico (assets/terrain/suelo/<suelo>.png, ya repetida en espejo para que no se
@@ -41,21 +44,35 @@
   // heal: probabilidad de baldosa de curación por celda; bound: arena cerrada (la mitad de su lado); dark: mapa oscuro
   // (el personaje ilumina su alrededor: el Palacio Negro y la Grieta Dimensional, a petición del usuario)
   const MAPS = {
-    // la Aldea de Konoha, desde el 12-12-2026: la de baldosas de 32 x 32 (KONOHA, más abajo; sceneKonoha)
-    konoha: { konoha: true, bg: '#4f9a2a', heal: 0.4 },
+    // los seis de la partida, desde el 12-12-2026: el diseño de Konoha, de baldosas de 32 x 32 (KONOHA, más abajo;
+    // sceneKonoha), cada uno con sus dibujos en assets/terrain/<dir>/ (los de Konoha, de tools/pack-konoha.py; los
+    // demás, los de Konoha con los colores del mapa de antes, de tools/colorear-mapas.py) y sus colores en PALETAS.
+    // charcos: los tipos de sus charcos, con su peso (si no, los de KONOHA.charco.tipos: agua, lava y electricidad);
+    // a cada mapa, los que tenía antes (Claude, al pasarlos al diseño de Konoha)
+    konoha: { konoha: true, dir: 'konoha', bg: '#4f9a2a', heal: 0.4 },
+    wano: { konoha: true, dir: 'wano', heal: 0.4, charcos: [['water', 1]] },
+    namek: { konoha: true, dir: 'namek', heal: 0.4, charcos: [['water', 1]] },
+    shibuya: { konoha: true, dir: 'shibuya', heal: 0.4, charcos: [['water', 1]] },
+    palacio: { konoha: true, dir: 'palacio', dark: true, heal: 0.4, charcos: [['lava', 1]] },
+    continente: { konoha: true, dir: 'continente', heal: 0.4, charcos: [['lava', 2], ['water', 1]] },
+    // los de antes (ver scene, abajo): el de las grietas y el del jefe final
+    grieta: { dark: true, suelo: 'grieta', bg: '#1a0f2e', arbol: null, hierba: null, trees: 0, rocks: 0.03, grass: 0, pools: [], poolChance: 0, heal: 0 },
+    arena: { suelo: 'arena', bg: '#efe3cc', arbol: null, hierba: null, trees: 0, rocks: 0, grass: 0, pools: [], poolChance: 0, heal: 0, bound: 496 },
+  };
+  // COPIA DE LOS MAPAS DE ANTES (hasta el 12-12-2026, a petición del usuario: «guarda los mapas por si acaso»): Wano
+  // Kuni, Planeta Namek, Shibuya Town, Palacio Negro y Continente Oscuro como eran, con la textura de su suelo y sus
+  // árboles, rocas y hierba de antes (sus imágenes siguen en assets/terrain/suelo/ y elementos/). Para volver a ellos,
+  // MAPAS_ANTERIORES = true (y sus versiones con el diseño de Konoha dejan de usarse; sus imágenes ni se piden). (El
+  // Konoha de antes, que se guardaba igual en KONOHA_ANTIGUA, se quitó ese mismo día, también a petición suya; sus
+  // imágenes, en assets/terrain/src/anterior/, para tools/colorear-mapas.py.)
+  const MAPAS_ANTERIORES = false;
+  if (MAPAS_ANTERIORES) Object.assign(MAPS, {
     wano: { suelo: 'wano', bg: '#4fae24', arbol: null, hierba: 'wano', trees: 0, rocks: 0.08, grass: 0.4, pools: [['water', 1]], poolChance: 0.5, heal: 0.4 },
     namek: { suelo: 'namek', bg: '#1cb08a', arbol: 'namek', hierba: 'namek', trees: 0.1, rocks: 0.05, grass: 0.3, pools: [['water', 1]], poolChance: 0.55, heal: 0.4 },
     shibuya: { suelo: 'shibuya', bg: '#7a7e80', arbol: 'shibuya', hierba: 'shibuya', trees: 0.08, rocks: 0.07, grass: 0.25, pools: [['water', 1]], poolChance: 0.35, heal: 0.4 },
     palacio: { dark: true, suelo: 'palacio', bg: '#1c1624', arbol: 'palacio', hierba: null, trees: 0.1, rocks: 0.07, grass: 0, pools: [['lava', 1]], poolChance: 0.45, heal: 0.4 },
     continente: { suelo: 'continente', bg: '#1c4a1c', arbol: 'continente', hierba: 'continente', trees: 0.12, rocks: 0.05, grass: 0.3, pools: [['lava', 2], ['water', 1]], poolChance: 0.5, heal: 0.4 },
-    grieta: { dark: true, suelo: 'grieta', bg: '#1a0f2e', arbol: null, hierba: null, trees: 0, rocks: 0.03, grass: 0, pools: [], poolChance: 0, heal: 0 },
-    arena: { suelo: 'arena', bg: '#efe3cc', arbol: null, hierba: null, trees: 0, rocks: 0, grass: 0, pools: [], poolChance: 0, heal: 0, bound: 496 },
-  };
-  // COPIA DEL MAPA DE KONOHA DE ANTES (hasta el 12-12-2026, a petición del usuario, por si no le gusta el nuevo): sus
-  // imágenes siguen en assets/terrain/ (suelo/konoha.png, elementos/arbol-konoha.png y hierba-konoha.png). Para volver a
-  // él, KONOHA_ANTIGUA = true (y el mapa nuevo deja de usarse; sus imágenes, en assets/terrain/konoha/, ni se piden)
-  const KONOHA_ANTIGUA = false;
-  if (KONOHA_ANTIGUA) MAPS.konoha = { suelo: 'konoha', bg: '#4cbc1c', arbol: 'konoha', hierba: 'konoha', trees: 0.13, rocks: 0.04, grass: 0.3, pools: [['water', 1]], poolChance: 0.45, heal: 0.4 };
+  });
 
   // ---- Imágenes: se crean sin pedirlas (_src) y se piden con load (todas, o las de unos mapas) ----
   const images = [], bySc = {}, cache = {};
@@ -257,7 +274,8 @@
   //   - Proporciones (de las baldosas, contando lo que ocupa cada dibujo): se ajustan con KONOHA.veg, .deco, .charco y
   //     .muro (medido con muchos sectores: ver SS.Terrain.KONOHA.stats). Las baldosas de curación siguen, en la rejilla.
   // Los elementos caben dentro de su sector (CP px = 8 x 8 baldosas); los charcos y muros, dentro de su región.
-  // (El mapa de antes sigue en MAPS, KONOHA_ANTIGUA.)
+  // Desde el 12-12-2026, también los otros cinco mapas de la partida: los mismos dibujos con los colores de cada uno (su
+  // carpeta, M.dir; sus colores, PALETAS). Todo lo de KONOHA vale para todos.
   // KONOHA_ATLAS (lo escribe tools/pack-konoha.py): por dibujo, t: sus baldosas [ancho, alto]; p: sus partes, cada una
   // con r: su recorte del atlas [x, y, ancho, alto]; o: dónde empieza dentro del dibujo (px desde su izquierda); a: sus
   // pies dentro de la parte [x, y] (por ellos se ordena con los personajes); b: su caja de colisión respecto a los pies
@@ -266,6 +284,12 @@
   // <atlas-konoha>
   const KONOHA_ATLAS = {"arbol":{"t":[3,4],"p":[{"r":[0,0,96,128],"o":0,"a":[42,126],"b":[-7,-6,7,2]}]},"arbol-2":{"t":[3,4],"p":[{"r":[98,0,96,128],"o":0,"a":[54,126],"b":[-7,-6,7,2]}]},"arbusto-1":{"t":[1,1],"p":[{"r":[132,230,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-2":{"t":[1,1],"p":[{"r":[166,230,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-3":{"t":[1,1],"p":[{"r":[200,230,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-4":{"t":[1,1],"p":[{"r":[234,230,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-5":{"t":[1,1],"p":[{"r":[268,230,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-6":{"t":[1,1],"p":[{"r":[302,230,32,32],"o":0,"a":[16,30],"b":0}]},"hierba-alta":{"t":[1,1],"p":[{"r":[336,230,32,32],"o":0,"a":[16,30],"b":0}]},"hierba-campo":{"t":[2,1],"p":[{"r":[362,130,74,34],"o":0,"a":[37,32],"b":0}]},"hierba-campo-2":{"t":[2,1],"p":[{"r":[438,130,74,34],"o":0,"a":[37,32],"b":0}]},"hierba-pequena":{"t":[1,1],"p":[{"r":[370,230,32,32],"o":0,"a":[16,30],"b":0}]},"mancha-1":{"t":[3,2],"p":[{"r":[328,0,96,64],"o":0,"a":[48,62],"b":0}]},"mancha-2":{"t":[2,2],"p":[{"r":[98,130,64,64],"o":0,"a":[32,62],"b":0}]},"mancha-3":{"t":[2,2],"p":[{"r":[164,130,64,64],"o":0,"a":[32,62],"b":0}]},"mancha-4":{"t":[3,1],"p":[{"r":[190,196,96,32],"o":0,"a":[48,30],"b":0}]},"mancha-5":{"t":[1,1],"p":[{"r":[404,230,32,32],"o":0,"a":[16,30],"b":0}]},"mancha-6":{"t":[2,1],"p":[{"r":[288,196,64,32],"o":0,"a":[32,30],"b":0}]},"mancha-7":{"t":[3,2],"p":[{"r":[0,130,96,64],"o":0,"a":[48,62],"b":0}]},"mancha-8":{"t":[1,1],"p":[{"r":[438,230,32,32],"o":0,"a":[16,30],"b":0}]},"matojo-1":{"t":[1,1],"p":[{"r":[472,230,32,32],"o":0,"a":[16,18],"b":0}]},"matojo-2":{"t":[1,1],"p":[{"r":[0,264,32,32],"o":0,"a":[16,19],"b":0}]},"matojo-3":{"t":[1,1],"p":[{"r":[34,264,32,32],"o":0,"a":[16,17],"b":0}]},"matojo-4":{"t":[1,1],"p":[{"r":[68,264,32,32],"o":0,"a":[16,17],"b":0}]},"matojo-5":{"t":[1,1],"p":[{"r":[102,264,32,32],"o":0,"a":[16,18],"b":0}]},"matojo-6":{"t":[1,1],"p":[{"r":[136,264,32,32],"o":0,"a":[16,17],"b":0}]},"matojo-7":{"t":[1,1],"p":[{"r":[170,264,32,32],"o":0,"a":[16,18],"b":0}]},"muro-cara":{"t":[5,1],"p":[{"r":[0,196,188,32],"o":0,"a":[94,30],"b":0}]},"piedra-1":{"t":[1,1],"p":[{"r":[204,264,32,32],"o":0,"a":[16,16],"b":0}]},"piedra-2":{"t":[1,1],"p":[{"r":[238,264,32,32],"o":0,"a":[16,17],"b":0}]},"piedra-3":{"t":[1,1],"p":[{"r":[272,264,32,32],"o":0,"a":[16,15],"b":0}]},"piedra-4":{"t":[1,1],"p":[{"r":[306,264,32,32],"o":0,"a":[16,16],"b":0}]},"piedra-5":{"t":[1,1],"p":[{"r":[340,264,32,32],"o":0,"a":[16,15],"b":0}]},"pino":{"t":[2,3],"p":[{"r":[196,0,64,96],"o":0,"a":[30,94],"b":[-5,-6,5,2]}]},"pino-2":{"t":[2,3],"p":[{"r":[262,0,64,96],"o":0,"a":[32,94],"b":[-5,-6,5,2]}]},"roca-grande":{"t":[2,2],"p":[{"r":[230,130,64,64],"o":0,"a":[32,62],"b":[-29,-27,28,1]}]},"roca-mediana":{"t":[1,1],"p":[{"r":[374,264,32,32],"o":0,"a":[16,30],"b":[-13,-11,12,1]}]},"roca-musgo":{"t":[2,2],"p":[{"r":[296,130,64,64],"o":0,"a":[32,62],"b":[-29,-26,28,1]}]},"seta-1":{"t":[1,1],"p":[{"r":[408,264,32,32],"o":0,"a":[16,30],"b":0}]},"seta-2":{"t":[1,1],"p":[{"r":[442,264,32,32],"o":0,"a":[16,30],"b":0}]},"seta-3":{"t":[1,1],"p":[{"r":[476,264,32,32],"o":0,"a":[16,30],"b":0}]},"seta-4":{"t":[1,1],"p":[{"r":[0,298,32,32],"o":0,"a":[16,30],"b":0}]},"seta-5":{"t":[1,1],"p":[{"r":[34,298,32,32],"o":0,"a":[16,30],"b":0}]},"seta-6":{"t":[1,1],"p":[{"r":[68,298,32,32],"o":0,"a":[16,30],"b":0}]},"tronco-1":{"t":[2,1],"p":[{"r":[354,196,64,32],"o":0,"a":[32,30],"b":[-29,-12,28,1]}]},"tronco-2":{"t":[2,1],"p":[{"r":[420,196,64,32],"o":0,"a":[32,30],"b":[-23,-13,21,1]}]},"tronco-3":{"t":[2,1],"p":[{"r":[0,230,64,32],"o":0,"a":[32,30],"b":[-25,-13,23,1]}]},"tronco-4":{"t":[2,1],"p":[{"r":[66,230,64,32],"o":0,"a":[32,30],"b":[-26,-13,26,1]}]}};
   // </atlas-konoha>
+  // Los colores que pinta el juego de cada mapa con el diseño de Konoha (los escribe tools/colorear-mapas.py, con los de
+  // su mapa de antes): bg, el fondo mientras cargan sus imágenes; tinte y borde, los de la cima de sus muros (ver
+  // KONOHA.muro); contorno, el de sus muros. (Konoha, sin entrada: los de KONOHA.muro)
+  // <paletas-mapas>
+  const PALETAS = {"wano":{"bg":"#589844","tinte":"rgba(171,210,105,0.42)","borde":"rgba(218,237,185,0.55)","contorno":"#121a0c"},"namek":{"bg":"#2ea084","tinte":"rgba(78,215,128,0.42)","borde":"rgba(174,242,198,0.55)","contorno":"#0f160a"},"shibuya":{"bg":"#74767b","tinte":"rgba(178,185,189,0.42)","borde":"rgba(208,211,213,0.55)","contorno":"#10160c"},"palacio":{"bg":"#281f30","tinte":"rgba(84,80,118,0.42)","borde":"rgba(116,114,133,0.55)","contorno":"#060507"},"continente":{"bg":"#1a412b","tinte":"rgba(63,137,66,0.42)","borde":"rgba(118,155,119,0.55)","contorno":"#11170c"}};
+  // </paletas-mapas>
   const KT = 32, KN = CP / KT; // la baldosa (px) y cuántas hay por lado de sector
   const KC = 4, KCN = CP / KC; // casillas del suelo (px; por lado de sector): dónde hay tierra, para colocar los elementos
   const KG = 8, KGN = CP / KG + 1; // la rejilla del ruido de la tierra (px), con sus puntos por lado de sector (ver ground)
@@ -358,8 +382,9 @@
     // muros (a petición del usuario, 12-12-2026: «de este estilo», los bloques elevados de la versión anterior con la
     // cima de hierba y la cara de piedra de sus Paredes; luego, «más largos en el mapa, con diferentes formas»):
     // probabilidades, tamaño de su recuadro (como los de los charcos) y sus formas, con su peso (ver formaGrande). Su
-    // dibujo: tinte de la cima, borde de luz por dentro de la cima (color y ancho, px) y grosor del contorno (ver drawMuro)
-    muro: { p: [0.75, 0.3], w: [9, 16], h: [4, 8], min: [5, 3], tinte: 'rgba(214,226,96,0.42)', borde: 'rgba(250,255,190,0.55)', lbor: 4, contorno: 3, formas: [
+    // dibujo: tinte de la cima, borde de luz por dentro de la cima (color y ancho, px), grosor del contorno y su color
+    // (ver drawMuro; en los demás mapas, el tinte, el borde y el color del contorno son los suyos: ver PALETAS)
+    muro: { p: [0.75, 0.3], w: [9, 16], h: [4, 8], min: [5, 3], tinte: 'rgba(214,226,96,0.42)', borde: 'rgba(250,255,190,0.55)', lbor: 4, contorno: 3, color: '#121a0c', formas: [
       ['meseta', 4], ['cordillera', 3], ['escalera', 2], ['ele', 1], ['herradura', 1], ['cruz', 1],
     ] },
     // qué es cada dibujo: si se rompe (brk), si va plano bajo los personajes (flat), su sombra (sw: ancho; 0, ninguna).
@@ -444,8 +469,10 @@
   function sceneKonoha(id, M) {
     const list = (bySc[id] = []);
     const use = (path) => { const im = img(path); if (!list.includes(im)) list.push(im); return im; };
-    const tex = { hierba: use('konoha/hierba.png') };
-    const atlas = use('konoha/elementos.png');
+    const tex = { hierba: use(M.dir + '/hierba.png') };
+    const atlas = use(M.dir + '/elementos.png');
+    // sus colores (ver PALETAS)
+    const PAL = Object.assign({ bg: M.bg, tinte: KONOHA.muro.tinte, borde: KONOHA.muro.borde, contorno: KONOHA.muro.color }, PALETAS[id] || {});
     const cura = M.heal ? use('elementos/curacion.png') : null;
     const liq = { [ZN.water]: use('liquidos/agua.png'), [ZN.lava]: use('liquidos/lava.png'), [ZN.elec]: use('liquidos/electricidad.png') };
     // los dibujos de cada parte: lienzos que se rellenan con el atlas en cuanto llega (hasta entonces, vacíos)
@@ -478,7 +505,7 @@
       // (la cima: la Hierba principal teñida del verde oliva de la hierba de las Paredes; un recorte de la de las Paredes,
       // repetido, hacía rayas)
       const h = tex.hierba, cima = canvas(h.naturalWidth, h.naturalHeight), cg = cima.getContext('2d');
-      cg.drawImage(h, 0, 0); cg.fillStyle = KONOHA.muro.tinte; cg.fillRect(0, 0, cima.width, cima.height);
+      cg.drawImage(h, 0, 0); cg.fillStyle = PAL.tinte; cg.fillRect(0, 0, cima.width, cima.height);
       pats = { cima: g.createPattern(cima, 'repeat'), cara: g.createPattern(cut('muro-cara'), 'repeat') };
       for (const t in liq) pats[t] = g.createPattern(liq[t], 'repeat');
       return pats;
@@ -611,7 +638,7 @@
       const MU = KONOHA.muro, CH = KONOHA.charco, todo = [];
       for (const p of MU.p) if (r() < p) { const forma = pick(MU.formas); todo.push(() => put(MU, (w, h) => ({ cat: 'muro', forma, b: formaGrande(r, forma, w, h) }))); }
       for (const p of CH.p) if (r() < p) {
-        const t = ZN[pick(CH.tipos)], big = r() < CH.grande.p;
+        const t = ZN[pick(M.charcos || CH.tipos)], big = r() < CH.grande.p;
         todo.push(() => put(big ? CH.grande : CH, (w, h) => ({ cat: 'charco', t, grande: big, b: formaCharco(r, w, h) })));
       }
       for (let k = todo.length - 1; k > 0; k--) { const u = Math.floor(r() * (k + 1)); [todo[k], todo[u]] = [todo[u], todo[k]]; }
@@ -888,7 +915,7 @@
       g.fillStyle = 'rgba(0,0,0,0.14)';
       for (const [x, y] of q.b) if (face(x, y)) g.fillRect(x * KT + 5, (y + 1) * KT + 6, KT, 6);
       for (const [x, y] of q.b) { g.fillStyle = face(x, y) ? P.cara : P.cima; g.fillRect(x * KT, y * KT, KT, KT); }
-      g.fillStyle = M.borde;
+      g.fillStyle = PAL.borde;
       for (const [x, y] of q.b) {
         if (face(x, y)) continue;
         const X = x * KT, Y = y * KT, L = M.lbor;
@@ -896,7 +923,7 @@
         if (!has(x - 1, y)) g.fillRect(X, Y, L, KT);
         if (!has(x + 1, y)) g.fillRect(X + KT - L, Y, L, KT);
       }
-      g.fillStyle = '#121a0c';
+      g.fillStyle = PAL.contorno;
       const O = M.contorno;
       for (const [x, y] of q.b) {
         const X = x * KT, Y = y * KT, f = face(x, y);
@@ -956,7 +983,7 @@
     function paint(world, cx, cy) {
       const cv = canvas(CP, CP), g = cv.getContext('2d'), x0 = cx * CP, y0 = cy * CP, P = patterns();
       g.imageSmoothingEnabled = false;
-      if (!done(tex.hierba) || !P || !fill()) { g.fillStyle = M.bg; g.fillRect(0, 0, CP, CP); cv.temp = true; return cv; } // (aún sin sus imágenes: se repinta)
+      if (!done(tex.hierba) || !P || !fill()) { g.fillStyle = PAL.bg; g.fillRect(0, 0, CP, CP); cv.temp = true; return cv; } // (aún sin sus imágenes: se repinta)
       const s = world.seed, G = ground(world, cx, cy);
       g.translate(-x0, -y0); drawTex(g, tex.hierba, x0, y0); g.setTransform(1, 0, 0, 1, 0, 0);
       tierraEnSector(g, G, x0, y0);
@@ -971,8 +998,8 @@
     }
     return {
       bound: 0,
-      bg: M.bg,
-      dark: false,
+      bg: PAL.bg,
+      dark: !!M.dark, // (el Palacio Negro: el personaje lleva luz, como antes)
       clouds: false,
       terrain: { paint, props, cells, anim, groundAt: () => 'llano', heals: (world, x0, y0, x1, y1) => healsIn(world, x0, y0, x1, y1) },
       place, // (para medir las proporciones: SS.Terrain.KONOHA.stats)

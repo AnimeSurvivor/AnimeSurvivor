@@ -8,6 +8,9 @@ juego; el personaje mide unos 56 px de alto):
   - liquidos/agua.png y liquidos/lava.png: igual que los suelos (los charcos).
   - elementos/<id>.png: árboles, hierba, roca y la baldosa de curación, recortados a su contenido y reducidos a su
     tamaño en el juego (ALTO), con el borde nítido (transparente o no, sin medias tintas).
+El Konoha de antes (su suelo, su árbol y su hierba) ya no sale en el juego (desde el 12-12-2026: Konoha y los demás
+mapas de la partida tienen el diseño de Konoha nuevo); sus imágenes van a assets/terrain/src/anterior/, porque
+tools/colorear-mapas.py las usa para sacar los colores de los demás mapas.
 Uso: python3 tools/pack-mapas.py (con Pillow).
 """
 import os
@@ -85,9 +88,11 @@ def elemento(src, alto):
 
 
 if __name__ == '__main__':
+    # (lo del Konoha de antes, en src/anterior/: ver arriba)
+    antes = lambda k: ('src', 'anterior') if 'konoha' in k else ()
     for k, src in SUELOS.items():
-        save(textura(src), 'suelo', k + '.png')
+        save(textura(src), *antes(k), 'suelo', k + '.png')
     for k, src in LIQUIDOS.items():
         save(textura(src), 'liquidos', k + '.png')
     for k, (src, alto) in ELEMENTOS.items():
-        save(elemento(src, alto), 'elementos', k + '.png')
+        save(elemento(src, alto), *antes(k), 'elementos', k + '.png')
