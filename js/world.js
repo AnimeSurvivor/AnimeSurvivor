@@ -28,6 +28,9 @@
   const styleOk = (cv) => !cv.temp;
   const sprCache = new Map();
   function propSprite(type) { let s = sprCache.get(type); if (!s) { s = PROPS[type].spr(); sprCache.set(type, s); } return s; }
+  // la brisa de drawProp: franjas (hasta qué parte del alto, de arriba abajo, y cuánto de def.sway se corren) y su ritmo
+  // (rad/s: una vuelta cada 2,8 s)
+  const SWAY = [[0.4, 1], [0.7, 0.5], [1, 0]], SWAY_W = (2 * Math.PI) / 2.8;
   const shCache = new Map();
   function shadowFor(type) {
     const key = type;
@@ -244,12 +247,30 @@
     // (k px del juego por píxel, la rejilla del suelo) y sin suavizar, con los píxeles nítidos; su esquina, en la rejilla
     // (en el menú, en píxeles del lienzo). (Los recortes suavizados de tools/pack-terrain.ps1, que se reducían a la
     // resolución de la pantalla, this.rs, se quitaron el 02-12-2026)
+    // Los que se mecen con la brisa (def.sway: la hierba de campo de Konoha, 12-12-2026: «que parezca que se mueve con la
+    // brisa, pero muy poquito»): por franjas, la de arriba (hasta SWAY[0][0] de su alto; con swayP, de cada swayP px de
+    // alto desde abajo: cada mata del dibujo) corrida hasta sway px, la del medio la mitad y el pie quieto; una onda lenta que cruza
+    // el mapa (cada mata, con su fase según dónde está) y que a ratos sopla menos
     drawProp(ctx, p, cx, cy) {
       const s = propSprite(p.t);
       if (!s.width) return; // aún cargando
       const k = s.k, snap = this.subRs ? (v) => this.px(v) : (v) => Math.round(v / k) * k, sm = ctx.imageSmoothingEnabled;
       ctx.imageSmoothingEnabled = !!s.smooth; // (los de cristal, dibujados a más resolución, con suavizado)
-      ctx.drawImage(s, snap(p.x - s.ax * k - cx), snap(p.y - s.ay * k - cy), s.width * k, s.height * k);
+      const x = snap(p.x - s.ax * k - cx), y = snap(p.y - s.ay * k - cy), A = p.def && p.def.sway;
+      if (A) {
+        const t = performance.now() / 1000, w = Math.sin(t * SWAY_W - p.x * 0.011 - p.y * 0.004) * (0.7 + 0.3 * Math.sin(t * 0.37 + p.x * 0.002));
+        const H = s.height, P = p.def.swayP || H;
+        // (de abajo arriba, una mata cada P px: de cada una, sus franjas)
+        for (let e = H; e > 0; e -= P) {
+          const top = e - P;
+          let y0 = Math.max(0, top);
+          for (const [f, a] of SWAY) {
+            const y1 = Math.max(y0, Math.min(e, top + Math.round(P * f))), dx = Math.round(A * a * w);
+            if (y1 > y0) ctx.drawImage(s, 0, y0, s.width, y1 - y0, x + dx * k, y + y0 * k, s.width * k, (y1 - y0) * k);
+            y0 = y1;
+          }
+        }
+      } else ctx.drawImage(s, x, y, s.width * k, s.height * k);
       ctx.imageSmoothingEnabled = sm;
     }
     // ¿Choca un proyectil en este punto del suelo (el que queda bajo él)? Desde la noche del 02-12-2026, solo con las
