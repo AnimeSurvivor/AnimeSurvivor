@@ -33,11 +33,9 @@ SUELOS = {'hierba': '4 Terreno/Hierba lisa.png', 'tierra': '4 Terreno/Tierra con
 SUELO_N = 256  # lado de las texturas (px; el de un sector del mapa: así no se repiten dentro de él)
 
 # Elementos sueltos: id -> (original, casillas de ancho, casillas de alto)
+# (los cuatro árboles de antes, Árbol con copa irregular, grande, mediano y pequeño, siguen en la carpeta, sin usar:
+# desde el 12-12-2026 por la tarde, todos son el Árbol pixel art del usuario; ver arbol)
 SUELTOS = {
-    'arbol-irregular': ('1 Árboles/Árbol con copa irregular.png', 3, 3),
-    'arbol-grande': ('1 Árboles/Árbol grande.png', 3, 3),
-    'arbol-mediano': ('1 Árboles/Árbol mediano.png', 2, 2),
-    'arbol-pequeno': ('1 Árboles/Árbol pequeño.png', 1, 1),
     'roca-grande': ('3 Rocas/Roca grande.png', 2, 2),
     'roca-mediana': ('3 Rocas/Roca mediana.png', 1, 1),
     'hierba-alta': ('5 Vegetación/Hierba alta.png', 1, 1),
@@ -53,6 +51,9 @@ SUELTOS = {
 PIXEL_K = 2
 PIXEL = {
     'roca-musgo': '3 Rocas/Roca con musgo.png',  # (en 2 x 2 casillas)
+    # (12-12-2026 por la tarde, Sergio: «cambia todos los árboles por estos»: su árbol en pixel art, en 3 x 4 casillas;
+    # ver arbol)
+    'arbol': '1 Árboles/Árbol pixel art.png',
     # (desde el 12-12-2026 por la tarde, la segunda que mandó: «cambia el diseño de la hierba por este»; esta, a 1 px
     # del juego por píxel: ver hierba_campo)
     'hierba-campo': '5 Vegetación/Hierba de campo 2.png',
@@ -213,7 +214,7 @@ def brown(sp):
 
 
 # Caja de colisión del tronco de los árboles (ancho en px del juego; alto: de 6 px por encima de los pies a 2 por debajo)
-TRONCO = {'arbol-grande': 18, 'arbol-irregular': 14, 'arbol-mediano': 10, 'arbol-pequeno': 6}
+TRONCO = {'arbol': 14, 'arbol-2': 14}
 
 
 def parts_of(k, sp):
@@ -494,6 +495,26 @@ def roca_musgo():
     return out
 
 
+# El árbol del usuario (12-12-2026 por la tarde, «cambia todos los árboles por estos»): sus píxeles (unos 33 px de la
+# imagen por píxel: 32 x 38), sin el halo de la imagen (los bloques de menos de 100 de opacidad, a medias en el borde:
+# fuera; los demás, opacos), a x ARBOL_K (píxeles de 3 px del juego: a x 2, como la Roca con musgo, quedaba casi de su
+# tamaño y poco más alto que los personajes; así es de unas 3 baldosas, como los árboles grandes de antes), abajo y en
+# medio de 3 x 4 casillas. En el mapa va tal cual (arbol) y en espejo (arbol-2)
+ARBOL_K = 3
+
+
+def arbol():
+    a = pixel_nativo(PIXEL['arbol'])
+    a, m = recorta(a, a[..., 3] >= 100)
+    a = a.copy()
+    a[..., 3] = np.where(m, 255, 0)
+    im = Image.fromarray(a, 'RGBA')
+    im = im.resize((im.width * ARBOL_K, im.height * ARBOL_K), Image.NEAREST)
+    out = Image.new('RGBA', (3 * T, 4 * T))
+    out.paste(im, ((3 * T - im.width) // 2, 4 * T - im.height))
+    return out
+
+
 # La hierba de campo (la segunda del usuario): su mata, tal cual (en su imagen va sobre negro con un halo: solo lo
 # verde y su contorno oscuro, que ya trae), a 1 px del juego por píxel, como los árboles y el suelo (sus píxeles son más
 # finos que los de la primera: ampliada x PIXEL_K salía de más de dos baldosas de ancho y el campo quedaba a rayas):
@@ -616,6 +637,8 @@ def main():
     texs, sueltos = suelos()
     sprites.update(sueltos)
     sprites['roca-musgo'] = roca_musgo()
+    sprites['arbol'] = arbol()
+    sprites['arbol-2'] = sprites['arbol'].transpose(Image.FLIP_LEFT_RIGHT)
     sprites['hierba-campo'] = hierba_campo()
     sprites['hierba-campo-2'] = sprites['hierba-campo'].transpose(Image.FLIP_LEFT_RIGHT)
     for k, v in SUELTOS.items():
