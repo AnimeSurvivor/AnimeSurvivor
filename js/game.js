@@ -3622,7 +3622,8 @@
       const out = [];
       for (const p of W.propsIn(P.x - N, P.y - N, P.x + N, P.y + N, [])) {
         if (!p.def.brk || p.ring || Math.abs(p.x - P.x) > N || Math.abs(p.y - P.y) > N) continue;
-        out.push(keep.get(p) || { prop: true, p, world: W, x: p.x, y: p.y, r: Math.max(7, p.def.gw * 0.4), hp: 1, hpMax: 1, t: 0, inv: 0, flash: 0, hitCd: new Map(), dead: false });
+        // (la hierba de campo, más ancha: su zona de golpe, hr px de radio)
+        out.push(keep.get(p) || { prop: true, p, world: W, x: p.x, y: p.y, r: p.def.hr || Math.max(7, p.def.gw * 0.4), hp: 1, hpMax: 1, t: 0, inv: 0, flash: 0, hitCd: new Map(), dead: false });
       }
       this.breakables = out;
     }
@@ -3634,12 +3635,14 @@
       b.world.breakProp(b.p);
       const hh = b.p.def.gh || 20, y = b.p.y - hh / 2;
       this.addFx({ type: 'smoke', x: b.x, y: y - 4, life: 0.45, size: Math.max(0.6, Math.min(1.2, hh / 28)) });
-      this.addFx({ type: 'ring', x: b.x, y, r0: 3, r1: 14 + hh * 0.3, w: 2, c: '#f2e8d8', life: 0.3 });
+      this.addFx({ type: 'ring', x: b.x, y, r0: 3, r1: 14 + hh * 0.3, w: 2, c: b.p.def.anillo || '#f2e8d8', life: 0.3 });
       this.stats.props = (this.stats.props || 0) + 1;
-      if (Math.random() < PROP_BREAK.chance) {
-        let tot = 0; for (const [, w] of PROP_BREAK.drops) tot += w;
-        let v = Math.random() * tot, pick = PROP_BREAK.drops[0][0];
-        for (const [k, w] of PROP_BREAK.drops) if ((v -= w) <= 0) { pick = k; break; }
+      // (lo que suelta: el suyo, si trae (la hierba de campo de Konoha: solo ramen, de vez en cuando), o PROP_BREAK)
+      const D = b.p.def.drop || PROP_BREAK;
+      if (Math.random() < D.chance) {
+        let tot = 0; for (const [, w] of D.drops) tot += w;
+        let v = Math.random() * tot, pick = D.drops[0][0];
+        for (const [k, w] of D.drops) if ((v -= w) <= 0) { pick = k; break; }
         this.drop(pick, b.x, b.p.y - 6);
       }
       return 1;
@@ -3805,7 +3808,7 @@
             if (p.onHit) p.onHit(this, p, e); else this.hitEnemy(e, p.dmg, { src: p.src, tipo: p.tipo });
             // (los que se detienen al dar a alguien, los que llevan pierce; con propsFree, los elementos pequeños que se
             // rompen no cuentan: el Proyectil recto los rompe y sigue hasta un enemigo)
-            if (p.pierce !== undefined && !(e.prop && p.propsFree)) { p.pierce--; if (p.pierce < 0) { done = true; return false; } }
+            if (p.pierce !== undefined && !(e.prop && (p.propsFree || e.p.def.blanda))) { p.pierce--; if (p.pierce < 0) { done = true; return false; } }
           });
         }
         if (done) { if (p.onEnd) p.onEnd(this, p); this.proj.splice(i, 1); }

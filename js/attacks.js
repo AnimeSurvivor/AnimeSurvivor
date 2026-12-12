@@ -459,7 +459,7 @@
       // (el impacto, donde le alcanza)
       p.x = x0 + ux * Math.max(0, d); p.y = y0 + uy * Math.max(0, d);
       if (p.onHit) p.onHit(G, p, e); else G.hitEnemy(e, p.dmg, { src: p.src, tipo: p.tipo });
-      if (p.pierce !== undefined && !(e.prop && p.propsFree) && --p.pierce < 0) { p.life = 0; return; } // (se acaba ahí: su impacto, en onEnd)
+      if (p.pierce !== undefined && !(e.prop && (p.propsFree || e.p.def.blanda)) && --p.pierce < 0) { p.life = 0; return; } // (se acaba ahí: su impacto, en onEnd)
       p.x = ex; p.y = ey0;
     }
   }
