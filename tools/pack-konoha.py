@@ -5,10 +5,11 @@ Lee los originales del usuario (assets/terrain/src/KONOHA/, por categorías: 1 �
 del juego (1 px de la imagen = 1 px del juego; el personaje mide unos 56 px de alto):
   - hierba.png, hierba-oscura.png, tierra.png: los suelos, de 96 x 96 (3 x 3 baldosas de 32): los originales son pixel
     art de 96 x 96 píxeles (13 px del original por píxel), y se reducen a sus píxeles. Se ponen en mosaico.
-  - elementos.png: un atlas con todos los elementos (árboles, setas, troncos, rocas, paredes, manchas, arbustos y
-    hierbas), cada uno en una casilla de 32 x 32 o de varias (64 x 64, 96 x 96, 64 x 32...), con el dibujo reducido,
+  - elementos.png: un atlas con todos los elementos (árboles, setas, troncos, rocas, manchas, arbustos y hierbas) y las
+    textura de la cara de los muros (de las Paredes: ver muro_textures), cada uno en una casilla de 32 x 32 o de varias (64 x 64, 96 x 96, 64 x 32...), con el dibujo reducido,
     centrado abajo y con el borde nítido. Las hojas con varios dibujos (setas, troncos, paredes, manchas, arbustos) se
     recortan por piezas (las manchas sueltas de un dibujo se juntan con su pieza).
+  - liquidos/electricidad.png: los charcos de electricidad (el agua con otros colores: ver electricidad).
   - Y en js/terrain.js (KONOHA_ATLAS, entre las marcas <atlas-konoha>) dónde está cada uno en el atlas, sus baldosas,
     sus pies y su caja de colisión (las paredes en forma de L, T o cruz, en varias partes: ver parts_of).
 Uso: python3 tools/pack-konoha.py (con Pillow y numpy). Para ver los recortes: python3 tools/pack-konoha.py --ver <carpeta>
@@ -268,6 +269,46 @@ def parts_of(k, sp):
     return [{'x0': 0, 'x1': W, 'ay': bottom - 1, 'ax': W // 2, 'box': None}]
 
 
+# Muros (los bloques de hierba con su pared de tierra, en formaciones que hace js/terrain.js): de la pared larga de
+# Paredes (a la escala de HOJAS), su cara (filas 24-63: el borde de hierba que cuelga, la pared de piedra y su contorno de
+# abajo), sin los extremos redondeados, a MURO_K (queda de 32 px: una baldosa) y repetida en espejo de lado para que case
+# al ponerla en mosaico. (La cima de los muros es la Hierba principal teñida: ver js/terrain.js; un recorte de la de las
+# Paredes, repetido, hacía rayas)
+MURO_K = 0.8
+
+
+def muro_textures(sp):
+    m = opaque(sp)
+    xs = np.nonzero(m.any(axis=0))[0]
+    x0, x1 = int(xs.min()) + 10, int(xs.max()) - 10
+    cara = sp.crop((x0, 24, x1, 64))
+    k = MURO_K
+    cara = cara.resize((round(cara.width * k), 32), Image.BOX)
+    def mirror_x(im):
+        o = Image.new('RGBA', (im.width * 2, im.height))
+        o.paste(im, (0, 0))
+        o.paste(im.transpose(Image.FLIP_LEFT_RIGHT), (im.width, 0))
+        return o
+    return {'muro-cara': mirror_x(cara)}
+
+
+# Charcos de electricidad: el agua (assets/terrain/liquidos/agua.png) con otros colores, por lo claro de cada píxel
+# (por su puesto entre todos: lo más oscuro, violeta; las crestas, azul eléctrico, celeste y, las más claras, amarillo)
+ELEC = [(0.0, (46, 26, 112)), (0.45, (70, 40, 160)), (0.7, (96, 64, 214)), (0.84, (70, 160, 255)), (0.93, (140, 232, 255)), (0.975, (255, 240, 120)), (1.0, (255, 255, 230))]
+
+
+def electricidad():
+    w = np.array(Image.open(os.path.join(ROOT, 'assets', 'terrain', 'liquidos', 'agua.png')).convert('RGB')).astype(float)
+    L = 0.3 * w[..., 0] + 0.59 * w[..., 1] + 0.11 * w[..., 2]
+    r = L.ravel().argsort().argsort().reshape(L.shape) / (L.size - 1)
+    out = np.zeros_like(w)
+    for (a, ca), (b, cb) in zip(ELEC[:-1], ELEC[1:]):
+        m = (r >= a) & (r <= b)
+        k = ((r - a) / (b - a))[m][:, None]
+        out[m] = np.array(ca) * (1 - k) + np.array(cb) * k
+    return Image.fromarray(out.clip(0, 255).astype(np.uint8))
+
+
 def main():
     ver = sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == '--ver' else None
     sprites = {}
@@ -276,8 +317,13 @@ def main():
         kk = v[3] if len(v) > 3 else 1.0
         sprites[k] = clean(fit(crop_alpha(load(path)), tw, th, kk))
     for key in HOJAS:
-        for i, sp in enumerate(sheet_pieces(key)):
-            sprites['%s-%d' % (key, i + 1)] = clean(sp)
+        pcs = [clean(sp) for sp in sheet_pieces(key)]
+        if key == 'pared':
+            # (las paredes no van sueltas: de la larga, la tercera, salen las texturas de los muros)
+            sprites.update(muro_textures(pcs[2]))
+            continue
+        for i, sp in enumerate(pcs):
+            sprites['%s-%d' % (key, i + 1)] = sp
     parts = {k: parts_of(k, sp) for k, sp in sprites.items()}
     if ver:
         from PIL import ImageDraw
@@ -302,6 +348,9 @@ def main():
         im = Image.open(os.path.join(SRC, src)).convert('RGB').resize((n, n), Image.BOX)
         im.save(os.path.join(OUT, k + '.png'), optimize=True)
         print(im.size, k)
+    el = electricidad()
+    el.save(os.path.join(ROOT, 'assets', 'terrain', 'liquidos', 'electricidad.png'), optimize=True)
+    print(el.size, 'liquidos/electricidad')
     # el atlas: en filas, de los más altos a los más bajos, con 2 px de separación
     order = sorted(sprites, key=lambda k: (-sprites[k].height, -sprites[k].width, k))
     AW = 512
