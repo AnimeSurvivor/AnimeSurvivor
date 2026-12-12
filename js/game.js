@@ -3932,6 +3932,8 @@
       const F = this.fade, fk = F ? ease(clamp(F.t / F.dur, 0, 1)) : 1, na = F && F.world ? fk : 1;
       if (F && F.world) this.drawFadeWorld(F.world, fk, jx - ox, jy - oy, cx, cy);
       ctx.setTransform(rs, 0, 0, rs, jx - ox, jy - oy); // se dibuja en px del juego
+      // (lo que se mueve en el suelo: los charcos de la Aldea de Konoha, ver anim en js/terrain.js)
+      if (this.world.b.terrain && this.world.b.terrain.anim) this.world.b.terrain.anim(this.world, ctx, cx, cy, vw, vh, this.realTime || 0, na);
       const props = this.world.propsIn(cx, cy, cx + vw, cy + vh, []);
       // decorado plano y sombras de edificios/objetos
       ctx.globalAlpha = na;

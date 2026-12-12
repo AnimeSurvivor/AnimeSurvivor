@@ -275,10 +275,11 @@
     // scale px, con algo de detalle) pasa de th. Su borde (12-12-2026, Sergio: «haz que la transición entre arena y
     // césped sea más orgánica y difuminada»; antes, punteado píxel a píxel): ondulado (ondas: cuánto mueve el umbral un
     // ruido suave de grumos de 8 a 32 px, ver ONDA) y difuminado (la arena se funde con la hierba entre th − difu y
-    // th + difu; ver tierraEnSector). En la tierra no van árboles ni campos de hierba (sí rocas). (Hasta entonces:
+    // th + difu; ver tierraEnSector). th, de 0.6 a 0.635 ese día (Sergio: «amplía un poco el césped, que sea más
+    // grande»: menos arena). En la tierra no van árboles ni campos de hierba (sí rocas). (Hasta entonces:
     // hierba con helechos, manchas de hierba oscura y caminos de tierra; y hasta la petición siguiente, unos matojos y
     // piedrecitas sueltos sobre la tierra)
-    tierra: { scale: 230, th: 0.6, ondas: 0.07, difu: 0.03 },
+    tierra: { scale: 230, th: 0.635, ondas: 0.07, difu: 0.03 },
     // los bosques, donde se juntan los árboles: donde este otro ruido (de lado scale px) pasa de th (ya sin dibujarse:
     // antes eran las manchas de hierba oscura)
     bosque: { scale: 300, th: 0.57 },
@@ -315,11 +316,18 @@
     grande: { reg: 3, margen: 1, hueco: 2 },
     // charcos (los de la versión anterior: el agua frena, la lava quema y la electricidad acelera; ver ZONES en
     // js/game.js): probabilidad de cada uno de los que se intentan poner por región, tamaño de su recuadro en baldosas
-    // (ancho w y alto h, de min a max; si no cabe, se prueba más pequeño, hasta min) y peso de cada tipo. Su orilla:
-    // rim px por dentro de sus baldosas. Algunos (grande.p de ellos) son lagos mucho más grandes (12-12-2026: «que
-    // algunos charcos, no todos, sean más grandes»)
-    charco: { p: [0.7, 0.15], w: [6, 11], h: [4, 9], min: [3, 3], rim: 4, tipos: [['water', 2], ['lava', 1], ['elec', 1]],
-      grande: { p: 0.3, w: [13, 20], h: [8, 13], min: [8, 6] } },
+    // (ancho w y alto h, de min a max; si no cabe, se prueba más pequeño, hasta min) y peso de cada tipo. Algunos
+    // (grande.p de ellos) son lagos mucho más grandes (12-12-2026: «que algunos charcos, no todos, sean más grandes»).
+    // Su borde (12-12-2026 por la tarde, Sergio: «haz lo mismo [que con la arena: más orgánico y difuminado] con la
+    // electricidad, lava y agua»; antes, una orilla oscura escalonada por baldosas): el de sus baldosas suavizado (suave:
+    // radio en px), ondulado (ondas, como el de la arena) y difuminado (difu); ver poolMask. Y se mueven (anim, «muy
+    // suave, con manchitas blancas que se vayan moviendo, desapareciendo y apareciendo»): su líquido, una copia que va y
+    // viene unos px (vaiven: px, opacidad) y sus brillos (uno cada brillos.cada baldosas de dentro, que aparecen, se
+    // corren unos px y se desvanecen en periodo s; su color, por tipo)
+    charco: { p: [0.7, 0.15], w: [6, 11], h: [4, 9], min: [3, 3], tipos: [['water', 2], ['lava', 1], ['elec', 1]],
+      grande: { p: 0.3, w: [13, 20], h: [8, 13], min: [8, 6] },
+      suave: 12, ondas: 1.8, difu: 0.13, vaiven: [2.5, 0.22],
+      brillos: { cada: 1.5, periodo: [2.4, 4.2], color: { water: '#ffffff', lava: '#fff2c4', elec: '#f4fbff' } } },
     // muros (a petición del usuario, 12-12-2026: «de este estilo», los bloques elevados de la versión anterior con la
     // cima de hierba y la cara de piedra de sus Paredes; luego, «más largos en el mapa, con diferentes formas»):
     // probabilidades, tamaño de su recuadro (como los de los charcos) y sus formas, con su peso (ver formaGrande). Su
@@ -611,11 +619,15 @@
         out.push({ k, tx: tx0 + i, ty: ty0 + j, cat });
       };
       const area = (k) => KONOHA_ATLAS[k].t[0] * KONOHA_ATLAS[k].t[1];
-      // los charcos (3 en occ) y muros (2) grandes de su región
+      // los charcos (3 en occ) y muros (2) grandes de su región; alrededor de un charco, su orilla (4: su borde
+      // difuminado llega hasta ella; ahí no va nada, ni hierba de campo)
       const R = KONOHA.grande.reg;
       for (const q of grandes(world, Math.floor(cx / R), Math.floor(cy / R))) {
         if (q.x1 + 1 < tx0 || q.x0 - 1 >= tx0 + KN || q.y1 + 1 < ty0 || q.y0 - 1 >= ty0 + KN) continue;
-        for (const [x, y] of q.b) { const i = x - tx0, j = y - ty0; if (i >= 0 && j >= 0 && i < KN && j < KN) occ[j * KN + i] = q.cat === 'charco' ? 3 : 2; }
+        for (const [x, y] of q.b) {
+          if (q.cat === 'charco') for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const i = x + a - tx0, j = y + b - ty0; if (i >= 0 && j >= 0 && i < KN && j < KN && !occ[j * KN + i]) occ[j * KN + i] = 4; }
+          const i = x - tx0, j = y - ty0; if (i >= 0 && j >= 0 && i < KN && j < KN) occ[j * KN + i] = q.cat === 'charco' ? 3 : 2;
+        }
         out.push(q);
       }
       // cuánto bosque hay en cada baldosa y en todo el sector (de 0 a 1)
@@ -720,14 +732,10 @@
       const n = KT / TC;
       if (cs.length) {
         zone = zone || new Uint8Array(TN * TN);
-        // (cada baldosa del charco, sin su orilla: rim px por los lados en los que ya no sigue el charco)
-        const Rc = Math.round(KONOHA.charco.rim / TC);
-        for (const q of cs) for (const [tx, ty] of q.b) {
-          const i0 = (tx - cx * KN) * n, j0 = (ty - cy * KN) * n;
-          if (i0 < 0 || j0 < 0 || i0 >= TN || j0 >= TN) continue;
-          const hs = (a, b) => q.S.has(tx + a + ',' + (ty + b));
-          const a0 = hs(-1, 0) ? 0 : Rc, a1 = n - (hs(1, 0) ? 0 : Rc), b0 = hs(0, -1) ? 0 : Rc, b1 = n - (hs(0, 1) ? 0 : Rc);
-          for (let j = b0; j < b1; j++) for (let i = a0; i < a1; i++) zone[(j0 + j) * TN + i0 + i] = q.t;
+        // (las casillas donde se ve más de medio charco: ver poolMask)
+        for (const q of cs) {
+          const M = poolMask(q), H = M.v.length / M.W, ox = (M.X - x0) / TC, oy = (M.Y - y0) / TC;
+          for (let j = Math.max(0, -oy); j < Math.min(H, TN - oy); j++) for (let i = Math.max(0, -ox); i < Math.min(M.W, TN - ox); i++) if (M.v[j * M.W + i] > 0.5) zone[(oy + j) * TN + ox + i] = q.t;
         }
       }
       if (ms.length) {
@@ -740,25 +748,102 @@
       }
       return { solid, zone };
     }
-    // un charco (sus baldosas): sombra alrededor, orilla oscura (rim px por dentro de sus baldosas, por los lados en los
-    // que ya no sigue), más clara abajo, el líquido y la sombra de la orilla de arriba sobre él (como los de antes)
-    const ORILLA = { [ZN.water]: ['#3a3428', '#5a5040'], [ZN.lava]: ['#2a1410', '#4a2a1e'], [ZN.elec]: ['#1e1636', '#3a2c5c'] };
-    const drawPool = (g, q, P) => {
-      const R = KONOHA.charco.rim, O = ORILLA[q.t], has = (x, y) => q.S.has(x + ',' + y);
-      const union = (f) => { g.beginPath(); for (const [x, y] of q.b) f(x * KT, y * KT, x, y); g.fill(); };
-      g.fillStyle = 'rgba(0,0,0,0.22)'; union((X, Y) => g.rect(X - 1, Y + 1, KT + 2, KT + 2));
-      g.fillStyle = O[0]; union((X, Y) => g.rect(X, Y, KT, KT));
-      g.fillStyle = O[1];
-      for (const [x, y] of q.b) if (!has(x, y + 1)) g.fillRect(x * KT, y * KT + KT - R, KT, R);
-      g.fillStyle = P[q.t];
-      union((X, Y, x, y) => { const a = has(x - 1, y) ? 0 : R, b = has(x, y - 1) ? 0 : R; g.rect(X + a, Y + b, KT - a - (has(x + 1, y) ? 0 : R), KT - b - (has(x, y + 1) ? 0 : R)); });
-      // (los rincones de dentro: la esquina de la orilla que queda entre dos lados del charco)
-      g.fillStyle = O[0];
-      for (const [x, y] of q.b) for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-        if (has(x + dx, y) && has(x, y + dy) && !has(x + dx, y + dy)) g.fillRect(x * KT + (dx > 0 ? KT - R : 0), y * KT + (dy > 0 ? KT - R : 0), R, R);
+    // la máscara de un charco (ver KONOHA.charco): en casillas de CM px (las de las zonas, TC) de su recuadro (con 1
+    // baldosa de margen), lo que tiene de charco: sus baldosas, suavizadas (dos pasadas de media de radio suave px), más
+    // las ondas (de ONDA a la mitad: ondulaciones de 16 a 64 px; solo en el borde, para no agujerear el charco); de ahí, de 0 a 1, suave entre 0.5 − difu y 0.5 + difu. Se hace una vez por charco (q._m: su lienzo, de
+    // CM px por casilla, dónde empieza, X, Y, su ancho W y cuánto charco hay en cada casilla, v: más de 0.5 es charco
+    // también para jugar, ver cells; q._in: sus baldosas de dentro, donde salen los brillos). (Hasta el 12-12-2026 por
+    // la tarde, cada baldosa con una orilla oscura escalonada)
+    const CM = TC;
+    const poolMask = (q) => {
+      if (q._m) return q._m;
+      const C = KONOHA.charco, n = KT / CM, X = (q.x0 - 1) * KT, Y = (q.y0 - 1) * KT, W = (q.x1 - q.x0 + 3) * n, H = (q.y1 - q.y0 + 3) * n;
+      let a = new Float32Array(W * H), b = new Float32Array(W * H);
+      for (const [tx, ty] of q.b) { const i0 = (tx - q.x0 + 1) * n, j0 = (ty - q.y0 + 1) * n; for (let j = 0; j < n; j++) a.fill(1, (j0 + j) * W + i0, (j0 + j) * W + i0 + n); }
+      // (media de radio r casillas, en horizontal y luego en vertical, dos veces)
+      const r = Math.max(1, Math.round(C.suave / CM / 2)), blur = (src, dst, hz) => {
+        const L = hz ? W : H, M = hz ? H : W, st = hz ? 1 : W, ln = hz ? W : 1;
+        for (let m = 0; m < M; m++) {
+          const o = m * ln; let sum = 0;
+          for (let k = 0; k <= r && k < L; k++) sum += src[o + k * st];
+          for (let k = 0; k < L; k++) {
+            dst[o + k * st] = sum / (2 * r + 1);
+            if (k + r + 1 < L) sum += src[o + (k + r + 1) * st];
+            if (k - r >= 0) sum -= src[o + (k - r) * st];
+          }
+        }
+      };
+      for (let pas = 0; pas < 2; pas++) { blur(a, b, true); blur(b, a, false); }
+      const cv = canvas(W, H), cg = cv.getContext('2d'), id = cg.createImageData(W, H), d = id.data, k = 1 / (2 * C.difu), vv = new Float32Array(W * H);
+      for (let j = 0; j < H; j++) {
+        const dr = (((Y + j * CM) >> 1) & (DN - 1)) * DN;
+        for (let i = 0; i < W; i++) {
+          const c = a[j * W + i];
+          if (c <= 0) continue;
+          let v = (c + (ONDA[dr + (((X + i * CM) >> 1) & (DN - 1))] - 0.5) * C.ondas * 4 * c * (1 - c) - 0.5 + C.difu) * k;
+          if (v <= 0) continue;
+          if (v > 1) v = 1;
+          vv[j * W + i] = v;
+          const o = (j * W + i) * 4; d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = Math.round(255 * v * v * (3 - 2 * v));
+        }
       }
-      g.fillStyle = 'rgba(0,0,0,0.28)';
-      for (const [x, y] of q.b) if (!has(x, y - 1)) { const a = has(x - 1, y) ? 0 : R; g.fillRect(x * KT + a, y * KT + R, KT - a - (has(x + 1, y) ? 0 : R), 3); }
+      cg.putImageData(id, 0, 0);
+      q._in = q.b.filter(([tx, ty]) => a[((ty - q.y0 + 1) * n + n / 2) * W + (tx - q.x0 + 1) * n + n / 2] > 0.92);
+      if (!q._in.length) q._in = q.b.slice();
+      return (q._m = { cv, X, Y, W, v: vv });
+    };
+    // un charco en el suelo de un sector (g, en px del mundo): su líquido (su patrón) con su máscara, ampliada con
+    // suavizado, en un lienzo aparte
+    const poolCv = canvas(CP, CP);
+    const drawPool = (g, q, P, x0, y0) => {
+      const M = poolMask(q), c = poolCv, cg = c.getContext('2d');
+      cg.setTransform(1, 0, 0, 1, 0, 0); cg.globalCompositeOperation = 'source-over'; cg.clearRect(0, 0, CP, CP);
+      cg.translate(-x0, -y0); cg.fillStyle = P[q.t]; cg.fillRect(x0, y0, CP, CP);
+      cg.globalCompositeOperation = 'destination-in'; cg.imageSmoothingEnabled = true;
+      cg.drawImage(M.cv, M.X, M.Y, M.cv.width * CM, M.cv.height * CM);
+      cg.setTransform(1, 0, 0, 1, 0, 0); cg.globalCompositeOperation = 'source-over';
+      g.drawImage(c, x0, y0);
+    };
+    // Lo que se mueve en los charcos, en cada fotograma (desde js/game.js, encima del suelo; ctx en px del juego, la
+    // cámara en cx, cy; t: el tiempo de la partida; al: opacidad): una copia de su líquido que va y viene unos px, más
+    // clara, y sus brillos (ver KONOHA.charco). La copia de cada charco (q._liq: su líquido con su máscara, en su
+    // recuadro) se hace una vez
+    const RGP = KONOHA.grande.reg * CP;
+    const anim = (world, ctx, cx, cy, vw, vh, t, al = 1) => {
+      const P = patterns(); if (!P) return;
+      const C = KONOHA.charco, B = C.brillos, h2 = hash2, op = ctx.globalCompositeOperation, ga = ctx.globalAlpha;
+      for (let ry = Math.floor((cy - KT) / RGP); ry <= Math.floor((cy + vh + KT) / RGP); ry++) for (let rx = Math.floor((cx - KT) / RGP); rx <= Math.floor((cx + vw + KT) / RGP); rx++) {
+        for (const q of grandes(world, rx, ry)) {
+          if (q.cat !== 'charco' || (q.x1 + 2) * KT < cx || (q.x0 - 1) * KT > cx + vw || (q.y1 + 2) * KT < cy || (q.y0 - 1) * KT > cy + vh) continue;
+          const M = poolMask(q), f = (q.x0 * 7.3 + q.y0 * 3.1) % 6.28;
+          if (!q._liq) {
+            const w = M.cv.width * CM, h = M.cv.height * CM, c = canvas(w, h), g = c.getContext('2d');
+            g.translate(-M.X, -M.Y); g.fillStyle = P[q.t]; g.fillRect(M.X, M.Y, w, h);
+            g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-in'; g.imageSmoothingEnabled = true; g.drawImage(M.cv, 0, 0, w, h);
+            q._liq = c;
+          }
+          // (el vaivén: la copia, corrida hasta vaiven[0] px en una elipse lenta, con su opacidad que sube y baja)
+          const dx = Math.round(C.vaiven[0] * Math.sin(t * 0.55 + f)), dy = Math.round(C.vaiven[0] * 0.6 * Math.sin(t * 0.43 + f * 1.7));
+          ctx.globalAlpha = al * C.vaiven[1] * (0.75 + 0.25 * Math.sin(t * 0.8 + f));
+          ctx.drawImage(q._liq, M.X - cx + dx, M.Y - cy + dy);
+          // (los brillos: cada uno, en su periodo, aparece en un sitio al azar de dentro, se corre unos px y se desvanece)
+          const col = B.color[q.t === ZN.lava ? 'lava' : q.t === ZN.elec ? 'elec' : 'water'], nb = Math.max(2, Math.round(q._in.length / B.cada));
+          ctx.fillStyle = col;
+          for (let i = 0; i < nb; i++) {
+            const T = B.periodo[0] + (B.periodo[1] - B.periodo[0]) * h2(i, 3, q.x0 + q.y0 * 977), u = t / T + h2(i, 7, q.x0 * 31 + q.y0), n = Math.floor(u), ph = u - n;
+            const tile = q._in[Math.floor(h2(i, n, q.x0 + 51) * q._in.length)], k = h2(n, i, q.y0 + 77);
+            const x = tile[0] * KT + 4 + h2(i, n, 13) * (KT - 8) + (ph - 0.5) * (4 + 4 * k) - cx, y = tile[1] * KT + 6 + h2(n, i, 29) * (KT - 12) - (ph - 0.5) * 2 - cy;
+            if (x < -4 || y < -4 || x > vw + 4 || y > vh + 4) continue;
+            // (una manchita de 4 a 6 x 2 px, con las esquinas de arriba recortadas; las más grandes, con un punto
+            // encima)
+            const s = Math.sin(Math.PI * ph), w = 4 + Math.floor(k * 3), X0 = Math.round(x), Y0 = Math.round(y);
+            ctx.globalAlpha = al * 0.9 * s * s;
+            ctx.fillRect(X0 + 1, Y0, w - 2, 1); ctx.fillRect(X0, Y0 + 1, w, 1);
+            if (k > 0.8) ctx.fillRect(X0 + (w >> 1), Y0 - 2, 1, 1);
+          }
+        }
+      }
+      ctx.globalAlpha = ga; ctx.globalCompositeOperation = op;
     };
     // un muro: cada baldosa es cima (la hierba de las Paredes) o, si debajo ya no hay muro, cara (su pared de piedra, una
     // baldosa de alto, con el borde de hierba que cuelga arriba y el contorno abajo); contorno oscuro por fuera y entre
@@ -835,7 +920,7 @@
       g.translate(-x0, -y0);
       const Q = place(world, cx, cy);
       for (const q of Q) if (q.cat === 'suelo') { const R = KONOHA_ATLAS[q.k].p[0].r; g.drawImage(atlas, R[0], R[1], R[2], R[3], q.tx * KT, q.ty * KT, R[2], R[3]); }
-      for (const q of Q) if (q.cat === 'charco') drawPool(g, q, P);
+      for (const q of Q) if (q.cat === 'charco') drawPool(g, q, P, x0, y0);
       for (const q of Q) if (q.cat === 'muro') drawMuro(g, q, P);
       if (cura && done(cura)) for (const z of healsIn(world, x0, y0, x0 + CP, y0 + CP)) g.drawImage(cura, z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0);
       g.setTransform(1, 0, 0, 1, 0, 0);
@@ -846,7 +931,7 @@
       bg: M.bg,
       dark: false,
       clouds: false,
-      terrain: { paint, props, cells, groundAt: () => 'llano', heals: (world, x0, y0, x1, y1) => healsIn(world, x0, y0, x1, y1) },
+      terrain: { paint, props, cells, anim, groundAt: () => 'llano', heals: (world, x0, y0, x1, y1) => healsIn(world, x0, y0, x1, y1) },
       place, // (para medir las proporciones: SS.Terrain.KONOHA.stats)
     };
   }
