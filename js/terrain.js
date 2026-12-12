@@ -285,9 +285,11 @@
     // mata van en matas de ese número de baldosas seguidas (de min a max), como en el vídeo de referencia del usuario
     // (12-12-2026, «fíjate en la llanura de la tercera foto, con pocos elementos»: rate de 0,1 a 0,07 y lo de 0,55 a
     // 0,15: fuera de los bosques, llanuras casi vacías)
-    veg: { rate: 0.07, lo: 0.15, hi: 1.9, items: [
+    // (y de 0,07 a 0,06 al quitar la Hierba pequeña, lo que ocupaba, para que no la sustituyan otras)
+    veg: { rate: 0.06, lo: 0.15, hi: 1.9, items: [
       { k: 'arbol-grande', w: 3, wd: 10, junto: 0.5 }, { k: 'arbol-irregular', w: 3, wd: 8, junto: 0.5 }, { k: 'arbol-mediano', w: 5, wd: 8, junto: 0.55 }, { k: 'arbol-pequeno', w: 6, wd: 4, junto: 0.6 },
-      { k: 'arbusto', n: 6, w: 10, wd: 8, junto: 0.6 }, { k: 'hierba-alta', w: 6, wd: 5, junto: 0.25, mata: [3, 8] }, { k: 'hierba-pequena', w: 8, wd: 4, junto: 0.4, mata: [2, 4] },
+      { k: 'arbusto', n: 6, w: 10, wd: 8, junto: 0.6 }, { k: 'hierba-alta', w: 6, wd: 5, junto: 0.25, mata: [3, 8] },
+      // (sin Hierba pequeña desde el 12-12-2026: «quita todos los hierba pequeños»; su dibujo sigue en el atlas)
     ] },
     // rocas y decoración: igual (de 0,025 a 0,015, y también más en los bosques que en las llanuras)
     deco: { rate: 0.015, lo: 0.3, hi: 1.6, items: [
