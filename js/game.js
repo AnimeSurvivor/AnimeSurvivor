@@ -398,6 +398,8 @@
   // FINAL_T: segundo en que llega el jefe final (minuto 30). WAVE_T: cada cuántos segundos sube un escalón la dificultad
   // (escalón 1 al empezar, 16 al minuto 30; sigue subiendo después)
   const FINAL_T = 30 * 60, WAVE_T = 120;
+  // el choque de un ataque con un muro (choque, fx 'choque'): lo que dura (s) y cuántos puede haber a la vez
+  const CHOQUE_LIFE = 0.3, CHOQUE_MAX = 24;
   // El «alcance» de cada tipo de ataque (perfil de js/attacks.js), lo que agranda el alcance de las habilidades pasivas
   // de los personajes (pasCast; 09-12-2026): la distancia a la que llega o a la que busca enemigos. El Ataque en círculo
   // bajo el jugador no tiene (su radio es su área)
@@ -1947,7 +1949,7 @@
     rolAI(e, R, d) {
       if (e.held > this.time || !this.onScreen(e, 6)) { e.rcd2 = 0.3; return false; }
       let ok = false;
-      if (e.rol === 'salto') ok = d > R.range[0] && d < R.range[1] && this.leapStart(e, R);
+      if (e.rol === 'salto') ok = d > R.range[0] && d < R.range[1] && this.vista(e.x, e.y, this.P.x, this.P.y) && this.leapStart(e, R); // (no salta por encima de un muro)
       else if (e.rol === 'rayo') ok = d < R.range && this.beamStart(e, R);
       else if (e.rol === 'escudo' || e.rol === 'cura') ok = this.supportCast(e, R);
       e.rcd2 = ok ? rand(R.cd[0], R.cd[1]) * (e.elite ? 0.75 : 1) : 0.4;
@@ -1995,7 +1997,7 @@
       const x0 = e.x + ca * 6, y0 = e.y + sa * 6 - H, x2 = e.x + ca * L, y2 = e.y + sa * L - H;
       const tl = { type: 'line', x: x0, y: y0, x2, y2, w: R.w, t: R.warn, tMax: R.warn, col, host: e };
       this.tele.push(tl);
-      e.beam = { t: 0, x0, y0, x2, y2, R, col, body: T ? T.color : col, tele: tl, anim: false };
+      e.beam = { t: 0, x0, y0, x2, y2, R, col, body: T ? T.color : col, tele: tl, anim: false, muro: L < R.len - 1, abajo: sa > 0 };
       e.face = ca >= 0 ? 1 : -1; e.act = null; if (e.an !== 'idle') { e.an = 'idle'; e.at = 0; }
       return true;
     }
@@ -2014,6 +2016,7 @@
       this.addFx({ type: 'rayo', x: B.x0, y: B.y0, x2: B.x2, y2: B.y2, w: R.w, c: B.body, glow: B.col, core: lightHex(B.col, 0.6), life: R.life });
       this.addFx({ type: 'ring', x: B.x0, y: B.y0, r0: 2, r1: 9, c: B.col, w: 2, life: 0.22 });
       this.addFx({ type: 'ring', x: B.x2, y: B.y2, r0: 3, r1: 12, c: B.col, w: 2, life: 0.28 });
+      if (B.muro) this.choque(B.x2, B.y2 + (B.abajo ? 13 : 0), B.col); // (lo corta un muro: choca con él)
       if (segDist(P.x, P.y - 10, B.x0, B.y0, B.x2, B.y2) < R.w / 2 + 4) this.hurtPlayer(e.dmg * R.dmg, e);
       SS.Audio && SS.Audio.sfx('throw');
       return true;
@@ -2087,12 +2090,36 @@
     // nunca (vida infinita); lo que se le hace se suma en stats.finalDmg (hitEnemy) y se ve en su barra y en el resultado
     finalTarget() { const e = this.finalBoss; return e && !e.intro && !this.cine && !this.inRift && !this.over ? e : null; }
     enemiesIn(x, y, r) { const out = []; this.query(x, y, r, (e) => { const rr = r + e.r; if ((e.x - x) ** 2 + (e.y - y - (e.boss ? 0 : 0)) ** 2 < rr * rr) out.push(e); }); return out; }
+    // (desde el 12-12-2026, solo los que se ven desde (x, y), sin un muro en medio: ver vista. Si el más cercano está
+    // detrás de uno, el más cercano de los que se ven, de los 12 más cercanos; si no se ve ninguno, null)
     nearest(x, y, maxD = 9999, skip) {
-      let best = null, bd = maxD * maxD;
+      let best = null, bd = maxD * maxD, list = null;
       // un cofre muy cercano solo se apunta si no hay ningún enemigo bastante más cerca
-      const consider = (e) => { if (e.dead || e.prop || (skip && skip.has(e))) return; let d = (e.x - x) ** 2 + (e.y - y) ** 2; if (e.chest) { if (d > 80 * 80) return; d *= 5; } if (d < bd) { bd = d; best = e; } };
-      if (maxD < 220) this.query(x, y, maxD, consider); else { for (const e of this.enemies) consider(e); if (this.boss) consider(this.boss); const fb = this.finalTarget(); if (fb) consider(fb); for (const c of this.chests) consider(c); }
-      return best;
+      const consider = (e) => { if (e.dead || e.prop || (skip && skip.has(e))) return; let d = (e.x - x) ** 2 + (e.y - y) ** 2; if (e.chest) { if (d > 80 * 80) return; d *= 5; } if (list) { if (d < maxD * maxD) list.push([d, e]); return; } if (d < bd) { bd = d; best = e; } };
+      const scan = () => { if (maxD < 220) this.query(x, y, maxD, consider); else { for (const e of this.enemies) consider(e); if (this.boss) consider(this.boss); const fb = this.finalTarget(); if (fb) consider(fb); for (const c of this.chests) consider(c); } };
+      scan();
+      if (!best || this.vista(x, y, best.x, best.y)) return best;
+      list = []; scan(); list.sort((u, v) => u[0] - v[0]);
+      for (let i = 0; i < list.length && i < 12; i++) if (this.vista(x, y, list[i][1].x, list[i][1].y)) return list[i][1];
+      return null;
+    }
+    // ¿Se ve (x2, y2) desde (x1, y1), en el suelo, sin un muro (las mesetas: solidAt) en medio? (12-12-2026, Sergio: «haz
+    // que todos los ataques, ya sean del propio jugador o de los enemigos, choquen contra los muros»: lo que está detrás
+    // de un muro no recibe los golpes de área ni se apunta.) Cada 4 px, sin mirar los 4 px de cada punta (los pies de
+    // quien está pegado a un muro)
+    vista(x1, y1, x2, y2) {
+      const W = this.world, L = Math.hypot(x2 - x1, y2 - y1), n = Math.floor(L / 4);
+      for (let i = 1; i < n; i++) { const t = i / n; if (W.solidAt(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)) return false; }
+      return true;
+    }
+    // Un ataque que choca con un muro en (x, y) (a la altura a la que va; c: su color): su choque, un destello pequeño con
+    // chispas (fx 'choque', drawFx). Solo los que se ven, y no más de CHOQUE_MAX a la vez
+    choque(x, y, c) {
+      if (x < this.cam.x - 30 || y < this.cam.y - 30 || x > this.cam.x + this.vw + 30 || y > this.cam.y + this.vh + 30) return;
+      const t = this.realTime; this.choques = (this.choques || []).filter((u) => u > t);
+      if (this.choques.length >= CHOQUE_MAX) return;
+      this.choques.push(t + CHOQUE_LIFE);
+      this.addFx({ type: 'choque', x, y, c: c || '#ffffff', life: CHOQUE_LIFE, a0: Math.random() * TAU });
     }
     visibleEnemies() {
       const x0 = this.cam.x - 10, y0 = this.cam.y - 10, x1 = this.cam.x + this.vw + 10, y1 = this.cam.y + this.vh + 20;
@@ -2394,7 +2421,7 @@
       this.cam.shake = Math.max(this.cam.shake, 3);
       SS.Audio && SS.Audio.sfx('boom');
       const hit = [e];
-      for (const o of this.visibleEnemies()) if (o !== e && !o.dead && !o.chest && !o.prop && !o.final && Math.hypot(o.x - e.x, o.y - e.y) < K.r + (o.r || 0)) hit.push(o);
+      for (const o of this.visibleEnemies()) if (o !== e && !o.dead && !o.chest && !o.prop && !o.final && Math.hypot(o.x - e.x, o.y - e.y) < K.r + (o.r || 0) && this.vista(e.x, e.y, o.x, o.y)) hit.push(o);
       for (const o of hit) {
         if (!o.final) o.stunT = Math.max(o.stunT || 0, this.time + (o.boss ? K.stunBoss : K.stun));
         this.hitEnemy(o, dmg, { src: 'potclean', noCrit: true, pot: true, color: '#ffe066' });
@@ -2452,7 +2479,7 @@
       this.addFx({ type: 'ring', x: f.x1, y: f.y1 - 14, r0: 4, r1: K.r * 0.6, c: '#ffffff', life: 0.2 });
       this.cam.shake = Math.max(this.cam.shake, 2);
       SS.Audio && SS.Audio.sfx('burst');
-      for (const o of this.visibleEnemies()) if (!o.dead && o.hp > 0 && !o.chest && !o.prop && Math.hypot(o.x - f.x1, o.y - f.y1) < K.r + (o.r || 0)) this.hitEnemy(o, dmg, { src: 'rika', tipo: null, color: '#d7b0ff' });
+      for (const o of this.visibleEnemies()) if (!o.dead && o.hp > 0 && !o.chest && !o.prop && Math.hypot(o.x - f.x1, o.y - f.y1) < K.r + (o.r || 0) && this.vista(f.x1, f.y1, o.x, o.y)) this.hitEnemy(o, dmg, { src: 'rika', tipo: null, color: '#d7b0ff' });
     }
     // Rika (fx 'rika'; RIKA): su carrera, girada hacia donde va, apareciendo y desvaneciéndose, con su halo morado detrás
     drawRika(ctx, f, x, y) {
@@ -2522,7 +2549,9 @@
       let from = { x: bx, y: by + 13 }, range = K.reach;
       while (chain.length < K.n) {
         let best = null, bd = range;
-        for (const e of vis) { if (chain.includes(e)) continue; const d = Math.hypot(e.x - from.x, e.y - from.y); if (d < bd) { bd = d; best = e; } }
+        // (sin un muro en medio: desde el personaje, el primero, y desde el anterior, los demás)
+        const gx = chain.length ? from.x : P.x, gy = chain.length ? from.y : P.y;
+        for (const e of vis) { if (chain.includes(e)) continue; const d = Math.hypot(e.x - from.x, e.y - from.y); if (d < bd && this.vista(gx, gy, e.x, e.y)) { bd = d; best = e; } }
         if (!best) break;
         chain.push(best); from = best; range = K.jump;
       }
@@ -2633,7 +2662,7 @@
     // (src: quién la provoca, para la tabla de tipos de hurtPlayer)
     explodeAt(x, y, r, dmg, hurtsPlayer, src) {
       this.cam.shake = Math.max(this.cam.shake, 3);
-      if (hurtsPlayer && Math.hypot(this.P.x - x, this.P.y - y) < r + 4) this.hurtPlayer(dmg, src);
+      if (hurtsPlayer && Math.hypot(this.P.x - x, this.P.y - y) < r + 4 && this.vista(x, y, this.P.x, this.P.y)) this.hurtPlayer(dmg, src);
       SS.Audio && SS.Audio.sfx('boom');
     }
 
@@ -2796,8 +2825,8 @@
         }
         case 'slam': { const n = ph2 ? 4 : 3; for (let i = 0; i < n; i++) { const x = P.x + (i ? rand(-40, 40) : 0), y = P.y + (i ? rand(-40, 40) : 0); this.tele.push({ type: 'circle', x, y, r: 30, t: 0.9 + i * 0.12, tMax: 0.9 + i * 0.12, onEnd: () => { this.explodeAt(x, y, 30, dm * 1.1, true, e); } }); } break; }
         case 'meteor': { const n = ph2 ? 12 : 8; for (let i = 0; i < n; i++) { const x = P.x + rand(-110, 110), y = P.y + rand(-80, 80); this.tele.push({ type: 'circle', x, y, r: 24, t: 0.8 + i * 0.12, tMax: 0.8 + i * 0.12, meteor: true, onEnd: () => { this.explodeAt(x, y, 24, dm, true, e); } }); } break; }
-        case 'push': this.tele.push({ type: 'circle', x: e.x, y: e.y, r: 95, t: 0.9, tMax: 0.9, onEnd: () => { this.addFx({ type: 'ring', x: e.x, y: e.y - 10, r0: 10, r1: 110, c: '#f2f0ff', life: 0.4 }); const dd = Math.hypot(P.x - e.x, P.y - e.y); if (dd < 95) { this.hurtPlayer(dm * 1.2, e); const kb = 420 * (1 - Math.min(0.9, this.pasSum('kbIn'))); P.dvx = ((P.x - e.x) / dd) * kb; P.dvy = ((P.y - e.y) / dd) * kb; P.dashT = 0.2; } this.cam.shake = 8; } }); break;
-        case 'beam': { const L = Math.max(30, 260 * this.world.rayClip(e.x, e.y, e.x + Math.cos(a) * 260, e.y + Math.sin(a) * 260)), x2 = e.x + Math.cos(a) * L, y2 = e.y + Math.sin(a) * L; e.pat = 'beamWait'; e.patT = 1.1; this.tele.push({ type: 'line', x: e.x, y: e.y - 20, x2, y2: y2 - 20, w: 18, t: 0.9, tMax: 0.9, onEnd: () => { if (segDist(P.x, P.y - 10, e.x, e.y - 20, x2, y2 - 20) < 14) this.hurtPlayer(dm * 1.4, e); this.cam.shake = 6; } }); break; }
+        case 'push': this.tele.push({ type: 'circle', x: e.x, y: e.y, r: 95, t: 0.9, tMax: 0.9, onEnd: () => { this.addFx({ type: 'ring', x: e.x, y: e.y - 10, r0: 10, r1: 110, c: '#f2f0ff', life: 0.4 }); const dd = Math.hypot(P.x - e.x, P.y - e.y); if (dd < 95 && this.vista(e.x, e.y, P.x, P.y)) { this.hurtPlayer(dm * 1.2, e); const kb = 420 * (1 - Math.min(0.9, this.pasSum('kbIn'))); P.dvx = ((P.x - e.x) / dd) * kb; P.dvy = ((P.y - e.y) / dd) * kb; P.dashT = 0.2; } this.cam.shake = 8; } }); break;
+        case 'beam': { const L = Math.max(30, 260 * this.world.rayClip(e.x, e.y, e.x + Math.cos(a) * 260, e.y + Math.sin(a) * 260)), x2 = e.x + Math.cos(a) * L, y2 = e.y + Math.sin(a) * L; e.pat = 'beamWait'; e.patT = 1.1; this.tele.push({ type: 'line', x: e.x, y: e.y - 20, x2, y2: y2 - 20, w: 18, t: 0.9, tMax: 0.9, onEnd: () => { if (L < 259) this.choque(x2, y2 - (Math.sin(a) > 0 ? 0 : 20), SS.TIPOS && SS.TIPOS[tp] ? SS.TIPOS[tp].color : '#ff8a5a'); if (segDist(P.x, P.y - 10, e.x, e.y - 20, x2, y2 - 20) < 14) this.hurtPlayer(dm * 1.4, e); this.cam.shake = 6; } }); break; }
         case 'teleport': { const tx = P.x + rand(-70, 70), ty = P.y + rand(-60, 60); this.addFx({ type: 'smoke', x: e.x, y: e.y - 20, life: 0.5, size: 1.4 }); e.x = tx; e.y = ty; this.addFx({ type: 'smoke', x: tx, y: ty - 20, life: 0.5, size: 1.4 }); this.tele.push({ type: 'timer', t: 0.35, tMax: 0.35, onEnd: () => { if (!e.dead) { const a2 = Math.atan2(P.y - e.y, P.x - e.x); for (let i = 0; i < 5; i++) shot(a2 + (i - 2) * 0.2); } } }); break; }
       }
     }
@@ -3798,7 +3827,7 @@
         let done = p.t >= p.life;
         // Las mesetas frenan los jutsus (desde la noche del 02-12-2026; antes, los elementos grandes, que ahora atraviesan:
         // ver solidAt en js/world.js; sin sonido al chocar desde el 28-11-2026; antes, `clank`)
-        if (!done && W.solidAt(p.x, p.y + (p.h === undefined ? 12 : p.h))) done = true;
+        if (!done && W.solidAt(p.x, p.y + (p.h === undefined ? 12 : p.h))) { done = true; this.choque(p.x, p.y + (p.vy > 0 ? (p.h === undefined ? 12 : p.h) : 0), p.color); } // (con su choque; si baja, choca con el borde de arriba del muro: en el suelo)
         if (!done) {
           this.query(p.x, p.y, p.r, (e) => {
             if (p.hit.has(e)) return;
@@ -3827,7 +3856,8 @@
         if (q.life <= 0) { end(i, q); continue; }
         // también chocan con edificios, objetos y cofres: sirven de cobertura
         const gy = q.y + (q.h || 13);
-        if (this.world.solidAt(q.x, gy) || this.chests.some((c) => Math.abs(c.x - q.x) < 11 && Math.abs(c.y - 4 - gy) < 8) || this.vaults.some((v) => Math.abs(v.x - q.x) < 18 && Math.abs(v.y - 5 - gy) < 10)) { end(i, q); continue; }
+        if (this.world.solidAt(q.x, gy)) { this.choque(q.x, q.vy > 0 ? gy : q.y, q.color || (q.tipo && SS.TIPOS && SS.TIPOS[q.tipo] ? SS.TIPOS[q.tipo].color : null) || '#ff8a5a'); end(i, q); continue; }
+        if (this.chests.some((c) => Math.abs(c.x - q.x) < 11 && Math.abs(c.y - 4 - gy) < 8) || this.vaults.some((v) => Math.abs(v.x - q.x) < 18 && Math.abs(v.y - 5 - gy) < 10)) { end(i, q); continue; }
         // (q.tipo: el de quien lo lanzó. Si el golpe le saca de una grieta, la lista de proyectiles ya es otra, vacía: se
         // para aquí; antes seguía recorriendo la vieja con los índices de la nueva y la partida se quedaba colgada)
         if (Math.hypot(P.x - q.x, P.y - 10 - q.y) < q.r + 5) { const L = this.eproj; this.hurtPlayer(q.dmg, q.tipo); if (this.eproj !== L) return; end(i, q); }
@@ -5063,6 +5093,20 @@
             ctx.stroke();
           }
           ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(halo('godspeed', '200,235,255', '80,160,255', '30,80,255'), x - 9, y - 9, 18, 18);
+          ctx.restore(); break;
+        }
+        // el choque de un ataque con un muro (choque): en pixel art, un destello blanco que se apaga enseguida, un aro de su
+        // color que crece y 6 chispas cuadradas (de su color y blancas) que salen despedidas y se apagan
+        case 'choque': {
+          const x = Math.round(f.x - cx), y = Math.round(f.y - cy), e = 1 - (1 - k) * (1 - k);
+          ctx.save();
+          if (k < 0.35) { ctx.globalAlpha = 1 - k / 0.35; ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 3, y - 3, 6, 6); ctx.fillRect(x - 5, y - 1, 10, 2); ctx.fillRect(x - 1, y - 5, 2, 10); }
+          const r = Math.round(3 + 8 * e); ctx.globalAlpha = 0.9 * (1 - k); ctx.drawImage(FX.ring(r, 2, f.c), x - r - 1, y - r - 1);
+          for (let i = 0; i < 6; i++) {
+            const a = f.a0 + (i * TAU) / 6, d = 4 + 13 * e * (i & 1 ? 0.75 : 1), sz = k < 0.5 ? 2 : 1;
+            ctx.globalAlpha = 1 - k; ctx.fillStyle = i & 1 ? '#ffffff' : f.c;
+            ctx.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y + Math.sin(a) * d * 0.8) - 1, sz, sz);
+          }
           ctx.restore(); break;
         }
         case 'ring': { const r = Math.round(f.r0 + (f.r1 - f.r0) * k); ctx.globalAlpha = 1 - k; ctx.drawImage(FX.ring(r, f.w || 2, f.c), Math.round(f.x - r - 1 - cx), Math.round(f.y - r - 1 - cy)); ctx.globalAlpha = 1; break; }

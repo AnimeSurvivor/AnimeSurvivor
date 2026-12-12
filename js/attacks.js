@@ -443,7 +443,7 @@
   // elementos pequeños que se rompen, la hierba y demás, no le gastan perforación: el Proyectil recto los rompe y sigue)
   function sweepOut(G, p, x0, y0) {
     const h = p.h === undefined ? 12 : p.h, clip = G.world.rayClip(x0, y0 + h, p.x, p.y + h);
-    if (clip < 1) { p.x = x0 + (p.x - x0) * clip; p.y = y0 + (p.y - y0) * clip; p.life = 0; }
+    if (clip < 1) { p.x = x0 + (p.x - x0) * clip; p.y = y0 + (p.y - y0) * clip; p.life = 0; G.choque(p.x, p.y + (p.vy > 0 ? h : 0), p.color); }
     const L = Math.hypot(p.x - x0, p.y - y0); if (L < 0.5) return;
     const list = [];
     G.query((x0 + p.x) / 2, (y0 + p.y) / 2, L / 2 + p.r, (e) => {
@@ -560,7 +560,7 @@
       const hit = new Set(), segs = [];
       // un tramo del rayo: desde (x, y) (suelo) en la dirección a, de largo L; daña a todos los que atraviesa
       const shoot = (x, y, a, L0) => {
-        const L = Math.max(8, L0 * G.world.rayClip(x, y, x + Math.cos(a) * L0, y + Math.sin(a) * L0)), x2 = x + Math.cos(a) * L, y2 = y + Math.sin(a) * L;
+        const cl = G.world.rayClip(x, y, x + Math.cos(a) * L0, y + Math.sin(a) * L0), L = Math.max(8, L0 * cl), x2 = x + Math.cos(a) * L, y2 = y + Math.sin(a) * L;
         let last = null, far = -1;
         G.query((x + x2) / 2, (y + y2) / 2, L / 2 + s.w, (e) => {
           if (hit.has(e) || segDist(e.x, e.y, x, y, x2, y2) > s.w / 2 + e.r) return;
@@ -568,12 +568,13 @@
           const along = (e.x - x) * Math.cos(a) + (e.y - y) * Math.sin(a); if (along > far) { far = along; last = e; }
         });
         segs.push([x, y - 12, x2, y2 - 12]);
+        if (cl < 1) G.choque(x2, y2 - (Math.sin(a) > 0 ? 0 : 12), J.color); // (un muro lo corta: choca con él)
         return last;
       };
       let from = shoot(P.x, P.y, Math.atan2(T.y - P.y, T.x - P.x), s.len);
       for (let b = 0; b < s.bounce && from; b++) {
         let nx = null, nd = (s.len * 0.6) ** 2;
-        G.query(from.x, from.y, s.len * 0.6, (e) => { if (hit.has(e) || e.chest || e.prop) return; const d = (e.x - from.x) ** 2 + (e.y - from.y) ** 2; if (d < nd) { nd = d; nx = e; } });
+        G.query(from.x, from.y, s.len * 0.6, (e) => { if (hit.has(e) || e.chest || e.prop || !G.vista(from.x, from.y, e.x, e.y)) return; const d = (e.x - from.x) ** 2 + (e.y - from.y) ** 2; if (d < nd) { nd = d; nx = e; } });
         if (!nx) break;
         from = shoot(from.x, from.y, Math.atan2(nx.y - from.y, nx.x - from.x), Math.sqrt(nd) + 6);
       }
@@ -624,7 +625,8 @@
     parts: { ring: 'el círculo en el suelo, visto desde arriba (centrado; se ajusta al radio)' },
     art: {},
     fire(G, s, J) {
-      const P = s.from || G.P, list = G.enemiesIn(P.x, P.y, s.r); if (!list.length) return false;
+      // (12-12-2026: no a través de los muros, como todos los golpes de área: ver vista en js/game.js)
+      const P = s.from || G.P, list = G.enemiesIn(P.x, P.y, s.r).filter((e) => G.vista(P.x, P.y, e.x, e.y)); if (!list.length) return false;
       for (const e of list) G.hitEnemy(e, s.dmg, { src: J.id, tipo: J.tipo });
       G.addFx(Object.assign(tag(J, 'ring'), { type: 'atk', x: P.x, y: P.y, r: s.r, life: s.life, under: true, update: (g, f) => { const o = s.from || g.P; f.x = o.x; f.y = o.y; } }));
       return true;
@@ -723,19 +725,21 @@
     },
     art: {},
     fire(G, s, J) {
-      const P = s.from || G.P, near = G.enemiesIn(P.x, P.y, s.reach).filter((e) => !e.chest && !e.prop); if (!near.length) return false;
+      // (12-12-2026: solo a los que se ven, sin un muro en medio; ver vista en js/game.js)
+      const P = s.from || G.P, near = G.enemiesIn(P.x, P.y, s.reach).filter((e) => !e.chest && !e.prop && G.vista(P.x, P.y, e.x, e.y)); if (!near.length) return false;
       near.sort(() => Math.random() - 0.5);
       const art = J.art || {}, dur = (art.impact && art.impact.dur) || 0.4;
       for (let i = 0; i < s.n; i++) {
         const hitAt = s.fall + i * s.gap, t0 = hitAt - s.fall; // cada uno aparece `gap` s después del anterior
         // apunta a donde estará su enemigo cuando caiga (ahead); si no hay bastantes enemigos, cerca al azar
         const e = near[i], [ex, ey] = e ? ahead(G, e, hitAt * (s.lead || 0)) : [0, 0];
-        const x = e ? ex + rand(-4, 4) : P.x + rand(-135, 135), y = e ? ey + rand(-4, 4) : P.y + rand(-105, 105);
+        let x = e ? ex + rand(-4, 4) : P.x + rand(-135, 135), y = e ? ey + rand(-4, 4) : P.y + rand(-105, 105);
+        for (let k = 0; !e && k < 4 && !G.vista(P.x, P.y, x, y); k++) { x = P.x + rand(-135, 135); y = P.y + rand(-105, 105); } // (al azar, también donde se vea)
         // en el suelo (debajo de los personajes): su marca, y es el que daña al caer
         G.addFx(Object.assign(tag(J, 'mark'), { type: 'atk', x, y, r: s.r, t0, hitAt, life: hitAt + dur, under: true, update: (g, f) => {
           if (f.done || f.t < f.hitAt) return;
           f.done = true;
-          for (const t of g.enemiesIn(f.x, f.y, f.r)) g.hitEnemy(t, s.dmg, { src: J.id, tipo: J.tipo });
+          for (const t of g.enemiesIn(f.x, f.y, f.r)) if (g.vista(f.x, f.y, t.x, t.y)) g.hitEnemy(t, s.dmg, { src: J.id, tipo: J.tipo });
           g.cam.shake = Math.max(g.cam.shake, 2);
           // sin sonido al caer (desde el 28-11-2026; antes, una explosión, `boom`, por meteorito): solo suena al lanzarlos
           // (castSfx, en SS.Weapons: el mismo que las demás técnicas)
@@ -970,7 +974,7 @@
     if ((T.x - m.x) ** 2 + (T.y - m.y) ** 2 > r * r) return;
     m.cd = m.rate; m.lunge = 0.18;
     const hit = G.enemiesIn(T.x, T.y, m.bite); if (!hit.includes(T)) hit.push(T);
-    for (const e of hit) G.hitEnemy(e, m.dmg, { src: m.src, tipo: m.tipo });
+    for (const e of hit) if (G.vista(m.x, m.y, e.x, e.y)) G.hitEnemy(e, m.dmg, { src: m.src, tipo: m.tipo }); // (no a través de un muro)
     if ((G.hitFxN || 0) < HIT_FX_MAX) { G.hitFxN = (G.hitFxN || 0) + 1; G.addFx({ type: 'atk', prof: m.prof, part: 'hit', color: m.color, x: T.x, y: bodyY(T), life: 0.2, hitFx: true, max: m.max }); }
   }
 
@@ -1027,7 +1031,7 @@
       let have = 0; const mine = new Set(), any = new Set();
       for (const f of G.fx) if (f.part === 'trap' && f.host) { any.add(f.host); if (f.art === J.art) { mine.add(f.host); if (f.src === J.id) have++; } }
       const free = s.n - have; if (free <= 0) return false; // (ya están todas)
-      const ok = G.enemiesIn(P.x, P.y, s.range).filter((e) => !e.chest && !e.prop && !e.dead && e.hp > 0 && !mine.has(e));
+      const ok = G.enemiesIn(P.x, P.y, s.range).filter((e) => !e.chest && !e.prop && !e.dead && e.hp > 0 && !mine.has(e) && G.vista(P.x, P.y, e.x, e.y));
       if (!ok.length) return false;
       const clean = ok.filter((e) => !any.has(e)), rest = ok.filter((e) => any.has(e));
       const take = (l) => l.splice(Math.floor(Math.random() * l.length), 1)[0];
@@ -1223,6 +1227,7 @@
     const H = f.hits;
     for (const e of G.enemiesIn(f.x, f.y, f.size)) {
       if ((H.get(e) || 0) > G.time) continue;
+      if (!G.vista(P.x, P.y, e.x, e.y)) continue; // (no a través de un muro)
       H.set(e, G.time + f.every);
       G.hitEnemy(e, f.dmg, { src: f.src, tipo: f.tipo });
       f.flash = ORB_FLASH;
@@ -1358,13 +1363,13 @@
         f.cd -= dt;
         if (u < dur(d.charge, 0.3)) return;
         // dispara: a su objetivo o, si ya no está, al más cercano; si no hay nadie, vuelve a esperar
-        let T = f.target; if (!T || T.dead || T.hp <= 0) T = G.nearest(f.x, f.y, f.seek * 1.15);
+        let T = f.target; if (!T || T.dead || T.hp <= 0 || !G.vista(f.x, f.y, T.x, T.y)) T = G.nearest(f.x, f.y, f.seek * 1.15); // (ni detrás de un muro)
         if (!T) { depSet(f, 'idle'); f.cd = 0.15; return; }
         f.face = T.x >= f.x ? 1 : -1;
         const [mx, my] = depMuzzle(f, d), ty = bodyY(T);
         G.addFx({ type: 'atk', prof: f.prof, part: 'shot', art: f.art, color: f.color, x: mx, y: my, x1: T.x, y1: ty, w: f.w, life: (f.art && f.art.shot && f.art.shot.dur) || 0.22, max: f.max });
         const hit = G.enemiesIn(T.x, T.y, f.r); if (!hit.includes(T)) hit.push(T);
-        for (const e of hit) G.hitEnemy(e, f.dmg, { src: f.src, tipo: f.tipo });
+        for (const e of hit) if (G.vista(T.x, T.y, e.x, e.y)) G.hitEnemy(e, f.dmg, { src: f.src, tipo: f.tipo });
         if ((G.hitFxN || 0) < HIT_FX_MAX) { G.hitFxN = (G.hitFxN || 0) + 1; G.addFx({ type: 'atk', prof: f.prof, part: 'hit', color: f.color, x: T.x, y: ty, life: 0.2, hitFx: true, max: f.max }); }
         depSet(f, 'fire');
         return;
@@ -1384,6 +1389,7 @@
       if (!f.fired && u >= (d.hitAt || 0)) { // estalla: a todos los de su área
         f.fired = true;
         for (const e of G.enemiesIn(f.x, f.y, f.r)) {
+          if (!G.vista(f.x, f.y, e.x, e.y)) continue; // (no a través de un muro)
           G.hitEnemy(e, f.dmg, { src: f.src, tipo: f.tipo });
           if ((G.hitFxN || 0) < HIT_FX_MAX && !e.prop) { G.hitFxN = (G.hitFxN || 0) + 1; G.addFx({ type: 'atk', prof: f.prof, part: 'hit', color: f.color, x: e.x, y: bodyY(e), life: 0.2, hitFx: true, max: f.max }); }
         }
@@ -1533,7 +1539,8 @@
   function fistAI(G, f, dt) {
     const s = f.s, P = f.owner;
     if (P !== G.P && !(G.clones && G.clones.includes(P))) { f.life = Math.min(f.life, f.t); return; } // (su clon se fue)
-    const L = (f.L = Math.min(s.len, f.h0 + s.spd * f.t)), x0 = P.x, y0 = P.y;
+    // (12-12-2026: un muro lo para; ahí choca con él: Lw, hasta dónde llega sin atravesarlo)
+    const x0 = P.x, y0 = P.y, Lw = s.len * G.world.rayClip(x0, y0, x0 + f.ux * s.len, y0 + f.uy * s.len), L = (f.L = Math.min(s.len, Lw, f.h0 + s.spd * f.t));
     f.x = x0 + f.ux * L; f.y = y0 + f.uy * L;
     if (f.done || G.over) return;
     // su área de impacto: lo que ha barrido (de quien lo lanza hasta donde llega, w px de ancho), una vez a cada uno
@@ -1547,8 +1554,9 @@
       if ((G.hitFxN || 0) < HIT_FX_MAX && !e.prop && !e.chest) { G.hitFxN = (G.hitFxN || 0) + 1; G.addFx({ type: 'atk', prof: f.prof, part: 'hit', color: f.color, x: e.x, y: bodyY(e), life: 0.2, hitFx: true, max: f.max }); }
       burnOn(G, f, e);
     });
-    if (L >= s.len) { // llega: estalla (solo se ve; con diseño, si trae su boom: si no, su golpe va en su hoja)
+    if (L >= s.len || (Lw < s.len && L >= Lw)) { // llega (o a un muro): estalla (solo se ve; con diseño, si trae su boom: si no, su golpe va en su hoja)
       f.done = true;
+      if (L < s.len) G.choque(f.x, f.y - (f.uy > 0 ? 0 : 14), f.color);
       const d = f.art && f.art.fist;
       if (!f.hide && (!d || f.art.boom)) G.addFx({ type: 'atk', prof: f.prof, part: 'boom', art: f.art, color: f.color, x: f.x, y: f.y - (d ? d.lift || 0 : 14), sc: f.sc, life: FIST_BOOM, max: f.max });
     }
@@ -1683,13 +1691,16 @@
   // Lo que hace cada barrido en cada momento (su update, como efecto: G.updateFx). Ver arriba
   function sweepAI(G, f, dt) {
     const s = f.s, step = s.spd * dt;
+    if (f.muro) return; // (ya ha chocado con un muro: se deshace ahí)
     f.x += f.ux * step; f.y += f.uy * step;
+    // (12-12-2026: un muro lo para; ahí choca con él y se deshace)
+    if (G.world.solidAt(f.x, f.y)) { f.muro = true; f.x -= f.ux * step; f.y -= f.uy * step; G.choque(f.x, f.y - (f.uy > 0 ? 0 : 10), f.color); f.life = Math.min(f.life, f.t + 0.12); return; }
     if (G.over) return;
     // su franja: hw a cada lado de su línea y ht por delante y por detrás (más lo que ha avanzado ahora, para no saltarse
     // a nadie); una vez a cada uno
     const vx = -f.uy, vy = f.ux, hw = f.hw, ht = f.ht;
     G.query(f.x, f.y, hw + ht + step, (e) => {
-      if (e.dead || f.hit.has(e)) return;
+      if (e.dead || f.hit.has(e) || !G.vista(f.x, f.y, e.x, e.y)) return;
       const dx = e.x - f.x, dy = e.y - f.y, r = e.r || 5;
       if (Math.abs(dx * vx + dy * vy) > hw + r) return;
       const al = dx * f.ux + dy * f.uy;
@@ -1777,7 +1788,7 @@
   function warpPick(G, P, r, done, last) {
     let near = null, nd = Infinity; const fresh = [], old = [];
     G.query(P.x, P.y, r, (e) => {
-      if (e.dead || e.prop || e.chest || e.hp <= 0) return;
+      if (e.dead || e.prop || e.chest || e.hp <= 0 || !G.vista(P.x, P.y, e.x, e.y)) return; // (ni detrás de un muro)
       const d2 = (e.x - P.x) ** 2 + (e.y - P.y) ** 2, rr = r + (e.r || 5);
       if (d2 > rr * rr) return;
       if (d2 < nd) { nd = d2; near = e; }
@@ -1834,7 +1845,7 @@
     if (me) { const P = G.P; P.warp.hide = 0; G.aim(hx, hy, 0.3); P.act = null; if (G.castGesture) G.castGesture(); }
     const list = [];
     if (!e.dead && e.hp > 0) list.push(e);
-    G.query(hx, hy, s.r, (o) => { if (o === e || o.dead) return; const rr = s.r + (o.r || 5); if ((o.x - hx) ** 2 + (o.y - hy) ** 2 <= rr * rr) list.push(o); });
+    G.query(hx, hy, s.r, (o) => { if (o === e || o.dead || !G.vista(hx, hy, o.x, o.y)) return; const rr = s.r + (o.r || 5); if ((o.x - hx) ** 2 + (o.y - hy) ** 2 <= rr * rr) list.push(o); });
     for (const o of list) G.hitEnemy(o, s.dmg, { src: f.src, tipo: f.tipo });
     G.addFx(warpFx(f, 'strike', { x: hx, y: e.dead ? hy - 13 : bodyY(e), a: f.a, life: warpDur(f, 'strike', 0.32) }));
     G.cam.shake = Math.max(G.cam.shake, 2);
@@ -1897,7 +1908,7 @@
     art: {},
     fire(G, s, J) {
       const P = s.from || G.P;
-      const cand = G.enemiesIn(P.x, P.y, s.range).filter((e) => !e.chest && !e.prop && !e.dead && e.hp > 0);
+      const cand = G.enemiesIn(P.x, P.y, s.range).filter((e) => !e.chest && !e.prop && !e.dead && e.hp > 0 && G.vista(P.x, P.y, e.x, e.y));
       if (!cand.length) return false;
       // el centro: el enemigo con más enemigos a su radio de atracción (de los 40 más cercanos); a igualdad, el más cercano
       const R = s.r * s.reach, d2 = (e) => (e.x - P.x) ** 2 + (e.y - P.y) ** 2;
@@ -1933,7 +1944,7 @@
     if (f.t >= f.dur) return; // (se deshace: ya los ha soltado)
     const R = f.pullR, core = f.r * ZONE_CORE, inside = [];
     G.query(f.x, f.y, R, (e) => {
-      if (e.dead || e.chest || e.prop || !(e.hp > 0)) return;
+      if (e.dead || e.chest || e.prop || !(e.hp > 0) || !G.vista(f.x, f.y, e.x, e.y)) return; // (ni a través de un muro)
       const dx = f.x - e.x, dy = f.y - e.y, d = Math.hypot(dx, dy);
       if (d > R + e.r) return;
       if (d <= f.r + e.r * 0.5) inside.push(e); // dentro del círculo: recibe su daño
