@@ -3,9 +3,9 @@
 Sergio: «vamos a aplicar el diseño de Konoha a todos los demás mapas: quita todos los objetos de los mapas anteriores
 y aplica los de Konoha, pero utilizando los colores de los mapas que vas a quitar».
 
-Cada mapa (Wano Kuni, Planeta Namek, Shibuya Town, Palacio Negro y Continente Oscuro) es el de Konoha (su suelo, sus
-árboles, pinos, rocas con musgo, campos de hierba, muros y charcos; ver sceneKonoha en js/terrain.js) con otros
-colores: los de ese mapa antes de este cambio. Se sacan de sus dibujos de antes, que siguen en assets/terrain/ (suelo/,
+Cada mapa (Planeta Namek, Shibuya Town, Palacio Negro y Continente Oscuro; y Marineford, ver abajo) es el de Konoha (su
+suelo, sus árboles, pinos, rocas con musgo, campos de hierba, muros y charcos; ver sceneKonoha en js/terrain.js) con
+otros colores: los de ese mapa antes de este cambio. Se sacan de sus dibujos de antes, que siguen en assets/terrain/ (suelo/,
 elementos/; ver MAPAS_ANTERIORES en js/terrain.js), y de los del Konoha de antes (ahora en assets/terrain/src/anterior/,
 ya no salen en el juego), que eran los mismos dibujos en verde:
 el cambio de color que llevaba del Konoha de antes a cada mapa (tono, saturación y brillo, en HSV) es el que se aplica
@@ -17,13 +17,19 @@ aquí a los dibujos del Konoha nuevo. Por partes:
     el Palacio Negro no tenía hierba: lo de sus árboles.
   - la piedra de los muros y de las rocas: del tono del suelo del mapa, con su saturación cambiada como la del suelo y
     su brillo como el de los troncos (en la ciudad, gris; en Namek, verdosa; en el Palacio, morada).
-  Wano Kuni no tenía árboles: los grandes, de color cerezo, el rosa de los pétalos de su suelo de antes (FIJOS; los
-  pinos, del verde de su hierba), y su piedra sigue marrón, como la de Konoha.
+  Marineford (12-12-2026 por la noche, Sergio: «quiero cambiar Wano Kuni por Marineford», con dos imágenes de
+  Marineford) no tenía mapa de antes: todos sus colores son FIJOS, sacados de esas imágenes (la explanada de piedra
+  clara gris azulada, las murallas blancas, los árboles verde oscuro de la isla).
+  Wano Kuni (con el diseño de Konoha solo unas horas de ese día, antes de Marineford; ya no sale en el juego) sigue en
+  FIJOS: python3 tools/colorear-mapas.py wano lo vuelve a hacer (en assets/terrain/wano/). No tenía árboles: los
+  grandes, de color cerezo, el rosa de los pétalos de su suelo de antes; los pinos, del verde de su hierba, y su piedra,
+  marrón, como la de Konoha.
 Deja en assets/terrain/<mapa>/: hierba.png (el suelo, 256 x 256, como el de Konoha) y elementos.png (el atlas de
 Konoha, con las mismas casillas: KONOHA_ATLAS), y en js/terrain.js, entre las marcas <paletas-mapas>, los colores que
 el juego pinta él mismo (PALETAS: el fondo mientras carga, el tinte y el borde de luz de la cima de los muros y su
 contorno).
-Uso: python3 tools/colorear-mapas.py (con Pillow y numpy), después de tools/pack-konoha.py si cambia algo de Konoha.
+Uso: python3 tools/colorear-mapas.py [mapas...] (con Pillow y numpy), después de tools/pack-konoha.py si cambia algo de
+Konoha. Sin mapas, los de MAPAS (y PALETAS queda solo con ellos); con mapas, solo esos (y se añaden a PALETAS).
 Para ver los colores de cada mapa juntos: python3 tools/colorear-mapas.py --ver <archivo.png>
 """
 import json
@@ -38,15 +44,18 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 TER = os.path.join(ROOT, 'assets', 'terrain')
 JS = os.path.join(ROOT, 'js', 'terrain.js')
 ANTES = 'src/anterior/'  # (los dibujos del Konoha de antes)
-MAPAS = ['wano', 'namek', 'shibuya', 'palacio', 'continente']
+MAPAS = ['marineford', 'namek', 'shibuya', 'palacio', 'continente']
 # Partes con un color fijo (no sacado de su dibujo de antes): mapa -> parte (suelo, hojas, hierba; arbol: solo los
-# árboles grandes) -> (tono, saturación, brillo) de destino para el color medio de esa parte (de lo verde) en el dibujo
-# de Konoha; piedra 'igual': sin cambiar.
+# árboles grandes; piedra: la de cada dibujo) -> (tono, saturación, brillo) de destino para el color medio de esa parte
+# (de lo verde; de la piedra, lo que no es verde) en el dibujo de Konoha; piedra 'igual': sin cambiar; contorno: el
+# color del contorno de los muros (RGB).
+#   Marineford: todo (ver arriba).
 #   Wano Kuni: árboles de cerezo (ver arriba) y la piedra marrón.
 #   Palacio Negro: con su cambio, todo salía casi negro (su suelo de antes era muy oscuro, pero con manchas moradas
 #   claras, y sus árboles, de un morado más claro que el suelo): el suelo, algo más claro, y los árboles, los pinos y
 #   la hierba, de un morado más claro que el suelo, como sus árboles de antes, para que se vean.
 FIJOS = {
+    'marineford': {'suelo': (0.58, 0.12, 0.72), 'hojas': (0.40, 0.55, 0.47), 'hierba': (0.38, 0.62, 0.25), 'piedra': (0.59, 0.09, 0.66), 'contorno': (22, 30, 44)},
     'wano': {'arbol': (0.955, 0.34, 0.86), 'piedra': 'igual'},
     'palacio': {'suelo': (0.749, 0.36, 0.19), 'hojas': (0.79, 0.36, 0.44), 'hierba': (0.77, 0.30, 0.34)},
 }
@@ -135,6 +144,9 @@ def cambios(mapa, N):
     """Los cambios de color de un mapa por partes: suelo, hojas (de árboles y pinos), troncos, hierba. N: los colores
     medios de cada parte en los dibujos nuevos de Konoha (ver cambio)."""
     out = {}
+    # (sin mapa de antes, como Marineford: nada cambia, salvo lo que diga FIJOS)
+    if not os.path.exists(os.path.join(TER, 'suelo', mapa + '.png')):
+        return {k: (0.0, 1.0, 1.0) for k in ('suelo', 'hojas', 'tronco', 'hierba')}
     suelo_k, suelo_m = img(ANTES + 'suelo/konoha.png'), img('suelo/' + mapa + '.png')
     out['suelo'] = cambio(medias(suelo_k.reshape(-1, 4)), medias(suelo_m.reshape(-1, 4)), N['suelo'])
     ak, am = img(ANTES + 'elementos/arbol-konoha.png'), None
@@ -181,7 +193,13 @@ def colorea(mapa, A, base, hierba):
     # la piedra (de cada dibujo, la suya: ver piedra): al tono del suelo, con la saturación del suelo y el brillo de los
     # troncos
     tono_suelo = (N['suelo'][0] + C['suelo'][0]) % 1
-    piedra = lambda px: (0.0, 1.0, 1.0) if fijos.get('piedra') == 'igual' else (((tono_suelo - medias(px)[0]) + 0.5) % 1 - 0.5, C['suelo'][1], C['tronco'][2])
+    def piedra(px):
+        f = fijos.get('piedra')
+        if f == 'igual':
+            return (0.0, 1.0, 1.0)
+        if f:
+            return cambio(medias(px), f)
+        return (((tono_suelo - medias(px)[0]) + 0.5) % 1 - 0.5, C['suelo'][1], C['tronco'][2])
     # el atlas: cada dibujo con lo verde de su parte (árboles y pinos: hojas; lo demás: hierba) y lo que no es verde,
     # con lo del tronco
     at = base.copy()
@@ -212,7 +230,7 @@ def colorea(mapa, A, base, hierba):
         # o en los mapas oscuros apenas se distinguía)
         'tinte': rgba(aplica([MURO['tinte'][0]], cima)[0], MURO['tinte'][1]),
         'borde': rgba(aplica([MURO['borde'][0]], cima)[0], MURO['borde'][1]),
-        'contorno': hexa(aplica([MURO['contorno']], C['tronco'] if mapa != 'palacio' else C['suelo'])[0]),
+        'contorno': hexa(fijos['contorno'] if 'contorno' in fijos else aplica([MURO['contorno']], C['tronco'] if mapa != 'palacio' else C['suelo'])[0]),
     }
     return at, suelo, pal, C
 
@@ -226,8 +244,9 @@ def main():
     base = img('konoha/elementos.png')
     hierba = img('konoha/hierba.png')
     hierba = hierba[..., :3]
+    pedidos = [a for a in sys.argv[1:] if not a.startswith('--') and not a.endswith('.png')]
     pals, hojas = {}, []
-    for m in MAPAS:
+    for m in pedidos or MAPAS:
         at, suelo, pal, C = colorea(m, A, base, hierba)
         print(m, {k: tuple(round(float(v), 3) for v in c) for k, c in C.items()}, pal)
         pals[m] = pal
@@ -236,6 +255,8 @@ def main():
         guarda(at, os.path.join(TER, m, 'elementos.png'))
         guarda(suelo, os.path.join(TER, m, 'hierba.png'))
     src = open(JS, encoding='utf-8').read()
+    if pedidos:
+        pals = dict(json.loads(re.search(r'const PALETAS = (\{.*?\});\n', src).group(1)), **pals)
     a, b = src.index('// <paletas-mapas>\n'), src.index('  // </paletas-mapas>')
     js = json.dumps(pals, ensure_ascii=False, separators=(',', ':'))
     src = src[:a] + '// <paletas-mapas>\n  const PALETAS = ' + js + ';\n' + src[b:]

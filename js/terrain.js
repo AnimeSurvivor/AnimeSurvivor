@@ -1,10 +1,11 @@
 /* Anime Survivor — los mapas de la partida (09-12-2026, los nuevos del usuario: su carpeta «NUEVOS MAPAS», ahora en
    assets/terrain/src/, preparada con tools/pack-mapas.py).
    La Aldea de Konoha, desde el 12-12-2026, es otra cosa: un mapa de baldosas de 32 x 32 con los dibujos del usuario
-   (sceneKonoha, más abajo). Y ese mismo día, a petición del usuario, los otros cinco de la partida (Wano Kuni, Planeta
-   Namek, Shibuya Town, Palacio Negro y Continente Oscuro) también: el diseño de Konoha con los colores de cada uno (ver
-   PALETAS y tools/colorear-mapas.py; los de antes, guardados en MAPAS_ANTERIORES). Lo de aquí abajo es para los que
-   siguen como antes (la Grieta Dimensional y la Arena Final) y para los guardados.
+   (sceneKonoha, más abajo). Y ese mismo día, a petición del usuario, los otros de la partida (Planeta Namek, Shibuya
+   Town, Palacio Negro y Continente Oscuro) también: el diseño de Konoha con los colores de cada uno (ver PALETAS y
+   tools/colorear-mapas.py; los de antes, guardados en MAPAS_ANTERIORES). Y esa noche, Wano Kuni cambió por Marineford
+   (también con el diseño de Konoha, con los colores de las imágenes de Marineford del usuario). Lo de aquí abajo es para
+   los que siguen como antes (la Grieta Dimensional y la Arena Final) y para los guardados.
    Cada mapa (MAPS, un bioma de SS.BIOMES con el mismo nombre; la lista de la partida está en SS.TERRAINS, en
    js/data/levels.js) tiene:
    - Su suelo: la textura del usuario en mosaico (assets/terrain/suelo/<suelo>.png, ya repetida en espejo para que no se
@@ -48,9 +49,13 @@
     // sceneKonoha), cada uno con sus dibujos en assets/terrain/<dir>/ (los de Konoha, de tools/pack-konoha.py; los
     // demás, los de Konoha con los colores del mapa de antes, de tools/colorear-mapas.py) y sus colores en PALETAS.
     // charcos: los tipos de sus charcos, con su peso (si no, los de KONOHA.charco.tipos: agua, lava y electricidad);
-    // a cada mapa, los que tenía antes (Claude, al pasarlos al diseño de Konoha)
+    // a cada mapa, los que tenía antes (Claude, al pasarlos al diseño de Konoha). charcosP y lagos: en vez de KONOHA.charco.p
+    // (probabilidad de cada charco que se intenta poner por región) y de KONOHA.charco.grande.p (cuántos son lagos grandes)
     konoha: { konoha: true, dir: 'konoha', bg: '#4f9a2a', heal: 0.4 },
-    wano: { konoha: true, dir: 'wano', heal: 0.4, charcos: [['water', 1]] },
+    // Marineford (12-12-2026 por la noche, Sergio: «quiero cambiar Wano Kuni por Marineford», con dos imágenes de
+    // Marineford, la fortaleza de la Marina junto a su bahía): en lugar de Wano Kuni; solo agua, con más charcos y más
+    // lagos grandes que los demás (el mar de la bahía; Claude)
+    marineford: { konoha: true, dir: 'marineford', heal: 0.4, charcos: [['water', 1]], charcosP: [0.9, 0.5], lagos: 0.6 },
     namek: { konoha: true, dir: 'namek', heal: 0.4, charcos: [['water', 1]] },
     shibuya: { konoha: true, dir: 'shibuya', heal: 0.4, charcos: [['water', 1]] },
     palacio: { konoha: true, dir: 'palacio', dark: true, heal: 0.4, charcos: [['lava', 1]] },
@@ -62,7 +67,8 @@
   // COPIA DE LOS MAPAS DE ANTES (hasta el 12-12-2026, a petición del usuario: «guarda los mapas por si acaso»): Wano
   // Kuni, Planeta Namek, Shibuya Town, Palacio Negro y Continente Oscuro como eran, con la textura de su suelo y sus
   // árboles, rocas y hierba de antes (sus imágenes siguen en assets/terrain/suelo/ y elementos/). Para volver a ellos,
-  // MAPAS_ANTERIORES = true (y sus versiones con el diseño de Konoha dejan de usarse; sus imágenes ni se piden). (El
+  // MAPAS_ANTERIORES = true (y sus versiones con el diseño de Konoha dejan de usarse; sus imágenes ni se piden; y Wano
+  // Kuni vuelve a la lista de la partida, SS.TERRAINS, en el sitio de Marineford). (El
   // Konoha de antes, que se guardaba igual en KONOHA_ANTIGUA, se quitó ese mismo día, también a petición suya; sus
   // imágenes, en assets/terrain/src/anterior/, para tools/colorear-mapas.py.)
   const MAPAS_ANTERIORES = false;
@@ -73,6 +79,11 @@
     palacio: { dark: true, suelo: 'palacio', bg: '#1c1624', arbol: 'palacio', hierba: null, trees: 0.1, rocks: 0.07, grass: 0, pools: [['lava', 1]], poolChance: 0.45, heal: 0.4 },
     continente: { suelo: 'continente', bg: '#1c4a1c', arbol: 'continente', hierba: 'continente', trees: 0.12, rocks: 0.05, grass: 0.3, pools: [['lava', 2], ['water', 1]], poolChance: 0.5, heal: 0.4 },
   });
+  if (MAPAS_ANTERIORES) {
+    delete MAPS.marineford;
+    const i = SS.TERRAINS.findIndex((T) => T.biome === 'marineford');
+    if (i >= 0) SS.TERRAINS[i] = { name: 'Wano Kuni', biome: 'wano', color: '#ffb0c8' };
+  }
 
   // ---- Imágenes: se crean sin pedirlas (_src) y se piden con load (todas, o las de unos mapas) ----
   const images = [], bySc = {}, cache = {};
@@ -288,7 +299,7 @@
   // su mapa de antes): bg, el fondo mientras cargan sus imágenes; tinte y borde, los de la cima de sus muros (ver
   // KONOHA.muro); contorno, el de sus muros. (Konoha, sin entrada: los de KONOHA.muro)
   // <paletas-mapas>
-  const PALETAS = {"wano":{"bg":"#589844","tinte":"rgba(171,210,105,0.42)","borde":"rgba(218,237,185,0.55)","contorno":"#121a0c"},"namek":{"bg":"#2ea084","tinte":"rgba(78,215,128,0.42)","borde":"rgba(174,242,198,0.55)","contorno":"#0f160a"},"shibuya":{"bg":"#74767b","tinte":"rgba(178,185,189,0.42)","borde":"rgba(208,211,213,0.55)","contorno":"#10160c"},"palacio":{"bg":"#281f30","tinte":"rgba(84,80,118,0.42)","borde":"rgba(116,114,133,0.55)","contorno":"#060507"},"continente":{"bg":"#1a412b","tinte":"rgba(63,137,66,0.42)","borde":"rgba(118,155,119,0.55)","contorno":"#11170c"}};
+  const PALETAS = {"marineford":{"bg":"#a2adb8","tinte":"rgba(205,228,230,0.42)","borde":"rgba(243,254,255,0.55)","contorno":"#161e2c"},"namek":{"bg":"#2ea084","tinte":"rgba(78,215,128,0.42)","borde":"rgba(174,242,198,0.55)","contorno":"#0f160a"},"shibuya":{"bg":"#74767b","tinte":"rgba(178,185,189,0.42)","borde":"rgba(208,211,213,0.55)","contorno":"#10160c"},"palacio":{"bg":"#281f30","tinte":"rgba(84,80,118,0.42)","borde":"rgba(116,114,133,0.55)","contorno":"#060507"},"continente":{"bg":"#1a412b","tinte":"rgba(63,137,66,0.42)","borde":"rgba(118,155,119,0.55)","contorno":"#11170c"}};
   // </paletas-mapas>
   const KT = 32, KN = CP / KT; // la baldosa (px) y cuántas hay por lado de sector
   const KC = 4, KCN = CP / KC; // casillas del suelo (px; por lado de sector): dónde hay tierra, para colocar los elementos
@@ -637,8 +648,8 @@
       const pick = (L) => { let tot = 0; for (const [, p] of L) tot += p; let v = r() * tot; for (const [t, p] of L) if ((v -= p) <= 0) return t; return L[0][0]; };
       const MU = KONOHA.muro, CH = KONOHA.charco, todo = [];
       for (const p of MU.p) if (r() < p) { const forma = pick(MU.formas); todo.push(() => put(MU, (w, h) => ({ cat: 'muro', forma, b: formaGrande(r, forma, w, h) }))); }
-      for (const p of CH.p) if (r() < p) {
-        const t = ZN[pick(M.charcos || CH.tipos)], big = r() < CH.grande.p;
+      for (const p of M.charcosP || CH.p) if (r() < p) {
+        const t = ZN[pick(M.charcos || CH.tipos)], big = r() < (M.lagos != null ? M.lagos : CH.grande.p);
         todo.push(() => put(big ? CH.grande : CH, (w, h) => ({ cat: 'charco', t, grande: big, b: formaCharco(r, w, h) })));
       }
       for (let k = todo.length - 1; k > 0; k--) { const u = Math.floor(r() * (k + 1)); [todo[k], todo[u]] = [todo[u], todo[k]]; }

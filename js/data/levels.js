@@ -197,7 +197,9 @@
   // suelo vacío, «vacio»; los de antes, en el historial de git.)
   SS.TERRAINS = [
     { name: 'Aldea de Konoha', biome: 'konoha', color: '#9ad86a' }, // el primer mapa de toda partida
-    { name: 'Wano Kuni', biome: 'wano', color: '#ffb0c8' },
+    // (12-12-2026 por la noche, Sergio: «quiero cambiar Wano Kuni por Marineford»; antes, aquí: Wano Kuni, biome 'wano',
+    // color '#ffb0c8'; vuelve con MAPAS_ANTERIORES en js/terrain.js)
+    { name: 'Marineford', biome: 'marineford', color: '#8fd0ff' },
     { name: 'Planeta Namek', biome: 'namek', color: '#7ae0c8' },
     { name: 'Shibuya Town', biome: 'shibuya', color: '#c8c8d8' },
     { name: 'Palacio Negro', biome: 'palacio', color: '#d887ff' },
