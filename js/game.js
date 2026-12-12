@@ -2144,11 +2144,32 @@
         if (stuck) {
           e.wallT += dt;
           const nx = e.x - tx, ny = e.y - ty;
-          if (!e.side && (nx || ny)) { let gx = -ny, gy = nx; if (gx * dx + gy * dy < 0) { gx = -gx; gy = -gy; } e.side = dx * gy - dy * gx >= 0 ? 1 : -1; }
-          if (e.wallT > 1.6) { e.side = -e.side || 1; e.wallT = 0.13; } // atascado en una esquina: prueba por el otro lado
+          if (!e.side && (nx || ny)) { e.side = this.wallSide(e, nx, ny, dx, dy); e.wx = e.x; e.wy = e.y; }
+          // atascado en una esquina (en 1,5 s casi no ha avanzado a lo largo del muro): prueba por el otro lado. Si avanza,
+          // sigue por el mismo (12-12-2026: con los muros largos de Konoha, cambiar de lado cada 1,6 s los dejaba yendo y
+          // viniendo sin llegar nunca al final del muro)
+          if (e.wallT > 1.6) {
+            if (Math.hypot(e.x - (e.wx ?? e.x), e.y - (e.wy ?? e.y)) < 24) e.side = -e.side || 1;
+            e.wx = e.x; e.wy = e.y; e.wallT = 0.13;
+          }
         } else { e.wallT = Math.max(0, e.wallT - dt * 0.6); if (e.wallT <= 0) e.side = 0; }
         if (this.vaults.length) this.pushFromVaults(e); // (los cofres normales ya apartan en la separación de arriba)
       }
+    }
+    // Por qué lado rodea un enemigo el muro con el que acaba de chocar (1 o -1: hacia dónde gira su paso; ver arriba):
+    // (nx, ny), hacia dónde le apartó el muro; (dx, dy), hacia su objetivo. Mira a lo largo del muro, a los dos lados, cuánto
+    // falta para que se acabe (las mesetas: solidAt) y va por el más corto; si no lo sabe, por el que más le acerca
+    wallSide(e, nx, ny, dx, dy) {
+      const W = this.world, l = Math.hypot(nx, ny) || 1, ux = nx / l, uy = ny / l;
+      let gx = -uy, gy = ux;
+      if (gx * dx + gy * dy < 0) { gx = -gx; gy = -gy; }
+      const px = e.x - ux * ((e.r || 6) + 6), py = e.y - uy * ((e.r || 6) + 6);
+      if (W.solidAt(px, py)) {
+        const end = (sx, sy) => { for (let k = 1; k <= 40; k++) if (!W.solidAt(px + sx * k * 16, py + sy * k * 16)) return k; return 99; };
+        const a = end(gx, gy), b = end(-gx, -gy);
+        if (b < a) { gx = -gx; gy = -gy; }
+      }
+      return dx * gy - dy * gx >= 0 ? 1 : -1;
     }
     onScreen(e, m = 0) { return e.x > this.cam.x + m && e.x < this.cam.x + this.vw - m && e.y > this.cam.y + 18 && e.y < this.cam.y + this.vh + 4; }
     // ritmo de las habilidades: más lentas al principio, más frecuentes a medida que pasa el tiempo
