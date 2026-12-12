@@ -3127,7 +3127,6 @@ SS.I18N.add('ja', {
 "Volver a la Tienda": "ショップに戻る",
 "Volver al menú": "メニューに戻る",
 "Wadatsumi": "ワダツミ",
-"Wano Kuni": "ワノ国",
 "William": "ウィリアム",
 "William Vangeance": "ウィリアム・ヴァンジャンス",
 "Win": "Win",

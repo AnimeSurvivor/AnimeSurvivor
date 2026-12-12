@@ -3127,7 +3127,6 @@ SS.I18N.add('zh', {
 "Volver a la Tienda": "返回商店",
 "Volver al menú": "返回菜单",
 "Wadatsumi": "瓦达茨米",
-"Wano Kuni": "和之国",
 "William": "威廉",
 "William Vangeance": "威廉·凡强斯",
 "Win": "Win",

@@ -5,31 +5,29 @@ y aplica los de Konoha, pero utilizando los colores de los mapas que vas a quita
 
 Cada mapa (Planeta Namek, Shibuya Town, Palacio Negro y Continente Oscuro; y Marineford, ver abajo) es el de Konoha (su
 suelo, sus árboles, pinos, rocas con musgo, campos de hierba, muros y charcos; ver sceneKonoha en js/terrain.js) con
-otros colores: los de ese mapa antes de este cambio. Se sacan de sus dibujos de antes, que siguen en assets/terrain/ (suelo/,
-elementos/; ver MAPAS_ANTERIORES en js/terrain.js), y de los del Konoha de antes (ahora en assets/terrain/src/anterior/,
-ya no salen en el juego), que eran los mismos dibujos en verde:
-el cambio de color que llevaba del Konoha de antes a cada mapa (tono, saturación y brillo, en HSV) es el que se aplica
-aquí a los dibujos del Konoha nuevo. Por partes:
-  - suelo: la textura del suelo de antes de cada mapa (suelo/<mapa>.png) frente a la del Konoha de antes;
-  - árboles y pinos: lo verde de su árbol de antes (elementos/arbol-<mapa>.png, píxel a píxel con arbol-konoha.png), y
-    su tronco (lo que no es verde) aparte;
-  - hierba de campo, musgo de las rocas y la hierba que cuelga de los muros: su hierba de antes (hierba-<mapa>.png);
-    el Palacio Negro no tenía hierba: lo de sus árboles.
+otros colores: los de ese mapa antes de este cambio. El cambio de color que llevaba del Konoha de antes a cada mapa de
+antes (que eran los mismos dibujos en otros colores) es el que se aplica a los dibujos del Konoha nuevo (tono, saturación
+y brillo, en HSV; el tono, al del mapa de antes tal cual). Por partes:
+  - suelo: la textura del suelo de antes de cada mapa frente a la del Konoha de antes;
+  - árboles y pinos: lo verde de su árbol de antes (píxel a píxel con el del Konoha de antes), y su tronco (lo que no
+    es verde) aparte;
+  - hierba de campo, musgo de las rocas y la hierba que cuelga de los muros: su hierba de antes; el Palacio Negro no
+    tenía hierba: lo de sus árboles.
   - la piedra de los muros y de las rocas: del tono del suelo del mapa, con su saturación cambiada como la del suelo y
     su brillo como el de los troncos (en la ciudad, gris; en Namek, verdosa; en el Palacio, morada).
+  Esos cambios se midieron con los dibujos de antes el 12-12-2026 y quedan aquí, en CAMBIOS: esa noche Sergio pidió
+  borrar los mapas de antes («borra las versiones anteriores de los mapas, deja estas nuevas»), y sus dibujos (y los del
+  Konoha de antes) ya no están en el repositorio (sí en su historial de git, antes de ese commit).
   Marineford (12-12-2026 por la noche, Sergio: «quiero cambiar Wano Kuni por Marineford», con dos imágenes de
   Marineford) no tenía mapa de antes: todos sus colores son FIJOS, sacados de esas imágenes (la explanada de piedra
   clara gris azulada, las murallas blancas, los árboles verde oscuro de la isla).
-  Wano Kuni (con el diseño de Konoha solo unas horas de ese día, antes de Marineford; ya no sale en el juego) sigue en
-  FIJOS: python3 tools/colorear-mapas.py wano lo vuelve a hacer (en assets/terrain/wano/). No tenía árboles: los
-  grandes, de color cerezo, el rosa de los pétalos de su suelo de antes; los pinos, del verde de su hierba, y su piedra,
-  marrón, como la de Konoha.
 Deja en assets/terrain/<mapa>/: hierba.png (el suelo, 256 x 256, como el de Konoha) y elementos.png (el atlas de
 Konoha, con las mismas casillas: KONOHA_ATLAS), y en js/terrain.js, entre las marcas <paletas-mapas>, los colores que
 el juego pinta él mismo (PALETAS: el fondo mientras carga, el tinte y el borde de luz de la cima de los muros y su
 contorno).
 Uso: python3 tools/colorear-mapas.py [mapas...] (con Pillow y numpy), después de tools/pack-konoha.py si cambia algo de
-Konoha. Sin mapas, los de MAPAS (y PALETAS queda solo con ellos); con mapas, solo esos (y se añaden a PALETAS).
+Konoha. Sin mapas, los de MAPAS (y PALETAS queda solo con ellos); con mapas, solo esos (y se añaden a PALETAS). Un mapa
+nuevo: sus colores en FIJOS (como Marineford) y su nombre en MAPAS.
 Para ver los colores de cada mapa juntos: python3 tools/colorear-mapas.py --ver <archivo.png>
 """
 import json
@@ -43,20 +41,17 @@ from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 TER = os.path.join(ROOT, 'assets', 'terrain')
 JS = os.path.join(ROOT, 'js', 'terrain.js')
-ANTES = 'src/anterior/'  # (los dibujos del Konoha de antes)
 MAPAS = ['marineford', 'namek', 'shibuya', 'palacio', 'continente']
 # Partes con un color fijo (no sacado de su dibujo de antes): mapa -> parte (suelo, hojas, hierba; arbol: solo los
 # árboles grandes; piedra: la de cada dibujo) -> (tono, saturación, brillo) de destino para el color medio de esa parte
 # (de lo verde; de la piedra, lo que no es verde) en el dibujo de Konoha; piedra 'igual': sin cambiar; contorno: el
 # color del contorno de los muros (RGB).
 #   Marineford: todo (ver arriba).
-#   Wano Kuni: árboles de cerezo (ver arriba) y la piedra marrón.
 #   Palacio Negro: con su cambio, todo salía casi negro (su suelo de antes era muy oscuro, pero con manchas moradas
 #   claras, y sus árboles, de un morado más claro que el suelo): el suelo, algo más claro, y los árboles, los pinos y
 #   la hierba, de un morado más claro que el suelo, como sus árboles de antes, para que se vean.
 FIJOS = {
     'marineford': {'suelo': (0.58, 0.12, 0.72), 'hojas': (0.40, 0.55, 0.47), 'hierba': (0.38, 0.62, 0.25), 'piedra': (0.59, 0.09, 0.66), 'contorno': (22, 30, 44)},
-    'wano': {'arbol': (0.955, 0.34, 0.86), 'piedra': 'igual'},
     'palacio': {'suelo': (0.749, 0.36, 0.19), 'hojas': (0.79, 0.36, 0.44), 'hierba': (0.77, 0.30, 0.34)},
 }
 # Lo que se pinta en el juego con colores de Konoha (ver KONOHA.muro en js/terrain.js): tinte y borde de luz de la cima
@@ -131,44 +126,25 @@ def img(path):
     return np.asarray(Image.open(os.path.join(TER, path)).convert('RGBA')).astype(float)
 
 
-def pares(a, b, sel):
-    """Los píxeles de dos dibujos iguales de forma (el de Konoha de antes y su versión de otro mapa) que son opacos en
-    los dos y cumplen sel (sobre el de Konoha)."""
-    h, w = min(a.shape[0], b.shape[0]), min(a.shape[1], b.shape[1])
-    a, b = a[:h, :w], b[:h, :w]
-    m = (a[..., 3] > 200) & (b[..., 3] > 200) & sel(a[..., :3])
-    return a[m], b[m]
+# Los cambios de color de cada mapa por partes (suelo, hojas de árboles y pinos, troncos y hierba): (giro del tono,
+# x saturación, x brillo), ver cambio. Medidos el 12-12-2026 con los dibujos de los mapas de antes y del Konoha de antes
+# (ver arriba), ya borrados
+CAMBIOS = {
+    'namek': {'suelo': (0.2122918057595442, 1.108644245927483, 0.9025641025641026), 'hojas': (0.1627932756001922, 0.9975732931068407, 0.9808743169398906),
+              'tronco': (0.007069751915163236, 1.0217794253938832, 0.863157894736842), 'hierba': (0.12824684661748786, 0.8198433824043518, 1.1165644171779143)},
+    'shibuya': {'suelo': (0.37312306798272643, 0.09822370364119659, 0.6974358974358975), 'hojas': (0.37371703394711775, 0.10386906203089441, 0.6612021857923497),
+                'tronco': (0.0017892743520830923, 0.883921568627451, 0.8586956521739131), 'hierba': (0.2942802737984316, 0.07235023041474654, 0.6993865030674847)},
+    'palacio': {'suelo': (-0.49645022480326184, 0.4205202312138729, 0.2102564102564103), 'hojas': (0.48950723618559244, 0.4041450777202072, 0.3715846994535519),
+                'tronco': (-0.004749489668633977, 0.9255555555555555, 0.8369565217391304), 'hierba': (0.4519531641656729, 0.4041450777202072, 0.3715846994535519)},
+    'continente': {'suelo': (0.1565805537437449, 0.9372789233025624, 0.36923076923076925), 'hojas': (0.11116680307214666, 0.8036530331875272, 0.5355191256830601),
+                   'tronco': (-0.0002235848156714182, 0.8969898675527682, 0.888888888888889), 'hierba': (0.010092238722029467, 0.7978347326557667, 0.5398773006134969)},
+}
 
 
-def cambios(mapa, N):
-    """Los cambios de color de un mapa por partes: suelo, hojas (de árboles y pinos), troncos, hierba. N: los colores
-    medios de cada parte en los dibujos nuevos de Konoha (ver cambio)."""
-    out = {}
-    # (sin mapa de antes, como Marineford: nada cambia, salvo lo que diga FIJOS)
-    if not os.path.exists(os.path.join(TER, 'suelo', mapa + '.png')):
-        return {k: (0.0, 1.0, 1.0) for k in ('suelo', 'hojas', 'tronco', 'hierba')}
-    suelo_k, suelo_m = img(ANTES + 'suelo/konoha.png'), img('suelo/' + mapa + '.png')
-    out['suelo'] = cambio(medias(suelo_k.reshape(-1, 4)), medias(suelo_m.reshape(-1, 4)), N['suelo'])
-    ak, am = img(ANTES + 'elementos/arbol-konoha.png'), None
-    if os.path.exists(os.path.join(TER, 'elementos/arbol-' + mapa + '.png')):
-        am = img('elementos/arbol-' + mapa + '.png')
-        a, b = pares(ak, am, verde)
-        out['hojas'] = cambio(medias(a), medias(b), N['hojas'])
-        a, b = pares(ak, am, lambda x: ~verde(x))
-        out['tronco'] = cambio(medias(a), medias(b))
-    else:
-        out['tronco'] = (0.0, 1.0, 1.0)
-    if os.path.exists(os.path.join(TER, 'elementos/hierba-' + mapa + '.png')):
-        a, b = pares(img(ANTES + 'elementos/hierba-konoha.png'), img('elementos/hierba-' + mapa + '.png'), verde)
-        out['hierba'] = cambio(medias(a), medias(b), N['hierba'])
-    # (sin hierba, la hierba como las hojas; sin árboles, las hojas como la hierba, con el giro de tono de cada una)
-    if 'hierba' not in out:
-        h = out['hojas']
-        out['hierba'] = (((h[0] + N['hojas'][0] - N['hierba'][0]) + 0.5) % 1 - 0.5, h[1], h[2])
-    if 'hojas' not in out:
-        h = out['hierba']
-        out['hojas'] = (((h[0] + N['hierba'][0] - N['hojas'][0]) + 0.5) % 1 - 0.5, h[1], h[2])
-    return out
+def cambios(mapa):
+    """Los cambios de color de un mapa por partes (ver CAMBIOS; sin ellos, como Marineford: nada cambia, salvo lo que
+    diga FIJOS)."""
+    return dict(CAMBIOS.get(mapa) or {k: (0.0, 1.0, 1.0) for k in ('suelo', 'hojas', 'tronco', 'hierba')})
 
 
 def atlas_konoha():
@@ -185,7 +161,7 @@ def nuevos(A, base, hierba):
 
 def colorea(mapa, A, base, hierba):
     N = nuevos(A, base, hierba)
-    C = cambios(mapa, N)
+    C = cambios(mapa)
     fijos = FIJOS.get(mapa, {})
     for parte in ('suelo', 'hojas', 'hierba'):
         if parte in fijos:
@@ -266,16 +242,12 @@ def main():
 
 
 def ver(path, A, base, hierba, hojas):
-    """Una hoja con cada mapa: su suelo de antes, su suelo nuevo y sus dibujos nuevos encima."""
+    """Una hoja con cada mapa: su suelo y sus dibujos encima."""
     filas = [('konoha', base, hierba)] + hojas
     W, H = 760, 300
     out = Image.new('RGB', (W, H * len(filas)), (30, 30, 30))
     for n, (m, at, suelo) in enumerate(filas):
         y0 = n * H
-        f = os.path.join(TER, ANTES if m == 'konoha' else '', 'suelo', m + '.png')
-        viejo = Image.open(f).convert('RGB').crop((0, 0, 200, H)) if os.path.exists(f) else None
-        if viejo:
-            out.paste(viejo, (0, y0))
         s = Image.fromarray(np.clip(suelo, 0, 255).astype(np.uint8)).convert('RGB')
         for x in range(200, W, 256):
             for y in range(0, H, 256):

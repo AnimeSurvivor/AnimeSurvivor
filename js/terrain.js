@@ -3,9 +3,9 @@
    La Aldea de Konoha, desde el 12-12-2026, es otra cosa: un mapa de baldosas de 32 x 32 con los dibujos del usuario
    (sceneKonoha, más abajo). Y ese mismo día, a petición del usuario, los otros de la partida (Planeta Namek, Shibuya
    Town, Palacio Negro y Continente Oscuro) también: el diseño de Konoha con los colores de cada uno (ver PALETAS y
-   tools/colorear-mapas.py; los de antes, guardados en MAPAS_ANTERIORES). Y esa noche, Wano Kuni cambió por Marineford
-   (también con el diseño de Konoha, con los colores de las imágenes de Marineford del usuario). Lo de aquí abajo es para
-   los que siguen como antes (la Grieta Dimensional y la Arena Final) y para los guardados.
+   tools/colorear-mapas.py). Y esa noche, Wano Kuni cambió por Marineford (también con el diseño de Konoha, con los
+   colores de las imágenes de Marineford del usuario), y los mapas de antes se borraron, a petición suya. Lo de aquí abajo
+   es para los que siguen como antes: la Grieta Dimensional y la Arena Final.
    Cada mapa (MAPS, un bioma de SS.BIOMES con el mismo nombre; la lista de la partida está en SS.TERRAINS, en
    js/data/levels.js) tiene:
    - Su suelo: la textura del usuario en mosaico (assets/terrain/suelo/<suelo>.png, ya repetida en espejo para que no se
@@ -64,26 +64,9 @@
     grieta: { dark: true, suelo: 'grieta', bg: '#1a0f2e', arbol: null, hierba: null, trees: 0, rocks: 0.03, grass: 0, pools: [], poolChance: 0, heal: 0 },
     arena: { suelo: 'arena', bg: '#efe3cc', arbol: null, hierba: null, trees: 0, rocks: 0, grass: 0, pools: [], poolChance: 0, heal: 0, bound: 496 },
   };
-  // COPIA DE LOS MAPAS DE ANTES (hasta el 12-12-2026, a petición del usuario: «guarda los mapas por si acaso»): Wano
-  // Kuni, Planeta Namek, Shibuya Town, Palacio Negro y Continente Oscuro como eran, con la textura de su suelo y sus
-  // árboles, rocas y hierba de antes (sus imágenes siguen en assets/terrain/suelo/ y elementos/). Para volver a ellos,
-  // MAPAS_ANTERIORES = true (y sus versiones con el diseño de Konoha dejan de usarse; sus imágenes ni se piden; y Wano
-  // Kuni vuelve a la lista de la partida, SS.TERRAINS, en el sitio de Marineford). (El
-  // Konoha de antes, que se guardaba igual en KONOHA_ANTIGUA, se quitó ese mismo día, también a petición suya; sus
-  // imágenes, en assets/terrain/src/anterior/, para tools/colorear-mapas.py.)
-  const MAPAS_ANTERIORES = false;
-  if (MAPAS_ANTERIORES) Object.assign(MAPS, {
-    wano: { suelo: 'wano', bg: '#4fae24', arbol: null, hierba: 'wano', trees: 0, rocks: 0.08, grass: 0.4, pools: [['water', 1]], poolChance: 0.5, heal: 0.4 },
-    namek: { suelo: 'namek', bg: '#1cb08a', arbol: 'namek', hierba: 'namek', trees: 0.1, rocks: 0.05, grass: 0.3, pools: [['water', 1]], poolChance: 0.55, heal: 0.4 },
-    shibuya: { suelo: 'shibuya', bg: '#7a7e80', arbol: 'shibuya', hierba: 'shibuya', trees: 0.08, rocks: 0.07, grass: 0.25, pools: [['water', 1]], poolChance: 0.35, heal: 0.4 },
-    palacio: { dark: true, suelo: 'palacio', bg: '#1c1624', arbol: 'palacio', hierba: null, trees: 0.1, rocks: 0.07, grass: 0, pools: [['lava', 1]], poolChance: 0.45, heal: 0.4 },
-    continente: { suelo: 'continente', bg: '#1c4a1c', arbol: 'continente', hierba: 'continente', trees: 0.12, rocks: 0.05, grass: 0.3, pools: [['lava', 2], ['water', 1]], poolChance: 0.5, heal: 0.4 },
-  });
-  if (MAPAS_ANTERIORES) {
-    delete MAPS.marineford;
-    const i = SS.TERRAINS.findIndex((T) => T.biome === 'marineford');
-    if (i >= 0) SS.TERRAINS[i] = { name: 'Wano Kuni', biome: 'wano', color: '#ffb0c8' };
-  }
+  // (Hasta el 12-12-2026 por la noche había aquí una copia de los mapas de antes, MAPAS_ANTERIORES, y antes aún del
+  // Konoha de antes, KONOHA_ANTIGUA: el usuario pidió borrarlos, «borra las versiones anteriores de los mapas, deja estas
+  // nuevas»; con sus imágenes, en el historial de git, antes de ese commit.)
 
   // ---- Imágenes: se crean sin pedirlas (_src) y se piden con load (todas, o las de unos mapas) ----
   const images = [], bySc = {}, cache = {};

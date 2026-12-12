@@ -3127,7 +3127,6 @@ SS.I18N.add('ko', {
 "Volver a la Tienda": "상점으로 돌아가기",
 "Volver al menú": "메뉴로 돌아가기",
 "Wadatsumi": "와다츠미",
-"Wano Kuni": "와노쿠니",
 "William": "윌리엄",
 "William Vangeance": "윌리엄 벤전스",
 "Win": "Win",
