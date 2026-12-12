@@ -242,16 +242,12 @@
   // El mapa de los dibujos del usuario (su carpeta en assets/terrain/src/KONOHA/, preparada con tools/pack-konoha.py en
   // assets/terrain/konoha/), todo en una rejilla de baldosas de 32 x 32 px:
   //   - El suelo (desde el 12-12-2026, de otras dos imágenes del usuario): Hierba lisa con manchas grandes de Tierra de
-  //     borde punteado, con unos pocos matojos y piedrecitas (ver KONOHA.tierra). Sus texturas, de 256 x 256 (un sector),
-  //     se repiten sin juntas. Encima, como dibujos planos, las Pequeñas manchas (de tierra con matas), en la hierba.
-  //   - Los elementos, cada uno en 1 o más baldosas (su dibujo, en el atlas elementos.png; sus datos, KONOHA_ATLAS):
-  //     · Árboles (grande, con copa irregular, mediano y pequeño), Arbustos, Hierba alta y Hierba pequeña: la vegetación.
-  //       Los árboles chocan solo con el tronco; arbustos y hierbas se atraviesan y las técnicas los rompen (a veces
-  //       sueltan un objeto, como las rocas; ver PROP_BREAK en js/game.js).
-  //     · Rocas (grande y mediana), Setas y Troncos caídos: rocas y decoración. Rocas y troncos chocan; la roca mediana
-  //       y las setas se rompen.
-  //     La vegetación va en grupos (arboledas, matas de hierba alta, setas y arbustos junto a los árboles), con mucho
-  //     terreno abierto entre ellos (12-12-2026: «la distribución parecida» a un vídeo de referencia del usuario).
+  //     borde punteado (ver KONOHA.tierra). Sus texturas, de 256 x 256 (un sector), se repiten sin juntas.
+  //   - Los elementos (desde el 12-12-2026, solo los árboles, la Roca con musgo y la Hierba de campo del usuario; los
+  //     demás dibujos siguen en el atlas, sin usar), cada uno en 1 o más baldosas (su dibujo, en el atlas elementos.png;
+  //     sus datos, KONOHA_ATLAS): Árboles (grande, con copa irregular, mediano y pequeño), que chocan solo con el tronco y
+  //     van en grupos, con mucho terreno abierto entre ellos; rocas, que chocan con su base; y campos de hierba alta
+  //     alrededor de los árboles, una mata por baldosa (ver KONOHA.campo), que se atraviesan. Nada se rompe.
   //   - Charcos (agua, lava y electricidad, como en la versión anterior) y muros (mesetas: cima de hierba, cara de piedra
   //     de las Paredes y contorno oscuro; no se atraviesan) grandes, de contorno escalonado y formas distintas: se
   //     reparten por regiones de 2 x 2 sectores (ver grandes), uno de cada como mucho por región.
@@ -265,11 +261,9 @@
   // (0, ninguna). Las paredes en forma de L, T o cruz van en varias partes (una por cada brazo con su propio borde de
   // abajo) para que un personaje delante de un brazo y detrás de otro se vea bien.
   // <atlas-konoha>
-  const KONOHA_ATLAS = {"arbol-grande":{"t":[3,3],"p":[{"r":[0,0,96,96],"o":0,"a":[45,94],"b":[-9,-6,9,2]}]},"arbol-irregular":{"t":[3,3],"p":[{"r":[98,0,96,96],"o":0,"a":[38,94],"b":[-7,-6,7,2]}]},"arbol-mediano":{"t":[2,2],"p":[{"r":[392,0,64,64],"o":0,"a":[29,62],"b":[-5,-6,5,2]}]},"arbol-pequeno":{"t":[1,1],"p":[{"r":[330,164,32,32],"o":0,"a":[15,30],"b":[-3,-6,3,2]}]},"arbusto-1":{"t":[1,1],"p":[{"r":[364,164,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-2":{"t":[1,1],"p":[{"r":[398,164,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-3":{"t":[1,1],"p":[{"r":[432,164,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-4":{"t":[1,1],"p":[{"r":[466,164,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-5":{"t":[1,1],"p":[{"r":[0,198,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-6":{"t":[1,1],"p":[{"r":[34,198,32,32],"o":0,"a":[16,30],"b":0}]},"hierba-alta":{"t":[1,1],"p":[{"r":[68,198,32,32],"o":0,"a":[16,30],"b":0}]},"hierba-pequena":{"t":[1,1],"p":[{"r":[102,198,32,32],"o":0,"a":[16,30],"b":0}]},"mancha-1":{"t":[3,2],"p":[{"r":[196,0,96,64],"o":0,"a":[48,62],"b":0}]},"mancha-2":{"t":[2,2],"p":[{"r":[0,98,64,64],"o":0,"a":[32,62],"b":0}]},"mancha-3":{"t":[2,2],"p":[{"r":[66,98,64,64],"o":0,"a":[32,62],"b":0}]},"mancha-4":{"t":[3,1],"p":[{"r":[388,98,96,32],"o":0,"a":[48,30],"b":0}]},"mancha-5":{"t":[1,1],"p":[{"r":[136,198,32,32],"o":0,"a":[16,30],"b":0}]},"mancha-6":{"t":[2,1],"p":[{"r":[0,164,64,32],"o":0,"a":[32,30],"b":0}]},"mancha-7":{"t":[3,2],"p":[{"r":[294,0,96,64],"o":0,"a":[48,62],"b":0}]},"mancha-8":{"t":[1,1],"p":[{"r":[170,198,32,32],"o":0,"a":[16,30],"b":0}]},"matojo-1":{"t":[1,1],"p":[{"r":[204,198,32,32],"o":0,"a":[16,18],"b":0}]},"matojo-2":{"t":[1,1],"p":[{"r":[238,198,32,32],"o":0,"a":[16,19],"b":0}]},"matojo-3":{"t":[1,1],"p":[{"r":[272,198,32,32],"o":0,"a":[16,17],"b":0}]},"matojo-4":{"t":[1,1],"p":[{"r":[306,198,32,32],"o":0,"a":[16,17],"b":0}]},"matojo-5":{"t":[1,1],"p":[{"r":[340,198,32,32],"o":0,"a":[16,18],"b":0}]},"matojo-6":{"t":[1,1],"p":[{"r":[374,198,32,32],"o":0,"a":[16,17],"b":0}]},"matojo-7":{"t":[1,1],"p":[{"r":[408,198,32,32],"o":0,"a":[16,18],"b":0}]},"muro-cara":{"t":[5,1],"p":[{"r":[198,98,188,32],"o":0,"a":[94,30],"b":0}]},"piedra-1":{"t":[1,1],"p":[{"r":[442,198,32,32],"o":0,"a":[16,16],"b":0}]},"piedra-2":{"t":[1,1],"p":[{"r":[476,198,32,32],"o":0,"a":[16,17],"b":0}]},"piedra-3":{"t":[1,1],"p":[{"r":[0,232,32,32],"o":0,"a":[16,15],"b":0}]},"piedra-4":{"t":[1,1],"p":[{"r":[34,232,32,32],"o":0,"a":[16,16],"b":0}]},"piedra-5":{"t":[1,1],"p":[{"r":[68,232,32,32],"o":0,"a":[16,15],"b":0}]},"roca-grande":{"t":[2,2],"p":[{"r":[132,98,64,64],"o":0,"a":[32,62],"b":[-29,-27,28,1]}]},"roca-mediana":{"t":[1,1],"p":[{"r":[102,232,32,32],"o":0,"a":[16,30],"b":[-13,-11,12,1]}]},"seta-1":{"t":[1,1],"p":[{"r":[136,232,32,32],"o":0,"a":[16,30],"b":0}]},"seta-2":{"t":[1,1],"p":[{"r":[170,232,32,32],"o":0,"a":[16,30],"b":0}]},"seta-3":{"t":[1,1],"p":[{"r":[204,232,32,32],"o":0,"a":[16,30],"b":0}]},"seta-4":{"t":[1,1],"p":[{"r":[238,232,32,32],"o":0,"a":[16,30],"b":0}]},"seta-5":{"t":[1,1],"p":[{"r":[272,232,32,32],"o":0,"a":[16,30],"b":0}]},"seta-6":{"t":[1,1],"p":[{"r":[306,232,32,32],"o":0,"a":[16,30],"b":0}]},"tronco-1":{"t":[2,1],"p":[{"r":[66,164,64,32],"o":0,"a":[32,30],"b":[-29,-12,28,1]}]},"tronco-2":{"t":[2,1],"p":[{"r":[132,164,64,32],"o":0,"a":[32,30],"b":[-23,-13,21,1]}]},"tronco-3":{"t":[2,1],"p":[{"r":[198,164,64,32],"o":0,"a":[32,30],"b":[-25,-13,23,1]}]},"tronco-4":{"t":[2,1],"p":[{"r":[264,164,64,32],"o":0,"a":[32,30],"b":[-26,-13,26,1]}]}};
+  const KONOHA_ATLAS = {"arbol-grande":{"t":[3,3],"p":[{"r":[0,0,96,96],"o":0,"a":[45,94],"b":[-9,-6,9,2]}]},"arbol-irregular":{"t":[3,3],"p":[{"r":[98,0,96,96],"o":0,"a":[38,94],"b":[-7,-6,7,2]}]},"arbol-mediano":{"t":[2,2],"p":[{"r":[392,0,64,64],"o":0,"a":[29,62],"b":[-5,-6,5,2]}]},"arbol-pequeno":{"t":[1,1],"p":[{"r":[428,164,32,32],"o":0,"a":[15,30],"b":[-3,-6,3,2]}]},"arbusto-1":{"t":[1,1],"p":[{"r":[462,164,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-2":{"t":[1,1],"p":[{"r":[0,198,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-3":{"t":[1,1],"p":[{"r":[34,198,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-4":{"t":[1,1],"p":[{"r":[68,198,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-5":{"t":[1,1],"p":[{"r":[102,198,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-6":{"t":[1,1],"p":[{"r":[136,198,32,32],"o":0,"a":[16,30],"b":0}]},"hierba-alta":{"t":[1,1],"p":[{"r":[170,198,32,32],"o":0,"a":[16,30],"b":0}]},"hierba-campo":{"t":[1,1],"p":[{"r":[264,98,50,42],"o":0,"a":[25,40],"b":0}]},"hierba-pequena":{"t":[1,1],"p":[{"r":[204,198,32,32],"o":0,"a":[16,30],"b":0}]},"mancha-1":{"t":[3,2],"p":[{"r":[196,0,96,64],"o":0,"a":[48,62],"b":0}]},"mancha-2":{"t":[2,2],"p":[{"r":[0,98,64,64],"o":0,"a":[32,62],"b":0}]},"mancha-3":{"t":[2,2],"p":[{"r":[66,98,64,64],"o":0,"a":[32,62],"b":0}]},"mancha-4":{"t":[3,1],"p":[{"r":[0,164,96,32],"o":0,"a":[48,30],"b":0}]},"mancha-5":{"t":[1,1],"p":[{"r":[238,198,32,32],"o":0,"a":[16,30],"b":0}]},"mancha-6":{"t":[2,1],"p":[{"r":[98,164,64,32],"o":0,"a":[32,30],"b":0}]},"mancha-7":{"t":[3,2],"p":[{"r":[294,0,96,64],"o":0,"a":[48,62],"b":0}]},"mancha-8":{"t":[1,1],"p":[{"r":[272,198,32,32],"o":0,"a":[16,30],"b":0}]},"matojo-1":{"t":[1,1],"p":[{"r":[306,198,32,32],"o":0,"a":[16,18],"b":0}]},"matojo-2":{"t":[1,1],"p":[{"r":[340,198,32,32],"o":0,"a":[16,19],"b":0}]},"matojo-3":{"t":[1,1],"p":[{"r":[374,198,32,32],"o":0,"a":[16,17],"b":0}]},"matojo-4":{"t":[1,1],"p":[{"r":[408,198,32,32],"o":0,"a":[16,17],"b":0}]},"matojo-5":{"t":[1,1],"p":[{"r":[442,198,32,32],"o":0,"a":[16,18],"b":0}]},"matojo-6":{"t":[1,1],"p":[{"r":[476,198,32,32],"o":0,"a":[16,17],"b":0}]},"matojo-7":{"t":[1,1],"p":[{"r":[0,232,32,32],"o":0,"a":[16,18],"b":0}]},"muro-cara":{"t":[5,1],"p":[{"r":[316,98,188,32],"o":0,"a":[94,30],"b":0}]},"piedra-1":{"t":[1,1],"p":[{"r":[34,232,32,32],"o":0,"a":[16,16],"b":0}]},"piedra-2":{"t":[1,1],"p":[{"r":[68,232,32,32],"o":0,"a":[16,17],"b":0}]},"piedra-3":{"t":[1,1],"p":[{"r":[102,232,32,32],"o":0,"a":[16,15],"b":0}]},"piedra-4":{"t":[1,1],"p":[{"r":[136,232,32,32],"o":0,"a":[16,16],"b":0}]},"piedra-5":{"t":[1,1],"p":[{"r":[170,232,32,32],"o":0,"a":[16,15],"b":0}]},"roca-grande":{"t":[2,2],"p":[{"r":[132,98,64,64],"o":0,"a":[32,62],"b":[-29,-27,28,1]}]},"roca-mediana":{"t":[1,1],"p":[{"r":[204,232,32,32],"o":0,"a":[16,30],"b":[-13,-11,12,1]}]},"roca-musgo":{"t":[2,2],"p":[{"r":[198,98,64,64],"o":0,"a":[32,62],"b":[-29,-26,28,1]}]},"seta-1":{"t":[1,1],"p":[{"r":[238,232,32,32],"o":0,"a":[16,30],"b":0}]},"seta-2":{"t":[1,1],"p":[{"r":[272,232,32,32],"o":0,"a":[16,30],"b":0}]},"seta-3":{"t":[1,1],"p":[{"r":[306,232,32,32],"o":0,"a":[16,30],"b":0}]},"seta-4":{"t":[1,1],"p":[{"r":[340,232,32,32],"o":0,"a":[16,30],"b":0}]},"seta-5":{"t":[1,1],"p":[{"r":[374,232,32,32],"o":0,"a":[16,30],"b":0}]},"seta-6":{"t":[1,1],"p":[{"r":[408,232,32,32],"o":0,"a":[16,30],"b":0}]},"tronco-1":{"t":[2,1],"p":[{"r":[164,164,64,32],"o":0,"a":[32,30],"b":[-29,-12,28,1]}]},"tronco-2":{"t":[2,1],"p":[{"r":[230,164,64,32],"o":0,"a":[32,30],"b":[-23,-13,21,1]}]},"tronco-3":{"t":[2,1],"p":[{"r":[296,164,64,32],"o":0,"a":[32,30],"b":[-25,-13,23,1]}]},"tronco-4":{"t":[2,1],"p":[{"r":[362,164,64,32],"o":0,"a":[32,30],"b":[-26,-13,26,1]}]}};
   // </atlas-konoha>
   const KT = 32, KN = CP / KT; // la baldosa (px) y cuántas hay por lado de sector
-  // los dibujos de matojos y piedrecitas de la tierra (matojo-N y piedra-N del atlas)
-  const MATOJOS = { matojo: Object.keys(KONOHA_ATLAS).filter((k) => k.startsWith('matojo-')), piedra: Object.keys(KONOHA_ATLAS).filter((k) => k.startsWith('piedra-')) };
   const KC = 4, KCN = CP / KC; // casillas del suelo (px; por lado de sector): dónde hay tierra, para colocar los elementos
   const KG = 8, KGN = CP / KG + 1; // la rejilla del ruido de la tierra (px), con sus puntos por lado de sector (ver ground)
   const KONOHA = {
@@ -277,11 +271,10 @@
     // contraste con esta otra [su Tierra con matojos]; prioriza la simpleza y la calidad», como el suelo nevado de otro
     // juego, con sus manchas grandes): Hierba lisa en todo y manchas grandes de Tierra donde el ruido del suelo (de lado
     // scale px, con algo de detalle) pasa de th, con el borde punteado píxel a píxel (borde: cuánto se mueve el umbral
-    // en cada píxel, al azar; ver paint). En la tierra no va vegetación (sí rocas, setas y troncos), solo unos matojos
-    // y piedrecitas sueltos de su imagen (matojos: probabilidad de cada uno por baldosa de tierra y hasta cuántos px se
-    // mueven de su centro). (Hasta entonces: hierba con helechos, manchas de hierba oscura y caminos de tierra)
+    // en cada píxel, al azar; ver paint). En la tierra no van árboles ni campos de hierba (sí rocas). (Hasta entonces:
+    // hierba con helechos, manchas de hierba oscura y caminos de tierra; y hasta la petición siguiente, unos matojos y
+    // piedrecitas sueltos sobre la tierra)
     tierra: { scale: 230, th: 0.6, borde: 0.05 },
-    matojos: { p: 0.3, piedras: 0.2, mueve: 10 },
     // los bosques, donde se juntan los árboles: donde este otro ruido (de lado scale px) pasa de th (ya sin dibujarse:
     // antes eran las manchas de hierba oscura)
     bosque: { scale: 300, th: 0.57 },
@@ -293,17 +286,22 @@
     // (12-12-2026, «fíjate en la llanura de la tercera foto, con pocos elementos»: rate de 0,1 a 0,07 y lo de 0,55 a
     // 0,15: fuera de los bosques, llanuras casi vacías)
     // (y de 0,07 a 0,06 al quitar la Hierba pequeña, lo que ocupaba, para que no la sustituyan otras)
-    veg: { rate: 0.06, lo: 0.15, hi: 1.9, items: [
+    // (12-12-2026, después: «quita todos los elementos menos los árboles y vamos a añadir estas rocas y este tipo de
+    // hierba, que se vean como en el conjunto» de una captura de otro juego: sin arbustos, hierba alta ni pequeña,
+    // setas, troncos, las otras rocas, las Pequeñas manchas ni los matojos y piedrecitas de la tierra (sus dibujos siguen
+    // en el atlas); solo los árboles, su Roca con musgo y campos de su Hierba de campo: ver campo)
+    veg: { rate: 0.05, lo: 0.15, hi: 1.9, items: [
       { k: 'arbol-grande', w: 3, wd: 10, junto: 0.5 }, { k: 'arbol-irregular', w: 3, wd: 8, junto: 0.5 }, { k: 'arbol-mediano', w: 5, wd: 8, junto: 0.55 }, { k: 'arbol-pequeno', w: 6, wd: 4, junto: 0.6 },
-      { k: 'arbusto', n: 6, w: 10, wd: 8, junto: 0.6 }, { k: 'hierba-alta', w: 6, wd: 5, junto: 0.25, mata: [3, 8] },
-      // (sin Hierba pequeña desde el 12-12-2026: «quita todos los hierba pequeños»; su dibujo sigue en el atlas)
     ] },
-    // rocas y decoración: igual (de 0,025 a 0,015, y también más en los bosques que en las llanuras)
-    deco: { rate: 0.015, lo: 0.3, hi: 1.6, items: [
-      { k: 'seta', n: 6, w: 22, junto: 0.7 }, { k: 'roca-mediana', w: 20, junto: 0.4 }, { k: 'tronco', n: 4, w: 14, junto: 0.15 }, { k: 'roca-grande', w: 8, junto: 0.3 },
-    ] },
-    // pequeñas manchas de tierra: probabilidad por baldosa libre de hierba
-    mancha: { p: 0.006, n: 8 },
+    // rocas: igual (algo más en los bosques que en las llanuras)
+    deco: { rate: 0.02, lo: 0.6, hi: 1.4, items: [{ k: 'roca-musgo', w: 1, junto: 0.2 }] },
+    // pequeñas manchas de tierra: probabilidad por baldosa libre de hierba (0: ya no salen)
+    mancha: { p: 0, n: 8 },
+    // los campos de hierba alta (como en la captura del usuario: una mata por baldosa, en la rejilla, en campos grandes
+    // de borde irregular alrededor de los árboles): en cada baldosa libre de hierba (también bajo la copa de un árbol,
+    // no en su tronco) donde lo que hay de bosque (ver forest), más un azar por baldosa de hasta ±azar/2, pasa de th. Se
+    // atraviesan, no se rompen y tapan a quien pasa por detrás
+    campo: { th: 0.8, azar: 0.5 },
     // charcos y muros grandes (12-12-2026, a petición del usuario, como en su vídeo de referencia y sus capturas: lagos y
     // mesetas grandes, de contorno escalonado, con formas distintas): se reparten por regiones de reg x reg sectores, a
     // margen baldosas o más del borde de la región (así no se juntan los de dos regiones) y con hueco baldosas entre
@@ -326,6 +324,7 @@
     // qué es cada dibujo: si se rompe (brk), si va plano bajo los personajes (flat), su sombra (sw: ancho; 0, ninguna)
     def: {
       'arbol-grande': { sw: 46 }, 'arbol-irregular': { sw: 40 }, 'arbol-mediano': { sw: 30 }, 'arbol-pequeno': { sw: 16 },
+      'roca-musgo': { sw: 56 }, 'hierba-campo': {},
       arbusto: { sw: 24, brk: true }, 'hierba-alta': { sw: 20, brk: true }, 'hierba-pequena': { flat: true, brk: true },
       seta: { sw: 18, brk: true }, 'roca-mediana': { sw: 26, brk: true }, 'roca-grande': { sw: 56 }, tronco: { sw: 52 },
     },
@@ -404,7 +403,7 @@
     // los dibujos de cada parte: lienzos que se rellenan con el atlas en cuanto llega (hasta entonces, vacíos)
     const kinds = {}, partCv = [];
     for (const k in KONOHA_ATLAS) {
-      if (/^(muro|matojo|piedra)-/.test(k)) continue; // (las texturas de los muros, ver pats, y los matojos y piedrecitas de la tierra, ver paint)
+      if (/^(muro|matojo|piedra)-/.test(k)) continue; // (las texturas de los muros, ver pats; los matojos y piedrecitas de la tierra ya no salen)
       const A = KONOHA_ATLAS[k], D = KONOHA.def[kGroup(k)] || {};
       kinds[k] = A.p.map((P, i) => {
         const t = id + '_' + k + (A.p.length > 1 ? '.' + i : ''), cv = canvas(P.r[2], P.r[3]);
@@ -568,9 +567,14 @@
         for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) if (!libre(i + a, j + b, cat)) return false;
         return true;
       };
+      // (los árboles: 2 en su tronco, las baldosas de abajo por las que pasa su caja de colisión; 5 en el resto de su copa,
+      // donde aún puede ir hierba de campo)
       const put = (k, i, j, cat) => {
-        const [w, h] = KONOHA_ATLAS[k].t;
-        for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) occ[(j + b) * KN + i + a] = 2;
+        const [w, h] = KONOHA_ATLAS[k].t, P = KONOHA_ATLAS[k].p[0], arbol = k.startsWith('arbol-');
+        for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) {
+          const tronco = !arbol || (b === h - 1 && (a + 1) * KT > P.a[0] + P.b[0] && a * KT < P.a[0] + P.b[2]);
+          occ[(j + b) * KN + i + a] = tronco ? 2 : 5;
+        }
         out.push({ k, tx: tx0 + i, ty: ty0 + j, cat });
       };
       const area = (k) => KONOHA_ATLAS[k].t[0] * KONOHA_ATLAS[k].t[1];
@@ -641,6 +645,13 @@
       const order = [];
       for (let t = 0; t < KN * KN; t++) order.push(t);
       for (let t = order.length - 1; t > 0; t--) { const u = Math.floor(r() * (t + 1)); [order[t], order[u]] = [order[u], order[t]]; }
+      // los campos de hierba
+      const CA = KONOHA.campo;
+      for (let t = 0; t < KN * KN; t++) {
+        if ((occ[t] && occ[t] !== 5) || tierra[t]) continue;
+        const i = t % KN, j = (t / KN) | 0;
+        if (dens[t] + (hash2(tx0 + i, ty0 + j, s + 881) - 0.5) * CA.azar > CA.th) out.push({ k: 'hierba-campo', tx: tx0 + i, ty: ty0 + j, cat: 'campo' });
+      }
       // las pequeñas manchas de tierra (en el suelo)
       for (const t of order) {
         if (occ[t] || r() >= KONOHA.mancha.p) continue;
@@ -655,6 +666,8 @@
     function props(world, cx, cy, out) {
       for (const q of place(world, cx, cy)) {
         if (q.cat === 'suelo' || q.cat === 'charco' || q.cat === 'muro') continue; // (van pintados en el suelo)
+        // (la hierba de campo, más ancha y alta que su baldosa: centrada en ella, con el pie en su borde de abajo)
+        if (q.cat === 'campo') { out.push({ t: kinds[q.k][0].t, x: q.tx * KT + KT / 2, y: (q.ty + 1) * KT }); continue; }
         for (const P of kinds[q.k]) out.push({ t: P.t, x: q.tx * KT + P.o + P.a[0], y: q.ty * KT + P.a[1] });
       }
     }
@@ -785,8 +798,7 @@
       }
       g.drawImage(c, 0, 0);
     };
-    // el suelo de un sector: la hierba, la tierra con sus matojos y piedrecitas, las manchas, los charcos, los muros y
-    // las baldosas de curación
+    // el suelo de un sector: la hierba, la tierra, las manchas, los charcos, los muros y las baldosas de curación
     function paint(world, cx, cy) {
       const cv = canvas(CP, CP), g = cv.getContext('2d'), x0 = cx * CP, y0 = cy * CP, P = patterns();
       g.imageSmoothingEnabled = false;
@@ -795,16 +807,6 @@
       g.translate(-x0, -y0); drawTex(g, tex.hierba, x0, y0); g.setTransform(1, 0, 0, 1, 0, 0);
       tierraEnSector(g, G, x0, y0);
       g.translate(-x0, -y0);
-      // los matojos y piedrecitas, sueltos por la tierra (también los de las baldosas de alrededor del sector, que pueden
-      // asomar a él)
-      const MJ = KONOHA.matojos;
-      for (let j = -1; j <= KN; j++) for (let i = -1; i <= KN; i++) {
-        const tx = cx * KN + i, ty = cy * KN + j, h = hash2(tx, ty, s + 872);
-        if (h >= MJ.p + MJ.piedras || !tierraEn(world, tx, ty)) continue;
-        const L = h < MJ.p ? MATOJOS.matojo : MATOJOS.piedra, R = KONOHA_ATLAS[L[Math.floor(hash2(tx, ty, s + 873) * L.length)]].p[0].r;
-        const ox = Math.round((hash2(tx, ty, s + 874) * 2 - 1) * MJ.mueve), oy = Math.round((hash2(tx, ty, s + 875) * 2 - 1) * MJ.mueve);
-        g.drawImage(atlas, R[0], R[1], R[2], R[3], tx * KT + ox, ty * KT + oy, R[2], R[3]);
-      }
       const Q = place(world, cx, cy);
       for (const q of Q) if (q.cat === 'suelo') { const R = KONOHA_ATLAS[q.k].p[0].r; g.drawImage(atlas, R[0], R[1], R[2], R[3], q.tx * KT, q.ty * KT, R[2], R[3]); }
       for (const q of Q) if (q.cat === 'charco') drawPool(g, q, P);
@@ -825,7 +827,7 @@
   // Proporciones del mapa nuevo de Konoha en n x n sectores de un mundo de esa semilla (para ajustar KONOHA.veg y .deco):
   // fracción de baldosas libres, de vegetación y de rocas/decoración/estructuras (las manchas cuentan como suelo libre)
   KONOHA.stats = (seed = 1, n = 40) => {
-    const W = new SS.World('konoha', seed, { origin: { x: -1e6, y: -1e6 } }), B = SS.BIOMES.konoha, c = { veg: 0, deco: 0, suelo: 0, charco: 0, muro: 0 }, per = {};
+    const W = new SS.World('konoha', seed, { origin: { x: -1e6, y: -1e6 } }), B = SS.BIOMES.konoha, c = { veg: 0, deco: 0, suelo: 0, charco: 0, muro: 0, campo: 0 }, per = {};
     let tierra = 0;
     for (let cy = 0; cy < n; cy++) for (let cx = 0; cx < n; cx++) {
       for (const q of B.place(W, cx, cy)) {
@@ -839,7 +841,7 @@
       for (const v of W._kg.get(cx + ',' + cy)) if (v === 2) tierra++;
     }
     const tot = n * n * KN * KN, cells = n * n * KCN * KCN;
-    return { libre: 1 - (c.veg + c.deco + c.muro) / tot, vegetacion: c.veg / tot, rocas: (c.deco + c.muro) / tot, muros: c.muro / tot, charcos: c.charco / tot, manchas: c.suelo / tot, tierra: tierra / cells, cuantos: per };
+    return { libre: 1 - (c.veg + c.deco + c.muro) / tot, vegetacion: c.veg / tot, rocas: (c.deco + c.muro) / tot, muros: c.muro / tot, charcos: c.charco / tot, manchas: c.suelo / tot, campo: c.campo / tot, tierra: tierra / cells, cuantos: per };
   };
 
   for (const id in MAPS) SS.BIOMES[id] = MAPS[id].konoha ? sceneKonoha(id, MAPS[id]) : scene(id, MAPS[id]);

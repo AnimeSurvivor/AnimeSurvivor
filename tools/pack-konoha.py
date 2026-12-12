@@ -44,6 +44,17 @@ SUELTOS = {
     'hierba-pequena': ('5 Vegetación/Hierba pequeño.png', 1, 1, 0.75),
 }
 
+# Pixel art del usuario (12-12-2026: «quita todos los elementos menos los árboles y vamos a añadir estas rocas y este
+# tipo de hierba, que se vean como en el conjunto» de una captura de otro juego: campos de hierba alta en la rejilla,
+# alrededor de los árboles): sus imágenes son pixel art ampliado (unos 26 y 33 px de la imagen por píxel); se reducen a
+# sus píxeles (pixel_nativo) y se amplían x PIXEL_K (así sus píxeles son de 2 px del juego y caben en la rejilla como en
+# la captura). id -> original
+PIXEL_K = 2
+PIXEL = {
+    'roca-musgo': '3 Rocas/Roca con musgo.png',  # (en 2 x 2 casillas)
+    'hierba-campo': '5 Vegetación/Hierba de campo.png',  # (una por casilla; ver hierba_campo)
+}
+
 # Hojas con varios dibujos: id -> (original, px del juego por px del original (la misma para todas las piezas de la
 # hoja, para que salgan a la misma escala), separación máxima (px del original) para juntar manchas sueltas a su pieza)
 HOJAS = {
@@ -422,6 +433,77 @@ def rellenar(img, mask, k=3, seed=2, tol=0.1):
     return np.clip(A + 0.5, 0, 255).astype(np.uint8)
 
 
+def pixel_nativo(path):
+    """Los píxeles de un pixel art ampliado a un tamaño no entero (y no del todo regular): el periodo y la fase de su
+    rejilla (de los sitios donde cambia el color, por columnas y por filas) y, de cada bloque, la mediana de su centro."""
+    a = np.array(load(path)).astype(int)
+
+    def rejilla(cnt):
+        pos = np.flatnonzero(cnt > cnt.max() * 0.2)
+        w = cnt[pos]
+        best = None
+        for p in np.arange(8, 48, 0.02):
+            z = (w * np.exp(2j * np.pi * (pos % p) / p)).sum() / w.sum()
+            if best is None or abs(z) > best[0] + 1e-9:
+                best = (abs(z), p, (np.angle(z) % (2 * np.pi)) / (2 * np.pi) * p)
+        return best[1], best[2]
+    px, fx = rejilla((np.abs(np.diff(a[..., :3], axis=1)).sum(2) > 30).sum(0))
+    py, fy = rejilla((np.abs(np.diff(a[..., :3], axis=0)).sum(2) > 30).sum(1))
+    p = (px + py) / 2
+    x0, y0 = (fx + 1) % p, (fy + 1) % p
+    nx, ny = int((a.shape[1] - x0) // p), int((a.shape[0] - y0) // p)
+    out = np.zeros((ny, nx, 4), np.uint8)
+    for j in range(ny):
+        for i in range(nx):
+            blk = a[int(round(y0 + (j + 0.25) * p)):int(round(y0 + (j + 0.75) * p)), int(round(x0 + (i + 0.25) * p)):int(round(x0 + (i + 0.75) * p))]
+            out[j, i] = np.median(blk.reshape(-1, 4), axis=0)
+    return out
+
+
+def recorta(a, m):
+    ys, xs = np.nonzero(m)
+    return a[ys.min():ys.max() + 1, xs.min():xs.max() + 1], m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+
+def roca_musgo():
+    a = pixel_nativo(PIXEL['roca-musgo'])
+    a, m = recorta(a, a[..., 3] >= 128)
+    a = a.copy()
+    a[..., 3] = np.where(m, 255, 0)
+    im = Image.fromarray(a, 'RGBA')
+    im = im.resize((im.width * PIXEL_K, im.height * PIXEL_K), Image.NEAREST)
+    out = Image.new('RGBA', (2 * T, 2 * T))
+    out.paste(im, ((2 * T - im.width) // 2, 2 * T - im.height))
+    return out
+
+
+# La hierba de campo: la mata del usuario (en su imagen, sobre negro con un halo: solo lo verde), con contorno oscuro de
+# 1 píxel (en las puntas y abajo; a los lados del cuerpo no, para que en un campo las matas de al lado se junten), dos
+# veces, una CAMPO_PASO píxeles por debajo de la otra: así cada casilla de un campo queda llena de briznas y sus puntas
+# tapan el pie de la fila de detrás, como en la captura
+CAMPO_PASO = 8
+
+
+def hierba_campo():
+    a = pixel_nativo(PIXEL['hierba-campo'])
+    c, m = recorta(a[..., :3], (a[..., 3] > 128) & (a[..., :3].max(2) > 70))
+    m, c = np.pad(m, 1), np.pad(c, ((1, 1), (1, 1), (0, 0)))
+    o = np.zeros_like(m)
+    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        o |= np.roll(np.roll(m, dy, 0), dx, 1)
+    o &= ~m
+    o[m.sum(1) >= 0.8 * m.sum(1).max()] = False
+    una = np.zeros(m.shape + (4,), np.uint8)
+    una[m, :3] = c[m]
+    una[m, 3] = 255
+    una[o] = (14, 36, 12, 255)
+    una = Image.fromarray(una, 'RGBA')
+    im = Image.new('RGBA', (una.width, una.height + CAMPO_PASO))
+    im.alpha_composite(una, (0, 0))
+    im.alpha_composite(una, (0, CAMPO_PASO))
+    return im.resize((im.width * PIXEL_K, im.height * PIXEL_K), Image.NEAREST)
+
+
 def suelos():
     """Las texturas de hierba y tierra y los dibujos de los matojos y piedrecitas de la tierra."""
     import colorsys
@@ -500,6 +582,8 @@ def main():
     sprites = {}
     texs, sueltos = suelos()
     sprites.update(sueltos)
+    sprites['roca-musgo'] = roca_musgo()
+    sprites['hierba-campo'] = hierba_campo()
     for k, v in SUELTOS.items():
         path, tw, th = v[:3]
         kk = v[3] if len(v) > 3 else 1.0
