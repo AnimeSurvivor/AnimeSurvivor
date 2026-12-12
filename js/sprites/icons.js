@@ -89,8 +89,10 @@
     // pergaminos de experiencia: ya solo mientras carga el orbe de experiencia (XP_ORB en js/game.js)
     xp1: xpScroll('#3ecf5a'), xp2: xpScroll('#3a8dff'), xp3: xpScroll('#c8282e'), xp4: xpScroll('#ffc531'),
     i_dice: list_dice(),
-    // ---------- Técnicas pasivas (11-12-2026; provisionales, de Claude, hasta que tengan diseño: js/data/jutsus.js) ----------
-    // Cada una de su color (los del usuario: verde, azul, morado y rojo). Impulso (velocidad): una flecha doble con
+    // ---------- Técnicas pasivas (11-12-2026; provisionales, de Claude) ----------
+    // (Desde el 12-12-2026 las 4 tienen icono con diseño del usuario, assets/attacks/<id>/icono.png: su `icon` en
+    // SS.TEC_PASIVAS, js/data/jutsus.js, que los sustituye en todo el juego; estos pixelados solo se ven en un lienzo
+    // mientras carga.) Cada una de su color (los del usuario: verde, azul, morado y rojo). Impulso (velocidad): una flecha doble con
     // estelas sobre un disco verde
     j_impulso: I((P) => {
       P.circle(16, 16, 14.5, '#1f7a34'); P.circle(16, 16, 12.5, '#3ecf5a'); P.ellipse(13, 11, 7, 4, '#6fe486');
@@ -356,6 +358,8 @@
   SS.jutsuIcon = (id) => 'j_' + id;
   // iconos con diseño de los perfiles de mejora (p_<id>; ver js/data/jutsus.js)
   for (const id in SS.PASSIVES || {}) if (SS.PASSIVES[id].icon) addArt('p_' + id, SS.PASSIVES[id].icon);
+  // los de las técnicas pasivas (j_<id>; ver SS.TEC_PASIVAS en js/data/jutsus.js; las demás técnicas los añaden en js/attacks.js)
+  for (const id in SS.TEC_PASIVAS || {}) if (SS.TEC_PASIVAS[id].icon) addArt('j_' + id, SS.TEC_PASIVAS[id].icon);
   // y de las habilidades especiales (s_<id>; ver SS.SPECIALS en js/data/levels.js)
   for (const id in SS.SPECIALS || {}) if (SS.SPECIALS[id].icon) addArt('s_' + id, SS.SPECIALS[id].icon);
 })();
