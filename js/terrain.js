@@ -278,25 +278,27 @@
     voltear: 'x',
     // vegetación: qué parte de las baldosas de cada sector ocupa (rate, por lo que va de lo, sin bosque, a hi, todo
     // bosque) y sus dibujos con su peso (los árboles grandes pesan más en el bosque: wd)
-    veg: { rate: 0.18, lo: 0.55, hi: 2.1, items: [
+    // (12-12-2026, «quita objetos, hay muchos»: rate de 0,18 a 0,09 y deco de 0,062 a 0,03; muros de 0,36 a 0,3)
+    veg: { rate: 0.09, lo: 0.55, hi: 2.1, items: [
       { k: 'arbol-grande', w: 3, wd: 10 }, { k: 'arbol-irregular', w: 3, wd: 8 }, { k: 'arbol-mediano', w: 5, wd: 8 }, { k: 'arbol-pequeno', w: 6, wd: 4 },
       { k: 'arbusto', n: 6, w: 14, wd: 10 }, { k: 'hierba-alta', w: 10, wd: 7 }, { k: 'hierba-pequena', w: 14, wd: 6 },
     ] },
     // rocas, decoración y estructuras: igual, sin bosque
-    deco: { rate: 0.062, items: [
+    deco: { rate: 0.03, items: [
       { k: 'seta', n: 6, w: 22 }, { k: 'roca-mediana', w: 20 }, { k: 'tronco', n: 4, w: 14 }, { k: 'roca-grande', w: 8 },
     ] },
     // pequeñas manchas de tierra: probabilidad por baldosa libre
     mancha: { p: 0.012, n: 8 },
     // charcos (los de la versión anterior: el agua frena, la lava quema y la electricidad acelera; ver ZONES en
     // js/game.js): probabilidad de uno por sector, su tamaño en baldosas (ancho w, alto h, de min a max) y el peso de cada
-    // tipo. El líquido queda rim px por dentro de sus baldosas, con su borde
-    charco: { p: 0.17, w: [2, 4], h: [2, 3], rim: 4, tipos: [['water', 2], ['lava', 1], ['elec', 1]] },
+    // tipo. El líquido queda rim px por dentro de sus baldosas, con su borde. Si no cabe (caminos, curación, la zona de
+    // aparición), se prueba más pequeño, hasta min (12-12-2026, «más grandes»: antes, de 2-4 x 2-3)
+    charco: { p: 0.17, w: [4, 7], h: [3, 5], min: [3, 3], rim: 4, tipos: [['water', 2], ['lava', 1], ['elec', 1]] },
     // muros (a petición del usuario, 12-12-2026, «de este estilo»: los bloques elevados de la versión anterior, con la
     // cima de hierba y la cara de piedra de sus Paredes): probabilidad de una formación por sector y sus formas, cada una
     // como unión de rectángulos de baldosas [x, y, ancho, alto] (todos de 2 de alto como mínimo, para que cada columna
     // tenga cima encima de su cara). W y H: los tamaños que se eligen al azar para las que llevan esas letras (ver muroShape)
-    muro: { p: 0.36, tinte: 'rgba(176,182,58,0.3)', formas: {
+    muro: { p: 0.3, tinte: 'rgba(176,182,58,0.3)', formas: {
       bloque: (W, H) => [[0, 0, W, H]],
       largo: (W) => [[0, 0, W + 2, 2]],
       columna: (W, H) => [[0, 0, 2, H + 1]],
@@ -468,10 +470,12 @@
       // un charco: un rectángulo de baldosas libres (3 en occ: así los muros no se le pegan)
       const C = KONOHA.charco;
       if (r() < C.p) {
-        const w = C.w[0] + Math.floor(r() * (C.w[1] - C.w[0] + 1)), h = C.h[0] + Math.floor(r() * (C.h[1] - C.h[0] + 1));
+        let w = C.w[0] + Math.floor(r() * (C.w[1] - C.w[0] + 1)), h = C.h[0] + Math.floor(r() * (C.h[1] - C.h[0] + 1));
         let tot = 0; for (const [, p] of C.tipos) tot += p;
         let v = r() * tot, tipo = C.tipos[0][0]; for (const [t, p] of C.tipos) if ((v -= p) <= 0) { tipo = t; break; }
-        for (let tries = 0; tries < 12; tries++) {
+        for (let tries = 0; tries < 24; tries++) {
+          // (cada 4 intentos fallidos, 1 baldosa menos por su lado más largo)
+          if (tries && tries % 4 === 0) { if (w >= h && w > C.min[0]) w--; else if (h > C.min[1]) h--; else if (w > C.min[0]) w--; }
           const i = Math.floor(r() * (KN - w + 1)), j = Math.floor(r() * (KN - h + 1));
           let ok = true;
           for (let b = 0; b < h && ok; b++) for (let a = 0; a < w; a++) if (occ[(j + b) * KN + i + a]) { ok = false; break; }
@@ -515,7 +519,9 @@
           let v = r() * tot, it = L.items[0];
           for (let q = 0; q < ws.length; q++) if ((v -= ws[q]) <= 0) { it = L.items[q]; break; }
           const k = it.n ? it.k + '-' + (1 + Math.floor(r() * it.n)) : it.k, a = area(k);
-          if (a > n + 1 && r() < 0.7) continue; // (uno mucho más grande que lo que queda, casi nunca)
+          // (uno más grande que lo que queda, con probabilidad n / a: así salen las baldosas pedidas de media y, con
+          // pocas, los árboles grandes no desaparecen)
+          if (a > n && r() > n / a) break;
           want.push({ k, cat }); n -= a;
         }
       };
