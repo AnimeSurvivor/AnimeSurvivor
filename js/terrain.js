@@ -249,14 +249,16 @@
   //     · Árboles (grande, con copa irregular, mediano y pequeño), Arbustos, Hierba alta y Hierba pequeña: la vegetación.
   //       Los árboles chocan solo con el tronco; arbustos y hierbas se atraviesan y las técnicas los rompen (a veces
   //       sueltan un objeto, como las rocas; ver PROP_BREAK en js/game.js).
-  //     · Rocas (grande y mediana), Setas, Troncos caídos y Paredes (bloques de hierba con su pared de tierra, en forma
-  //       de I, L, T o cruz): rocas, decoración y estructuras. Rocas, troncos y paredes chocan; la roca mediana y las
-  //       setas se rompen.
-  //   - Proporciones (de las baldosas, contando lo que ocupa cada dibujo): ~70 % de terreno libre (hierba, hierba oscura,
-  //     caminos y manchas), ~20 % de árboles, arbustos y hierbas, ~10 % de rocas, decoración y estructuras. Se ajustan
-  //     con KONOHA.veg y KONOHA.deco (medido con muchos sectores: ver SS.Terrain.KONOHA.stats).
-  //   - Sin charcos (no estaban en la lista del usuario); las baldosas de curación, sí, en la rejilla.
-  // Todo cabe dentro de su sector (CP px = 8 x 8 baldosas): cada sector reparte lo suyo sin mirar a los vecinos.
+  //     · Rocas (grande y mediana), Setas y Troncos caídos: rocas y decoración. Rocas y troncos chocan; la roca mediana
+  //       y las setas se rompen.
+  //     La vegetación va en grupos (arboledas, matas de hierba alta, setas y arbustos junto a los árboles), con mucho
+  //     terreno abierto entre ellos (12-12-2026: «la distribución parecida» a un vídeo de referencia del usuario).
+  //   - Charcos (agua, lava y electricidad, como en la versión anterior) y muros (mesetas: cima de hierba, cara de piedra
+  //     de las Paredes y contorno oscuro; no se atraviesan) grandes, de contorno escalonado y formas distintas: se
+  //     reparten por regiones de 2 x 2 sectores (ver grandes), uno de cada como mucho por región.
+  //   - Proporciones (de las baldosas, contando lo que ocupa cada dibujo): se ajustan con KONOHA.veg, .deco, .charco y
+  //     .muro (medido con muchos sectores: ver SS.Terrain.KONOHA.stats). Las baldosas de curación siguen, en la rejilla.
+  // Los elementos caben dentro de su sector (CP px = 8 x 8 baldosas); los charcos y muros, dentro de su región.
   // (El mapa de antes sigue en MAPS, KONOHA_ANTIGUA.)
   // KONOHA_ATLAS (lo escribe tools/pack-konoha.py): por dibujo, t: sus baldosas [ancho, alto]; p: sus partes, cada una
   // con r: su recorte del atlas [x, y, ancho, alto]; o: dónde empieza dentro del dibujo (px desde su izquierda); a: sus
@@ -278,39 +280,35 @@
     voltear: 'x',
     // vegetación: qué parte de las baldosas de cada sector ocupa (rate, por lo que va de lo, sin bosque, a hi, todo
     // bosque) y sus dibujos con su peso (los árboles grandes pesan más en el bosque: wd)
-    // (12-12-2026, «quita objetos, hay muchos»: rate de 0,18 a 0,09 y deco de 0,062 a 0,03; muros de 0,36 a 0,3)
-    veg: { rate: 0.09, lo: 0.55, hi: 2.1, items: [
-      { k: 'arbol-grande', w: 3, wd: 10 }, { k: 'arbol-irregular', w: 3, wd: 8 }, { k: 'arbol-mediano', w: 5, wd: 8 }, { k: 'arbol-pequeno', w: 6, wd: 4 },
-      { k: 'arbusto', n: 6, w: 14, wd: 10 }, { k: 'hierba-alta', w: 10, wd: 7 }, { k: 'hierba-pequena', w: 14, wd: 6 },
+    // (12-12-2026, «quita objetos, hay muchos»: rate de 0,18 a 0,09 y deco de 0,062 a 0,03). Cada dibujo, con
+    // probabilidad junto, va al lado de otro ya puesto (arboledas, setas y arbustos junto a los árboles); los que llevan
+    // mata van en matas de ese número de baldosas seguidas (de min a max), como en el vídeo de referencia del usuario
+    veg: { rate: 0.1, lo: 0.55, hi: 2.1, items: [
+      { k: 'arbol-grande', w: 3, wd: 10, junto: 0.5 }, { k: 'arbol-irregular', w: 3, wd: 8, junto: 0.5 }, { k: 'arbol-mediano', w: 5, wd: 8, junto: 0.55 }, { k: 'arbol-pequeno', w: 6, wd: 4, junto: 0.6 },
+      { k: 'arbusto', n: 6, w: 10, wd: 8, junto: 0.6 }, { k: 'hierba-alta', w: 6, wd: 5, junto: 0.25, mata: [3, 8] }, { k: 'hierba-pequena', w: 8, wd: 4, junto: 0.4, mata: [2, 4] },
     ] },
-    // rocas, decoración y estructuras: igual, sin bosque
-    deco: { rate: 0.03, items: [
-      { k: 'seta', n: 6, w: 22 }, { k: 'roca-mediana', w: 20 }, { k: 'tronco', n: 4, w: 14 }, { k: 'roca-grande', w: 8 },
+    // rocas y decoración: igual, sin bosque
+    deco: { rate: 0.025, items: [
+      { k: 'seta', n: 6, w: 22, junto: 0.7 }, { k: 'roca-mediana', w: 20, junto: 0.4 }, { k: 'tronco', n: 4, w: 14, junto: 0.15 }, { k: 'roca-grande', w: 8, junto: 0.3 },
     ] },
     // pequeñas manchas de tierra: probabilidad por baldosa libre
     mancha: { p: 0.012, n: 8 },
+    // charcos y muros grandes (12-12-2026, a petición del usuario, como en su vídeo de referencia y sus capturas: lagos y
+    // mesetas grandes, de contorno escalonado, con formas distintas): se reparten por regiones de reg x reg sectores, a
+    // margen baldosas o más del borde de la región (así no se juntan los de dos regiones) y con hueco baldosas entre
+    // ellos. Nunca encima de un camino, de una baldosa de curación ni cerca de la aparición
+    grande: { reg: 3, margen: 1, hueco: 2 },
     // charcos (los de la versión anterior: el agua frena, la lava quema y la electricidad acelera; ver ZONES en
-    // js/game.js): probabilidad de uno por sector, su tamaño en baldosas (ancho w, alto h, de min a max) y el peso de cada
-    // tipo. El líquido queda rim px por dentro de sus baldosas, con su borde. Si no cabe (caminos, curación, la zona de
-    // aparición), se prueba más pequeño, hasta min (12-12-2026, «más grandes»: antes, de 2-4 x 2-3)
-    charco: { p: 0.17, w: [4, 7], h: [3, 5], min: [3, 3], rim: 4, tipos: [['water', 2], ['lava', 1], ['elec', 1]] },
-    // muros (a petición del usuario, 12-12-2026, «de este estilo»: los bloques elevados de la versión anterior, con la
-    // cima de hierba y la cara de piedra de sus Paredes): probabilidad de una formación por sector y sus formas, cada una
-    // como unión de rectángulos de baldosas [x, y, ancho, alto] (todos de 2 de alto como mínimo, para que cada columna
-    // tenga cima encima de su cara). W y H: los tamaños que se eligen al azar para las que llevan esas letras (ver muroShape)
-    muro: { p: 0.3, tinte: 'rgba(176,182,58,0.3)', formas: {
-      bloque: (W, H) => [[0, 0, W, H]],
-      largo: (W) => [[0, 0, W + 2, 2]],
-      columna: (W, H) => [[0, 0, 2, H + 1]],
-      ele: (W, H) => [[0, 0, 2, H + 1], [0, H - 1, W + 1, 2]],
-      gamma: (W, H) => [[0, 0, W + 1, 2], [0, 0, 2, H + 1]],
-      te: (W, H) => [[0, 0, W + 2, 2], [(W >> 1), 0, 2, H + 1]],
-      teInvertida: (W, H) => [[(W >> 1), 0, 2, H + 1], [0, H - 1, W + 2, 2]],
-      cruz: () => [[1, 0, 2, 4], [0, 1, 4, 2]],
-      escalera: () => [[2, 0, 3, 4], [1, 2, 2, 2], [0, 3, 2, 2]],
-      u: (W, H) => [[0, 0, 2, H + 1], [W + 1, 0, 2, H + 1], [0, H - 1, W + 3, 2]],
-      libre: null, // (2 o 3 rectángulos al azar, pegados)
-    } },
+    // js/game.js): probabilidad de cada uno de los que se intentan poner por región, tamaño de su recuadro en baldosas
+    // (ancho w y alto h, de min a max; si no cabe, se prueba más pequeño, hasta min) y peso de cada tipo. Su orilla:
+    // rim px por dentro de sus baldosas
+    charco: { p: [0.7, 0.15], w: [6, 11], h: [4, 9], min: [3, 3], rim: 4, tipos: [['water', 2], ['lava', 1], ['elec', 1]] },
+    // muros (a petición del usuario, 12-12-2026: «de este estilo», los bloques elevados de la versión anterior con la
+    // cima de hierba y la cara de piedra de sus Paredes; luego, «más largos en el mapa, con diferentes formas»):
+    // probabilidades, tamaño de su recuadro (como los de los charcos) y sus formas, con su peso (ver formaGrande)
+    muro: { p: [0.9, 0.35], w: [9, 16], h: [4, 8], min: [5, 3], tinte: 'rgba(176,182,58,0.3)', formas: [
+      ['meseta', 4], ['cordillera', 3], ['escalera', 2], ['ele', 1], ['herradura', 1], ['cruz', 1],
+    ] },
     // qué es cada dibujo: si se rompe (brk), si va plano bajo los personajes (flat), su sombra (sw: ancho; 0, ninguna)
     def: {
       'arbol-grande': { sw: 46 }, 'arbol-irregular': { sw: 40 }, 'arbol-mediano': { sw: 30 }, 'arbol-pequeno': { sw: 16 },
@@ -319,27 +317,48 @@
     },
   };
   const kGroup = (k) => k.replace(/-\d+$/, ''); // 'arbusto-3' -> 'arbusto'
-  // Una formación de muro al azar (r: el generador del sector): { forma, w, h, t: sus baldosas [[x, y]...] }, volteada en
-  // horizontal la mitad de las veces; null si no cabe en el sector con 1 baldosa de margen
-  function muroShape(r) {
-    const F = KONOHA.muro.formas, names = Object.keys(F), forma = names[Math.floor(r() * names.length)];
-    const W = 2 + Math.floor(r() * 3), H = 2 + Math.floor(r() * 2);
-    let rects;
-    if (F[forma]) rects = F[forma](W, H);
-    else {
-      rects = [[0, 0, 2 + Math.floor(r() * 2), 2 + Math.floor(r() * 2)]];
-      const n = 1 + Math.floor(r() * 2);
-      for (let k = 0; k < n; k++) { const b = rects[Math.floor(r() * rects.length)], w = 2 + Math.floor(r() * 2), h = 2 + Math.floor(r() * 2); rects.push([b[0] + Math.floor(r() * (b[2] + 1)) - 1, b[1] + Math.floor(r() * (b[3] + 1)) - 1, w, h]); }
+  // Las baldosas de un charco o un muro grande dentro de su recuadro de w x h: [[x, y]...] (r: el generador de su
+  // región). Se hace por columnas (cada una, un tramo seguido de 2 baldosas de alto o más, para que tenga cima encima de
+  // la cara), en tramos de 2 a 4 columnas iguales, así el contorno queda en escalones como los de las capturas:
+  //   meseta: un bloque con escalones arriba y abajo (los charcos también son así); cordillera: una franja larga de 2-3
+  //   de grosor que sube y baja; escalera: una franja más gruesa que baja en diagonal; ele, herradura y cruz: brazos de
+  //   2-3 de grosor. Se voltea en horizontal y en vertical al azar.
+  function formaGrande(r, forma, w, h) {
+    const ri = (a, b) => a + Math.floor(r() * (b - a + 1));
+    const runs = [];
+    for (let x = 0; x < w;) { let n = ri(2, 4); if (w - x - n === 1) n++; n = Math.min(n, w - x); runs.push([x, n]); x += n; }
+    const top = new Array(w).fill(0), bot = new Array(w).fill(h);
+    const col = (x, n, t, b) => { for (let k = x; k < x + n; k++) { top[k] = t; bot[k] = b; } };
+    const arm = ri(2, 3), th = Math.min(ri(2, 3), h - 1);
+    if (forma === 'meseta') {
+      const A = Math.max(1, Math.floor(h * 0.4));
+      let t = ri(0, A), b = h - ri(0, A);
+      for (const [x, n] of runs) {
+        if (r() < 0.75) t = ri(0, A);
+        if (r() < 0.75) b = h - ri(0, A);
+        col(x, n, t, Math.max(b, Math.min(h, t + 2)));
+      }
+    } else if (forma === 'cordillera') {
+      const T = Math.min(h, ri(2, 3));
+      let t = ri(0, h - T);
+      for (const [x, n] of runs) { t = Math.max(0, Math.min(h - T, t + ri(-1, 1))); col(x, n, t, t + Math.min(h - t, T + (r() < 0.3 ? 1 : 0))); }
+    } else if (forma === 'escalera') {
+      const T = Math.min(h, ri(3, 4)), k = runs.length;
+      runs.forEach(([x, n], q) => { const t = k > 1 ? Math.round((q * (h - T)) / (k - 1)) : 0; col(x, n, t, t + T); });
+    } else if (forma === 'ele') {
+      for (const [x, n] of runs) col(x, n, h - th, h);
+      col(0, arm, 0, h);
+    } else if (forma === 'herradura') {
+      for (const [x, n] of runs) col(x, n, h - th, h);
+      col(0, arm, 0, h); col(w - arm, arm, 0, h);
+    } else { // cruz
+      const m = ri(0, h - th), c0 = ri(1, Math.max(1, w - arm - 1));
+      for (const [x, n] of runs) col(x, n, m, m + th);
+      col(c0, arm, 0, h);
     }
-    const S = new Set();
-    for (const [x, y, w, h] of rects) for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) S.add((x + a) + ',' + (y + b));
-    let t = [...S].map((k) => k.split(',').map(Number));
-    const mx = Math.min(...t.map((p) => p[0])), my = Math.min(...t.map((p) => p[1]));
-    t = t.map(([x, y]) => [x - mx + 1, y - my + 1]); // (con 1 de margen)
-    const w = Math.max(...t.map((p) => p[0])) + 2, h = Math.max(...t.map((p) => p[1])) + 2;
-    if (w > KN || h > KN) return null;
-    if (r() < 0.5) t = t.map(([x, y]) => [w - 1 - x, y]);
-    return { forma, w, h, t };
+    const fx = r() < 0.5, fy = r() < 0.5, out = [];
+    for (let x = 0; x < w; x++) for (let y = top[x]; y < bot[x]; y++) out.push([fx ? w - 1 - x : x, fy ? h - 1 - y : y]);
+    return out;
   }
   const fbm = (x, y, s) => 0.68 * SS.PX.vnoise(x, y, s) + 0.32 * SS.PX.vnoise(x * 2.3 + 17.3, y * 2.3 - 9.1, s + 1);
 
@@ -439,7 +458,72 @@
       return out;
     }
 
-    // ---- lo que hay en cada sector: [{ k: dibujo, tx, ty: su baldosa de arriba a la izquierda }] ----
+    // ---- los charcos y muros grandes de una región de reg x reg sectores (cada una se calcula una vez) ----
+    // [{ cat: 'charco' (t: su tipo, número de ZONE_ID) o 'muro' (forma), b: sus baldosas [[tx, ty]...] del mundo, S: las
+    // mismas como 'tx,ty', x0, y0, x1, y1: su recuadro en baldosas (x1, y1 incluidos) }]
+    function grandes(world, rx, ry) {
+      const rc = world._kr || (world._kr = new Map()), key = rx + ',' + ry;
+      if (rc.has(key)) return rc.get(key);
+      const GR = KONOHA.grande, R = GR.reg, N = R * KN, tx0 = rx * N, ty0 = ry * N, o = world.origin, out = [];
+      const r = SS.PX.rng((hash2(rx, ry, world.seed + 861) * 4294967296) >>> 0);
+      // 1 = no puede ir nada grande (camino, cerca de la aparición, baldosa de curación); 2 = ya hay algo grande
+      const occ = new Uint8Array(N * N), n = KT / KC;
+      for (let sy = 0; sy < R; sy++) for (let sx = 0; sx < R; sx++) {
+        const G = ground(world, rx * R + sx, ry * R + sy);
+        for (let j = 0; j < KN; j++) for (let i = 0; i < KN; i++) {
+          let bad = false;
+          for (let b = 0; b < n && !bad; b++) for (let a = 0; a < n; a++) if (G[(j * n + b) * KCN + i * n + a] === 2) { bad = true; break; }
+          if (bad) occ[(sy * KN + j) * N + sx * KN + i] = 1;
+        }
+      }
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        const x = (tx0 + i) * KT + KT / 2, y = (ty0 + j) * KT + KT / 2;
+        if (Math.max(Math.abs(x - o.x), Math.abs(y - o.y)) < CLEAR + KT * 2) occ[j * N + i] = 1;
+      }
+      for (const z of healsIn(world, tx0 * KT, ty0 * KT, (tx0 + N) * KT, (ty0 + N) * KT)) {
+        for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const i = z.tx - tx0 + a, j = z.ty - ty0 + b; if (i >= 0 && j >= 0 && i < N && j < N) occ[j * N + i] = 1; }
+      }
+      const ri = (v) => v[0] + Math.floor(r() * (v[1] - v[0] + 1)), m = GR.margen, gap = GR.hueco;
+      const put = (C, mk) => {
+        let w = ri(C.w), h = ri(C.h);
+        for (let tries = 0; tries < 30; tries++) {
+          // (cada 5 intentos fallidos, 1 baldosa menos por su lado más largo, hasta min)
+          if (tries && tries % 5 === 0) { if (w >= h && w > C.min[0]) w--; else if (h > C.min[1]) h--; else if (w > C.min[0]) w--; }
+          w = Math.min(w, N - 2 * m); h = Math.min(h, N - 2 * m);
+          const q = mk(w, h), i0 = m + Math.floor(r() * (N - 2 * m - w + 1)), j0 = m + Math.floor(r() * (N - 2 * m - h + 1));
+          let ok = true;
+          for (const [a, b] of q.b) {
+            const i = i0 + a, j = j0 + b;
+            if (occ[j * N + i]) { ok = false; break; }
+            for (let dj = -gap; dj <= gap && ok; dj++) for (let di = -gap; di <= gap; di++) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < N && jj < N && occ[jj * N + ii] === 2) { ok = false; break; } }
+            if (!ok) break;
+          }
+          if (!ok) continue;
+          for (const [a, b] of q.b) occ[(j0 + b) * N + i0 + a] = 2;
+          q.b = q.b.map(([a, b]) => [tx0 + i0 + a, ty0 + j0 + b]);
+          q.S = new Set(q.b.map(([x, y]) => x + ',' + y));
+          q.x0 = tx0 + i0; q.y0 = ty0 + j0; q.x1 = q.x0 + w - 1; q.y1 = q.y0 + h - 1;
+          out.push(q);
+          return;
+        }
+      };
+      const pick = (L) => { let tot = 0; for (const [, p] of L) tot += p; let v = r() * tot; for (const [t, p] of L) if ((v -= p) <= 0) return t; return L[0][0]; };
+      // (los charcos, la mitad de las veces de lado: con los escalones a izquierda y derecha)
+      const MU = KONOHA.muro, CH = KONOHA.charco, todo = [];
+      for (const p of MU.p) if (r() < p) { const forma = pick(MU.formas); todo.push(() => put(MU, (w, h) => ({ cat: 'muro', forma, b: formaGrande(r, forma, w, h) }))); }
+      for (const p of CH.p) if (r() < p) {
+        const t = ZN[pick(CH.tipos)], lado = r() < 0.5;
+        todo.push(() => put(CH, (w, h) => ({ cat: 'charco', t, b: lado ? formaGrande(r, 'meseta', h, w).map(([x, y]) => [y, x]) : formaGrande(r, 'meseta', w, h) })));
+      }
+      for (let k = todo.length - 1; k > 0; k--) { const u = Math.floor(r() * (k + 1)); [todo[k], todo[u]] = [todo[u], todo[k]]; }
+      for (const f of todo) f();
+      rc.set(key, out);
+      if (rc.size > 80) rc.delete(rc.keys().next().value);
+      return out;
+    }
+
+    // ---- lo que hay en cada sector: [{ k: dibujo, tx, ty: su baldosa de arriba a la izquierda }] y los charcos y muros
+    // grandes que lo tocan (con 1 baldosa de margen, por sus sombras) ----
     function place(world, cx, cy) {
       const pc = world._kp || (world._kp = new Map()), key = cx + ',' + cy;
       if (pc.has(key)) return pc.get(key);
@@ -467,41 +551,12 @@
         out.push({ k, tx: tx0 + i, ty: ty0 + j, cat });
       };
       const area = (k) => KONOHA_ATLAS[k].t[0] * KONOHA_ATLAS[k].t[1];
-      // un charco: un rectángulo de baldosas libres (3 en occ: así los muros no se le pegan)
-      const C = KONOHA.charco;
-      if (r() < C.p) {
-        let w = C.w[0] + Math.floor(r() * (C.w[1] - C.w[0] + 1)), h = C.h[0] + Math.floor(r() * (C.h[1] - C.h[0] + 1));
-        let tot = 0; for (const [, p] of C.tipos) tot += p;
-        let v = r() * tot, tipo = C.tipos[0][0]; for (const [t, p] of C.tipos) if ((v -= p) <= 0) { tipo = t; break; }
-        for (let tries = 0; tries < 24; tries++) {
-          // (cada 4 intentos fallidos, 1 baldosa menos por su lado más largo)
-          if (tries && tries % 4 === 0) { if (w >= h && w > C.min[0]) w--; else if (h > C.min[1]) h--; else if (w > C.min[0]) w--; }
-          const i = Math.floor(r() * (KN - w + 1)), j = Math.floor(r() * (KN - h + 1));
-          let ok = true;
-          for (let b = 0; b < h && ok; b++) for (let a = 0; a < w; a++) if (occ[(j + b) * KN + i + a]) { ok = false; break; }
-          if (!ok) continue;
-          for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) occ[(j + b) * KN + i + a] = 3;
-          const R = C.rim, X = (tx0 + i) * KT, Y = (ty0 + j) * KT;
-          out.push({ cat: 'charco', t: ZN[tipo], tx: tx0 + i, ty: ty0 + j, w, h, x0: X + R, y0: Y + R, x1: X + w * KT - R, y1: Y + h * KT - R });
-          break;
-        }
-      }
-      // un muro: una formación (muroShape) donde todas sus baldosas estén libres y sin charcos alrededor
-      if (r() < KONOHA.muro.p) {
-        const sh = muroShape(r);
-        for (let tries = 0; sh && tries < 12; tries++) {
-          const i0 = Math.floor(r() * (KN - sh.w + 1)), j0 = Math.floor(r() * (KN - sh.h + 1));
-          let ok = true;
-          for (const [a, b] of sh.t) {
-            if (occ[(j0 + b) * KN + i0 + a]) { ok = false; break; }
-            for (const [da, db] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const ii = i0 + a + da, jj = j0 + b + db; if (ii >= 0 && jj >= 0 && ii < KN && jj < KN && occ[jj * KN + ii] === 3) ok = false; }
-            if (!ok) break;
-          }
-          if (!ok) continue;
-          for (const [a, b] of sh.t) occ[(j0 + b) * KN + i0 + a] = 2;
-          out.push({ cat: 'muro', forma: sh.forma, t: sh.t.map(([a, b]) => [tx0 + i0 + a, ty0 + j0 + b]) });
-          break;
-        }
+      // los charcos (3 en occ) y muros (2) grandes de su región
+      const R = KONOHA.grande.reg;
+      for (const q of grandes(world, Math.floor(cx / R), Math.floor(cy / R))) {
+        if (q.x1 + 1 < tx0 || q.x0 - 1 >= tx0 + KN || q.y1 + 1 < ty0 || q.y0 - 1 >= ty0 + KN) continue;
+        for (const [x, y] of q.b) { const i = x - tx0, j = y - ty0; if (i >= 0 && j >= 0 && i < KN && j < KN) occ[j * KN + i] = q.cat === 'charco' ? 3 : 2; }
+        out.push(q);
       }
       // cuánto bosque hay en cada baldosa y en todo el sector (de 0 a 1)
       const dens = new Float32Array(KN * KN);
@@ -518,25 +573,46 @@
         while (n > 0) {
           let v = r() * tot, it = L.items[0];
           for (let q = 0; q < ws.length; q++) if ((v -= ws[q]) <= 0) { it = L.items[q]; break; }
-          const k = it.n ? it.k + '-' + (1 + Math.floor(r() * it.n)) : it.k, a = area(k);
+          const k = it.n ? it.k + '-' + (1 + Math.floor(r() * it.n)) : it.k, mata = it.mata ? it.mata[0] + Math.floor(r() * (it.mata[1] - it.mata[0] + 1)) : 0, a = mata || area(k);
           // (uno más grande que lo que queda, con probabilidad n / a: así salen las baldosas pedidas de media y, con
           // pocas, los árboles grandes no desaparecen)
           if (a > n && r() > n / a) break;
-          want.push({ k, cat }); n -= a;
+          want.push({ k, cat, junto: it.junto || 0, mata }); n -= a;
         }
       };
       const V = KONOHA.veg, D = KONOHA.deco;
       fillList(V, 'veg', V.rate * KN * KN * (V.lo + (V.hi - V.lo) * fs));
       fillList(D, 'deco', D.rate * KN * KN);
       // se colocan de los más grandes a los más pequeños, cada uno en una baldosa al azar donde quepa (la vegetación,
-      // mejor donde hay más bosque)
+      // mejor donde hay más bosque) o, con probabilidad junto, al lado de uno ya puesto (a 0 o 1 baldosa de él); las
+      // matas, baldosa a baldosa desde la primera, cada una pegada a otra de la mata
       want.sort((p, q) => area(q.k) - area(p.k));
+      const placed = [], near = () => placed[Math.floor(r() * placed.length)];
       for (const it of want) {
-        const [w, h] = KONOHA_ATLAS[it.k].t;
+        const [w, h] = KONOHA_ATLAS[it.k].t, join = placed.length && r() < it.junto;
+        if (it.mata) {
+          let seed = null;
+          for (let tries = 0; tries < 24 && !seed; tries++) {
+            let i, j;
+            if (join && tries < 12) { const a = near(); i = a[0] - 1 + Math.floor(r() * (a[2] + 2)); j = a[1] - 1 + Math.floor(r() * (a[3] + 2)); }
+            else { i = Math.floor(r() * KN); j = Math.floor(r() * KN); if (it.cat === 'veg' && r() > 0.3 + 0.7 * dens[j * KN + i]) continue; }
+            if (i >= 0 && j >= 0 && i < KN && j < KN && !occ[j * KN + i]) seed = [i, j];
+          }
+          if (!seed) continue;
+          const front = [seed];
+          for (let left = it.mata; left > 0 && front.length;) {
+            const [i, j] = front.splice(Math.floor(r() * front.length), 1)[0];
+            if (i < 0 || j < 0 || i >= KN || j >= KN || occ[j * KN + i]) continue;
+            put(it.k, i, j, it.cat); placed.push([i, j, 1, 1]); left--;
+            front.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]);
+          }
+          continue;
+        }
         for (let tries = 0; tries < 24; tries++) {
-          const i = Math.floor(r() * (KN - w + 1)), j = Math.floor(r() * (KN - h + 1));
-          if (it.cat === 'veg' && r() > 0.3 + 0.7 * dens[(j + h - 1) * KN + i]) continue;
-          if (fits(it.k, i, j)) { put(it.k, i, j, it.cat); break; }
+          let i, j;
+          if (join && tries < 16) { const a = near(); i = a[0] - w - 1 + Math.floor(r() * (a[2] + w + 3)); j = a[1] - h - 1 + Math.floor(r() * (a[3] + h + 3)); }
+          else { i = Math.floor(r() * (KN - w + 1)); j = Math.floor(r() * (KN - h + 1)); if (it.cat === 'veg' && r() > 0.3 + 0.7 * dens[(j + h - 1) * KN + i]) continue; }
+          if (fits(it.k, i, j)) { put(it.k, i, j, it.cat); placed.push([i, j, w, h]); break; }
         }
       }
       const order = [];
@@ -562,8 +638,8 @@
     // casillas de TC px del sector: los charcos y las baldosas de curación (zone) y los muros (solid: como las mesetas
     // de antes, no se atraviesan andando y paran los proyectiles; ver solidAt en js/world.js)
     function cells(world, cx, cy) {
-      const x0 = cx * CP, y0 = cy * CP, P = place(world, cx, cy), zs = healsIn(world, x0, y0, x0 + CP, y0 + CP).concat(P.filter((q) => q.cat === 'charco'));
-      const ms = P.filter((q) => q.cat === 'muro');
+      const x0 = cx * CP, y0 = cy * CP, P = place(world, cx, cy), zs = healsIn(world, x0, y0, x0 + CP, y0 + CP);
+      const ms = P.filter((q) => q.cat === 'muro'), cs = P.filter((q) => q.cat === 'charco');
       let zone = null, solid = null;
       if (zs.length) {
         zone = new Uint8Array(TN * TN);
@@ -572,36 +648,62 @@
           for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) zone[j * TN + i] = z.t;
         }
       }
+      const n = KT / TC;
+      if (cs.length) {
+        zone = zone || new Uint8Array(TN * TN);
+        // (cada baldosa del charco, sin su orilla: rim px por los lados en los que ya no sigue el charco)
+        const Rc = Math.round(KONOHA.charco.rim / TC);
+        for (const q of cs) for (const [tx, ty] of q.b) {
+          const i0 = (tx - cx * KN) * n, j0 = (ty - cy * KN) * n;
+          if (i0 < 0 || j0 < 0 || i0 >= TN || j0 >= TN) continue;
+          const hs = (a, b) => q.S.has(tx + a + ',' + (ty + b));
+          const a0 = hs(-1, 0) ? 0 : Rc, a1 = n - (hs(1, 0) ? 0 : Rc), b0 = hs(0, -1) ? 0 : Rc, b1 = n - (hs(0, 1) ? 0 : Rc);
+          for (let j = b0; j < b1; j++) for (let i = a0; i < a1; i++) zone[(j0 + j) * TN + i0 + i] = q.t;
+        }
+      }
       if (ms.length) {
         solid = new Uint8Array(TN * TN);
-        const n = KT / TC;
-        for (const q of ms) for (const [tx, ty] of q.t) { const i0 = (tx - cx * KN) * n, j0 = (ty - cy * KN) * n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) solid[(j0 + j) * TN + i0 + i] = 1; }
+        for (const q of ms) for (const [tx, ty] of q.b) {
+          const i0 = (tx - cx * KN) * n, j0 = (ty - cy * KN) * n;
+          if (i0 < 0 || j0 < 0 || i0 >= TN || j0 >= TN) continue;
+          for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) solid[(j0 + j) * TN + i0 + i] = 1;
+        }
       }
       return { solid, zone };
     }
-    // un charco: sombra alrededor, orilla oscura, el líquido y la sombra de la orilla de arriba sobre él (como los de antes)
+    // un charco (sus baldosas): sombra alrededor, orilla oscura (rim px por dentro de sus baldosas, por los lados en los
+    // que ya no sigue), más clara abajo, el líquido y la sombra de la orilla de arriba sobre él (como los de antes)
     const ORILLA = { [ZN.water]: ['#3a3428', '#5a5040'], [ZN.lava]: ['#2a1410', '#4a2a1e'], [ZN.elec]: ['#1e1636', '#3a2c5c'] };
-    const drawPool = (g, z, P) => {
-      const w = z.x1 - z.x0, h = z.y1 - z.y0, R = 3, O = ORILLA[z.t];
-      g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(z.x0 - R - 1, z.y0 - R, w + 2 * R + 2, h + 2 * R + 2);
-      g.fillStyle = O[0]; g.fillRect(z.x0 - R, z.y0 - R, w + 2 * R, h + 2 * R);
-      g.fillStyle = O[1]; g.fillRect(z.x0 - R, z.y0 + h, w + 2 * R, R);
-      g.fillStyle = P[z.t]; g.fillRect(z.x0, z.y0, w, h);
-      g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(z.x0, z.y0, w, 3);
+    const drawPool = (g, q, P) => {
+      const R = KONOHA.charco.rim, O = ORILLA[q.t], has = (x, y) => q.S.has(x + ',' + y);
+      const union = (f) => { g.beginPath(); for (const [x, y] of q.b) f(x * KT, y * KT, x, y); g.fill(); };
+      g.fillStyle = 'rgba(0,0,0,0.22)'; union((X, Y) => g.rect(X - 1, Y + 1, KT + 2, KT + 2));
+      g.fillStyle = O[0]; union((X, Y) => g.rect(X, Y, KT, KT));
+      g.fillStyle = O[1];
+      for (const [x, y] of q.b) if (!has(x, y + 1)) g.fillRect(x * KT, y * KT + KT - R, KT, R);
+      g.fillStyle = P[q.t];
+      union((X, Y, x, y) => { const a = has(x - 1, y) ? 0 : R, b = has(x, y - 1) ? 0 : R; g.rect(X + a, Y + b, KT - a - (has(x + 1, y) ? 0 : R), KT - b - (has(x, y + 1) ? 0 : R)); });
+      // (los rincones de dentro: la esquina de la orilla que queda entre dos lados del charco)
+      g.fillStyle = O[0];
+      for (const [x, y] of q.b) for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        if (has(x + dx, y) && has(x, y + dy) && !has(x + dx, y + dy)) g.fillRect(x * KT + (dx > 0 ? KT - R : 0), y * KT + (dy > 0 ? KT - R : 0), R, R);
+      }
+      g.fillStyle = 'rgba(0,0,0,0.28)';
+      for (const [x, y] of q.b) if (!has(x, y - 1)) { const a = has(x - 1, y) ? 0 : R; g.fillRect(x * KT + a, y * KT + R, KT - a - (has(x + 1, y) ? 0 : R), 3); }
     };
     // un muro: cada baldosa es cima (la hierba de las Paredes) o, si debajo ya no hay muro, cara (su pared de piedra, una
     // baldosa de alto, con el borde de hierba que cuelga arriba y el contorno abajo); contorno oscuro por fuera y entre
     // una cara y la cima de al lado; sombra en el suelo bajo las caras
     const drawMuro = (g, q, P) => {
-      const S = new Set(q.t.map(([x, y]) => x + ',' + y)), has = (x, y) => S.has(x + ',' + y), face = (x, y) => has(x, y) && !has(x, y + 1);
+      const has = (x, y) => q.S.has(x + ',' + y), face = (x, y) => has(x, y) && !has(x, y + 1);
       g.fillStyle = 'rgba(0,0,0,0.22)';
-      for (const [x, y] of q.t) if (face(x, y)) g.fillRect(x * KT + 2, (y + 1) * KT, KT, 5);
-      for (const [x, y] of q.t) { g.fillStyle = face(x, y) ? P.cara : P.cima; g.fillRect(x * KT, y * KT, KT, KT); }
+      for (const [x, y] of q.b) if (face(x, y)) g.fillRect(x * KT + 2, (y + 1) * KT, KT, 5);
+      for (const [x, y] of q.b) { g.fillStyle = face(x, y) ? P.cara : P.cima; g.fillRect(x * KT, y * KT, KT, KT); }
       // (un brillo en el borde de arriba de la cima, que se lea como elevada)
       g.fillStyle = 'rgba(236,244,150,0.45)';
-      for (const [x, y] of q.t) if (!has(x, y - 1) && !face(x, y)) g.fillRect(x * KT, y * KT + 2, KT, 2);
+      for (const [x, y] of q.b) if (!has(x, y - 1) && !face(x, y)) g.fillRect(x * KT, y * KT + 2, KT, 2);
       g.fillStyle = '#16200f';
-      for (const [x, y] of q.t) {
+      for (const [x, y] of q.b) {
         const X = x * KT, Y = y * KT, f = face(x, y);
         if (!has(x, y - 1)) g.fillRect(X, Y, KT, 2);
         if (!has(x - 1, y) || (f && !face(x - 1, y))) g.fillRect(X, Y, 2, KT);
@@ -680,8 +782,12 @@
     let path = 0, dark = 0;
     for (let cy = 0; cy < n; cy++) for (let cx = 0; cx < n; cx++) {
       for (const q of B.place(W, cx, cy)) {
-        const a = q.cat === 'muro' ? q.t.length : q.cat === 'charco' ? q.w * q.h : KONOHA_ATLAS[q.k].t[0] * KONOHA_ATLAS[q.k].t[1];
-        c[q.cat] += a; const g = q.cat === 'muro' ? 'muro-' + q.forma : q.cat === 'charco' ? 'charco-' + SS.Terrain.ZONE_ID[q.t] : kGroup(q.k); per[g] = (per[g] || 0) + 1;
+        const big = q.cat === 'muro' || q.cat === 'charco';
+        const a = big ? q.b.filter(([x, y]) => Math.floor(x / KN) === cx && Math.floor(y / KN) === cy).length : KONOHA_ATLAS[q.k].t[0] * KONOHA_ATLAS[q.k].t[1];
+        c[q.cat] += a;
+        const g = q.cat === 'muro' ? 'muro-' + q.forma : q.cat === 'charco' ? 'charco-' + SS.Terrain.ZONE_ID[q.t] : kGroup(q.k);
+        // (los grandes, una vez: en el sector de su esquina de arriba a la izquierda)
+        if (!big || (Math.floor(q.x0 / KN) === cx && Math.floor(q.y0 / KN) === cy)) per[g] = (per[g] || 0) + 1;
       }
       for (const v of W._kg.get(cx + ',' + cy)) { if (v === 2) path++; else if (v === 1) dark++; }
     }
