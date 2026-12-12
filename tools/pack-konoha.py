@@ -533,13 +533,12 @@ def pino():
     return out
 
 
-# La hierba de campo (la segunda del usuario): su mata, tal cual (en su imagen va sobre negro con un halo: solo lo
-# verde y su contorno oscuro, que ya trae), a 1 px del juego por píxel, como los árboles y el suelo (sus píxeles son más
-# finos que los de la primera: ampliada x PIXEL_K salía de más de dos baldosas de ancho y el campo quedaba a rayas):
-# unos 37 x 17 px. Dos por dibujo, una justo por detrás (encima: su alto más arriba; js/terrain.js mece cada una por su
-# lado, KONOHA.def swayP) y corrida CAMPO_PASO px a la derecha, volteada: con una por baldosa (js/terrain.js), el campo
-# queda lleno de matas en dos filas por baldosa. hierba-campo-2: el mismo, volteado, para que no se repita igual
-CAMPO_PASO = 16
+# La hierba de campo (la segunda del usuario): su mata (en su imagen va sobre negro con un halo: solo lo verde y su
+# contorno oscuro, que ya trae), a x CAMPO_K: unos 74 x 34 px. Hasta el 12-12-2026 por la tarde iba a 1 px del juego por
+# píxel (37 x 17), dos por dibujo y un dibujo por baldosa; Sergio: «haz que la hierba sea más grande, aumenta su
+# tamaño»: a x2 (sus píxeles, de 2 px, como los del pino y la roca), una mata por dibujo y un dibujo en una baldosa sí y
+# otra no, al tresbolillo (js/terrain.js, campo): el mismo campo de antes, al doble. hierba-campo-2: la misma, volteada
+CAMPO_K = 2
 
 
 def hierba_campo():
@@ -551,11 +550,9 @@ def hierba_campo():
     c = c.astype(np.uint8).copy()
     c[..., 3] = np.where(m, 255, 0)
     una = Image.fromarray(c, 'RGBA')
-    im = Image.new('RGBA', (una.width + CAMPO_PASO, 2 * una.height))
-    im.alpha_composite(una.transpose(Image.FLIP_LEFT_RIGHT), (CAMPO_PASO, 0))
-    im.alpha_composite(una, (0, una.height))
-    print('hierba de campo: mata de', una.size, '(swayP en js/terrain.js: su alto)')
-    return im
+    una = una.resize((una.width * CAMPO_K, una.height * CAMPO_K), Image.NEAREST)
+    print('hierba de campo: mata de', una.size)
+    return una
 
 
 # 12-12-2026 (Sergio: «cambia el color tierra y ponlo de color arena de playa, es decir beige»): la tierra se queda con
