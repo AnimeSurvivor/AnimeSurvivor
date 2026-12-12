@@ -163,7 +163,11 @@
   // posición (el centro del suelo que pisa). El de antes (madera con flejes dorados, 18-11-2026) está en
   // _retirado/cofre-madera/; el anterior (escamas de dragón con vetas de lava, que abría la tapa), en
   // _retirado/cofre-escamas-dragon/, y los primeros (dibujados por código), en _retirado/cofres-pixel-codigo/.
-  const CHEST = { img: new Image(), cell: 45, k: 1.7, ax: 22, ay: 35, squash: 0.07, hop: 0.13, lift: 5, fade: 0.16, smoke: [11, 1.15] };
+  // Desde el 12-12-2026 por la tarde (Sergio: «cambia los cofres por estos y los baúles por estos, los baúles son más
+  // grandes»), el suyo: un cofre de frente, de madera con la tapa, los cantos y la cerradura de oro (original en
+  // assets/pickups/src/cofre-dorado.png; assets/pickups/cofre.png: 61 x 50 en una celda de 63, con tools/pack-cofres.py,
+  // que escribe cell, ax y ay), de ~28 px del juego de ancho (k). El de arriba, en assets/pickups/src/anterior/.
+  const CHEST = { img: new Image(), cell: 63, k: 61 / 28, ax: 31.5, ay: 59, squash: 0.07, hop: 0.13, lift: 5, fade: 0.16, smoke: [11, 1.15] };
   CHEST.img.src = 'assets/pickups/cofre.png';
   // Cofres generados con el mapa (21-11-2026; antes salían cada 16-24 s cerca del personaje): el terreno se reparte en
   // casillas de grid px y cada una tiene un cofre con probabilidad chance, en un sitio al azar a más de edge px de sus
@@ -199,7 +203,11 @@
   // el progreso encima, un contorno rojo que se enciende y un temblor que crece. Al abrirse: lo de un cofre normal de su
   // tipo. Hasta el 01-12-2026 traía también siempre un ticket de invocación y a veces (un 20 %) un lote de 10. Se rompe
   // como el normal (squash, hop, lift, fade; smoke: altura y tamaño del humo).
-  const VAULT = { img: new Image(), cell: 164, k: 4.2, ax: 82, ay: 140, hold: 3, reach: 12, drain: 2, rx: 17, ry: 8,
+  // Desde el 12-12-2026 por la tarde, el de Sergio (sus «baúles, más grandes»; ver CHEST): un baúl de madera naranja con
+  // flejes, esquinas y cerradura de hierro (original en assets/pickups/src/cofre-baul.png; assets/pickups/cofre-maldito.png:
+  // sus píxeles, 35 x 25 en una celda de 37, con tools/pack-cofres.py), de ~44 px del juego de ancho (k; su elipse, rx,
+  // algo más ancha). El de arriba, en assets/pickups/src/anterior/.
+  const VAULT = { img: new Image(), cell: 37, k: 35 / 44, ax: 18.5, ay: 34, hold: 3, reach: 12, drain: 2, rx: 19, ry: 8,
     grid: 960, chance: 0.6, edge: 110, clear: 220, gap: 90, squash: 0.09, hop: 0.16, lift: 6, fade: 0.2, smoke: [17, 1.7] };
   VAULT.img.src = 'assets/pickups/cofre-maldito.png';
   // Aura del Manto del Kyubi (habilidad especial, ver SS.SPECIALS y drawAura), en fracciones de la altura del personaje
@@ -3857,7 +3865,7 @@
         // también chocan con edificios, objetos y cofres: sirven de cobertura
         const gy = q.y + (q.h || 13);
         if (this.world.solidAt(q.x, gy)) { this.choque(q.x, q.vy > 0 ? gy : q.y, q.color || (q.tipo && SS.TIPOS && SS.TIPOS[q.tipo] ? SS.TIPOS[q.tipo].color : null) || '#ff8a5a'); end(i, q); continue; }
-        if (this.chests.some((c) => Math.abs(c.x - q.x) < 11 && Math.abs(c.y - 4 - gy) < 8) || this.vaults.some((v) => Math.abs(v.x - q.x) < 18 && Math.abs(v.y - 5 - gy) < 10)) { end(i, q); continue; }
+        if (this.chests.some((c) => Math.abs(c.x - q.x) < 12 && Math.abs(c.y - 4 - gy) < 8) || this.vaults.some((v) => Math.abs(v.x - q.x) < 20 && Math.abs(v.y - 5 - gy) < 10)) { end(i, q); continue; }
         // (q.tipo: el de quien lo lanzó. Si el golpe le saca de una grieta, la lista de proyectiles ya es otra, vacía: se
         // para aquí; antes seguía recorriendo la vieja con los índices de la nueva y la partida se quedaba colgada)
         if (Math.hypot(P.x - q.x, P.y - 10 - q.y) < q.r + 5) { const L = this.eproj; this.hurtPlayer(q.dmg, q.tipo); if (this.eproj !== L) return; end(i, q); }
