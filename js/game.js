@@ -695,7 +695,10 @@
       // Aura de maestro (Maestría, 10-12-2026; ver js/data/maestria.js y drawMaeAura): si el personaje la tiene (en el
       // Desafío semanal, no: va prestado)
       this.maeAura = !R && !!(SS.Save && SS.Save.maeHas && SS.Save.maeHas(cfg.charId, 'aura'));
-      const T0 = R ? SS.TERRAINS[R.mapa] || SS.TERRAINS[0] : SS.TERRAINS[0];
+      // (con ?mapa=<id> en la dirección, una partida de prueba de ese mapa: empieza en él y no cambia; ver SS.MAPA_PRUEBA en
+      // js/data/levels.js. No en el Desafío semanal)
+      this.mapaPrueba = !R && SS.MAPA_PRUEBA > 0;
+      const T0 = R ? SS.TERRAINS[R.mapa] || SS.TERRAINS[0] : this.mapaPrueba ? SS.TERRAINS[SS.MAPA_PRUEBA] : SS.TERRAINS[0];
       const pre = !R && nextRun && nextRun.biome === T0.biome ? nextRun : null; if (!R) nextRun = null;
       this.seed = R ? R.seed : pre ? pre.seed : (Math.random() * 1e9) | 0;
       this.world = this.mainWorld = pre ? pre.world : new SS.World(T0.biome, this.seed, { origin: { x: 0, y: 30 } });
@@ -1619,9 +1622,9 @@
         const mb = Math.floor(t / MAP_BOSS.every); if (mb > this.mapBossMark) { this.mapBossMark = mb; if (!this.boss) this.callMapBoss(); }
       }
       // cada 5 minutos: cambia el terreno (con su aviso)
-      // (en el Desafío semanal, no: toda la partida en el mapa de la semana)
+      // (en el Desafío semanal, no: toda la partida en el mapa de la semana; ni en la partida de prueba de un mapa)
       const mk = Math.floor(t / 300);
-      if (mk > this.mark && t < FINAL_T && !this.reto) {
+      if (mk > this.mark && t < FINAL_T && !this.reto && !this.mapaPrueba) {
         this.mark = mk;
         // (si es el mismo terreno, no cambia: desde el 09-12-2026 solo hay uno, sin mapa)
         const n = Math.min(mk, SS.TERRAINS.length - 1);
@@ -1753,6 +1756,8 @@
       const sub = n === 'final' ? 'Minuto 30 · Batalla final' : (n ? n * 5 + ' minutos · ' : '') + 'Terreno ' + (n + 1) + ' de ' + SS.TERRAINS.length;
       // (en el Desafío semanal, al empezar: su mapa y, debajo, el clima y la regla de la semana)
       if (this.reto && n !== 'final') { this.cfg.ui.terrainPop(this.terrainDef.name, 'Desafío semanal · ' + (this.clima ? this.clima.name + ' · ' : '') + (this.regla.name || ''), this.terrainDef.color || '#ffd84a'); return; }
+      // (en la partida de prueba de un mapa: su nombre y «Mapa de prueba»)
+      if (this.mapaPrueba && n !== 'final') { this.cfg.ui.terrainPop(this.terrainDef.name, 'Mapa de prueba', this.terrainDef.color || '#ffd84a'); return; }
       this.cfg.ui.terrainPop(T.name, sub, T.color || '#ffd84a');
     }
     // Deja preparados (decodificados) los dibujos de los objetos del próximo terreno, uno por paso: en los 30 s antes del
@@ -1763,7 +1768,7 @@
       if (!SS.World.warmSprites || this.inRift) return;
       const next = Math.floor(this.time / 300) + 1;
       // (en el Desafío semanal no cambia: el siguiente es el mismo, hasta la Arena Final)
-      const T = this.portal ? SS.RIFT_TERRAIN : next * 300 - this.time > 30 ? this.terrainDef : next >= SS.TERRAINS.length ? SS.FINAL_TERRAIN : this.reto ? this.terrainDef : SS.TERRAINS[next];
+      const T = this.portal ? SS.RIFT_TERRAIN : next * 300 - this.time > 30 ? this.terrainDef : next >= SS.TERRAINS.length ? SS.FINAL_TERRAIN : this.reto || this.mapaPrueba ? this.terrainDef : SS.TERRAINS[next];
       if (!T || !T.biome) return;
       SS.World.warmSprites(T.biome, 1);
     }
@@ -5215,7 +5220,7 @@
   // prepareNext(ms): sigue preparando durante unos ms (al menos un sector); devuelve true cuando está todo hecho
   let nextRun = null;
   Game.prepareNext = (ms) => {
-    const T0 = SS.TERRAINS[0];
+    const T0 = SS.TERRAINS[SS.MAPA_PRUEBA > 0 ? SS.MAPA_PRUEBA : 0]; // (o el de la partida de prueba de un mapa)
     if (!nextRun || nextRun.biome !== T0.biome) {
       if (SS.Terrain && SS.Terrain.ready && !SS.Terrain.ready(T0.biome)) return false; // (sus imágenes, aún descargándose)
       const seed = (Math.random() * 1e9) | 0, world = new SS.World(T0.biome, seed, { origin: { x: 0, y: 30 } });
