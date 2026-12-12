@@ -21,10 +21,11 @@ y brillo, en HSV; el tono, al del mapa de antes tal cual). Por partes:
   Marineford (12-12-2026 por la noche, Sergio: «quiero cambiar Wano Kuni por Marineford», con dos imágenes de
   Marineford) no tenía mapa de antes: todos sus colores son FIJOS, sacados de esas imágenes (la explanada de piedra
   clara gris azulada, las murallas blancas, los árboles verde oscuro de la isla).
-  La Grieta Dimensional y la Arena Final (12-12-2026 por la noche, Sergio: «vamos a cambiar también los mapas de la
-  grieta y también del final igual que los otros mapas»): tampoco tenían árboles ni hierba de los que sacar un cambio,
-  solo su suelo; sus colores también son FIJOS, sacados de su suelo de antes (la Grieta, morado oscuro con grietas de
-  luz violeta; la Arena, mármol crema con vetas doradas).
+  La Grieta Dimensional (12-12-2026 por la noche, Sergio: «vamos a cambiar también los mapas de la grieta y también del
+  final igual que los otros mapas»): no tenía árboles ni hierba de los que sacar un cambio; sus colores también son
+  FIJOS: primero, sacados de su suelo de antes (morado oscuro con grietas de luz violeta); luego, a petición suya («la
+  grieta hazla de otro color»), rojo carmesí (Claude: distinto del morado y de los demás mapas). (La Arena Final tuvo
+  un rato el diseño de Konoha, en mármol crema y dorado; Sergio pidió dejarla como estaba antes.)
 Deja en assets/terrain/<mapa>/: hierba.png (el suelo, 256 x 256, como el de Konoha) y elementos.png (el atlas de
 Konoha, con las mismas casillas: KONOHA_ATLAS), y en js/terrain.js, entre las marcas <paletas-mapas>, los colores que
 el juego pinta él mismo (PALETAS: el fondo mientras carga, el tinte y el borde de luz de la cima de los muros y su
@@ -45,7 +46,7 @@ from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 TER = os.path.join(ROOT, 'assets', 'terrain')
 JS = os.path.join(ROOT, 'js', 'terrain.js')
-MAPAS = ['marineford', 'namek', 'shibuya', 'palacio', 'continente', 'grieta', 'arena']
+MAPAS = ['marineford', 'namek', 'shibuya', 'palacio', 'continente', 'grieta']
 # Partes con un color fijo (no sacado de su dibujo de antes): mapa -> parte (suelo, hojas, hierba; arbol: solo los
 # árboles grandes; tronco: los de los árboles y pinos; piedra: la de cada dibujo) -> (tono, saturación, brillo) de
 # destino para el color medio de esa parte (de lo verde; del tronco y de la piedra, lo que no es verde) en el dibujo de
@@ -57,18 +58,15 @@ MAPAS = ['marineford', 'namek', 'shibuya', 'palacio', 'continente', 'grieta', 'a
 #   Palacio Negro: con su cambio, todo salía casi negro (su suelo de antes era muy oscuro, pero con manchas moradas
 #   claras, y sus árboles, de un morado más claro que el suelo): el suelo, algo más claro, y los árboles, los pinos y
 #   la hierba, de un morado más claro que el suelo, como sus árboles de antes, para que se vean.
-#   Grieta Dimensional: suelo morado oscuro y más saturado que el del Palacio (como el suyo de antes); árboles, pinos y
-#   hierba del violeta claro de sus grietas de luz; troncos, piedra y muros, morado oscuro.
-#   Arena Final: suelo de mármol crema; árboles y hierba dorados, como sus vetas (con sus tonos más juntos: si no, las
-#   puntas salían rojas, de otoño); rocas y muros de mármol blanco, con la cima crema (con el cambio del suelo salía
-#   rosa); las manchas del suelo, de un crema más oscuro (con las de Konoha salían grises).
+#   Grieta Dimensional: rojo carmesí, como un cielo de otra dimensión (antes, morada): suelo rojo oscuro; árboles,
+#   pinos y hierba de un escarlata más claro; troncos, piedra y muros, rojo muy oscuro (hojas, hierba y piedra, con sus
+#   tonos más juntos: si no, parte de la piedra salía verdosa); la cima de los muros, roja (con el cambio del suelo
+#   salía rosa).
 FIJOS = {
     'marineford': {'suelo': (0.58, 0.12, 0.72), 'hojas': (0.40, 0.55, 0.47), 'hierba': (0.38, 0.62, 0.25), 'piedra': (0.59, 0.09, 0.66), 'contorno': (22, 30, 44)},
     'palacio': {'suelo': (0.749, 0.36, 0.19), 'hojas': (0.79, 0.36, 0.44), 'hierba': (0.77, 0.30, 0.34)},
-    'grieta': {'suelo': (0.76, 0.74, 0.32), 'hojas': (0.84, 0.55, 0.62), 'hierba': (0.81, 0.60, 0.50), 'tronco': (0.78, 0.40, 0.30),
-               'piedra': (0.72, 0.35, 0.36), 'contorno': (14, 6, 26)},
-    'arena': {'suelo': (0.09, 0.16, 0.90), 'hojas': (0.13, 0.62, 0.82, 0.45), 'hierba': (0.135, 0.58, 0.82, 0.45), 'piedra': (0.10, 0.10, 0.92),
-              'contorno': (84, 58, 22), 'tinte': (255, 244, 222), 'borde': (255, 251, 238), 'tonos': ('#ece0cc', '#dccab0')},
+    'grieta': {'suelo': (0.985, 0.74, 0.36), 'hojas': (0.015, 0.78, 0.82, 0.3), 'hierba': (0.02, 0.76, 0.80, 0.3), 'tronco': (0.98, 0.35, 0.22),
+               'piedra': (0.99, 0.30, 0.32, 0.3), 'contorno': (26, 4, 8), 'tinte': (206, 62, 58), 'borde': (244, 150, 136)},
 }
 # Lo que se pinta en el juego con colores de Konoha (ver KONOHA.muro en js/terrain.js): tinte y borde de luz de la cima
 # de los muros (con su opacidad) y su contorno
