@@ -123,16 +123,21 @@
   //   name, tag: qué mejora (en la carta, «Técnica pasiva · Movilidad») · color: el de su carta · s: lo que suma
   //   (spd: +% velocidad de movimiento · dmgIn: −% daño recibido, después de la armadura y de la tabla de tipos, con la
   //   Arena de Gaara · matk: +% Ataque Mágico · atk: +% Ataque) · fmt(v): cómo se escribe · desc: qué hace ·
-  //   icon: su icono (j_<id>, pixel art de Claude en js/sprites/icons.js, provisional hasta que tengan diseño)
+  //   icon: su icono con diseño (j_<id>; 12-12-2026, diseños del usuario: el puño rojo con flechas de Frenesí, el escudo
+  //   azul de Robustez, el libro morado con su flecha de Concentración y la zapatilla alada de Impulso), a 128 px en
+  //   assets/attacks/<id>/icono.png, como el de las demás técnicas (original en assets/attacks/<id>/src/; misma
+  //   reducción que tools/pack-icons.ps1). El pixel art de Claude (j_<id> en js/sprites/icons.js) solo se ve en un
+  //   lienzo mientras carga
+  const TICON = (id) => 'assets/attacks/' + id + '/icono.png';
   const sgn = (v, neg) => (neg ? '−' : '+') + Math.round(v * 100) + '%';
   SS.TEC_PASIVAS = {
-    impulso: { name: 'Impulso', tag: 'Movilidad', color: '#3ecf5a', s: { spd: 0.05 }, fmt: (v) => sgn(v.spd) + ' de velocidad de movimiento',
+    impulso: { name: 'Impulso', tag: 'Movilidad', color: '#3ecf5a', icon: TICON('impulso'), s: { spd: 0.05 }, fmt: (v) => sgn(v.spd) + ' de velocidad de movimiento',
       desc: 'Aumenta la velocidad de movimiento del personaje, permitiéndole desplazarse y esquivar enemigos con mayor facilidad.' },
-    robustez: { name: 'Robustez', tag: 'Resistencia', color: '#3a8dff', s: { dmgIn: 0.04 }, fmt: (v) => sgn(v.dmgIn, true) + ' de daño recibido',
+    robustez: { name: 'Robustez', tag: 'Resistencia', color: '#3a8dff', icon: TICON('robustez'), s: { dmgIn: 0.04 }, fmt: (v) => sgn(v.dmgIn, true) + ' de daño recibido',
       desc: 'Fortalece la resistencia del personaje, reduciendo porcentualmente el daño recibido por cualquier ataque enemigo.' },
-    concentracion: { name: 'Concentración', tag: 'Potencia mágica', color: '#a24dff', s: { matk: 0.07 }, fmt: (v) => sgn(v.matk) + ' de Ataque Mágico',
+    concentracion: { name: 'Concentración', tag: 'Potencia mágica', color: '#a24dff', icon: TICON('concentracion'), s: { matk: 0.07 }, fmt: (v) => sgn(v.matk) + ' de Ataque Mágico',
       desc: 'Permite al personaje concentrar su energía interior, aumentando la potencia de todas sus técnicas de categoría Mágica.' },
-    frenesi: { name: 'Frenesí', tag: 'Potencia física', color: '#e8323a', s: { atk: 0.07 }, fmt: (v) => sgn(v.atk) + ' de Ataque',
+    frenesi: { name: 'Frenesí', tag: 'Potencia física', color: '#e8323a', icon: TICON('frenesi'), s: { atk: 0.07 }, fmt: (v) => sgn(v.atk) + ' de Ataque',
       desc: 'Desata la fuerza corporal y el instinto de combate del personaje, aumentando la potencia de todas sus técnicas de categoría Física.' },
   };
   SS.TEC_PASIVA_MAX = 5;
