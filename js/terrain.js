@@ -266,7 +266,7 @@
   // (0, ninguna). Las paredes en forma de L, T o cruz van en varias partes (una por cada brazo con su propio borde de
   // abajo) para que un personaje delante de un brazo y detrás de otro se vea bien.
   // <atlas-konoha>
-  const KONOHA_ATLAS = {"arbol-grande":{"t":[3,3],"p":[{"r":[0,0,96,96],"o":0,"a":[45,94],"b":[-9,-6,9,2]}]},"arbol-irregular":{"t":[3,3],"p":[{"r":[98,0,96,96],"o":0,"a":[38,94],"b":[-7,-6,7,2]}]},"arbol-mediano":{"t":[2,2],"p":[{"r":[392,0,64,64],"o":0,"a":[29,62],"b":[-5,-6,5,2]}]},"arbol-pequeno":{"t":[1,1],"p":[{"r":[330,164,32,32],"o":0,"a":[15,30],"b":[-3,-6,3,2]}]},"arbusto-1":{"t":[1,1],"p":[{"r":[364,164,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-2":{"t":[1,1],"p":[{"r":[398,164,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-3":{"t":[1,1],"p":[{"r":[432,164,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-4":{"t":[1,1],"p":[{"r":[466,164,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-5":{"t":[1,1],"p":[{"r":[0,198,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-6":{"t":[1,1],"p":[{"r":[34,198,32,32],"o":0,"a":[16,30],"b":0}]},"hierba-alta":{"t":[1,1],"p":[{"r":[68,198,32,32],"o":0,"a":[16,30],"b":0}]},"hierba-pequena":{"t":[1,1],"p":[{"r":[102,198,32,32],"o":0,"a":[16,30],"b":0}]},"mancha-1":{"t":[3,2],"p":[{"r":[196,0,96,64],"o":0,"a":[48,62],"b":0}]},"mancha-2":{"t":[2,2],"p":[{"r":[0,98,64,64],"o":0,"a":[32,62],"b":0}]},"mancha-3":{"t":[2,2],"p":[{"r":[66,98,64,64],"o":0,"a":[32,62],"b":0}]},"mancha-4":{"t":[3,1],"p":[{"r":[388,98,96,32],"o":0,"a":[48,30],"b":0}]},"mancha-5":{"t":[1,1],"p":[{"r":[136,198,32,32],"o":0,"a":[16,30],"b":0}]},"mancha-6":{"t":[2,1],"p":[{"r":[0,164,64,32],"o":0,"a":[32,30],"b":0}]},"mancha-7":{"t":[3,2],"p":[{"r":[294,0,96,64],"o":0,"a":[48,62],"b":0}]},"mancha-8":{"t":[1,1],"p":[{"r":[170,198,32,32],"o":0,"a":[16,30],"b":0}]},"muro-cara":{"t":[5,1],"p":[{"r":[198,98,188,32],"o":0,"a":[94,30],"b":0}]},"roca-grande":{"t":[2,2],"p":[{"r":[132,98,64,64],"o":0,"a":[32,62],"b":[-29,-27,28,1]}]},"roca-mediana":{"t":[1,1],"p":[{"r":[204,198,32,32],"o":0,"a":[16,30],"b":[-13,-11,12,1]}]},"seta-1":{"t":[1,1],"p":[{"r":[238,198,32,32],"o":0,"a":[16,30],"b":0}]},"seta-2":{"t":[1,1],"p":[{"r":[272,198,32,32],"o":0,"a":[16,30],"b":0}]},"seta-3":{"t":[1,1],"p":[{"r":[306,198,32,32],"o":0,"a":[16,30],"b":0}]},"seta-4":{"t":[1,1],"p":[{"r":[340,198,32,32],"o":0,"a":[16,30],"b":0}]},"seta-5":{"t":[1,1],"p":[{"r":[374,198,32,32],"o":0,"a":[16,30],"b":0}]},"seta-6":{"t":[1,1],"p":[{"r":[408,198,32,32],"o":0,"a":[16,30],"b":0}]},"tronco-1":{"t":[2,1],"p":[{"r":[66,164,64,32],"o":0,"a":[32,30],"b":[-29,-12,28,1]}]},"tronco-2":{"t":[2,1],"p":[{"r":[132,164,64,32],"o":0,"a":[32,30],"b":[-23,-13,21,1]}]},"tronco-3":{"t":[2,1],"p":[{"r":[198,164,64,32],"o":0,"a":[32,30],"b":[-25,-13,23,1]}]},"tronco-4":{"t":[2,1],"p":[{"r":[264,164,64,32],"o":0,"a":[32,30],"b":[-26,-13,26,1]}]}};
+  const KONOHA_ATLAS = {"arbol-grande":{"t":[3,3],"p":[{"r":[0,0,96,96],"o":0,"a":[45,94],"b":[-9,-6,9,2]}]},"arbol-irregular":{"t":[3,3],"p":[{"r":[98,0,96,96],"o":0,"a":[38,94],"b":[-7,-6,7,2]}]},"arbol-mediano":{"t":[2,2],"p":[{"r":[392,0,64,64],"o":0,"a":[29,62],"b":[-5,-6,5,2]}]},"arbol-pequeno":{"t":[1,1],"p":[{"r":[330,164,32,32],"o":0,"a":[15,30],"b":[-3,-6,3,2]}]},"arbusto-1":{"t":[1,1],"p":[{"r":[364,164,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-2":{"t":[1,1],"p":[{"r":[398,164,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-3":{"t":[1,1],"p":[{"r":[432,164,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-4":{"t":[1,1],"p":[{"r":[466,164,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-5":{"t":[1,1],"p":[{"r":[0,198,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-6":{"t":[1,1],"p":[{"r":[34,198,32,32],"o":0,"a":[16,30],"b":0}]},"hierba-alta":{"t":[1,1],"p":[{"r":[68,198,32,32],"o":0,"a":[16,30],"b":0}]},"hierba-pequena":{"t":[1,1],"p":[{"r":[102,198,32,32],"o":0,"a":[16,30],"b":0}]},"mancha-1":{"t":[3,2],"p":[{"r":[196,0,96,64],"o":0,"a":[48,62],"b":0}]},"mancha-2":{"t":[2,2],"p":[{"r":[0,98,64,64],"o":0,"a":[32,62],"b":0}]},"mancha-3":{"t":[2,2],"p":[{"r":[66,98,64,64],"o":0,"a":[32,62],"b":0}]},"mancha-4":{"t":[3,1],"p":[{"r":[388,98,96,32],"o":0,"a":[48,30],"b":0}]},"mancha-5":{"t":[1,1],"p":[{"r":[136,198,32,32],"o":0,"a":[16,30],"b":0}]},"mancha-6":{"t":[2,1],"p":[{"r":[0,164,64,32],"o":0,"a":[32,30],"b":0}]},"mancha-7":{"t":[3,2],"p":[{"r":[294,0,96,64],"o":0,"a":[48,62],"b":0}]},"mancha-8":{"t":[1,1],"p":[{"r":[170,198,32,32],"o":0,"a":[16,30],"b":0}]},"muro-cara":{"t":[5,1],"p":[{"r":[198,98,188,32],"o":0,"a":[94,30],"b":0}]},"planta-1":{"t":[1,1],"p":[{"r":[204,198,32,32],"o":0,"a":[16,22],"b":0}]},"planta-1-osc":{"t":[1,1],"p":[{"r":[238,198,32,32],"o":0,"a":[16,22],"b":0}]},"planta-2":{"t":[1,1],"p":[{"r":[272,198,32,32],"o":0,"a":[16,20],"b":0}]},"planta-2-osc":{"t":[1,1],"p":[{"r":[306,198,32,32],"o":0,"a":[16,20],"b":0}]},"planta-3":{"t":[1,1],"p":[{"r":[340,198,32,32],"o":0,"a":[16,19],"b":0}]},"planta-3-osc":{"t":[1,1],"p":[{"r":[374,198,32,32],"o":0,"a":[16,19],"b":0}]},"planta-4":{"t":[1,1],"p":[{"r":[408,198,32,32],"o":0,"a":[16,18],"b":0}]},"planta-4-osc":{"t":[1,1],"p":[{"r":[442,198,32,32],"o":0,"a":[16,18],"b":0}]},"planta-5":{"t":[1,1],"p":[{"r":[476,198,32,32],"o":0,"a":[16,18],"b":0}]},"planta-5-osc":{"t":[1,1],"p":[{"r":[0,232,32,32],"o":0,"a":[16,18],"b":0}]},"roca-grande":{"t":[2,2],"p":[{"r":[132,98,64,64],"o":0,"a":[32,62],"b":[-29,-27,28,1]}]},"roca-mediana":{"t":[1,1],"p":[{"r":[34,232,32,32],"o":0,"a":[16,30],"b":[-13,-11,12,1]}]},"seta-1":{"t":[1,1],"p":[{"r":[68,232,32,32],"o":0,"a":[16,30],"b":0}]},"seta-2":{"t":[1,1],"p":[{"r":[102,232,32,32],"o":0,"a":[16,30],"b":0}]},"seta-3":{"t":[1,1],"p":[{"r":[136,232,32,32],"o":0,"a":[16,30],"b":0}]},"seta-4":{"t":[1,1],"p":[{"r":[170,232,32,32],"o":0,"a":[16,30],"b":0}]},"seta-5":{"t":[1,1],"p":[{"r":[204,232,32,32],"o":0,"a":[16,30],"b":0}]},"seta-6":{"t":[1,1],"p":[{"r":[238,232,32,32],"o":0,"a":[16,30],"b":0}]},"tronco-1":{"t":[2,1],"p":[{"r":[66,164,64,32],"o":0,"a":[32,30],"b":[-29,-12,28,1]}]},"tronco-2":{"t":[2,1],"p":[{"r":[132,164,64,32],"o":0,"a":[32,30],"b":[-23,-13,21,1]}]},"tronco-3":{"t":[2,1],"p":[{"r":[198,164,64,32],"o":0,"a":[32,30],"b":[-25,-13,23,1]}]},"tronco-4":{"t":[2,1],"p":[{"r":[264,164,64,32],"o":0,"a":[32,30],"b":[-26,-13,26,1]}]}};
   // </atlas-konoha>
   const KT = 32, KN = CP / KT; // la baldosa (px) y cuántas hay por lado de sector
   const KC = 4, KCN = CP / KC; // casillas del suelo (px; por lado de sector): la rejilla de las manchas de hierba oscura y de los caminos
@@ -295,6 +295,12 @@
     ] },
     // pequeñas manchas de tierra: probabilidad por baldosa libre
     mancha: { p: 0.006, n: 8 },
+    // las plantas pequeñas del suelo (helechos y flores: planta-N y, sobre la hierba oscura, planta-N-osc; ver menos_plantas
+    // en tools/pack-konoha.py). Antes venían dibujadas en las texturas de hierba y se veían en rejilla; el 12-12-2026 el
+    // usuario pidió «reducir en un 70 % su cantidad, que se vea más el terreno»: ahora van sueltas, a manchas (donde el
+    // ruido de lado scale px pasa de th[0]; del todo desde th[1]), con probabilidad p por baldosa y movidas hasta mueve px.
+    // Antes había unas 2,1 por baldosa (19 en cada bloque de 3 x 3 de la textura); así, unas 0,61 (un 71 % menos)
+    plantas: { n: 5, p: 1, scale: 330, th: [0.38, 0.52], mueve: 9 },
     // charcos y muros grandes (12-12-2026, a petición del usuario, como en su vídeo de referencia y sus capturas: lagos y
     // mesetas grandes, de contorno escalonado, con formas distintas): se reparten por regiones de reg x reg sectores, a
     // margen baldosas o más del borde de la región (así no se juntan los de dos regiones) y con hueco baldosas entre
@@ -395,7 +401,7 @@
     // los dibujos de cada parte: lienzos que se rellenan con el atlas en cuanto llega (hasta entonces, vacíos)
     const kinds = {}, partCv = [];
     for (const k in KONOHA_ATLAS) {
-      if (k.startsWith('muro-')) continue; // (las texturas de los muros: ver pats)
+      if (k.startsWith('muro-') || k.startsWith('planta-')) continue; // (las texturas de los muros, ver pats, y las plantas del suelo, ver paint)
       const A = KONOHA_ATLAS[k], D = KONOHA.def[kGroup(k)] || {};
       kinds[k] = A.p.map((P, i) => {
         const t = id + '_' + k + (A.p.length > 1 ? '.' + i : ''), cv = canvas(P.r[2], P.r[3]);
@@ -794,6 +800,20 @@
         if (at(i, j + 1) === 0 || at(i, j + 1) === 1) g.fillRect(x, y + KC - 1, KC, 1);
       }
       g.translate(-x0, -y0);
+      // las plantas pequeñas del suelo, sueltas, no en las baldosas de camino (también las de las baldosas de alrededor
+      // del sector, que pueden asomar a él)
+      const PL = KONOHA.plantas, n4 = KT / KC;
+      for (let j = -1; j <= KN; j++) for (let i = -1; i <= KN; i++) {
+        const tx = cx * KN + i, ty = cy * KN + j;
+        const v = fbm((tx + 0.5) * KT / PL.scale, (ty + 0.5) * KT / PL.scale, s + 871), f = Math.max(0, Math.min(1, (v - PL.th[0]) / (PL.th[1] - PL.th[0])));
+        if (!f || hash2(tx, ty, s + 872) >= PL.p * f) continue;
+        const scx = Math.floor(tx / KN), scy = Math.floor(ty / KN), GG = scx === cx && scy === cy ? G : ground(world, scx, scy);
+        const gv = GG[((ty - scy * KN) * n4 + n4 / 2) * KCN + (tx - scx * KN) * n4 + n4 / 2];
+        if (gv === 2) continue;
+        const k = 'planta-' + (1 + Math.floor(hash2(tx, ty, s + 873) * PL.n)) + (gv === 1 ? '-osc' : ''), R = KONOHA_ATLAS[k].p[0].r;
+        const ox = Math.round((hash2(tx, ty, s + 874) * 2 - 1) * PL.mueve), oy = Math.round((hash2(tx, ty, s + 875) * 2 - 1) * PL.mueve);
+        g.drawImage(atlas, R[0], R[1], R[2], R[3], tx * KT + ox, ty * KT + oy, R[2], R[3]);
+      }
       const Q = place(world, cx, cy);
       for (const q of Q) if (q.cat === 'suelo') { const R = KONOHA_ATLAS[q.k].p[0].r; g.drawImage(atlas, R[0], R[1], R[2], R[3], q.tx * KT, q.ty * KT, R[2], R[3]); }
       for (const q of Q) if (q.cat === 'charco') drawPool(g, q, P);

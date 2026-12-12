@@ -4,7 +4,8 @@ Lee los originales del usuario (assets/terrain/src/KONOHA/, por categorías: 1 �
 4 Terreno y 5 Vegetación) y deja en assets/terrain/konoha/ lo que usa js/terrain.js, todo en la rejilla de 32 x 32 px
 del juego (1 px de la imagen = 1 px del juego; el personaje mide unos 56 px de alto):
   - hierba.png, hierba-oscura.png, tierra.png: los suelos, de 96 x 96 (3 x 3 baldosas de 32): los originales son pixel
-    art de 96 x 96 píxeles (13 px del original por píxel), y se reducen a sus píxeles. Se ponen en mosaico.
+    art de 96 x 96 píxeles (13 px del original por píxel), y se reducen a sus píxeles. Se ponen en mosaico. A las dos
+    hierbas se les quitan la mayoría de las plantas dibujadas (ver menos_plantas).
   - elementos.png: un atlas con todos los elementos (árboles, setas, troncos, rocas, manchas, arbustos y hierbas) y las
     textura de la cara de los muros (de las Paredes: ver muro_textures), cada uno en una casilla de 32 x 32 o de varias (64 x 64, 96 x 96, 64 x 32...), con el dibujo reducido,
     centrado abajo y con el borde nítido. Las hojas con varios dibujos (setas, troncos, paredes, manchas, arbustos) se
@@ -297,6 +298,125 @@ def muro_textures(sp):
 ELEC = [(0.0, (46, 26, 112)), (0.45, (70, 40, 160)), (0.7, (96, 64, 214)), (0.84, (70, 160, 255)), (0.93, (140, 232, 255)), (0.975, (255, 240, 120)), (1.0, (255, 255, 230))]
 
 
+# Las plantas dibujadas en la hierba (helechos, matas, flores y piedrecitas): el usuario pidió el 12-12-2026 «reducir en
+# un 70 % su cantidad, que se vea más el terreno». Se buscan en la Hierba principal (lo muy claro, lo muy oscuro y lo poco
+# verde, ensanchado 2 px y en grupos, con la vuelta del mosaico) y se quitan todas: cada hueco se rellena, a trozos de
+# 6 x 6, con hierba limpia de otro sitio de la textura, el que mejor casa con lo que tiene alrededor. Las dos hierbas
+# tienen el mismo dibujo (la oscura es la misma más oscura), así que se rellenan igual y siguen casando. Las de
+# PLANTAS_SUELTAS (un punto de cada una, en px de la textura de 96) se guardan aparte, de las dos hierbas, como dibujos de
+# 32 x 32 (planta-N y planta-N-osc, en el atlas): js/terrain.js las pone sueltas por el suelo, a manchas, menos que antes
+# y sin que se vea la rejilla de la textura.
+PLANTAS_SUELTAS = [(71, 85), (54, 44), (78, 29), (65, 66), (13, 36)]  # 4 helechos y un grupo de flores
+
+
+def menos_plantas(tex):
+    from collections import deque
+    A = {k: np.array(im).astype(np.int32) for k, im in tex.items()}
+    H = A['hierba']
+    N = H.shape[0]
+    Lm = 0.299 * H[..., 0] + 0.587 * H[..., 1] + 0.114 * H[..., 2]
+    sat = (H.max(-1) - H.min(-1)) / np.maximum(H.max(-1), 1)
+
+    def dil(m, k):
+        o = m.copy()
+        for dy in range(-k, k + 1):
+            for dx in range(-k, k + 1):
+                o |= np.roll(np.roll(m, dy, 0), dx, 1)
+        return o
+    def ero(m, k):
+        return ~dil(~m, k)
+
+    def grandes_trozos(m, mn):
+        out = np.zeros_like(m)
+        seen = np.zeros_like(m)
+        for y0, x0 in zip(*np.nonzero(m)):
+            if seen[y0, x0]:
+                continue
+            q, part = deque([(y0, x0)]), []
+            seen[y0, x0] = True
+            while q:
+                a, b = q.popleft()
+                part.append((a, b))
+                for c, d in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1), (a + 1, b + 1), (a - 1, b - 1), (a + 1, b - 1), (a - 1, b + 1)):
+                    if 0 <= c < m.shape[0] and 0 <= d < m.shape[1] and m[c, d] and not seen[c, d]:
+                        seen[c, d] = True
+                        q.append((c, d))
+            if len(part) >= mn:
+                for a, b in part:
+                    out[a, b] = True
+        return out
+    seed = (Lm > 150) | (Lm < 62) | (sat < 0.58)
+    m = dil(seed, 2)
+    lab = -np.ones((N, N), int)
+    n = 0
+    for y in range(N):
+        for x in range(N):
+            if m[y, x] and lab[y, x] < 0:
+                q = deque([(y, x)])
+                lab[y, x] = n
+                while q:
+                    a, b = q.popleft()
+                    for c, d in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1)):
+                        c %= N
+                        d %= N
+                        if m[c, d] and lab[c, d] < 0:
+                            lab[c, d] = n
+                            q.append((c, d))
+                n += 1
+    # las sueltas: sus píxeles (lo marcado, ensanchado 1 px, de su grupo), centradas en 32 x 32
+    sueltas = {}
+    for q, (x, y) in enumerate(PLANTAS_SUELTAS):
+        c = lab[y, x]
+        sh = (48 - y, 48 - x)
+        # (lo marcado de su grupo, cerrado 2 px para tapar los huecos de los tonos medios de la planta, sin los trocitos
+        # sueltos de menos de 10 px)
+        mk = (lab == c) & ero(dil(seed & (lab == c), 2), 2)
+        mk = np.roll(np.roll(mk, sh[0], 0), sh[1], 1)
+        mk = grandes_trozos(mk, 10)
+        ys, xs = np.nonzero(mk)
+        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        for k, a in A.items():
+            rgb = np.roll(np.roll(a, sh[0], 0), sh[1], 1)[y0:y1, x0:x1]
+            rgba = np.concatenate([rgb, (mk[y0:y1, x0:x1] * 255)[..., None]], -1).astype(np.uint8)
+            cv = Image.new('RGBA', (T, T))
+            cv.paste(Image.fromarray(rgba, 'RGBA'), ((T - (x1 - x0)) // 2, (T - (y1 - y0)) // 2))
+            sueltas['planta-%d%s' % (q + 1, '' if k == 'hierba' else '-osc')] = cv
+    keep = np.zeros((N, N), bool)
+    anym = lab >= 0
+    todo = anym.copy()
+    valid = ~dil(anym, 1)
+    CH = 6
+    while todo.any():
+        best = None
+        for cy in range(0, N, CH):
+            for cx in range(0, N, CH):
+                mm = np.zeros((N, N), bool)
+                mm[cy:cy + CH, cx:cx + CH] = True
+                mm &= todo
+                if not mm.any():
+                    continue
+                ring = dil(mm, 2) & ~mm & ~todo
+                sc = ring.sum() / (mm.sum() + 1)
+                if best is None or sc > best[0]:
+                    best = (sc, mm, ring)
+        _, mm, ring = best
+        py, px = np.nonzero(mm)
+        ry, rx = np.nonzero(ring)
+        off = None
+        for dy in range(N):
+            for dx in range(N):
+                if (dy or dx) and valid[(py + dy) % N, (px + dx) % N].all():
+                    e = np.abs(H[ry, rx] - H[(ry + dy) % N, (rx + dx) % N]).sum() if len(ry) else dy * N + dx
+                    if off is None or e < off[0]:
+                        off = (e, dy, dx)
+        _, dy, dx = off
+        for k in A:
+            A[k][py, px] = A[k][(py + dy) % N, (px + dx) % N]
+        todo[py, px] = False
+    print('plantas: quitados', n, 'grupos;', len(sueltas) // 2, 'sueltas')
+    return {k: Image.fromarray(a.astype(np.uint8)) for k, a in A.items()}, sueltas
+
+
 def electricidad():
     w = np.array(Image.open(os.path.join(ROOT, 'assets', 'terrain', 'liquidos', 'agua.png')).convert('RGB')).astype(float)
     L = 0.3 * w[..., 0] + 0.59 * w[..., 1] + 0.11 * w[..., 2]
@@ -312,6 +432,10 @@ def electricidad():
 def main():
     ver = sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == '--ver' else None
     sprites = {}
+    suelos = {k: Image.open(os.path.join(SRC, src)).convert('RGB').resize((n, n), Image.BOX) for k, (src, n) in SUELOS.items()}
+    limpias, sueltas = menos_plantas({k: suelos[k] for k in ('hierba', 'hierba-oscura')})
+    suelos.update(limpias)
+    sprites.update(sueltas)
     for k, v in SUELTOS.items():
         path, tw, th = v[:3]
         kk = v[3] if len(v) > 3 else 1.0
@@ -344,8 +468,7 @@ def main():
             print(k, sp.size, [(p['x0'], p['x1'], p['ay'], p['box']) for p in parts[k]])
         return
     os.makedirs(OUT, exist_ok=True)
-    for k, (src, n) in SUELOS.items():
-        im = Image.open(os.path.join(SRC, src)).convert('RGB').resize((n, n), Image.BOX)
+    for k, im in suelos.items():
         im.save(os.path.join(OUT, k + '.png'), optimize=True)
         print(im.size, k)
     el = electricidad()
