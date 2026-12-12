@@ -54,6 +54,8 @@ PIXEL = {
     # (12-12-2026 por la tarde, Sergio: «cambia todos los árboles por estos»: su árbol en pixel art, en 3 x 4 casillas;
     # ver arbol)
     'arbol': '1 Árboles/Árbol pixel art.png',
+    # (12-12-2026 por la tarde: «añade estos árboles más pequeños por alrededor»: ver pino)
+    'pino': '1 Árboles/Pino pixel art.png',
     # (desde el 12-12-2026 por la tarde, la segunda que mandó: «cambia el diseño de la hierba por este»; esta, a 1 px
     # del juego por píxel: ver hierba_campo)
     'hierba-campo': '5 Vegetación/Hierba de campo 2.png',
@@ -61,7 +63,7 @@ PIXEL = {
 # La rejilla de los píxeles de las que pixel_nativo no saca bien sola (la Hierba de campo 2: sus briznas en diagonal
 # confunden las filas): id -> (ancho y alto de un píxel, en px de la imagen; dónde empieza la primera columna y la
 # primera fila). Medida buscando la rejilla con los bloques más lisos (de color más igual por dentro)
-PIXEL_REJILLA = {'hierba-campo': (17.8, 18.0, 4.8, 14.0)}
+PIXEL_REJILLA = {'hierba-campo': (17.8, 18.0, 4.8, 14.0), 'pino': (33.5, 33.5, 1.0, 6.0)}
 
 # Hojas con varios dibujos: id -> (original, px del juego por px del original (la misma para todas las piezas de la
 # hoja, para que salgan a la misma escala), separación máxima (px del original) para juntar manchas sueltas a su pieza)
@@ -214,7 +216,7 @@ def brown(sp):
 
 
 # Caja de colisión del tronco de los árboles (ancho en px del juego; alto: de 6 px por encima de los pies a 2 por debajo)
-TRONCO = {'arbol': 14, 'arbol-2': 14}
+TRONCO = {'arbol': 14, 'arbol-2': 14, 'pino': 10, 'pino-2': 10}
 
 
 def parts_of(k, sp):
@@ -515,6 +517,22 @@ def arbol():
     return out
 
 
+# El pino del usuario (12-12-2026 por la tarde, «añade estos árboles más pequeños por alrededor»): sus píxeles (unos
+# 33,5 px de la imagen por píxel, en su rejilla de PIXEL_REJILLA: 23 x 42), sin el halo (como arbol), a x PIXEL_K (más
+# pequeño que el árbol grande, a x ARBOL_K: unas 1,5 x 2,6 baldosas), abajo y en medio de 2 x 3 casillas. En el mapa,
+# alrededor de los árboles grandes (js/terrain.js, KONOHA.pino), tal cual (pino) y en espejo (pino-2)
+def pino():
+    a = pixel_nativo(PIXEL['pino'], PIXEL_REJILLA['pino'])
+    a, m = recorta(a, a[..., 3] >= 100)
+    a = a.copy()
+    a[..., 3] = np.where(m, 255, 0)
+    im = Image.fromarray(a, 'RGBA')
+    im = im.resize((im.width * PIXEL_K, im.height * PIXEL_K), Image.NEAREST)
+    out = Image.new('RGBA', (2 * T, 3 * T))
+    out.paste(im, ((2 * T - im.width) // 2, 3 * T - im.height))
+    return out
+
+
 # La hierba de campo (la segunda del usuario): su mata, tal cual (en su imagen va sobre negro con un halo: solo lo
 # verde y su contorno oscuro, que ya trae), a 1 px del juego por píxel, como los árboles y el suelo (sus píxeles son más
 # finos que los de la primera: ampliada x PIXEL_K salía de más de dos baldosas de ancho y el campo quedaba a rayas):
@@ -639,6 +657,8 @@ def main():
     sprites['roca-musgo'] = roca_musgo()
     sprites['arbol'] = arbol()
     sprites['arbol-2'] = sprites['arbol'].transpose(Image.FLIP_LEFT_RIGHT)
+    sprites['pino'] = pino()
+    sprites['pino-2'] = sprites['pino'].transpose(Image.FLIP_LEFT_RIGHT)
     sprites['hierba-campo'] = hierba_campo()
     sprites['hierba-campo-2'] = sprites['hierba-campo'].transpose(Image.FLIP_LEFT_RIGHT)
     for k, v in SUELTOS.items():

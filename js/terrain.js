@@ -264,7 +264,7 @@
   // (0, ninguna). Las paredes en forma de L, T o cruz van en varias partes (una por cada brazo con su propio borde de
   // abajo) para que un personaje delante de un brazo y detrás de otro se vea bien.
   // <atlas-konoha>
-  const KONOHA_ATLAS = {"arbol":{"t":[3,4],"p":[{"r":[0,0,96,128],"o":0,"a":[42,126],"b":[-7,-6,7,2]}]},"arbol-2":{"t":[3,4],"p":[{"r":[98,0,96,128],"o":0,"a":[54,126],"b":[-7,-6,7,2]}]},"arbusto-1":{"t":[1,1],"p":[{"r":[428,196,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-2":{"t":[1,1],"p":[{"r":[462,196,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-3":{"t":[1,1],"p":[{"r":[0,230,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-4":{"t":[1,1],"p":[{"r":[34,230,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-5":{"t":[1,1],"p":[{"r":[68,230,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-6":{"t":[1,1],"p":[{"r":[102,230,32,32],"o":0,"a":[16,30],"b":0}]},"hierba-alta":{"t":[1,1],"p":[{"r":[136,230,32,32],"o":0,"a":[16,30],"b":0}]},"hierba-campo":{"t":[1,1],"p":[{"r":[198,130,53,34],"o":0,"a":[26,32],"b":0}]},"hierba-campo-2":{"t":[1,1],"p":[{"r":[253,130,53,34],"o":0,"a":[26,32],"b":0}]},"hierba-pequena":{"t":[1,1],"p":[{"r":[170,230,32,32],"o":0,"a":[16,30],"b":0}]},"mancha-1":{"t":[3,2],"p":[{"r":[196,0,96,64],"o":0,"a":[48,62],"b":0}]},"mancha-2":{"t":[2,2],"p":[{"r":[392,0,64,64],"o":0,"a":[32,62],"b":0}]},"mancha-3":{"t":[2,2],"p":[{"r":[0,130,64,64],"o":0,"a":[32,62],"b":0}]},"mancha-4":{"t":[3,1],"p":[{"r":[0,196,96,32],"o":0,"a":[48,30],"b":0}]},"mancha-5":{"t":[1,1],"p":[{"r":[204,230,32,32],"o":0,"a":[16,30],"b":0}]},"mancha-6":{"t":[2,1],"p":[{"r":[98,196,64,32],"o":0,"a":[32,30],"b":0}]},"mancha-7":{"t":[3,2],"p":[{"r":[294,0,96,64],"o":0,"a":[48,62],"b":0}]},"mancha-8":{"t":[1,1],"p":[{"r":[238,230,32,32],"o":0,"a":[16,30],"b":0}]},"matojo-1":{"t":[1,1],"p":[{"r":[272,230,32,32],"o":0,"a":[16,18],"b":0}]},"matojo-2":{"t":[1,1],"p":[{"r":[306,230,32,32],"o":0,"a":[16,19],"b":0}]},"matojo-3":{"t":[1,1],"p":[{"r":[340,230,32,32],"o":0,"a":[16,17],"b":0}]},"matojo-4":{"t":[1,1],"p":[{"r":[374,230,32,32],"o":0,"a":[16,17],"b":0}]},"matojo-5":{"t":[1,1],"p":[{"r":[408,230,32,32],"o":0,"a":[16,18],"b":0}]},"matojo-6":{"t":[1,1],"p":[{"r":[442,230,32,32],"o":0,"a":[16,17],"b":0}]},"matojo-7":{"t":[1,1],"p":[{"r":[476,230,32,32],"o":0,"a":[16,18],"b":0}]},"muro-cara":{"t":[5,1],"p":[{"r":[308,130,188,32],"o":0,"a":[94,30],"b":0}]},"piedra-1":{"t":[1,1],"p":[{"r":[0,264,32,32],"o":0,"a":[16,16],"b":0}]},"piedra-2":{"t":[1,1],"p":[{"r":[34,264,32,32],"o":0,"a":[16,17],"b":0}]},"piedra-3":{"t":[1,1],"p":[{"r":[68,264,32,32],"o":0,"a":[16,15],"b":0}]},"piedra-4":{"t":[1,1],"p":[{"r":[102,264,32,32],"o":0,"a":[16,16],"b":0}]},"piedra-5":{"t":[1,1],"p":[{"r":[136,264,32,32],"o":0,"a":[16,15],"b":0}]},"roca-grande":{"t":[2,2],"p":[{"r":[66,130,64,64],"o":0,"a":[32,62],"b":[-29,-27,28,1]}]},"roca-mediana":{"t":[1,1],"p":[{"r":[170,264,32,32],"o":0,"a":[16,30],"b":[-13,-11,12,1]}]},"roca-musgo":{"t":[2,2],"p":[{"r":[132,130,64,64],"o":0,"a":[32,62],"b":[-29,-26,28,1]}]},"seta-1":{"t":[1,1],"p":[{"r":[204,264,32,32],"o":0,"a":[16,30],"b":0}]},"seta-2":{"t":[1,1],"p":[{"r":[238,264,32,32],"o":0,"a":[16,30],"b":0}]},"seta-3":{"t":[1,1],"p":[{"r":[272,264,32,32],"o":0,"a":[16,30],"b":0}]},"seta-4":{"t":[1,1],"p":[{"r":[306,264,32,32],"o":0,"a":[16,30],"b":0}]},"seta-5":{"t":[1,1],"p":[{"r":[340,264,32,32],"o":0,"a":[16,30],"b":0}]},"seta-6":{"t":[1,1],"p":[{"r":[374,264,32,32],"o":0,"a":[16,30],"b":0}]},"tronco-1":{"t":[2,1],"p":[{"r":[164,196,64,32],"o":0,"a":[32,30],"b":[-29,-12,28,1]}]},"tronco-2":{"t":[2,1],"p":[{"r":[230,196,64,32],"o":0,"a":[32,30],"b":[-23,-13,21,1]}]},"tronco-3":{"t":[2,1],"p":[{"r":[296,196,64,32],"o":0,"a":[32,30],"b":[-25,-13,23,1]}]},"tronco-4":{"t":[2,1],"p":[{"r":[362,196,64,32],"o":0,"a":[32,30],"b":[-26,-13,26,1]}]}};
+  const KONOHA_ATLAS = {"arbol":{"t":[3,4],"p":[{"r":[0,0,96,128],"o":0,"a":[42,126],"b":[-7,-6,7,2]}]},"arbol-2":{"t":[3,4],"p":[{"r":[98,0,96,128],"o":0,"a":[54,126],"b":[-7,-6,7,2]}]},"arbusto-1":{"t":[1,1],"p":[{"r":[132,230,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-2":{"t":[1,1],"p":[{"r":[166,230,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-3":{"t":[1,1],"p":[{"r":[200,230,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-4":{"t":[1,1],"p":[{"r":[234,230,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-5":{"t":[1,1],"p":[{"r":[268,230,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-6":{"t":[1,1],"p":[{"r":[302,230,32,32],"o":0,"a":[16,30],"b":0}]},"hierba-alta":{"t":[1,1],"p":[{"r":[336,230,32,32],"o":0,"a":[16,30],"b":0}]},"hierba-campo":{"t":[1,1],"p":[{"r":[362,130,53,34],"o":0,"a":[26,32],"b":0}]},"hierba-campo-2":{"t":[1,1],"p":[{"r":[417,130,53,34],"o":0,"a":[26,32],"b":0}]},"hierba-pequena":{"t":[1,1],"p":[{"r":[370,230,32,32],"o":0,"a":[16,30],"b":0}]},"mancha-1":{"t":[3,2],"p":[{"r":[328,0,96,64],"o":0,"a":[48,62],"b":0}]},"mancha-2":{"t":[2,2],"p":[{"r":[98,130,64,64],"o":0,"a":[32,62],"b":0}]},"mancha-3":{"t":[2,2],"p":[{"r":[164,130,64,64],"o":0,"a":[32,62],"b":0}]},"mancha-4":{"t":[3,1],"p":[{"r":[190,196,96,32],"o":0,"a":[48,30],"b":0}]},"mancha-5":{"t":[1,1],"p":[{"r":[404,230,32,32],"o":0,"a":[16,30],"b":0}]},"mancha-6":{"t":[2,1],"p":[{"r":[288,196,64,32],"o":0,"a":[32,30],"b":0}]},"mancha-7":{"t":[3,2],"p":[{"r":[0,130,96,64],"o":0,"a":[48,62],"b":0}]},"mancha-8":{"t":[1,1],"p":[{"r":[438,230,32,32],"o":0,"a":[16,30],"b":0}]},"matojo-1":{"t":[1,1],"p":[{"r":[472,230,32,32],"o":0,"a":[16,18],"b":0}]},"matojo-2":{"t":[1,1],"p":[{"r":[0,264,32,32],"o":0,"a":[16,19],"b":0}]},"matojo-3":{"t":[1,1],"p":[{"r":[34,264,32,32],"o":0,"a":[16,17],"b":0}]},"matojo-4":{"t":[1,1],"p":[{"r":[68,264,32,32],"o":0,"a":[16,17],"b":0}]},"matojo-5":{"t":[1,1],"p":[{"r":[102,264,32,32],"o":0,"a":[16,18],"b":0}]},"matojo-6":{"t":[1,1],"p":[{"r":[136,264,32,32],"o":0,"a":[16,17],"b":0}]},"matojo-7":{"t":[1,1],"p":[{"r":[170,264,32,32],"o":0,"a":[16,18],"b":0}]},"muro-cara":{"t":[5,1],"p":[{"r":[0,196,188,32],"o":0,"a":[94,30],"b":0}]},"piedra-1":{"t":[1,1],"p":[{"r":[204,264,32,32],"o":0,"a":[16,16],"b":0}]},"piedra-2":{"t":[1,1],"p":[{"r":[238,264,32,32],"o":0,"a":[16,17],"b":0}]},"piedra-3":{"t":[1,1],"p":[{"r":[272,264,32,32],"o":0,"a":[16,15],"b":0}]},"piedra-4":{"t":[1,1],"p":[{"r":[306,264,32,32],"o":0,"a":[16,16],"b":0}]},"piedra-5":{"t":[1,1],"p":[{"r":[340,264,32,32],"o":0,"a":[16,15],"b":0}]},"pino":{"t":[2,3],"p":[{"r":[196,0,64,96],"o":0,"a":[30,94],"b":[-5,-6,5,2]}]},"pino-2":{"t":[2,3],"p":[{"r":[262,0,64,96],"o":0,"a":[32,94],"b":[-5,-6,5,2]}]},"roca-grande":{"t":[2,2],"p":[{"r":[230,130,64,64],"o":0,"a":[32,62],"b":[-29,-27,28,1]}]},"roca-mediana":{"t":[1,1],"p":[{"r":[374,264,32,32],"o":0,"a":[16,30],"b":[-13,-11,12,1]}]},"roca-musgo":{"t":[2,2],"p":[{"r":[296,130,64,64],"o":0,"a":[32,62],"b":[-29,-26,28,1]}]},"seta-1":{"t":[1,1],"p":[{"r":[408,264,32,32],"o":0,"a":[16,30],"b":0}]},"seta-2":{"t":[1,1],"p":[{"r":[442,264,32,32],"o":0,"a":[16,30],"b":0}]},"seta-3":{"t":[1,1],"p":[{"r":[476,264,32,32],"o":0,"a":[16,30],"b":0}]},"seta-4":{"t":[1,1],"p":[{"r":[0,298,32,32],"o":0,"a":[16,30],"b":0}]},"seta-5":{"t":[1,1],"p":[{"r":[34,298,32,32],"o":0,"a":[16,30],"b":0}]},"seta-6":{"t":[1,1],"p":[{"r":[68,298,32,32],"o":0,"a":[16,30],"b":0}]},"tronco-1":{"t":[2,1],"p":[{"r":[354,196,64,32],"o":0,"a":[32,30],"b":[-29,-12,28,1]}]},"tronco-2":{"t":[2,1],"p":[{"r":[420,196,64,32],"o":0,"a":[32,30],"b":[-23,-13,21,1]}]},"tronco-3":{"t":[2,1],"p":[{"r":[0,230,64,32],"o":0,"a":[32,30],"b":[-25,-13,23,1]}]},"tronco-4":{"t":[2,1],"p":[{"r":[66,230,64,32],"o":0,"a":[32,30],"b":[-26,-13,26,1]}]}};
   // </atlas-konoha>
   const KT = 32, KN = CP / KT; // la baldosa (px) y cuántas hay por lado de sector
   const KC = 4, KCN = CP / KC; // casillas del suelo (px; por lado de sector): dónde hay tierra, para colocar los elementos
@@ -309,6 +309,12 @@
     veg: { rate: 0.065, lo: 0.15, hi: 1.9, items: [
       { k: 'arbol', w: 1, wd: 1, junto: 0.55 }, { k: 'arbol-2', w: 1, wd: 1, junto: 0.55 },
     ] },
+    // los pinos (12-12-2026 por la tarde, Sergio: «añade estos árboles más pequeños por alrededor», con su pino en pixel
+    // art, en 2 x 3 baldosas, más pequeño que el árbol grande): alrededor de cada árbol grande del sector, de n[0] a n[1]
+    // intentos al azar (caben de media 1,5 por árbol), pegados a él por un lado, por detrás o por delante (aquí la copa
+    // del pino puede tapar el pie del árbol: las baldosas de copa, 5 en occ, le valen salvo en su fila de abajo, la de
+    // su tronco)
+    pino: { k: ['pino', 'pino-2'], n: [2, 4] },
     // rocas: igual (algo más en los bosques que en las llanuras)
     deco: { rate: 0.02, lo: 0.6, hi: 1.4, items: [{ k: 'roca-musgo', w: 1, junto: 0.2 }] },
     // pequeñas manchas de tierra: probabilidad por baldosa libre de hierba (0: ya no salen)
@@ -363,7 +369,7 @@
     // de golpe (radio hr, más que lo que da su ancho) y lo que suelta (drop: probabilidad y objetos con su peso, en vez
     // de PROP_BREAK de js/game.js: un ramen de cada 20), y al romperse sale con un anillo verde (anillo)
     def: {
-      arbol: { sw: 46 },
+      arbol: { sw: 46 }, pino: { sw: 28 },
       'roca-musgo': { sw: 56 },
       'hierba-campo': { brk: true, blanda: true, sway: 1.5, swayP: 17, hr: 16, drop: { chance: 0.05, drops: [['ramen', 1]] }, anillo: '#b6e05a' },
       arbusto: { sw: 24, brk: true }, 'hierba-alta': { sw: 20, brk: true }, 'hierba-pequena': { flat: true, brk: true },
@@ -637,10 +643,10 @@
         for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) if (!libre(i + a, j + b, cat)) return false;
         return true;
       };
-      // (los árboles: 2 en su tronco, las baldosas de abajo por las que pasa su caja de colisión; 5 en el resto de su copa,
-      // donde aún puede ir hierba de campo)
+      // (los árboles y pinos: 2 en su tronco, las baldosas de abajo por las que pasa su caja de colisión; 5 en el resto de
+      // su copa, donde aún puede ir hierba de campo)
       const put = (k, i, j, cat) => {
-        const [w, h] = KONOHA_ATLAS[k].t, P = KONOHA_ATLAS[k].p[0], arbol = k.startsWith('arbol');
+        const [w, h] = KONOHA_ATLAS[k].t, P = KONOHA_ATLAS[k].p[0], arbol = /^(arbol|pino)/.test(k);
         for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) {
           const tronco = !arbol || (b === h - 1 && (a + 1) * KT > P.a[0] + P.b[0] && a * KT < P.a[0] + P.b[2]);
           occ[(j + b) * KN + i + a] = tronco ? 2 : 5;
@@ -713,7 +719,27 @@
           let i, j;
           if (join && tries < 16) { const a = near(); i = a[0] - w - 1 + Math.floor(r() * (a[2] + w + 3)); j = a[1] - h - 1 + Math.floor(r() * (a[3] + h + 3)); }
           else { i = Math.floor(r() * (KN - w + 1)); j = Math.floor(r() * (KN - h + 1)); if (it.cat === 'veg' && r() > 0.3 + 0.7 * dens[(j + h - 1) * KN + i]) continue; }
-          if (fits(it.k, i, j, it.cat)) { put(it.k, i, j, it.cat); placed.push([i, j, w, h]); break; }
+          if (fits(it.k, i, j, it.cat)) { put(it.k, i, j, it.cat); placed.push([i, j, w, h, it.k]); break; }
+        }
+      }
+      // los pinos, alrededor de los árboles grandes: su fila de abajo, de la de encima del árbol a la de debajo; de lado,
+      // pegados a él (o tapándole un poco por delante)
+      const PI = KONOHA.pino, cabe = (k, i, j) => {
+        const [w, h] = KONOHA_ATLAS[k].t;
+        if (i < 0 || j < 0 || i + w > KN || j + h > KN) return false;
+        for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) {
+          const t = (j + b) * KN + i + a;
+          if (tierra[t] || (occ[t] && (occ[t] !== 5 || b === h - 1))) return false;
+        }
+        return true;
+      };
+      for (const a of placed.filter((q) => q[4] && q[4].startsWith('arbol'))) {
+        for (let n = PI.n[0] + Math.floor(r() * (PI.n[1] - PI.n[0] + 1)); n > 0; n--) {
+          const k = PI.k[Math.floor(r() * PI.k.length)], [w, h] = KONOHA_ATLAS[k].t;
+          for (let tries = 0; tries < 20; tries++) {
+            const i = a[0] - w + Math.floor(r() * (a[2] + w + 1)), j = a[1] - h + Math.floor(r() * (a[3] + 2));
+            if (cabe(k, i, j)) { put(k, i, j, 'veg'); break; }
+          }
         }
       }
       const order = [];
