@@ -1,5 +1,7 @@
 /* Anime Survivor — los mapas de la partida (09-12-2026, los nuevos del usuario: su carpeta «NUEVOS MAPAS», ahora en
    assets/terrain/src/, preparada con tools/pack-mapas.py).
+   La Aldea de Konoha, desde el 12-12-2026, es otra cosa: un mapa de baldosas de 32 x 32 con los dibujos del usuario
+   (sceneKonoha, más abajo; el de antes, guardado en KONOHA_ANTIGUA). Lo de aquí abajo es para los demás.
    Cada mapa (MAPS, un bioma de SS.BIOMES con el mismo nombre; la lista de la partida está en SS.TERRAINS, en
    js/data/levels.js) tiene:
    - Su suelo: la textura del usuario en mosaico (assets/terrain/suelo/<suelo>.png, ya repetida en espejo para que no se
@@ -39,7 +41,8 @@
   // heal: probabilidad de baldosa de curación por celda; bound: arena cerrada (la mitad de su lado); dark: mapa oscuro
   // (el personaje ilumina su alrededor: el Palacio Negro y la Grieta Dimensional, a petición del usuario)
   const MAPS = {
-    konoha: { suelo: 'konoha', bg: '#4cbc1c', arbol: 'konoha', hierba: 'konoha', trees: 0.13, rocks: 0.04, grass: 0.3, pools: [['water', 1]], poolChance: 0.45, heal: 0.4 },
+    // la Aldea de Konoha, desde el 12-12-2026: la de baldosas de 32 x 32 (KONOHA, más abajo; sceneKonoha)
+    konoha: { konoha: true, bg: '#4f9a2a', heal: 0.4 },
     wano: { suelo: 'wano', bg: '#4fae24', arbol: null, hierba: 'wano', trees: 0, rocks: 0.08, grass: 0.4, pools: [['water', 1]], poolChance: 0.5, heal: 0.4 },
     namek: { suelo: 'namek', bg: '#1cb08a', arbol: 'namek', hierba: 'namek', trees: 0.1, rocks: 0.05, grass: 0.3, pools: [['water', 1]], poolChance: 0.55, heal: 0.4 },
     shibuya: { suelo: 'shibuya', bg: '#7a7e80', arbol: 'shibuya', hierba: 'shibuya', trees: 0.08, rocks: 0.07, grass: 0.25, pools: [['water', 1]], poolChance: 0.35, heal: 0.4 },
@@ -48,6 +51,11 @@
     grieta: { dark: true, suelo: 'grieta', bg: '#1a0f2e', arbol: null, hierba: null, trees: 0, rocks: 0.03, grass: 0, pools: [], poolChance: 0, heal: 0 },
     arena: { suelo: 'arena', bg: '#efe3cc', arbol: null, hierba: null, trees: 0, rocks: 0, grass: 0, pools: [], poolChance: 0, heal: 0, bound: 496 },
   };
+  // COPIA DEL MAPA DE KONOHA DE ANTES (hasta el 12-12-2026, a petición del usuario, por si no le gusta el nuevo): sus
+  // imágenes siguen en assets/terrain/ (suelo/konoha.png, elementos/arbol-konoha.png y hierba-konoha.png). Para volver a
+  // él, KONOHA_ANTIGUA = true (y el mapa nuevo deja de usarse; sus imágenes, en assets/terrain/konoha/, ni se piden)
+  const KONOHA_ANTIGUA = false;
+  if (KONOHA_ANTIGUA) MAPS.konoha = { suelo: 'konoha', bg: '#4cbc1c', arbol: 'konoha', hierba: 'konoha', trees: 0.13, rocks: 0.04, grass: 0.3, pools: [['water', 1]], poolChance: 0.45, heal: 0.4 };
 
   // ---- Imágenes: se crean sin pedirlas (_src) y se piden con load (todas, o las de unos mapas) ----
   const images = [], bySc = {}, cache = {};
@@ -229,6 +237,314 @@
     };
   }
 
-  for (const id in MAPS) SS.BIOMES[id] = scene(id, MAPS[id]);
-  SS.Terrain = { load, loaded, ready, KINDS: {}, K: 1, ZONE_ID, HIGH: {}, MAPS };
+
+  // ================= ALDEA DE KONOHA (12-12-2026) =================
+  // El mapa de los dibujos del usuario (su carpeta en assets/terrain/src/KONOHA/, preparada con tools/pack-konoha.py en
+  // assets/terrain/konoha/), todo en una rejilla de baldosas de 32 x 32 px:
+  //   - El suelo: Hierba principal en mosaico, con manchas grandes de Hierba oscura (los bosques: ahí se juntan los
+  //     árboles) y caminos de Tierra que serpentean (sin nada encima). Las tres texturas son de 96 x 96 (3 x 3 baldosas) y
+  //     cada bloque de 96 sale volteado o no (por columnas y filas de bloques, así las juntas siguen casando), para que no
+  //     se note tanto que se repite. Encima, como dibujos planos, las Pequeñas manchas (de tierra con matas).
+  //   - Los elementos, cada uno en 1 o más baldosas (su dibujo, en el atlas elementos.png; sus datos, KONOHA_ATLAS):
+  //     · Árboles (grande, con copa irregular, mediano y pequeño), Arbustos, Hierba alta y Hierba pequeña: la vegetación.
+  //       Los árboles chocan solo con el tronco; arbustos y hierbas se atraviesan y las técnicas los rompen (a veces
+  //       sueltan un objeto, como las rocas; ver PROP_BREAK en js/game.js).
+  //     · Rocas (grande y mediana), Setas, Troncos caídos y Paredes (bloques de hierba con su pared de tierra, en forma
+  //       de I, L, T o cruz): rocas, decoración y estructuras. Rocas, troncos y paredes chocan; la roca mediana y las
+  //       setas se rompen.
+  //   - Proporciones (de las baldosas, contando lo que ocupa cada dibujo): ~70 % de terreno libre (hierba, hierba oscura,
+  //     caminos y manchas), ~20 % de árboles, arbustos y hierbas, ~10 % de rocas, decoración y estructuras. Se ajustan
+  //     con KONOHA.veg y KONOHA.deco (medido con muchos sectores: ver SS.Terrain.KONOHA.stats).
+  //   - Sin charcos (no estaban en la lista del usuario); las baldosas de curación, sí, en la rejilla.
+  // Todo cabe dentro de su sector (CP px = 8 x 8 baldosas): cada sector reparte lo suyo sin mirar a los vecinos.
+  // (El mapa de antes sigue en MAPS, KONOHA_ANTIGUA.)
+  // KONOHA_ATLAS (lo escribe tools/pack-konoha.py): por dibujo, t: sus baldosas [ancho, alto]; p: sus partes, cada una
+  // con r: su recorte del atlas [x, y, ancho, alto]; o: dónde empieza dentro del dibujo (px desde su izquierda); a: sus
+  // pies dentro de la parte [x, y] (por ellos se ordena con los personajes); b: su caja de colisión respecto a los pies
+  // (0, ninguna). Las paredes en forma de L, T o cruz van en varias partes (una por cada brazo con su propio borde de
+  // abajo) para que un personaje delante de un brazo y detrás de otro se vea bien.
+  // <atlas-konoha>
+  const KONOHA_ATLAS = {"arbol-grande":{"t":[3,3],"p":[{"r":[0,0,96,96],"o":0,"a":[45,94],"b":[-9,-6,9,2]}]},"arbol-irregular":{"t":[3,3],"p":[{"r":[98,0,96,96],"o":0,"a":[38,94],"b":[-7,-6,7,2]}]},"arbol-mediano":{"t":[2,2],"p":[{"r":[0,262,64,64],"o":0,"a":[29,62],"b":[-5,-6,5,2]}]},"arbol-pequeno":{"t":[1,1],"p":[{"r":[66,362,32,32],"o":0,"a":[15,30],"b":[-3,-6,3,2]}]},"arbusto-1":{"t":[1,1],"p":[{"r":[100,362,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-2":{"t":[1,1],"p":[{"r":[134,362,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-3":{"t":[1,1],"p":[{"r":[168,362,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-4":{"t":[1,1],"p":[{"r":[202,362,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-5":{"t":[1,1],"p":[{"r":[236,362,32,32],"o":0,"a":[16,30],"b":0}]},"arbusto-6":{"t":[1,1],"p":[{"r":[270,362,32,32],"o":0,"a":[16,30],"b":0}]},"hierba-alta":{"t":[1,1],"p":[{"r":[304,362,32,32],"o":0,"a":[16,30],"b":0}]},"hierba-pequena":{"t":[1,1],"p":[{"r":[338,362,32,32],"o":0,"a":[16,30],"b":0}]},"mancha-1":{"t":[3,2],"p":[{"r":[162,196,96,64],"o":0,"a":[48,62],"b":0}]},"mancha-2":{"t":[2,2],"p":[{"r":[66,262,64,64],"o":0,"a":[32,62],"b":0}]},"mancha-3":{"t":[2,2],"p":[{"r":[132,262,64,64],"o":0,"a":[32,62],"b":0}]},"mancha-4":{"t":[3,1],"p":[{"r":[330,262,96,32],"o":0,"a":[48,30],"b":0}]},"mancha-5":{"t":[1,1],"p":[{"r":[372,362,32,32],"o":0,"a":[16,30],"b":0}]},"mancha-6":{"t":[2,1],"p":[{"r":[196,328,64,32],"o":0,"a":[32,30],"b":0}]},"mancha-7":{"t":[3,2],"p":[{"r":[260,196,96,64],"o":0,"a":[48,62],"b":0}]},"mancha-8":{"t":[1,1],"p":[{"r":[406,362,32,32],"o":0,"a":[16,30],"b":0}]},"pared-1":{"t":[2,2],"p":[{"r":[204,262,52,64],"o":6,"a":[26,63],"b":[-24,-30,24,0]}]},"pared-10":{"t":[3,3],"p":[{"r":[201,0,25,96],"o":5,"a":[12,80],"b":[-10,-48,11,0]},{"r":[226,0,37,96],"o":30,"a":[18,95],"b":[-16,-65,17,0]},{"r":[263,0,23,96],"o":67,"a":[11,67],"b":[-9,-34,10,0]}]},"pared-11":{"t":[3,3],"p":[{"r":[294,0,30,96],"o":0,"a":[15,85],"b":[-13,-51,13,0]},{"r":[324,0,36,96],"o":30,"a":[18,95],"b":[-16,-71,16,0]},{"r":[360,0,30,96],"o":66,"a":[15,85],"b":[-13,-50,13,0]}]},"pared-12":{"t":[3,1],"p":[{"r":[4,328,87,32],"o":4,"a":[43,31],"b":[-41,-10,42,0]}]},"pared-13":{"t":[3,1],"p":[{"r":[100,328,91,32],"o":2,"a":[45,31],"b":[-43,-18,44,0]}]},"pared-2":{"t":[3,2],"p":[{"r":[361,196,90,64],"o":3,"a":[45,63],"b":[-43,-29,43,0]}]},"pared-3":{"t":[5,2],"p":[{"r":[11,196,138,64],"o":11,"a":[69,63],"b":[-67,-29,67,0]}]},"pared-4":{"t":[2,3],"p":[{"r":[403,98,41,96],"o":11,"a":[20,95],"b":[-18,-56,19,0]}]},"pared-5":{"t":[3,3],"p":[{"r":[402,0,38,96],"o":10,"a":[19,95],"b":[-17,-62,17,0]},{"r":[440,0,38,96],"o":48,"a":[19,73],"b":[-17,-31,17,0]}]},"pared-6":{"t":[3,3],"p":[{"r":[8,98,41,96],"o":8,"a":[20,75],"b":[-18,-34,19,0]},{"r":[49,98,38,96],"o":49,"a":[19,95],"b":[-17,-60,17,0]}]},"pared-7":{"t":[3,3],"p":[{"r":[109,98,39,96],"o":11,"a":[19,95],"b":[-17,-59,18,0]},{"r":[148,98,35,96],"o":50,"a":[17,72],"b":[-15,-30,16,0]}]},"pared-8":{"t":[3,3],"p":[{"r":[206,98,38,96],"o":10,"a":[19,70],"b":[-17,-29,17,0]},{"r":[244,98,38,96],"o":48,"a":[19,95],"b":[-17,-59,17,0]}]},"pared-9":{"t":[3,3],"p":[{"r":[294,98,95,96],"o":0,"a":[47,95],"b":[-45,-53,46,0]}]},"roca-grande":{"t":[2,2],"p":[{"r":[264,262,64,64],"o":0,"a":[32,62],"b":[-29,-27,28,1]}]},"roca-mediana":{"t":[1,1],"p":[{"r":[440,362,32,32],"o":0,"a":[16,30],"b":[-13,-11,12,1]}]},"seta-1":{"t":[1,1],"p":[{"r":[474,362,32,32],"o":0,"a":[16,30],"b":0}]},"seta-2":{"t":[1,1],"p":[{"r":[0,396,32,32],"o":0,"a":[16,30],"b":0}]},"seta-3":{"t":[1,1],"p":[{"r":[34,396,32,32],"o":0,"a":[16,30],"b":0}]},"seta-4":{"t":[1,1],"p":[{"r":[68,396,32,32],"o":0,"a":[16,30],"b":0}]},"seta-5":{"t":[1,1],"p":[{"r":[102,396,32,32],"o":0,"a":[16,30],"b":0}]},"seta-6":{"t":[1,1],"p":[{"r":[136,396,32,32],"o":0,"a":[16,30],"b":0}]},"tronco-1":{"t":[2,1],"p":[{"r":[262,328,64,32],"o":0,"a":[32,30],"b":[-29,-12,28,1]}]},"tronco-2":{"t":[2,1],"p":[{"r":[328,328,64,32],"o":0,"a":[32,30],"b":[-23,-13,21,1]}]},"tronco-3":{"t":[2,1],"p":[{"r":[394,328,64,32],"o":0,"a":[32,30],"b":[-25,-13,23,1]}]},"tronco-4":{"t":[2,1],"p":[{"r":[0,362,64,32],"o":0,"a":[32,30],"b":[-26,-13,26,1]}]}};
+  // </atlas-konoha>
+  const KT = 32, KN = CP / KT; // la baldosa (px) y cuántas hay por lado de sector
+  const KC = 4, KCN = CP / KC; // casillas del suelo (px; por lado de sector): la rejilla de las manchas de hierba oscura y de los caminos
+  const KONOHA = {
+    // hierba oscura donde el ruido (lado de su rejilla: scale px) pasa de th; camino donde el otro ruido está a menos de w
+    // de 0,5 (una franja que serpentea)
+    oscura: { scale: 300, th: 0.57 },
+    camino: { scale: 560, w: 0.028 },
+    // qué volteos de los bloques de 96 de las texturas se usan ('x', 'y', 'xy' o '': ninguno; en vertical, las matas
+    // quedaban boca abajo y se veían dibujos de caleidoscopio: solo en horizontal)
+    voltear: 'x',
+    // vegetación: qué parte de las baldosas de cada sector ocupa (rate, por lo que va de lo, sin bosque, a hi, todo
+    // bosque) y sus dibujos con su peso (los árboles grandes pesan más en el bosque: wd)
+    veg: { rate: 0.18, lo: 0.55, hi: 2.1, items: [
+      { k: 'arbol-grande', w: 3, wd: 10 }, { k: 'arbol-irregular', w: 3, wd: 8 }, { k: 'arbol-mediano', w: 5, wd: 8 }, { k: 'arbol-pequeno', w: 6, wd: 4 },
+      { k: 'arbusto', n: 6, w: 14, wd: 10 }, { k: 'hierba-alta', w: 10, wd: 7 }, { k: 'hierba-pequena', w: 14, wd: 6 },
+    ] },
+    // rocas, decoración y estructuras: igual, sin bosque
+    deco: { rate: 0.09, items: [
+      { k: 'seta', n: 6, w: 22 }, { k: 'roca-mediana', w: 20 }, { k: 'tronco', n: 4, w: 14 }, { k: 'roca-grande', w: 8 }, { k: 'pared', n: 13, w: 7 },
+    ] },
+    // pequeñas manchas de tierra: probabilidad por baldosa libre
+    mancha: { p: 0.012, n: 8 },
+    // qué es cada dibujo: si se rompe (brk), si va plano bajo los personajes (flat), su sombra (sw: ancho; 0, ninguna)
+    def: {
+      'arbol-grande': { sw: 46 }, 'arbol-irregular': { sw: 40 }, 'arbol-mediano': { sw: 30 }, 'arbol-pequeno': { sw: 16 },
+      arbusto: { sw: 24, brk: true }, 'hierba-alta': { sw: 20, brk: true }, 'hierba-pequena': { flat: true, brk: true },
+      seta: { sw: 18, brk: true }, 'roca-mediana': { sw: 26, brk: true }, 'roca-grande': { sw: 56 }, tronco: { sw: 52 }, pared: { sw: 0 },
+    },
+  };
+  const kGroup = (k) => k.replace(/-\d+$/, ''); // 'arbusto-3' -> 'arbusto'
+  const fbm = (x, y, s) => 0.68 * SS.PX.vnoise(x, y, s) + 0.32 * SS.PX.vnoise(x * 2.3 + 17.3, y * 2.3 - 9.1, s + 1);
+
+  function sceneKonoha(id, M) {
+    const list = (bySc[id] = []);
+    const use = (path) => { const im = img(path); if (!list.includes(im)) list.push(im); return im; };
+    const tex = { hierba: use('konoha/hierba.png'), oscura: use('konoha/hierba-oscura.png'), tierra: use('konoha/tierra.png') };
+    const atlas = use('konoha/elementos.png');
+    const cura = M.heal ? use('elementos/curacion.png') : null;
+    // los dibujos de cada parte: lienzos que se rellenan con el atlas en cuanto llega (hasta entonces, vacíos)
+    const kinds = {}, partCv = [];
+    for (const k in KONOHA_ATLAS) {
+      const A = KONOHA_ATLAS[k], D = KONOHA.def[kGroup(k)] || {};
+      kinds[k] = A.p.map((P, i) => {
+        const t = id + '_' + k + (A.p.length > 1 ? '.' + i : ''), cv = canvas(P.r[2], P.r[3]);
+        cv.ax = P.a[0]; cv.ay = P.a[1]; cv.k = 1; cv.r = P.r; partCv.push(cv);
+        // (gw / gh: su tamaño en px del juego, para el radio con el que se golpea y el humo al romperse)
+        SS.PROPS[t] = { spr: () => cv, box: P.b ? [P.b] : null, sw: D.sw || 0, noShadow: !D.sw, flat: !!D.flat, brk: !!D.brk, gw: Math.min(P.r[2], 30), gh: Math.min(P.r[3], 28) };
+        return { t, o: P.o, a: P.a };
+      });
+    }
+    let filled = false;
+    const fill = () => {
+      if (filled || !done(atlas)) return filled;
+      for (const cv of partCv) cv.getContext('2d').drawImage(atlas, cv.r[0], cv.r[1], cv.r[2], cv.r[3], 0, 0, cv.r[2], cv.r[3]);
+      return (filled = true);
+    };
+    atlas.addEventListener('load', fill);
+    // las texturas, en sus 4 versiones (sin voltear, volteada en horizontal, en vertical y en las dos)
+    let flips = null;
+    const texFlips = () => {
+      if (flips) return flips;
+      if (!Object.values(tex).every(done)) return null;
+      flips = {};
+      for (const k in tex) {
+        const im = tex[k], w = im.naturalWidth, h = im.naturalHeight;
+        flips[k] = [0, 1, 2, 3].map((f) => { const c = canvas(w, h), g = c.getContext('2d'); g.translate(f & 1 ? w : 0, f & 2 ? h : 0); g.scale(f & 1 ? -1 : 1, f & 2 ? -1 : 1); g.drawImage(im, 0, 0); return c; });
+        flips[k].w = w; flips[k].h = h;
+      }
+      return flips;
+    };
+
+    // ---- el suelo por casillas de KC px: 0 hierba, 1 hierba oscura, 2 camino (cada sector se calcula una vez) ----
+    function ground(world, cx, cy) {
+      const fc = world._kg || (world._kg = new Map()), key = cx + ',' + cy;
+      let G = fc.get(key);
+      if (G) return G;
+      G = new Uint8Array(KCN * KCN);
+      const s = world.seed, O = KONOHA.oscura, C = KONOHA.camino;
+      for (let j = 0; j < KCN; j++) for (let i = 0; i < KCN; i++) {
+        const x = cx * CP + i * KC + KC / 2, y = cy * CP + j * KC + KC / 2;
+        if (Math.abs(fbm(x / C.scale, y / C.scale, s + 801) - 0.5) < C.w) G[j * KCN + i] = 2;
+        else if (fbm(x / O.scale, y / O.scale, s + 811) > O.th) G[j * KCN + i] = 1;
+      }
+      fc.set(key, G);
+      if (fc.size > 160) fc.delete(fc.keys().next().value);
+      return G;
+    }
+    // cuánto bosque hay en un punto (0 a 1): lo oscuro del ruido de la hierba oscura, algo más ancho que sus manchas
+    const forest = (world, x, y) => { const O = KONOHA.oscura, v = fbm(x / O.scale, y / O.scale, world.seed + 811); return Math.max(0, Math.min(1, (v - (O.th - 0.1)) / 0.2)); };
+
+    // ---- baldosas de curación: como mucho una por celda de HEAL.grid px, en una baldosa ----
+    function healAt(world, i, j) {
+      const key = 'h' + i + ',' + j, zc = world._zc || (world._zc = new Map());
+      if (zc.has(key)) return zc.get(key);
+      let z = null;
+      const s = world.seed, h = (k) => hash2(i, j, s + 500 + k * 23);
+      if (M.heal && h(0) < M.heal) {
+        const n = HEAL.grid / KT, tx = i * n + 1 + Math.floor(h(1) * (n - 2)), ty = j * n + 1 + Math.floor(h(2) * (n - 2)), S = HEAL.size, m = (KT - S) / 2;
+        z = { t: ZN.heal, x0: tx * KT + m, y0: ty * KT + m, x1: tx * KT + m + S, y1: ty * KT + m + S, tx, ty };
+        const o = world.origin;
+        if (Math.abs(o.x - (z.x0 + S / 2)) < CLEAR && Math.abs(o.y - (z.y0 + S / 2)) < CLEAR) z = null;
+      }
+      zc.set(key, z); return z;
+    }
+    function healsIn(world, x0, y0, x1, y1) {
+      const out = [];
+      for (let j = Math.floor(y0 / HEAL.grid); j <= Math.floor(y1 / HEAL.grid); j++) for (let i = Math.floor(x0 / HEAL.grid); i <= Math.floor(x1 / HEAL.grid); i++) {
+        const z = healAt(world, i, j); if (z && z.x1 > x0 && z.x0 < x1 && z.y1 > y0 && z.y0 < y1) out.push(z);
+      }
+      return out;
+    }
+
+    // ---- lo que hay en cada sector: [{ k: dibujo, tx, ty: su baldosa de arriba a la izquierda }] ----
+    function place(world, cx, cy) {
+      const pc = world._kp || (world._kp = new Map()), key = cx + ',' + cy;
+      if (pc.has(key)) return pc.get(key);
+      const s = world.seed, G = ground(world, cx, cy), o = world.origin, out = [];
+      const r = SS.PX.rng((hash2(cx, cy, s + 821) * 4294967296) >>> 0);
+      // 1 = no se puede poner nada (camino, la zona de aparición, una baldosa de curación); 2 = ya ocupada
+      const occ = new Uint8Array(KN * KN), tx0 = cx * KN, ty0 = cy * KN;
+      for (let j = 0; j < KN; j++) for (let i = 0; i < KN; i++) {
+        const x = (tx0 + i) * KT, y = (ty0 + j) * KT;
+        if (Math.max(Math.abs(x + KT / 2 - o.x), Math.abs(y + KT / 2 - o.y)) < CLEAR + KT / 2) { occ[j * KN + i] = 1; continue; }
+        // (camino: si alguna casilla de la baldosa lo es)
+        const n = KT / KC;
+        for (let b = 0; b < n && !occ[j * KN + i]; b++) for (let a = 0; a < n; a++) if (G[(j * n + b) * KCN + i * n + a] === 2) { occ[j * KN + i] = 1; break; }
+      }
+      for (const z of healsIn(world, cx * CP, cy * CP, (cx + 1) * CP, (cy + 1) * CP)) { const i = z.tx - tx0, j = z.ty - ty0; if (i >= 0 && i < KN && j >= 0 && j < KN) occ[j * KN + i] = 1; }
+      const fits = (k, i, j) => {
+        const [w, h] = KONOHA_ATLAS[k].t;
+        if (i < 0 || j < 0 || i + w > KN || j + h > KN) return false;
+        for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) if (occ[(j + b) * KN + i + a]) return false;
+        return true;
+      };
+      const put = (k, i, j, cat) => {
+        const [w, h] = KONOHA_ATLAS[k].t;
+        for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) occ[(j + b) * KN + i + a] = 2;
+        out.push({ k, tx: tx0 + i, ty: ty0 + j, cat });
+      };
+      const area = (k) => KONOHA_ATLAS[k].t[0] * KONOHA_ATLAS[k].t[1];
+      // cuánto bosque hay en cada baldosa y en todo el sector (de 0 a 1)
+      const dens = new Float32Array(KN * KN);
+      let fs = 0;
+      for (let t = 0; t < KN * KN; t++) fs += dens[t] = forest(world, (tx0 + (t % KN) + 0.5) * KT, (ty0 + ((t / KN) | 0) + 0.5) * KT);
+      fs /= KN * KN;
+      // lo que va en el sector: de cada lista, dibujos al azar (por sus pesos; con más bosque, con wd) hasta llenar las
+      // baldosas que le tocan (rate de las del sector; la vegetación, de lo a hi según el bosque)
+      const want = [];
+      const fillList = (L, cat, n) => {
+        n = Math.floor(n) + (r() < n % 1 ? 1 : 0);
+        let tot = 0;
+        const ws = L.items.map((it) => { const w = it.wd !== undefined ? it.w + (it.wd - it.w) * fs : it.w; tot += w; return w; });
+        while (n > 0) {
+          let v = r() * tot, it = L.items[0];
+          for (let q = 0; q < ws.length; q++) if ((v -= ws[q]) <= 0) { it = L.items[q]; break; }
+          const k = it.n ? it.k + '-' + (1 + Math.floor(r() * it.n)) : it.k, a = area(k);
+          if (a > n + 1 && r() < 0.7) continue; // (uno mucho más grande que lo que queda, casi nunca)
+          want.push({ k, cat }); n -= a;
+        }
+      };
+      const V = KONOHA.veg, D = KONOHA.deco;
+      fillList(V, 'veg', V.rate * KN * KN * (V.lo + (V.hi - V.lo) * fs));
+      fillList(D, 'deco', D.rate * KN * KN);
+      // se colocan de los más grandes a los más pequeños, cada uno en una baldosa al azar donde quepa (la vegetación,
+      // mejor donde hay más bosque)
+      want.sort((p, q) => area(q.k) - area(p.k));
+      for (const it of want) {
+        const [w, h] = KONOHA_ATLAS[it.k].t;
+        for (let tries = 0; tries < 24; tries++) {
+          const i = Math.floor(r() * (KN - w + 1)), j = Math.floor(r() * (KN - h + 1));
+          if (it.cat === 'veg' && r() > 0.3 + 0.7 * dens[(j + h - 1) * KN + i]) continue;
+          if (fits(it.k, i, j)) { put(it.k, i, j, it.cat); break; }
+        }
+      }
+      const order = [];
+      for (let t = 0; t < KN * KN; t++) order.push(t);
+      for (let t = order.length - 1; t > 0; t--) { const u = Math.floor(r() * (t + 1)); [order[t], order[u]] = [order[u], order[t]]; }
+      // las pequeñas manchas de tierra (en el suelo)
+      for (const t of order) {
+        if (occ[t] || r() >= KONOHA.mancha.p) continue;
+        const i = t % KN, j = (t / KN) | 0, k = 'mancha-' + (1 + Math.floor(r() * KONOHA.mancha.n));
+        if (fits(k, i, j)) put(k, i, j, 'suelo');
+      }
+      pc.set(key, out);
+      if (pc.size > 160) pc.delete(pc.keys().next().value);
+      return out;
+    }
+
+    function props(world, cx, cy, out) {
+      for (const q of place(world, cx, cy)) {
+        if (q.cat === 'suelo') continue; // (las manchas van pintadas en el suelo)
+        for (const P of kinds[q.k]) out.push({ t: P.t, x: q.tx * KT + P.o + P.a[0], y: q.ty * KT + P.a[1] });
+      }
+    }
+    // casillas de TC px del sector: las baldosas de curación (zone); sin mesetas
+    function cells(world, cx, cy) {
+      const x0 = cx * CP, y0 = cy * CP, zs = healsIn(world, x0, y0, x0 + CP, y0 + CP);
+      if (!zs.length) return { solid: null, zone: null };
+      const zone = new Uint8Array(TN * TN);
+      for (const z of zs) {
+        const i0 = Math.max(0, Math.floor((z.x0 - x0) / TC)), i1 = Math.min(TN, Math.ceil((z.x1 - x0) / TC)), j0 = Math.max(0, Math.floor((z.y0 - y0) / TC)), j1 = Math.min(TN, Math.ceil((z.y1 - y0) / TC));
+        for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) zone[j * TN + i] = z.t;
+      }
+      return { solid: null, zone };
+    }
+    // una textura en el sector (g, con el origen ya en el del mundo), en bloques de su tamaño, cada uno volteado o no
+    // según su columna y su fila (semilla fs)
+    const drawTex = (g, F, x0, y0, fs) => {
+      const w = F.w, h = F.h;
+      for (let j = Math.floor(y0 / h); j * h < y0 + CP; j++) for (let i = Math.floor(x0 / w); i * w < x0 + CP; i++) {
+        const f = (KONOHA.voltear.includes('x') && hash2(i, 0, fs) < 0.5 ? 1 : 0) | (KONOHA.voltear.includes('y') && hash2(0, j, fs + 1) < 0.5 ? 2 : 0);
+        g.drawImage(F[f], i * w, j * h);
+      }
+    };
+    // una capa del suelo (la hierba oscura o el camino): su textura, solo en las casillas de ese tipo
+    const layer = (g, G, type, F, x0, y0, fs) => {
+      const m = canvas(KCN, KCN), mg = m.getContext('2d'), id = mg.createImageData(KCN, KCN);
+      let any = false;
+      for (let t = 0; t < G.length; t++) if (G[t] === type) { id.data[t * 4 + 3] = 255; any = true; }
+      if (!any) return;
+      mg.putImageData(id, 0, 0);
+      // (la textura en todo el sector y luego se deja solo donde está la máscara, de una vez: con source-in, cada bloque
+      // de textura borraba lo de fuera de él)
+      const c = canvas(CP, CP), cg = c.getContext('2d');
+      cg.imageSmoothingEnabled = false;
+      cg.translate(-x0, -y0); drawTex(cg, F, x0, y0, fs); cg.setTransform(1, 0, 0, 1, 0, 0);
+      cg.globalCompositeOperation = 'destination-in';
+      cg.drawImage(m, 0, 0, CP, CP);
+      g.drawImage(c, 0, 0);
+    };
+    // el suelo de un sector: la hierba, la hierba oscura, los caminos con su borde, las manchas y las baldosas de curación
+    function paint(world, cx, cy) {
+      const cv = canvas(CP, CP), g = cv.getContext('2d'), x0 = cx * CP, y0 = cy * CP, F = texFlips();
+      g.imageSmoothingEnabled = false;
+      if (!F || !fill()) { g.fillStyle = M.bg; g.fillRect(0, 0, CP, CP); cv.temp = true; return cv; } // (aún sin sus imágenes: se repinta)
+      const s = world.seed, G = ground(world, cx, cy);
+      g.translate(-x0, -y0); drawTex(g, F.hierba, x0, y0, s + 831); g.setTransform(1, 0, 0, 1, 0, 0);
+      // (la hierba oscura es la misma textura más oscura: con los mismos volteos, casa con la clara)
+      layer(g, G, 1, F.oscura, x0, y0, s + 831);
+      layer(g, G, 2, F.tierra, x0, y0, s + 841);
+      // el borde del camino: una línea oscura por dentro de la tierra y otra más suave por fuera, en la hierba
+      g.fillStyle = 'rgba(58,30,14,0.55)';
+      const at = (i, j) => (i < 0 || j < 0 || i >= KCN || j >= KCN ? -1 : G[j * KCN + i]);
+      for (let j = 0; j < KCN; j++) for (let i = 0; i < KCN; i++) {
+        if (G[j * KCN + i] !== 2) continue;
+        const x = i * KC, y = j * KC;
+        if (at(i - 1, j) === 0 || at(i - 1, j) === 1) g.fillRect(x, y, 1, KC);
+        if (at(i + 1, j) === 0 || at(i + 1, j) === 1) g.fillRect(x + KC - 1, y, 1, KC);
+        if (at(i, j - 1) === 0 || at(i, j - 1) === 1) g.fillRect(x, y, KC, 1);
+        if (at(i, j + 1) === 0 || at(i, j + 1) === 1) g.fillRect(x, y + KC - 1, KC, 1);
+      }
+      g.translate(-x0, -y0);
+      for (const q of place(world, cx, cy)) if (q.cat === 'suelo') { const R = KONOHA_ATLAS[q.k].p[0].r; g.drawImage(atlas, R[0], R[1], R[2], R[3], q.tx * KT, q.ty * KT, R[2], R[3]); }
+      if (cura && done(cura)) for (const z of healsIn(world, x0, y0, x0 + CP, y0 + CP)) g.drawImage(cura, z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      return cv;
+    }
+    return {
+      bound: 0,
+      bg: M.bg,
+      dark: false,
+      clouds: false,
+      terrain: { paint, props, cells, groundAt: () => 'llano', heals: (world, x0, y0, x1, y1) => healsIn(world, x0, y0, x1, y1) },
+      place, // (para medir las proporciones: SS.Terrain.KONOHA.stats)
+    };
+  }
+  // Proporciones del mapa nuevo de Konoha en n x n sectores de un mundo de esa semilla (para ajustar KONOHA.veg y .deco):
+  // fracción de baldosas libres, de vegetación y de rocas/decoración/estructuras (las manchas cuentan como suelo libre)
+  KONOHA.stats = (seed = 1, n = 40) => {
+    const W = new SS.World('konoha', seed, { origin: { x: -1e6, y: -1e6 } }), B = SS.BIOMES.konoha, c = { veg: 0, deco: 0, suelo: 0 }, per = {};
+    let path = 0, dark = 0;
+    for (let cy = 0; cy < n; cy++) for (let cx = 0; cx < n; cx++) {
+      for (const q of B.place(W, cx, cy)) { const [w, h] = KONOHA_ATLAS[q.k].t; c[q.cat] += w * h; const g = kGroup(q.k); per[g] = (per[g] || 0) + 1; }
+      for (const v of W._kg.get(cx + ',' + cy)) { if (v === 2) path++; else if (v === 1) dark++; }
+    }
+    const tot = n * n * KN * KN, cells = n * n * KCN * KCN;
+    return { libre: 1 - (c.veg + c.deco) / tot, vegetacion: c.veg / tot, rocas: c.deco / tot, manchas: c.suelo / tot, camino: path / cells, oscura: dark / cells, cuantos: per };
+  };
+
+  for (const id in MAPS) SS.BIOMES[id] = MAPS[id].konoha ? sceneKonoha(id, MAPS[id]) : scene(id, MAPS[id]);
+  SS.Terrain = { load, loaded, ready, KINDS: {}, K: 1, ZONE_ID, HIGH: {}, MAPS, KONOHA };
 })();
