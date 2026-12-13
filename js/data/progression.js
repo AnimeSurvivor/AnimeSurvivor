@@ -71,9 +71,11 @@
     // con lo que le toque durante la partida (los de los jefes de las grietas: js/game.js → grantSpecial, P.slots). Van
     // aparte (extra), debajo del Objeto inicial, con el mismo icono, la mochila. El tercero necesita el segundo (need).
     // Precios de Claude (una partida entera da unos 4.000-5.000 ShuriKoins). (Unos minutos, en el primer borrador, cada
-    // uno daba al empezar un objeto al azar: Sergio lo cambió por los huecos)
-    { id: 'objeto2', name: 'Segundo objeto', desc: 'Un hueco más: puedes llevar dos objetos a la vez en la partida', max: 1, base: 3000, extra: true, icon: 'i_objeto' },
-    { id: 'objeto3', name: 'Tercer objeto', desc: 'Otro hueco más: puedes llevar tres objetos a la vez en la partida', max: 1, base: 5000, extra: true, need: 'objeto2', icon: 'i_objeto' },
+    // uno daba al empezar un objeto al azar: Sergio lo cambió por los huecos). Desde el 12-12-2026, con el tope de la
+    // dificultad (js/data/dificultad.js → objetos): en Normal no sirven, el Segundo vale en Difícil y en Pesadilla, y el
+    // Tercero solo en Pesadilla
+    { id: 'objeto2', name: 'Segundo objeto', desc: 'Un hueco más: puedes llevar dos objetos a la vez en la partida (en Difícil y en Pesadilla)', max: 1, base: 3000, extra: true, icon: 'i_objeto' },
+    { id: 'objeto3', name: 'Tercer objeto', desc: 'Otro hueco más: puedes llevar tres objetos a la vez en la partida (solo en Pesadilla)', max: 1, base: 5000, extra: true, need: 'objeto2', icon: 'i_objeto' },
   ]);
   // las que van aparte, cada una en su apartado, y no en la rejilla de las mejoras (js/ui.js → trRender)
   SS.trainApart = (t) => !!(t.pick || t.pick2 || t.seal || t.obj || t.extra);

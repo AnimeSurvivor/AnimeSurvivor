@@ -1,0 +1,10 @@
+{
+ "Cuántos objetos puedes llevar a la vez en la partida depende ahora de la dificultad: 1 en Normal, hasta 2 en Difícil y hasta 3 en Pesadilla. El segundo y el tercer hueco siguen saliendo de las mejoras Segundo objeto y Tercer objeto del Entrenamiento: en Difícil necesitas el Segundo objeto, y en Pesadilla, los dos.": "プレイ中に同時に持てるアイテムの数が難易度で変わるようになりました:ノーマルは1つ、ハードは最大2つ、ナイトメアは最大3つ。2つ目と3つ目の枠は、これまでどおり修行の「2つ目のアイテム」と「3つ目のアイテム」で開きます。ハードでは2つ目のアイテムが、ナイトメアでは両方が必要です。",
+ "La dificultad pone el límite: 1 objeto en Normal, hasta 2 en Difícil y hasta 3 en Pesadilla.": "難易度で上限が決まります:ノーマルは1つ、ハードは最大2つ、ナイトメアは最大3つ。",
+ "La partida de siempre. Solo puedes llevar 1 objeto a la vez.": "いつものプレイ。アイテムは同時に1つしか持てません。",
+ "Los enemigos y los jefes tienen el doble de vida y hacen el doble de daño. Ganas el doble de ShuriKoins y de puntos de maestría. Puedes llevar hasta 3 objetos a la vez, con el Segundo y el Tercer objeto del Entrenamiento.": "敵とボスのHPが2倍になり、与えるダメージも2倍。シュリコインとマスタリーポイントも2倍もらえます。修行の2つ目と3つ目のアイテムがあれば、アイテムを最大3つ同時に持てます。",
+ "Los enemigos y los jefes tienen un 50 % más de vida y hacen un 50 % más de daño. Ganas un 50 % más de ShuriKoins y de puntos de maestría. Puedes llevar hasta 2 objetos a la vez, con el Segundo objeto del Entrenamiento.": "敵とボスのHPが50%増え、与えるダメージも50%増えます。シュリコインとマスタリーポイントも50%多くもらえます。修行の2つ目のアイテムがあれば、アイテムを最大2つ同時に持てます。",
+ "Los objetos que llevas dependen de la dificultad": "持てるアイテムの数は難易度しだい",
+ "Otro hueco más: puedes llevar tres objetos a la vez en la partida (solo en Pesadilla)": "さらに1枠:プレイ中にアイテムを3つ同時に持てる(ナイトメアのみ)",
+ "Un hueco más: puedes llevar dos objetos a la vez en la partida (en Difícil y en Pesadilla)": "枠が1つ増える:プレイ中にアイテムを2つ同時に持てる(ハードとナイトメア)"
+}

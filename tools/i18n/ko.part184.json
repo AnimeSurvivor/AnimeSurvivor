@@ -1,0 +1,10 @@
+{
+ "Cuántos objetos puedes llevar a la vez en la partida depende ahora de la dificultad: 1 en Normal, hasta 2 en Difícil y hasta 3 en Pesadilla. El segundo y el tercer hueco siguen saliendo de las mejoras Segundo objeto y Tercer objeto del Entrenamiento: en Difícil necesitas el Segundo objeto, y en Pesadilla, los dos.": "판 중에 동시에 가질 수 있는 아이템 수가 이제 난이도에 따라 달라집니다: 보통은 1개, 어려움은 최대 2개, 악몽은 최대 3개. 두 번째와 세 번째 칸은 여전히 수련의 두 번째 아이템과 세 번째 아이템 강화로 열립니다: 어려움에서는 두 번째 아이템이, 악몽에서는 둘 다 필요합니다.",
+ "La dificultad pone el límite: 1 objeto en Normal, hasta 2 en Difícil y hasta 3 en Pesadilla.": "난이도가 한도를 정합니다: 보통은 아이템 1개, 어려움은 최대 2개, 악몽은 최대 3개.",
+ "La partida de siempre. Solo puedes llevar 1 objeto a la vez.": "평소의 게임. 아이템은 한 번에 1개만 가질 수 있습니다.",
+ "Los enemigos y los jefes tienen el doble de vida y hacen el doble de daño. Ganas el doble de ShuriKoins y de puntos de maestría. Puedes llevar hasta 3 objetos a la vez, con el Segundo y el Tercer objeto del Entrenamiento.": "적과 보스의 체력이 2배, 피해도 2배입니다. 슈리코인과 숙련도 점수도 2배로 얻습니다. 수련의 두 번째와 세 번째 아이템이 있으면 아이템을 최대 3개까지 동시에 가질 수 있습니다.",
+ "Los enemigos y los jefes tienen un 50 % más de vida y hacen un 50 % más de daño. Ganas un 50 % más de ShuriKoins y de puntos de maestría. Puedes llevar hasta 2 objetos a la vez, con el Segundo objeto del Entrenamiento.": "적과 보스의 체력이 50% 늘고 피해도 50% 늘어납니다. 슈리코인과 숙련도 점수도 50% 더 얻습니다. 수련의 두 번째 아이템이 있으면 아이템을 최대 2개까지 동시에 가질 수 있습니다.",
+ "Los objetos que llevas dependen de la dificultad": "가질 수 있는 아이템 수는 난이도에 따라 달라집니다",
+ "Otro hueco más: puedes llevar tres objetos a la vez en la partida (solo en Pesadilla)": "칸 하나 더: 판 중에 아이템을 세 개까지 동시에 가질 수 있습니다 (악몽 전용)",
+ "Un hueco más: puedes llevar dos objetos a la vez en la partida (en Difícil y en Pesadilla)": "칸 하나 추가: 판 중에 아이템을 두 개까지 동시에 가질 수 있습니다 (어려움과 악몽)"
+}
