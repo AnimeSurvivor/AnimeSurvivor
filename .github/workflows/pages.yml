@@ -1,0 +1,101 @@
+# GITHUB PAGES CON VISTAS PREVIAS DE LOS PR (13-12-2026)
+# Publica https://animesurvivor.github.io/AnimeSurvivor/ con la versión de main en la raíz y, en pr/<número>/, una vista
+# previa de cada PR abierto de este repositorio (pr/ tiene la lista). Cada vez se monta la web entera con main y todos
+# los PR abiertos, con .github/pages/construir.mjs: al cerrar un PR su vista previa desaparece en la siguiente.
+# Requisito: Settings → Pages → Build and deployment → Source: «GitHub Actions».
+name: GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  # pull_request_target y no pull_request: corre con este archivo tal como está en main y desde main, que es la única
+  # rama que puede publicar en github-pages. No se ejecuta nada del PR: solo se copian sus archivos a la web. Solo los PR
+  # contra main lo lanzan (los que van contra otra rama también salen, en la siguiente publicación)
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  pull-requests: write
+
+# una sola publicación a la vez; si se juntan varias, basta con la última (siempre lo monta todo de nuevo)
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    # los PR que vienen de forks no se publican
+    if: github.event_name != 'pull_request_target' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - name: Descargar main
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Traer los PR abiertos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+            --jq '[.[] | select(.head.repo.full_name == env.GITHUB_REPOSITORY) | {number, sha: .head.sha, title}]' \
+            > "$RUNNER_TEMP/prs.json"
+          for sha in $(jq -r '.[].sha' "$RUNNER_TEMP/prs.json"); do
+            git fetch --no-tags --depth=1 origin "$sha" || echo "::warning::No se pudo traer $sha"
+          done
+          jq -r '.[] | "#\(.number) \(.sha[0:7]) \(.title)"' "$RUNNER_TEMP/prs.json"
+
+      - name: Montar la web
+        run: node .github/pages/construir.mjs "$RUNNER_TEMP/web/sitio" "$RUNNER_TEMP/prs.json"
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/web/sitio
+
+      - name: Publicar
+        id: despliegue
+        uses: actions/deploy-pages@v4
+
+      - name: Dejar el enlace en cada PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WEB: ${{ steps.despliegue.outputs.page_url }}
+          CERRADO: ${{ github.event.action == 'closed' && github.event.pull_request.number || '' }}
+        run: |
+          MARCA='<!-- vista-previa-pages -->'
+          comentario() { # $1 = número del PR → id del comentario de la vista previa, si ya está
+            gh api "repos/$GITHUB_REPOSITORY/issues/$1/comments?per_page=100" \
+              --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"$MARCA\")))][0].id // empty"
+          }
+          jq -c '.[]' "$RUNNER_TEMP/web/publicados.json" | while read -r pr; do
+            n=$(jq -r .number <<<"$pr"); sha=$(jq -r .sha <<<"$pr")
+            texto="$MARCA
+          **Vista previa en GitHub Pages:** ${WEB}pr/$n/
+
+          Commit \`${sha:0:7}\`. Se actualiza sola con cada cambio del PR (o de main) y se retira al cerrarlo. Todas: ${WEB}pr/"
+            id=$(comentario "$n")
+            if [ -z "$id" ]; then
+              gh api "repos/$GITHUB_REPOSITORY/issues/$n/comments" -f body="$texto" > /dev/null
+            elif ! gh api "repos/$GITHUB_REPOSITORY/issues/comments/$id" --jq .body | grep -q "${sha:0:7}"; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$texto" > /dev/null
+            fi
+          done
+          if [ -n "$CERRADO" ]; then
+            id=$(comentario "$CERRADO")
+            if [ -n "$id" ]; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" \
+                -f body="$MARCA
+          Vista previa en GitHub Pages retirada: el PR está cerrado." > /dev/null
+            fi
+          fi

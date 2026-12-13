@@ -1,0 +1,27 @@
+<!-- VISTA PREVIA DE PR EN GITHUB PAGES: esto lo pone .github/pages/construir.mjs y no está en el index.html del repositorio.
+     La carpeta del PR solo guarda lo que el PR cambia; su service worker trae lo demás de la versión de main. La primera
+     vez (o tras una recarga forzada) aún no manda: se registra, se para la carga y se recarga la página -->
+<script>
+(function () {
+  var sw = navigator.serviceWorker, CLAVE = 'vista-previa-intentos';
+  function guarda(v) { try { v === null ? sessionStorage.removeItem(CLAVE) : sessionStorage.setItem(CLAVE, v); } catch (e) {} }
+  function intentos() { try { return +(sessionStorage.getItem(CLAVE) || 0); } catch (e) { return 0; } }
+  function aviso(t) {
+    var b = document.body || document.documentElement.appendChild(document.createElement('body'));
+    b.setAttribute('style', 'margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;' +
+      'box-sizing:border-box;background:#10131c;color:#e8ecf5;font:16px/1.5 system-ui,sans-serif;text-align:center');
+    b.textContent = t;
+  }
+  if (sw && sw.controller) { guarda(null); return; }
+  try { window.stop(); } catch (e) {}
+  if (!sw) { aviso('Esta vista previa necesita service workers: ábrela en Chrome, Edge, Firefox o Safari, sin navegación privada.'); return; }
+  var n = intentos();
+  if (n >= 3) { guarda(null); aviso('No se pudo preparar la vista previa. Recarga la página para intentarlo otra vez.'); return; }
+  guarda(n + 1);
+  aviso('Preparando la vista previa…');
+  sw.register('__vista-previa-sw.js')
+    .then(function () { return sw.ready; })
+    .then(function () { location.reload(); })
+    .catch(function (e) { guarda(null); aviso('No se pudo preparar la vista previa: ' + ((e && e.message) || e)); });
+})();
+</script>
