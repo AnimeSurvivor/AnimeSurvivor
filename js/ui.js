@@ -489,7 +489,8 @@
     trophy: '<path d="M8 4h8v5.5a4 4 0 0 1-8 0V4z"/><path d="M8 6.2H5.6A1.6 1.6 0 0 0 4 7.8 3.6 3.6 0 0 0 7.6 11.4H8M16 6.2h2.4A1.6 1.6 0 0 1 20 7.8a3.6 3.6 0 0 1-3.6 3.6H16"/><path d="M12 13.5V17M8.5 20.5h7M9.8 17h4.4"/>',
     chevron: '<path d="m9.5 6 6 6-6 6"/>',
   };
-  const gi = (k, cls = '') => `<svg class="gi ${cls}" viewBox="0 0 24 24" aria-hidden="true">${GI_PATHS[k] || ''}</svg>`;
+  // (Pixel Glass, 13-12-2026: dibujados a píxel, de js/pixelglass.js, los que tiene; los demás, de línea)
+  const gi = (k, cls = '') => SS.PG && SS.PG.hasGlyph(k) ? SS.PG.glyph(k, cls) : `<svg class="gi ${cls}" viewBox="0 0 24 24" aria-hidden="true">${GI_PATHS[k] || ''}</svg>`;
   UI.gi = gi;
   // iconos del botón del fondo animado: pausa (dos barras) y reanudar (hasta el 08-12-2026, en pixel art de 7 × 7)
   const BG_ICON_PAUSE = gi('pause');
@@ -515,7 +516,7 @@
     const pfc = foto && $('canvas.tb-face', pf); if (pfc && !pfc._drawn) { pfc._drawn = true; drawFace(pfc, foto); }
     // la dificultad elegida (10-12-2026; ver toggleDif): su punto de color, su nombre y la flecha del desplegable
     const DF = SS.difOf(Save.dif());
-    setHTML($('#tb-dif'), `<i class="dif-dot" style="--dc:${DF.color}"></i><span class="dif-nm">${DF.name}</span>${DF.mul !== 1 ? `<small class="dif-mul">${SS.difMulTxt(DF)}</small>` : ''}<svg class="caret gi" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg>`);
+    setHTML($('#tb-dif'), `<i class="dif-dot" style="--dc:${DF.color}"></i><span class="dif-nm">${DF.name}</span>${DF.mul !== 1 ? `<small class="dif-mul">${SS.difMulTxt(DF)}</small>` : ''}${gi('caret', 'caret')}`);
     setAttr($('#tb-dif'), 'data-dif', Save.dif());
     // Desafío semanal (10-12-2026): con el punto mientras le quede el intento de esta semana
     const R = SS.desafioSemana && SS.desafioSemana(), rb = $('#tb-reto');
@@ -847,6 +848,8 @@
       hc.innerHTML = ch
         ? `<div class="frame rar${ch.rarity}${maeCls(d.selected)}">${heroFx(mt >= 4 ? 5 : ch.rarity)}${showArt(d.selected, '', animCycle(d.selected), false, 'idle')}</div><div class="plate glass"><div class="nm" data-txt="${ch.short}">${ch.short}</div><div class="el"><span class="rtext rar${ch.rarity}">${RN(ch.rarity).name}</span>${tit}</div></div>`
         : '';
+      // (Pixel Glass: el aura, el charco y las ondas, de píxeles; js/pixelglass.js)
+      if (ch && SS.PG && SS.PG.heroFx) SS.PG.heroFx(hc.querySelector('.hc-fx'));
     }
     hc.onclick = () => goScreen('collection');
     // récords de la cuenta, bajo el protagonista: el mayor tiempo aguantado en una partida, los enemigos derrotados desde
@@ -950,13 +953,48 @@
           + `A${s} ${s} 0 0 1 ${fr.toFixed(2)} 0`
           + `L${(W - rr).toFixed(2)} 0A${rr} ${rr} 0 0 1 ${W} ${rr}${rr < R2 ? `L${W} ${R2}` : ''}`;
       } else top += `L${W - R2} 0A${R2} ${R2} 0 0 1 ${W} ${R2}`;
-      return { d: top + `L${W} ${H - R2}A${R2} ${R2} 0 0 1 ${W - R2} ${H}L${R2} ${H}A${R2} ${R2} 0 0 1 0 ${H - R2}Z`, cy, rn };
+      // (geo: lo que necesita la barra en píxeles, pxBar: la muesca, sus hombros y las esquinas)
+      // (en píxeles, la muesca sale a partir de 2 píxeles de hondo: menos, se vería como un mordisco suelto en el canto)
+      const geo = { x, R2, s, cy, rn, notch: false };
+      if (dep > 0.6 && !(SS.PG && dep < 2 * SS.PG.U)) {
+        const d = Math.sqrt(Math.max(0, (rn + s) ** 2 - (s - cy) ** 2));
+        Object.assign(geo, { notch: true, fl: x - d, fr: x + d, ty: cy + (s - cy) * (rn / (rn + s)) });
+      }
+      return { d: top + `L${W} ${H - R2}A${R2} ${R2} 0 0 1 ${W - R2} ${H}L${R2} ${H}A${R2} ${R2} 0 0 1 0 ${H - R2}Z`, cy, rn, geo };
+    };
+    // Pixel Glass (13-12-2026, a petición: «aplica este estilo Pixel Glass a toda la web»): la barra, en píxeles de
+    // 3 px (js/pixelglass.js): la misma forma que shape, celda a celda (dentro si el centro de la celda lo está), con su
+    // contorno, su canto de luz, su tramado de brillo y su sombra dura
+    const pxBar = (p) => {
+      const PG = SS.PG, U = PG.U, Wc = Math.floor(G.W / U), Hc = Math.floor(G.H / U), WW = Wc * U, HH = Hc * U;
+      const { x, R2, s, cy, rn, notch, fl, fr, ty } = p.geo;
+      const m = new Uint8Array(Wc * Hc), s2 = s * s, rn2 = rn * rn, R22 = R2 * R2;
+      for (let j = 0; j < Hc; j++) {
+        const Y = (j + 0.5) * U, dy = Math.max(R2 - Y, 0, Y - (HH - R2));
+        for (let i = 0; i < Wc; i++) {
+          const X = (i + 0.5) * U, dx = Math.max(R2 - X, 0, X - (WW - R2));
+          let ins = dx * dx + dy * dy <= R22;
+          if (ins && notch && X > fl && X < fr) {
+            if (Y < ty) ins = (X - fl) ** 2 + (Y - s) ** 2 <= s2 || (X - fr) ** 2 + (Y - s) ** 2 <= s2;
+            else ins = (X - x) ** 2 + (Y - cy) ** 2 >= rn2;
+          }
+          m[j * Wc + i] = ins ? 1 : 0;
+        }
+      }
+      return PG.frame(m, Wc, Hc, { gloss: 7, streaks: true });
     };
     function paint() {
       if (!G) return;
       const p = shape(st.x, st.k, st.d);
-      el._fill.setAttribute('d', p.d); el._rim.setAttribute('d', p.d);
-      el._blur.style.clipPath = `path("${p.d}")`;
+      if (SS.PG) {
+        const f = pxBar(p);
+        el._fill.setAttribute('d', f.fill); el._rim.setAttribute('d', '');
+        SS.PG.paint(el._px, f.paths);
+        el._blur.style.clipPath = `path("${f.fill}")`;
+      } else {
+        el._fill.setAttribute('d', p.d); el._rim.setAttribute('d', p.d);
+        el._blur.style.clipPath = `path("${p.d}")`;
+      }
       const sc = Math.max(0, p.rn - G.gap) / G.r;
       el._orb.style.transform = `translate(${(st.x - G.r).toFixed(2)}px, ${(p.cy - G.r).toFixed(2)}px) scale(${sc.toFixed(4)})`;
       el._orb.style.opacity = clamp01((Math.min(st.k, st.d) - 0.12) / 0.3).toFixed(3);
@@ -1021,6 +1059,13 @@
       const its = el._its || [], iw = its.length > 1 ? cx[its[1].dataset.k] - cx[its[0].dataset.k] : 60;
       G = { W, H, R: parseFloat(cs.getPropertyValue('--dock-r')) || H * 0.42, r, gap: Math.round(r * 0.2), s: Math.round(r * 0.5), depth: r * 1.2 + Math.round(r * 0.2), iw };
       el._svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      // (Pixel Glass: el círculo, de píxeles, con su canto y su contorno; su relleno, del color de su opción)
+      if (SS.PG) {
+        const U = SS.PG.U, n = Math.max(8, Math.round((2 * r) / U)), f = SS.PG.frame(SS.PG.circle(n), n, n, { gloss: 3 });
+        el._orbSvg.setAttribute('viewBox', `0 0 ${n * U} ${n * U}`);
+        el._orbFill.setAttribute('d', f.fill);
+        SS.PG.paint(el._orbPx, f.paths);
+      }
       if (!raf) place();
       for (const b of its) b._vis = null; // (los iconos, otra vez)
       paint();
@@ -1046,11 +1091,14 @@
       el.innerHTML = `<div class="dk-blur"></div><svg class="dk-shape" aria-hidden="true" preserveAspectRatio="none"><defs>`
         + `<linearGradient id="dk-g-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(52,48,50,.62)"/><stop offset="1" stop-color="rgba(92,82,76,.5)"/></linearGradient>`
         + `<linearGradient id="dk-g-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,244,232,.62)"/><stop offset=".55" stop-color="rgba(255,244,232,.22)"/><stop offset="1" stop-color="rgba(255,244,232,.42)"/></linearGradient>`
-        + `</defs><path class="dk-fill"/><path class="dk-rim"/></svg>`
-        + `<div class="dk-items"></div><div class="dk-orb k-play" aria-hidden="true"><span class="dk-orb-ic"></span></div><i class="dk-home" aria-hidden="true"></i><div class="dk-tip" role="tooltip"></div>`;
+        + `</defs><path class="dk-fill"/><path class="dk-rim"/><g class="dk-px"></g></svg>`
+        + `<div class="dk-items"></div><div class="dk-orb k-play" aria-hidden="true">`
+        + `<svg class="dk-orb-px" aria-hidden="true" preserveAspectRatio="none"><defs><linearGradient id="dk-g-orb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="o-hi"/><stop offset=".55" class="o-c"/><stop offset="1" class="o-lo"/></linearGradient></defs><path class="dk-orb-fill"/><g class="dk-orb-g"></g></svg>`
+        + `<span class="dk-orb-ic"></span></div><i class="dk-home" aria-hidden="true"></i><div class="dk-tip" role="tooltip"></div>`;
       el._blur = el.querySelector('.dk-blur'); el._svg = el.querySelector('.dk-shape');
       el._fill = el.querySelector('.dk-fill'); el._rim = el.querySelector('.dk-rim');
       el._orb = el.querySelector('.dk-orb'); el._orbIc = el.querySelector('.dk-orb-ic'); el._tip = el.querySelector('.dk-tip');
+      el._px = el.querySelector('.dk-px'); el._orbSvg = el.querySelector('.dk-orb-px'); el._orbFill = el.querySelector('.dk-orb-fill'); el._orbPx = el.querySelector('.dk-orb-g');
       if (window.ResizeObserver) new ResizeObserver(() => measure()).observe(el);
       window.addEventListener('resize', () => measure());
       // (la letra, al llegar, cambia lo que miden los nombres en táctil)
