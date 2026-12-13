@@ -1124,6 +1124,10 @@
   const DESK = window.matchMedia('(min-width: 721px) and (min-height: 501px)');
   const GAP_Y = 20; // de la barra superior al panel de las pantallas
   const HERO_H_MIN = 230, HERO_H_MAX = 560; // alto del marco del protagonista, mínimo y máximo
+  // y, como mucho, esta parte del alto de la ventana (13-12-2026, a petición: «redimensiona la tarjeta del personaje»,
+  // con unas guías, algo más pequeña: en una ventana de 972 px de alto, 515 en vez de 550; hasta entonces, todo lo alto
+  // que cupiera)
+  const HERO_VH = 0.53;
   const DOCK_GAP = 20, DOCK_Y = 50; // panel de las pantallas: hueco con los recuadros y distancia a los bordes de arriba y abajo
   // y su ancho mínimo: en ventanas de escritorio altas y estrechas (una tableta en vertical, 768 × 1024) el menú, que se
   // escala por el alto, se come casi todo el ancho y el panel se quedaba en nada (37 px, con todos los botones fuera,
@@ -1236,7 +1240,8 @@
       put(HERO_H_MAX); const c1 = colH();
       put(HERO_H_MIN); const c0 = colH();
       const a = Math.max(0.5, (c1 - c0) / (HERO_H_MAX - HERO_H_MIN));
-      let h = Math.max(HERO_H_MIN, Math.min(HERO_H_MAX, HERO_H_MIN + (avail - c0) / a));
+      const top = Math.max(HERO_H_MIN, Math.min(HERO_H_MAX, window.innerHeight * HERO_VH));
+      let h = Math.max(HERO_H_MIN, Math.min(top, HERO_H_MIN + (avail - c0) / a));
       put(h);
       for (let i = 0; i < 4; i++) { const over = colH() - avail; if (over <= 0.5 || h <= HERO_H_MIN) break; h = Math.max(HERO_H_MIN, h - over / a - 0.5); put(h); }
       return h;

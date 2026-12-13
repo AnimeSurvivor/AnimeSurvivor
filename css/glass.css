@@ -85,9 +85,12 @@
   /* curvas: frena suave al final; con un pequeño rebote */
   --ease: cubic-bezier(.22, 1, .36, 1);
   --ease-pop: cubic-bezier(.34, 1.56, .64, 1);
-  /* dock: alto de la barra, diámetro del círculo, esquinas, distancia al borde de abajo, ancho; y lo que hay que dejarle
-     libre abajo (su barra, lo que el círculo sobresale por encima y un hueco) */
-  --dock-h: 70px; --dock-orb: 50px; --dock-r: 30px; --dock-y: 36px; --dock-w: 540px;
+  /* dock: alto de la barra, diámetro del círculo, esquinas, distancia al borde de abajo, ancho, lado de sus iconos y
+     relleno de los lados; y lo que hay que dejarle libre abajo (su barra, lo que el círculo sobresale por encima y un
+     hueco). (Desde el 13-12-2026, a petición, «redimensiona la barra del menú principal», con unas guías: casi el doble de
+     ancho y algo más alto, con los iconos más grandes; antes, 70 px de alto, círculo de 50, 540 de ancho e iconos de 36.
+     En ventanas más bajas, algo menos: ver PANTALLAS MEDIANAS Y MÓVIL) */
+  --dock-h: 92px; --dock-orb: 68px; --dock-r: 40px; --dock-y: 36px; --dock-w: 1000px; --dock-ic: 48px; --dock-px: 56px;
   --dock-space: calc(var(--dock-y) + var(--dock-h) + var(--dock-orb) * .4 + 18px);
 
   /* la paleta de antes (la usan las reglas de style.css), pasada al cristal: tinta casi negra, texto blanco cálido,
@@ -250,10 +253,13 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
    la izquierda para dejarle sitio, y vuelve al centro al cerrarlo. Su sitio en la rejilla es el de la izquierda (ahí se
    mide el panel, fitDock); el centrado es un desplazamiento: la mitad del ancho de la ventana menos el relleno de #menu
    y la mitad de la columna (el ancho del marco).
-   --hero-ar: el ancho del marco (y de la columna) dividido por su alto. 0,8 (4:5) hasta la noche del 08-12-2026; ahora
-   cuadrado, a petición («demasiado rectangular») */
-#side { --hero-ar: 1; grid-column: 1; grid-row: 2; align-self: center; position: relative; z-index: 1; min-height: 0; width: calc(var(--hero-h, 440px) * var(--hero-ar)); display: flex; flex-direction: column; gap: 14px;
-  transform: translateX(calc(50vw - 24px - var(--hero-h, 440px) * var(--hero-ar) / 2)); }
+   --hero-ar: el ancho del marco dividido por su alto. 0,8 (4:5) hasta la noche del 08-12-2026; ahora cuadrado, a
+   petición («demasiado rectangular»).
+   --rec-k: el ancho de la columna (el de los récords) dividido por el del marco: desde el 13-12-2026, a petición
+   («redimensiona los récords y la tarjeta del personaje», con unas guías), los récords, algo más anchos que el marco, que
+   va centrado sobre ellos (hasta entonces, los dos del mismo ancho) */
+#side { --hero-ar: 1; --rec-k: 1.1; grid-column: 1; grid-row: 2; align-self: center; position: relative; z-index: 1; min-height: 0; width: calc(var(--hero-h, 440px) * var(--hero-ar) * var(--rec-k)); display: flex; flex-direction: column; gap: 14px;
+  transform: translateX(calc(50vw - 24px - var(--hero-h, 440px) * var(--hero-ar) * var(--rec-k) / 2)); }
 #menu.with-screen #side { transform: none; }
 /* (se desliza solo al abrirse o cerrarse el panel, .glide: al arrancar o al cambiar la ventana se coloca sin más) */
 #menu.glide #side { transition: transform .75s var(--ease); }
@@ -265,6 +271,8 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
 /* protagonista: un marco de cristal (cuadrado: --hero-ar, en #side) con su aura del color de su rareza detrás y,
    montada sobre su borde de abajo, la placa con su nombre. Al pasar el ratón sube un poco */
 #hero-card { --hs: calc(var(--hero-h, 440px) * var(--hero-ar)); transition: transform .5s var(--ease); }
+/* (en escritorio, el marco a su ancho, centrado en la columna, que es algo más ancha: --rec-k) */
+@media (min-width: 721px) and (min-height: 501px) { #hero-card { width: calc(var(--hero-h, 440px) * var(--hero-ar)); align-self: center; } }
 #hero-card:hover { transform: translateY(-4px); }
 #hero-card .frame { height: var(--hero-h, 440px); width: 100%; min-height: 0; border-radius: var(--r-xl); border: 1px solid color-mix(in srgb, var(--fx, var(--rc, #888)) 40%, rgba(255,244,232,.24));
   background: radial-gradient(90% 60% at 50% 72%, color-mix(in srgb, var(--fx, var(--rc, #888)) 20%, transparent), transparent 72%), linear-gradient(180deg, rgba(48,45,49,.5), rgba(22,22,26,.66));
@@ -280,20 +288,22 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
 #hero-card .el { margin-top: 3px; font-size: 10px; font-weight: 850; line-height: 14px; letter-spacing: .16em; text-transform: uppercase; }
 #hero-card .el .rtext { text-shadow: none; }
 #hero-card .el .rtext.rar4 { text-shadow: 0 0 12px rgba(224,56,62,.6); }
-/* récords: título con una flecha y tres casillas (icono, cifra y nombre) */
-#hero-stats { margin: 0; padding: 10px 10px 10px; cursor: pointer; border-radius: var(--r-lg); transition: transform .5s var(--ease), border-color .3s, background .3s; }
+/* récords: título con una flecha y tres casillas (icono, cifra y nombre). (Desde el 13-12-2026, a petición, algo más
+   grandes: más anchos que el marco, --rec-k, y la letra, los iconos y los huecos, un poco más; hasta entonces, título de
+   12 px, cifras de 17 y nombres de 10) */
+#hero-stats { margin: 0; padding: 12px 12px 12px; cursor: pointer; border-radius: var(--r-lg); transition: transform .5s var(--ease), border-color .3s, background .3s; }
 #hero-stats:hover { transform: translateY(-3px); border-color: rgba(255,244,232,.3); background: var(--gl-fill-hi); }
-#hero-stats .st-h { display: flex; align-items: center; gap: 8px; margin: 2px 4px 8px; font-size: 12px; font-weight: 850; line-height: 1.2; color: var(--cream); letter-spacing: .01em; white-space: nowrap; }
-#hero-stats .st-h > .gi { color: var(--gold); width: 18px; height: 18px; }
+#hero-stats .st-h { display: flex; align-items: center; gap: 9px; margin: 2px 5px 10px; font-size: 13.5px; font-weight: 850; line-height: 1.2; color: var(--cream); letter-spacing: .01em; white-space: nowrap; }
+#hero-stats .st-h > .gi { color: var(--gold); width: 20px; height: 20px; }
 #hero-stats .st-h .st-go { margin-left: auto; width: 16px; height: 16px; opacity: .55; transition: transform .4s var(--ease), opacity .3s; }
 #hero-stats:hover .st-h .st-go { transform: translateX(3px); opacity: .95; }
-#hero-stats .st-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-#hero-stats .st { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 0; padding: 7px 4px 7px; border-radius: 16px; text-align: center;
+#hero-stats .st-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#hero-stats .st { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 0; padding: 9px 6px 9px; border-radius: 17px; text-align: center;
   background: rgba(255,255,255,.055); border: 1px solid rgba(255,244,232,.07); font-size: 12px; }
 #hero-stats .st + .st { border-top: 1px solid rgba(255,244,232,.07); }
-#hero-stats .st .gi { width: 18px; height: 18px; color: var(--acc-ink); margin-bottom: 3px; }
-#hero-stats .st b { font-size: 17px; font-weight: 900; line-height: 1.15; color: #fff; text-shadow: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
-#hero-stats .st > span { flex: none; max-width: 100%; font-size: 10px; font-weight: 700; line-height: 1.25; color: var(--muted); text-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hero-stats .st .gi { width: 20px; height: 20px; color: var(--acc-ink); margin-bottom: 3px; }
+#hero-stats .st b { font-size: 19px; font-weight: 900; line-height: 1.15; color: #fff; text-shadow: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#hero-stats .st > span { flex: none; max-width: 100%; font-size: 11px; font-weight: 700; line-height: 1.25; color: var(--muted); text-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #hero-stats.s-nolbl .st > span { font-size: 0; }
 /* pie: una línea pequeña abajo en el centro, bajo el dock */
 #legal { position: fixed; left: 50%; bottom: 9px; transform: translateX(-50%); width: max-content; max-width: min(1000px, calc(100vw - 48px)); text-align: center; font-size: 10px; line-height: 13px; color: rgba(238,232,224,.42); text-shadow: none; pointer-events: none; z-index: 1; }
@@ -334,7 +344,7 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
    ====================================================================================================================== */
 #mainnav.dock { position: fixed; left: 50%; bottom: calc(var(--dock-y) + env(safe-area-inset-bottom, 0px)); z-index: 8; display: block; width: min(var(--dock-w), calc(100vw - 24px)); height: var(--dock-h);
   margin: 0; padding: 0; max-height: none; min-height: 0; overflow: visible; grid-column: auto; grid-row: auto; justify-self: auto; align-self: auto;
-  transform: translateX(-50%); --dock-px: 34px; animation: dkIn .8s var(--ease) both; -webkit-user-select: none; user-select: none; }
+  transform: translateX(-50%); animation: dkIn .8s var(--ease) both; -webkit-user-select: none; user-select: none; }
 @keyframes dkIn { from { opacity: 0; transform: translate(-50%, 26px) scale(.96); } }
 /* se esconde en la partida, en Cuenta (sin sesión) y sin menú ni pantalla (el arranque) */
 #menu.hidden ~ #screen.hidden ~ #mainnav, #screen.scr-login:not(.hidden) ~ #mainnav, #game-wrap:not(.hidden) ~ #mainnav { display: none; }
@@ -344,21 +354,21 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
 .dk-fill { fill: url(#dk-g-fill); }
 .dk-rim { fill: none; stroke: url(#dk-g-rim); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
 /* la rayita de abajo del vídeo */
-.dk-home { position: absolute; left: 50%; bottom: 7px; width: 84px; height: 3px; margin-left: -42px; border-radius: 99px; background: rgba(255,244,232,.32); pointer-events: none; }
+.dk-home { position: absolute; left: 50%; bottom: 8px; width: 100px; height: 3px; margin-left: -50px; border-radius: 99px; background: rgba(255,244,232,.32); pointer-events: none; }
 /* los iconos */
 .dk-items { position: absolute; inset: 0; z-index: 1; display: flex; align-items: stretch; padding: 0 var(--dock-px); }
 .dk-it { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 0 4px; margin: 0; border: 0; background: none; color: rgba(246,241,236,.88); cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; font: inherit; }
 /* (lo que se ve cada icono y su bajada al tener el círculo encima lo pone js/ui.js en cada fotograma: sin transiciones
    de opacidad ni de movimiento aquí, que lo retrasarían; el tinte y el saltito al pasar el ratón, en su dibujo) */
-.dk-ic { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; transition: color .3s, box-shadow .3s; will-change: transform, opacity; }
+.dk-ic { position: relative; display: grid; place-items: center; width: calc(var(--dock-ic) + 10px); height: calc(var(--dock-ic) + 10px); border-radius: 50%; transition: color .3s, box-shadow .3s; will-change: transform, opacity; }
 /* (los iconos ilustrados de Sergio desde el 13-12-2026, img.dk-pic, de assets/ui/dock/: más grandes que los de línea
-   de antes, de 24 px, para que se vea su dibujo; ver dkIc en js/ui.js) */
-.dk-pic { display: block; width: 36px; height: 36px; flex: none; object-fit: contain; pointer-events: none; -webkit-user-drag: none; user-select: none;
+   de antes, de 24 px, para que se vea su dibujo; ver dkIc en js/ui.js; su lado, --dock-ic) */
+.dk-pic { display: block; width: var(--dock-ic); height: var(--dock-ic); flex: none; object-fit: contain; pointer-events: none; -webkit-user-drag: none; user-select: none;
   filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); transition: transform .45s var(--ease-pop), filter .3s; }
 /* (los de Jugar y Entrenamiento de la barra, 1 px más grandes que los demás: 13-12-2026, Sergio, «haz el botón de play
    1px más grande» y luego «haz el botón de entrenamiento 1px más grande»; también en táctil y en el móvil en
    horizontal. Los del círculo, no: el de Jugar lo cubre justo) */
-.dk-ic .dk-pic-play, .dk-ic .dk-pic-train { width: 37px; height: 37px; }
+.dk-ic .dk-pic-play, .dk-ic .dk-pic-train { width: calc(var(--dock-ic) + 1px); height: calc(var(--dock-ic) + 1px); }
 /* (al pasar el ratón, un brillo del color de su opción, como el tinte de los de línea de antes: Jugar, naranja; las
    demás, verde azulado; y el nombre de la marcada, de ese color) */
 .dk-it:hover .dk-ic { color: var(--menu-ink); }
@@ -372,7 +382,7 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
 .dk-it[data-k="play"].on .dk-lb { color: var(--play-ink); }
 /* avisos con un número: misiones por cobrar (rojo) y llaves (dorado) */
 /* (dentro del icono: se va con él cuando le pasa el círculo por encima) */
-.dk-badge { position: absolute; top: 1px; left: 27px; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 99px; font-size: 10px; font-weight: 900; line-height: 17px; text-align: center; color: #fff; background: #e5484d;
+.dk-badge { position: absolute; top: 1px; left: 58%; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 99px; font-size: 10px; font-weight: 900; line-height: 17px; text-align: center; color: #fff; background: #e5484d;
   box-shadow: 0 0 0 2px rgba(42,38,40,.95), 0 3px 8px rgba(229,72,77,.5); opacity: 0; transform: scale(.4); transition: opacity .25s, transform .45s var(--ease-pop); pointer-events: none; }
 .dk-badge.show { opacity: 1; transform: none; }
 .dk-it[data-k="shop"] .dk-badge { color: #2a1e08; background: var(--gold-grad); box-shadow: 0 0 0 2px rgba(42,38,40,.95), 0 3px 8px rgba(229,185,85,.45); }
@@ -417,11 +427,11 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
 /* pantallas táctiles: sin burbuja; el nombre, bajo cada icono */
 @media (hover: none) {
   .dk-lb { display: block; }
-  .dk-ic { width: 34px; height: 30px; }
-  .dk-ic .dk-pic { width: 30px; height: 30px; }
-  .dk-ic .dk-pic-play, .dk-ic .dk-pic-train { width: 31px; height: 31px; }
+  .dk-ic { width: calc(var(--dock-ic) - 2px); height: calc(var(--dock-ic) - 6px); }
+  .dk-ic .dk-pic { width: calc(var(--dock-ic) - 6px); height: calc(var(--dock-ic) - 6px); }
+  .dk-ic .dk-pic-play, .dk-ic .dk-pic-train { width: calc(var(--dock-ic) - 5px); height: calc(var(--dock-ic) - 5px); }
   .dk-home { display: none; }
-  .dk-badge { top: -5px; left: 21px; }
+  .dk-badge { top: -5px; left: 62%; }
 }
 
 /* ======================================================================================================================
@@ -911,12 +921,14 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
   #topbar .pill, #topbar .pill.btn { padding: 0 13px; }
   #tb-exit { padding: 0 13px 0 11px; }
 }
-/* ventanas bajas: el dock más cerca del borde */
-@media (max-height: 700px) and (min-width: 721px) { :root { --dock-y: 30px; --dock-h: 64px; --dock-orb: 46px; } #legal { bottom: 6px; } }
+/* el dock, según el alto de la ventana (desde el 13-12-2026, cuando se hizo más grande): en las de hasta 860 px de alto
+   (un portátil de 1366 × 768), algo menos; y en las bajas, menos aún y más cerca del borde */
+@media (max-height: 860px) and (min-width: 721px) { :root { --dock-h: 80px; --dock-orb: 60px; --dock-r: 35px; --dock-w: 880px; --dock-ic: 42px; --dock-px: 46px; } }
+@media (max-height: 700px) and (min-width: 721px) { :root { --dock-y: 30px; --dock-h: 66px; --dock-orb: 48px; --dock-r: 29px; --dock-w: 720px; --dock-ic: 36px; --dock-px: 34px; } #legal { bottom: 6px; } }
 /* móvil: todo en una columna que se desliza (barra, protagonista, récords y pie) y el dock fijo abajo */
 @media (max-width: 720px) {
-  :root { --dock-h: 62px; --dock-orb: 44px; --dock-r: 26px; --dock-y: 10px; --dock-w: 520px; }
-  #mainnav.dock { --dock-px: 18px; width: calc(100vw - 16px); }
+  :root { --dock-h: 62px; --dock-orb: 44px; --dock-r: 26px; --dock-y: 10px; --dock-w: 520px; --dock-ic: 36px; --dock-px: 18px; }
+  #mainnav.dock { width: calc(100vw - 16px); }
   .dk-tip { display: none; }
   #menu { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: auto; align-content: start; gap: 14px; padding: 10px 12px calc(var(--dock-space) + 8px); overflow-y: auto; }
   /* la barra superior, más compacta: Novedades, Donaciones y Salir, solo con su icono (redondos, como los demás) */
@@ -962,8 +974,8 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
    - El dock, más bajo (52 px) y más pegado al borde.
    ====================================================================================================================== */
 @media (orientation: landscape) and (max-height: 500px) {
-  :root { --dock-h: 52px; --dock-orb: 40px; --dock-r: 22px; --dock-y: 6px; --dock-w: 500px; --dock-space: calc(var(--dock-y) + var(--dock-h) + var(--dock-orb) * .4 + 8px); }
-  #mainnav.dock { --dock-px: 14px; width: min(var(--dock-w), calc(100vw - 16px)); }
+  :root { --dock-h: 52px; --dock-orb: 40px; --dock-r: 22px; --dock-y: 6px; --dock-w: 500px; --dock-ic: 36px; --dock-px: 14px; --dock-space: calc(var(--dock-y) + var(--dock-h) + var(--dock-orb) * .4 + 8px); }
+  #mainnav.dock { width: min(var(--dock-w), calc(100vw - 16px)); }
   .dk-ic .dk-pic { width: 28px; height: 28px; }
   .dk-ic .dk-pic-play, .dk-ic .dk-pic-train { width: 29px; height: 29px; }
   .dk-tip { display: none; }
