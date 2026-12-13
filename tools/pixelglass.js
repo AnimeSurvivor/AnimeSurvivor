@@ -29,7 +29,7 @@ const SIZES = {
   l: { k: 8, cut: [5, 3, 2, 1, 1] },
 };
 
-function build(name, { k, cut }, sunk, rim) {
+function build(name, { k, cut }, sunk, rim, lit) {
   const W = 2 * k + T, H = 2 * k + T; // una caja de muestra: las esquinas y un trozo de lado
   const inside = (x, y) => {
     if (x < 0 || y < 0 || x >= W || y >= H) return false;
@@ -66,12 +66,13 @@ function build(name, { k, cut }, sunk, rim) {
       else if (d === 2 && dl > 0.3) cells.push([x, y, dark(0.14)]);
       continue;
     }
+    // (lit: «iluminado», lo seleccionado: el canto entero encendido, el de dentro más claro y más brillo arriba)
     if (d === 1) {
-      let a = (rim ? 0.42 : 0.16) + 0.7 * Math.pow(Math.max(0, dl), 2.2) + 0.36 * Math.pow(Math.max(0, -dl), 2.2);
+      let a = (rim ? (lit ? 0.72 : 0.42) : (lit ? 0.5 : 0.16)) + 0.7 * Math.pow(Math.max(0, dl), 2.2) + 0.36 * Math.pow(Math.max(0, -dl), 2.2);
       if (dl > 0.95) { cells.push([x, y, white(0.92)]); continue; }
       cells.push([x, y, tint(q(a, 0.06))]);
     } else if (d === 2) {
-      const a = (rim ? 0.12 : 0.05) + 0.24 * Math.pow(Math.max(0, -dl), 1.6) + 0.07 * Math.max(0, dl);
+      const a = (rim ? (lit ? 0.3 : 0.12) : (lit ? 0.2 : 0.05)) + 0.24 * Math.pow(Math.max(0, -dl), 1.6) + 0.07 * Math.max(0, dl);
       cells.push([x, y, tint(q(a))]);
     } else {
       // reflejos diagonales (solo en la esquina de arriba a la izquierda de los medianos y grandes)
@@ -81,7 +82,8 @@ function build(name, { k, cut }, sunk, rim) {
       if (k >= 8 && x >= W - k && y >= H - k && (W - 1 - x) + (H - 1 - y) === 3) { cells.push([x, y, white(0.11)]); continue; }
       // tramado de brillo arriba (Bayer), que se apaga hacia abajo
       const G = k - 2;
-      if (G > 0 && y >= 2 && y < 2 + G && bay(x, y) < 0.42 * Math.pow(1 - (y - 2) / G, 1.6)) cells.push([x, y, white(0.075)]);
+      if (G > 0 && y >= 2 && y < 2 + G && bay(x, y) < (lit ? 0.6 : 0.42) * Math.pow(1 - (y - 2) / G, 1.6)) cells.push([x, y, white(lit ? 0.12 : 0.075)]);
+      else if (lit && d === 3) cells.push([x, y, tint(0.07)]); // (y un tercer canto, muy suave)
     }
   }
   // svg: celdas agrupadas por color, en filas
@@ -137,6 +139,10 @@ for (const n of ['s', 'm']) {
 // sus letras, más claro), para las tarjetas, las cajas, las llaves, los filtros y el marco del protagonista
 const RAR = ['62,207,90', '96,164,255', '178,112,255', '255,197,49', '232,64,70'];
 for (const n of ['s', 'm', 'l']) RAR.forEach((c, i) => { out += `  --pg-bi-${n}-r${i}: ${build(n, SIZES[n], false, c).bi};\n`; });
+// los «iluminados» (lo seleccionado o con el foco: en vez de un anillo alrededor, que dejaba esquinas cuadradas, el
+// cristal se enciende): blancos y, para las tarjetas, del color de su rareza
+for (const n of ['xs', 's', 'm']) out += `  --pg-bi-${n}-lit: ${build(n, SIZES[n], false, null, true).bi};\n`;
+RAR.forEach((c, i) => { out += `  --pg-bi-m-r${i}-lit: ${build('m', SIZES.m, false, c, true).bi};\n`; });
 out += '}\n';
 
 const file = path.join(__dirname, '..', 'css', 'pixelglass.css');
