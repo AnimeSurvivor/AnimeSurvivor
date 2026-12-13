@@ -288,3 +288,52 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
     6px 0 0 color-mix(in srgb, var(--fx) 35%, transparent), -6px 0 0 color-mix(in srgb, var(--fx) 35%, transparent),
     0 6px 0 color-mix(in srgb, var(--fx) 35%, transparent), 0 -6px 0 color-mix(in srgb, var(--fx) 35%, transparent); }
 @keyframes pgxTw { 70% { box-shadow: none; } }
+
+/* ---------- Apertura de cajas: la ruleta y su marca, las cartas y el recuento por rareza ---------- */
+/* (13-12-2026, Sergio: «Haz también esos detalles de la apertura de cajas con el estilo Pixel Glass», con capturas del
+   recuento por rareza, las cartas del final de varias cajas y la ruleta con su marca) */
+/* la ventana de la ruleta: cristal grande; sus lados se funden con el fondo a escalones, y el foco del centro, en anillos */
+/* (más alto que antes: la carta que toca sube y crece un 10 % y así no choca con el marco) */
+.co-window { padding: 23px 0; clip-path: var(--pg-cut-l); border-image: var(--pg-bi-l); }
+.co-window::before { background: linear-gradient(90deg, rgba(22,22,25,1) 0 25%, rgba(22,22,25,.78) 25% 50%, rgba(22,22,25,.5) 50% 75%, rgba(22,22,25,.22) 75%); }
+.co-window::after { background: linear-gradient(-90deg, rgba(22,22,25,1) 0 25%, rgba(22,22,25,.78) 25% 50%, rgba(22,22,25,.5) 50% 75%, rgba(22,22,25,.22) 75%); }
+.co-spot { background: radial-gradient(circle, rgba(196,150,255,.22) 0 30%, rgba(196,150,255,.14) 30% 48%, rgba(196,150,255,.07) 48% 64%, transparent 64%); }
+/* las cartas (las de la ruleta y las del final de varias): cristal con el marco de su rareza, el color de su rareza
+   subiendo desde abajo a escalones y una fila de ese color en el suelo */
+/* (sin clip-path: al pararse la ruleta se funden 53 cartas a la vez y cada recorte sería una máscara más; las esquinas
+   escalonadas salen igual con un borde transparente de 3 px y el fondo solo dentro de él) */
+.co-tile, .cm-c { border-width: 3px; border-style: solid; border-color: transparent; border-image: var(--pg-bi-m);
+  background: linear-gradient(to top, color-mix(in srgb, var(--rc) 34%, transparent) 0 9%, color-mix(in srgb, var(--rc) 24%, transparent) 9% 20%, color-mix(in srgb, var(--rc) 15%, transparent) 20% 33%, color-mix(in srgb, var(--rc) 7%, transparent) 33% 48%, transparent 48%), rgba(255,255,255,.05);
+  background-clip: padding-box; box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--rc) 80%, transparent); }
+:is(.co-tile, .cm-c).rar4 { box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--r4t) 80%, transparent); }
+:is(.co-tile, .cm-c).rar0 { border-image: var(--pg-bi-m-r0); } :is(.co-tile, .cm-c).rar1 { border-image: var(--pg-bi-m-r1); } :is(.co-tile, .cm-c).rar2 { border-image: var(--pg-bi-m-r2); }
+:is(.co-tile, .cm-c).rar3 { border-image: var(--pg-bi-m-r3); } :is(.co-tile, .cm-c).rar4 { border-image: var(--pg-bi-m-r4); }
+/* (las nuevas, y la que ha tocado en la ruleta: encendidas, con la luz de su color dentro; sin anillo alrededor) */
+.cm-c.new { box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--rc) 80%, transparent), inset 0 0 18px color-mix(in srgb, var(--rc) 40%, transparent), 0 12px 22px -14px color-mix(in srgb, var(--rc) 90%, transparent); }
+.cm-c.new.rar0 { border-image: var(--pg-bi-m-r0-lit); } .cm-c.new.rar1 { border-image: var(--pg-bi-m-r1-lit); } .cm-c.new.rar2 { border-image: var(--pg-bi-m-r2-lit); }
+.cm-c.new.rar3 { border-image: var(--pg-bi-m-r3-lit); } .cm-c.new.rar4 { border-image: var(--pg-bi-m-r4-lit); }
+#case-anim.p-land .co-tile.w { box-shadow: inset 0 -3px 0 var(--rc), inset 0 0 18px color-mix(in srgb, var(--rc) 50%, transparent), 0 16px 28px -14px color-mix(in srgb, var(--rc) 95%, transparent); }
+#case-anim.p-land .co-tile.w.rar4 { box-shadow: inset 0 -3px 0 var(--r4t), inset 0 0 18px color-mix(in srgb, var(--r4t) 50%, transparent), 0 16px 28px -14px var(--r4t); }
+#case-anim.p-land .co-tile.w.rar0 { border-image: var(--pg-bi-m-r0-lit); } #case-anim.p-land .co-tile.w.rar1 { border-image: var(--pg-bi-m-r1-lit); }
+#case-anim.p-land .co-tile.w.rar2 { border-image: var(--pg-bi-m-r2-lit); } #case-anim.p-land .co-tile.w.rar3 { border-image: var(--pg-bi-m-r3-lit); }
+#case-anim.p-land .co-tile.w.rar4 { border-image: var(--pg-bi-m-r4-lit); }
+/* sus avisos: cuántas (x2) y «Nuevo» */
+.cm-x, .cm-new { clip-path: var(--pg-cut-xs); border-image: var(--pg-bi-xs); }
+/* el recuento por rareza y la rareza del premio: píldoras con el marco de su rareza */
+.co-pill { clip-path: var(--pg-cut-s); border-image: var(--pg-bi-s); }
+:is(.cm-sum .co-pill.rar0, .co-win.rar0 .co-pill) { border-image: var(--pg-bi-s-r0); } :is(.cm-sum .co-pill.rar1, .co-win.rar1 .co-pill) { border-image: var(--pg-bi-s-r1); }
+:is(.cm-sum .co-pill.rar2, .co-win.rar2 .co-pill) { border-image: var(--pg-bi-s-r2); } :is(.cm-sum .co-pill.rar3, .co-win.rar3 .co-pill) { border-image: var(--pg-bi-s-r3); }
+:is(.cm-sum .co-pill.rar4, .co-win.rar4 .co-pill) { border-image: var(--pg-bi-s-r4); }
+/* la marca: una línea dorada de un píxel con su contorno y dos triángulos de píxeles de cristal (luz arriba a la izquierda) */
+.co-mark { width: 3px; margin-left: -1.5px; background: #f6dc8c; box-shadow: -3px 0 0 rgba(6,4,20,.6), 3px 0 0 rgba(6,4,20,.6), 0 0 14px rgba(246,220,140,.75); }
+.co-mark::before, .co-mark::after { width: 27px; height: 18px; margin-left: -13.5px; clip-path: none; background: center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 6px rgba(246,220,140,.7)); }
+.co-mark::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6' viewBox='0 0 9 6' shape-rendering='crispEdges'%3E%3Cpath fill='rgba(6,4,20,0.6)' d='M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM0 1h1v1h-1zM8 1h1v1h-1zM1 2h1v1h-1zM7 2h1v1h-1zM2 3h1v1h-1zM6 3h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM4 5h1v1h-1z'/%3E%3Cpath fill='%23fff8de' d='M1 1h1v1h-1zM2 2h1v1h-1zM3 3h1v1h-1z'/%3E%3Cpath fill='%23f6dc8c' d='M2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1z'/%3E%3Cpath fill='%23c99a3a' d='M7 1h1v1h-1zM6 2h1v1h-1zM5 3h1v1h-1z'/%3E%3C/svg%3E"); }
+.co-mark::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6' viewBox='0 0 9 6' shape-rendering='crispEdges'%3E%3Cpath fill='rgba(6,4,20,0.6)' d='M4 0h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM2 2h1v1h-1zM6 2h1v1h-1zM1 3h1v1h-1zM7 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1z'/%3E%3Cpath fill='%23fff8de' d='M4 1h1v1h-1zM3 2h1v1h-1zM2 3h1v1h-1zM1 4h1v1h-1z'/%3E%3Cpath fill='%23f6dc8c' d='M4 2h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1z'/%3E%3Cpath fill='%23c99a3a' d='M5 2h1v1h-1zM6 3h1v1h-1zM7 4h1v1h-1z'/%3E%3C/svg%3E"); }
+/* el premio de una: las rayas entre sus datos, de un píxel; las chispas, cruces de píxeles que se encienden a saltos */
+.co-row { border-bottom: 3px solid rgba(255,244,232,.1); }
+.co-row:last-child { border-bottom: none; }
+.co-sp { width: 3px; height: 3px; translate: -1px -1px; clip-path: none; background: color-mix(in srgb, var(--wc) 25%, #fff);
+  box-shadow: 3px 0 0 color-mix(in srgb, var(--wc) 75%, #fff), -3px 0 0 color-mix(in srgb, var(--wc) 75%, #fff), 0 3px 0 color-mix(in srgb, var(--wc) 75%, #fff), 0 -3px 0 color-mix(in srgb, var(--wc) 75%, #fff),
+    6px 0 0 color-mix(in srgb, var(--wc) 40%, transparent), -6px 0 0 color-mix(in srgb, var(--wc) 40%, transparent), 0 6px 0 color-mix(in srgb, var(--wc) 40%, transparent), 0 -6px 0 color-mix(in srgb, var(--wc) 40%, transparent);
+  animation-name: pgCoTw; animation-timing-function: steps(1, end); }
+@keyframes pgCoTw { 0%, 100% { opacity: 0; transform: none; } 22% { opacity: .55; transform: none; } 38%, 56% { opacity: 1; transform: scale(2); } 72% { opacity: .55; transform: none; } }
