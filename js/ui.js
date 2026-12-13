@@ -893,7 +893,7 @@
 
   // ---------- Dock (estilo glass, 08-12-2026) ----------
   // El menú principal, como el del vídeo de referencia: una barra de cristal (desenfoca lo de detrás) con los iconos de
-  // línea de cada opción y un círculo que flota sobre ella, metido en una muesca curva que la barra le abre en su
+  // cada opción (los ilustrados de Sergio desde el 13-12-2026: dkIc; antes, de línea) y un círculo que flota sobre ella, metido en una muesca curva que la barra le abre en su
   // borde de arriba, con el icono de su opción dentro y de su color (naranja en Jugar y verde azulado en las demás,
   // desde la noche del 08-12-2026: orbSet).
   //  - El círculo SIGUE AL RATÓN (a petición, la noche del 08-12-2026): al pasar por un icono, círculo y muesca se
@@ -925,6 +925,11 @@
     const WK = 17, ZK = 0.34; // muelle del tamaño: más blando, así al frenar rebota (crece algo más y vuelve)
     const WD = 14, ZD = 1; // muelle de la muesca, al salir o esconderse: sin rebote
     const target = () => hov || sel;
+    // el dibujo de cada opción: los iconos ilustrados de Sergio (13-12-2026, a petición: «cambia iconos de la barra del
+    // menú principal por esos nuevos iconos»; de tools/pack-dock.py, en assets/ui/dock/<clave>.png), en la barra y
+    // dentro del círculo. Solo cambia el dibujo: la animación es la de siempre. (Hasta entonces, los iconos de línea de
+    // SVG, gi(clave): siguen en GI_PATHS, que los usan otras partes)
+    const dkIc = (k) => `<img class="dk-pic dk-pic-${k}" src="assets/ui/dock/${k}.png" alt="" draggable="false" decoding="async">`;
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
     const shape = (x, k, dk) => {
       const { W, H, R, r, gap, s, depth } = G;
@@ -998,7 +1003,7 @@
     // naranja, .k-play; las demás, verde azulado, .k-menu; en css/glass.css, que lo funde en .4 s). Cambian a la vez,
     // a medio camino, cuando el icono de antes ya se ha apagado
     function orbSet(k) {
-      orbIcon = k; el._orbIc.innerHTML = gi(k);
+      orbIcon = k; el._orbIc.innerHTML = k ? dkIc(k) : '';
       el._orb.classList.toggle('k-play', k === 'play'); el._orb.classList.toggle('k-menu', k !== 'play');
     }
     // en su sitio, sin animar (al aparecer el dock o cambiar de tamaño, si no se está moviendo)
@@ -1064,7 +1069,7 @@
       items = list;
       if (box._sig !== sig) {
         box._sig = sig;
-        box.innerHTML = list.map(([id, t]) => `<button class="dk-it" type="button" data-k="${id}" aria-label="${t}"><span class="dk-ic">${gi(id)}<b class="dk-badge"></b></span><span class="dk-lb">${t}</span></button>`).join('');
+        box.innerHTML = list.map(([id, t]) => `<button class="dk-it" type="button" data-k="${id}" aria-label="${t}"><span class="dk-ic">${dkIc(id)}<b class="dk-badge"></b></span><span class="dk-lb">${t}</span></button>`).join('');
         el._its = [...box.querySelectorAll('.dk-it')];
         for (const b of el._its) {
           b._ic = b.querySelector('.dk-ic');

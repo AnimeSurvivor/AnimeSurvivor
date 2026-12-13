@@ -351,13 +351,17 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
 /* (lo que se ve cada icono y su bajada al tener el círculo encima lo pone js/ui.js en cada fotograma: sin transiciones
    de opacidad ni de movimiento aquí, que lo retrasarían; el tinte y el saltito al pasar el ratón, en su dibujo) */
 .dk-ic { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; transition: color .3s, box-shadow .3s; will-change: transform, opacity; }
-.dk-ic .gi { width: 24px; height: 24px; stroke-width: 1.7; transition: transform .45s var(--ease-pop); }
-/* (el tinte al pasar el ratón y el nombre de la marcada, del color de su opción: Jugar, naranja; las demás, verde
-   azulado) */
+/* (los iconos ilustrados de Sergio desde el 13-12-2026, img.dk-pic, de assets/ui/dock/: más grandes que los de línea
+   de antes, de 24 px, para que se vea su dibujo; ver dkIc en js/ui.js) */
+.dk-pic { display: block; width: 36px; height: 36px; flex: none; object-fit: contain; pointer-events: none; -webkit-user-drag: none; user-select: none;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); transition: transform .45s var(--ease-pop), filter .3s; }
+/* (al pasar el ratón, un brillo del color de su opción, como el tinte de los de línea de antes: Jugar, naranja; las
+   demás, verde azulado; y el nombre de la marcada, de ese color) */
 .dk-it:hover .dk-ic { color: var(--menu-ink); }
 .dk-it[data-k="play"]:hover .dk-ic { color: var(--play-ink); }
-.dk-it:hover .dk-ic .gi { transform: translateY(-2px); }
-.dk-it:active .dk-ic .gi { transform: scale(.88); transition-duration: .1s; }
+.dk-it:hover .dk-pic { transform: translateY(-2px); filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)) drop-shadow(0 0 7px rgba(39,161,153,.75)) brightness(1.08); }
+.dk-it[data-k="play"]:hover .dk-pic { filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)) drop-shadow(0 0 7px rgba(255,174,0,.7)) brightness(1.08); }
+.dk-it:active .dk-pic { transform: scale(.88); transition-duration: .1s; }
 .dk-it:focus-visible .dk-ic { box-shadow: 0 0 0 2px rgba(143,192,234,.65); }
 .dk-lb { display: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9px; font-weight: 800; line-height: 12px; letter-spacing: .02em; color: rgba(246,241,236,.72); transition: color .3s, opacity .3s; }
 .dk-it.on .dk-lb { color: var(--menu-ink); }
@@ -385,7 +389,10 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
 @property --orb-glow { syntax: '<color>'; inherits: true; initial-value: transparent; }
 .dk-orb::before { content: ''; position: absolute; left: 22%; right: 22%; top: 7%; height: 30%; border-radius: 50%; background: linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,0)); pointer-events: none; }
 .dk-orb-ic { display: grid; place-items: center; will-change: transform, opacity; }
-.dk-orb-ic .gi { width: 24px; height: 24px; stroke-width: 1.9; }
+/* (dentro del círculo, el icono de su opción, que casi lo llena; el de Jugar, que ya es un botón redondo, lo cubre
+   entero: el círculo naranja es él) */
+.dk-orb-ic .dk-pic { width: calc(var(--dock-orb) * .76); height: calc(var(--dock-orb) * .76); filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
+.dk-orb-ic .dk-pic-play { width: calc(var(--dock-orb) + 2px); height: calc(var(--dock-orb) + 2px); filter: none; }
 /* al pulsar Jugar: una onda que sale del círculo */
 .dk-orb::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid var(--orb-ring); opacity: 0; pointer-events: none; }
 .dk-orb.beat::after { animation: dkBeat .7s var(--ease); }
@@ -403,6 +410,7 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
 @media (hover: none) {
   .dk-lb { display: block; }
   .dk-ic { width: 34px; height: 30px; }
+  .dk-ic .dk-pic { width: 30px; height: 30px; }
   .dk-home { display: none; }
   .dk-badge { top: -5px; left: 21px; }
 }
@@ -900,8 +908,6 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
 @media (max-width: 720px) {
   :root { --dock-h: 62px; --dock-orb: 44px; --dock-r: 26px; --dock-y: 10px; --dock-w: 520px; }
   #mainnav.dock { --dock-px: 18px; width: calc(100vw - 16px); }
-  .dk-ic .gi { width: 22px; height: 22px; }
-  .dk-orb-ic .gi { width: 21px; height: 21px; }
   .dk-tip { display: none; }
   #menu { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: auto; align-content: start; gap: 14px; padding: 10px 12px calc(var(--dock-space) + 8px); overflow-y: auto; }
   /* la barra superior, más compacta: Novedades, Donaciones y Salir, solo con su icono (redondos, como los demás) */
@@ -949,7 +955,7 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
 @media (orientation: landscape) and (max-height: 500px) {
   :root { --dock-h: 52px; --dock-orb: 40px; --dock-r: 22px; --dock-y: 6px; --dock-w: 500px; --dock-space: calc(var(--dock-y) + var(--dock-h) + var(--dock-orb) * .4 + 8px); }
   #mainnav.dock { --dock-px: 14px; width: min(var(--dock-w), calc(100vw - 16px)); }
-  .dk-ic .gi, .dk-orb-ic .gi { width: 20px; height: 20px; }
+  .dk-ic .dk-pic { width: 28px; height: 28px; }
   .dk-tip { display: none; }
   #menu { --hero-h: clamp(96px, calc(100vh - var(--dock-space) - 84px), 260px);
     display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: max-content max-content max-content; grid-auto-rows: auto; align-content: start; gap: 10px;
