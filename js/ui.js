@@ -899,11 +899,13 @@
   // cada opción (los ilustrados de Sergio desde el 13-12-2026: dkIc; antes, de línea) y un círculo que flota sobre ella, metido en una muesca curva que la barra le abre en su
   // borde de arriba, con el icono de su opción dentro y de su color (naranja en Jugar y verde azulado en las demás,
   // desde la noche del 08-12-2026: orbSet).
-  //  - El círculo SIGUE AL RATÓN (a petición, la noche del 08-12-2026): al pasar por un icono, círculo y muesca se
-  //    deslizan hasta él; al salir del dock, vuelven a la opción marcada (la pantalla abierta o, en el inicio, Jugar).
-  //    Con el teclado, igual con el foco. En pantallas táctiles, solo al tocar.
+  //  - El círculo va al icono que SE PULSA (13-12-2026, a petición: «ya no hará su animación al pasar el ratón por
+  //    encima. Sólo la hará al pulsar el icono»): al pulsar, círculo y muesca se deslizan hasta él; al pasar el ratón
+  //    (o el foco del teclado) solo sale la burbuja con su nombre y el icono se ilumina. Está siempre en la opción
+  //    marcada (la pantalla abierta o, en el inicio, Jugar). (Del 08-12 al 13-12-2026 seguía al ratón: al pasar por un
+  //    icono iba a él y, al salir del dock, volvía a la marcada)
   //  - El movimiento es un muelle (tick, en cada fotograma mientras se mueve): el sitio va hacia el icono con algo de
-  //    inercia y, si en medio del camino cambia de icono (el ratón que pasa por varios), sigue desde donde está, sin
+  //    inercia y, si en medio del camino cambia de icono (otro que se pulsa enseguida), sigue desde donde está, sin
   //    saltos. El tamaño del círculo depende de lo rápido que va: al arrancar encoge y se hunde en la barra (la muesca,
   //    igual de honda), y al frenar vuelve a crecer con un pequeño rebote (su propio muelle, más blando), como una
   //    gota, como en el vídeo. Su icono se apaga mientras viaja y sale el del nuevo al llegar, creciendo; el icono de la
@@ -919,7 +921,7 @@
   const Dock = (() => {
     let el = null, items = [], built = false;
     let G = null; // medidas: W, H, R (esquinas), r (radio del círculo), gap, s (curvas de los hombros), depth, iw (de icono a icono)
-    let sel = null, hov = null; // la opción marcada y la que tiene el ratón (o el foco) encima: el círculo va a esta, si hay
+    let sel = null; // la opción marcada: el círculo va a ella
     // x: dónde está (el centro de la muesca) y v, a qué velocidad; k: el tamaño del círculo (0, nada; 1, entero) y kv;
     // d: lo honda que es la muesca (0, cerrada; 1, entera) y dv; op: lo que se ve el icono de dentro del círculo
     const st = { x: 0, v: 0, k: 0, kv: 0, d: 0, dv: 0, op: 0 };
@@ -927,7 +929,7 @@
     const WX = 13, ZX = 0.8; // muelle del sitio: rigidez (rad/s) y amortiguación (algo menos de 1: se pasa un pelo y vuelve)
     const WK = 17, ZK = 0.34; // muelle del tamaño: más blando, así al frenar rebota (crece algo más y vuelve)
     const WD = 14, ZD = 1; // muelle de la muesca, al salir o esconderse: sin rebote
-    const target = () => hov || sel;
+    const target = () => sel;
     // el dibujo de cada opción: los iconos ilustrados de Sergio (13-12-2026, a petición: «cambia iconos de la barra del
     // menú principal por esos nuevos iconos»; de tools/pack-dock.py, en assets/ui/dock/<clave>.png), en la barra y
     // dentro del círculo. Solo cambia el dibujo: la animación es la de siempre. (Hasta entonces, los iconos de línea de
@@ -1070,13 +1072,12 @@
       for (const b of its) b._vis = null; // (los iconos, otra vez)
       paint();
     }
-    // la opción marcada (la del círculo cuando el ratón no está encima)
+    // la opción marcada (la del círculo)
     function mark(k) {
       sel = k;
       for (const b of el._its || []) { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); }
       kick();
     }
-    const hover = (k) => { if (hov !== k) { hov = k; kick(); } };
     // burbuja con el nombre y lo que hay, sobre el círculo (con ratón o teclado)
     function tip(b) {
       const t = el._tip;
@@ -1103,8 +1104,8 @@
       window.addEventListener('resize', () => measure());
       // (la letra, al llegar, cambia lo que miden los nombres en táctil)
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => measure());
-      // al salir del dock, el círculo vuelve a la opción marcada
-      el.addEventListener('pointerleave', () => { tip(null); hover(null); });
+      // al salir del dock, se va la burbuja (el círculo no se ha movido: solo va al pulsar)
+      el.addEventListener('pointerleave', () => tip(null));
       // (el círculo, que sobresale por encima de la barra, también se toca: es la opción que tiene debajo)
       el._orb.addEventListener('click', () => { const k = target(); if (k && cx[k] != null) press(k); });
       built = true;
@@ -1122,9 +1123,9 @@
         for (const b of el._its) {
           b._ic = b.querySelector('.dk-ic');
           b.onclick = () => press(b.dataset.k);
-          b.onpointerenter = (e) => { if (e.pointerType !== 'mouse') return; hover(b.dataset.k); tip(b); };
-          b.onfocus = () => { if (b.matches(':focus-visible')) { hover(b.dataset.k); tip(b); } };
-          b.onblur = () => { if (hov === b.dataset.k && !el.matches(':hover')) hover(null); tip(null); };
+          b.onpointerenter = (e) => { if (e.pointerType === 'mouse') tip(b); };
+          b.onfocus = () => { if (b.matches(':focus-visible')) tip(b); };
+          b.onblur = () => tip(null);
         }
         measure();
       }
@@ -1136,8 +1137,8 @@
       // (la burbuja abierta, al día)
       if (el._tip.classList.contains('show')) { const h = box.querySelector('.dk-it:hover'); if (h) tip(h); }
     }
-    // al tocar una opción: se abre su pantalla (el círculo ya está en ella si se ha llegado con el ratón; si no, va);
-    // Jugar empieza la partida cuando el círculo ha llegado (o enseguida, con una onda, si ya estaba en él)
+    // al tocar una opción: se abre su pantalla y el círculo va a ella; Jugar empieza la partida cuando el círculo ha
+    // llegado (o enseguida, con una onda, si ya estaba en él)
     function press(k) {
       click(); tip(null);
       if (k === 'play') {
