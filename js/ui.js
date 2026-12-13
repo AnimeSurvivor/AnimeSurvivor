@@ -1292,7 +1292,9 @@
     // 1) el hueco de la columna: de la barra superior (y el hueco entre filas) al relleno de abajo de #menu, que deja
     //    sitio al dock (--dock-space, en css/glass.css)
     const cs = getComputedStyle(menu);
-    const avail = window.innerHeight - (parseFloat(cs.paddingBottom) || 0) - (bar.getBoundingClientRect().bottom + (parseFloat(cs.rowGap) || 0));
+    //    (menos el margen de debajo de la columna, --rec-lift en css/glass.css: así suben los récords y no el personaje)
+    const avail = window.innerHeight - (parseFloat(cs.paddingBottom) || 0) - (bar.getBoundingClientRect().bottom + (parseFloat(cs.rowGap) || 0))
+      - (parseFloat(getComputedStyle(side).marginBottom) || 0);
     // 2) el alto del marco: la columna crece casi en línea recta con él (el marco y los récords, que casi no cambian),
     //    así que se mide a los dos extremos y se despeja; luego se afina por si algún texto pasa a otra línea
     const colH = () => side.getBoundingClientRect().height;

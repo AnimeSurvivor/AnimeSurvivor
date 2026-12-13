@@ -305,6 +305,27 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
 #hero-stats .st b { font-size: 19px; font-weight: 900; line-height: 1.15; color: #fff; text-shadow: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #hero-stats .st > span { flex: none; max-width: 100%; font-size: 11px; font-weight: 700; line-height: 1.25; color: var(--muted); text-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #hero-stats.s-nolbl .st > span { font-size: 0; }
+/* (en escritorio, desde el 13-12-2026 por la tarde, a petición: «haz que el apartado de récords sea más pequeño y
+   súbelo un poco»: algo más estrechos que el marco (--rec-w, el 94 % de su ancho; antes, la columna entera, 1,1 veces
+   el marco), con la letra, los iconos y los huecos más pequeños, y más pegados a la tarjeta del personaje. La columna
+   se queda del ancho del marco (--rec-k 1), que es lo que mide fitDock para poner al lado el panel de las pantallas.
+   --rec-lift: lo que se ha quitado de alto a la columna, que se le deja debajo como margen, para que el personaje se
+   quede donde estaba y lo que sube sean los récords; fitHeroNow, en js/ui.js, lo descuenta del hueco) */
+@media (min-width: 721px) and (min-height: 501px) {
+  #side { --rec-k: 1; --rec-w: .94; --rec-lift: 30px; margin-bottom: var(--rec-lift); }
+  #hero { gap: 6px; }
+  #hero-stats { width: calc(var(--hero-h, 440px) * var(--hero-ar) * var(--rec-w)); align-self: center; padding: 9px 10px 10px; }
+  #hero-stats .st-h { gap: 7px; margin: 1px 4px 7px; font-size: 12.5px; }
+  #hero-stats .st-h > .gi { width: 17px; height: 17px; }
+  #hero-stats .st-h .st-go { width: 14px; height: 14px; }
+  #hero-stats .st-grid { gap: 7px; }
+  #hero-stats .st { padding: 6px 3px 7px; }
+  #hero-stats .st .gi { width: 17px; height: 17px; margin-bottom: 2px; }
+  #hero-stats .st b { font-size: 16.5px; }
+  #hero-stats .st > span { font-size: 10px; }
+}
+/* (con la ventana baja, sus nombres un pelo más pequeños, para que sigan cabiendo en las casillas, más estrechas) */
+@media (min-width: 721px) and (min-height: 501px) and (max-height: 860px) { #hero-stats .st > span { font-size: 9.5px; } }
 /* pie: una línea pequeña abajo en el centro, bajo el dock */
 #legal { position: fixed; left: 50%; bottom: 9px; transform: translateX(-50%); width: max-content; max-width: min(1000px, calc(100vw - 48px)); text-align: center; font-size: 10px; line-height: 13px; color: rgba(238,232,224,.42); text-shadow: none; pointer-events: none; z-index: 1; }
 
