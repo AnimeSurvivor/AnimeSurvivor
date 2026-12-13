@@ -290,6 +290,116 @@
   // stack de sangrado), cada una en fall s; y el enemigo parpadea en rojo (tint, como FOE_BURN)
   const BLEED = { base: 2, fall: 0.55, tint: { c: '#e0101e', a: 0.38 } };
   const DIABOLICA = { cy: 0.47, rx: 0.34, ry: 0.55, n: 36, wob: 0.07, flame: 0.36, glow: 0.32, wisps: 10, sparks: 7, rise: [0.7, 1.3] };
+  // ---------- Pixel Glass en las auras de las habilidades especiales (13-12-2026, Sergio: «Dibuja el aura de la
+  // habilidad Manto del Kyubi, Super Sayian, Gear 5, Unión Diabólica también con el estilo Pixel Glass») ----------
+  // Todas de píxeles del tamaño de los del dibujo del personaje (pgU). Las de llama (Manto del Kyubi, Gear 5, Unión
+  // Diabólica; pgFlame) siguen su silueta (no un óvalo: ver pgFlame) y cada celda se pinta como el cristal de la
+  // interfaz: el relleno a escalones tramados (Bayer) en vez de un degradado, un contorno de un píxel por fuera, un canto
+  // de luz (fuerte arriba a la izquierda, con un reflejo abajo a la derecha) y un canto suave por dentro. El halo que suma
+  // luz, tramado. Lo que sube (burbujas, nubecillas, jirones, chispas), de píxeles enteros. El del Super Saiyan (un
+  // dibujo): su versión de cristal, de esos mismos píxeles (pgSsjCell), y sus destellos y rayos, de píxeles.
+  // q: el paso de opacidad del relleno; L: de dónde viene la luz; fps: los pasos por segundo con que bailan las lenguas.
+  // De cada una: sil, su forma ([lo que se separa de él y lo altas que son sus lenguas y cada cuánto va una, en veces su
+  // altura; lo deprisa que bailan]); fill, el degradado de antes (de dentro afuera: [posición, r, g, b, opacidad]); rim, el
+  // canto (y lit, su color donde le da la luz); lens, el canto de dentro; out, el contorno; veil, el velo de delante;
+  // halo, los tres colores del halo de antes
+  const PGA = {
+    q: 0.07, L: [-0.62, -0.785], fps: 12,
+    kyubi: { sil: [0.06, 0.2, 0.13, 7], fill: [[0, 235, 30, 24, 0.12], [0.65, 220, 18, 18, 0.26], [1, 170, 0, 12, 0.45]], rim: [255, 110, 96, 0.72], lit: [255, 222, 214], lens: [255, 150, 136, 0.26], out: [96, 0, 10, 0.55], veil: [230, 20, 20, 0.1], halo: ['255,50,40', '230,16,16', '150,0,0'] },
+    gear5: { sil: [0.07, 0.16, 0.16, 5], fill: [[0, 255, 255, 255, 0.12], [0.7, 250, 248, 255, 0.3], [1, 240, 236, 255, 0.55]], rim: [255, 255, 255, 0.8], lit: [255, 255, 255], lens: [226, 218, 255, 0.4], out: [190, 178, 240, 0.5], veil: [255, 255, 255, 0.08], halo: ['255,255,255', '236,232,255', '170,160,230'] },
+    diabolica: { sil: [0.05, 0.3, 0.11, 9], fill: [[0, 24, 2, 12, 0.4], [0.6, 14, 0, 8, 0.65], [0.92, 8, 0, 4, 0.88], [1, 70, 0, 14, 0.9]], rim: [255, 48, 52, 0.9], lit: [255, 170, 160], lens: [190, 0, 24, 0.5], out: [150, 0, 22, 0.65], veil: [14, 0, 8, 0.12], halo: ['255,70,60', '200,10,24', '110,0,12'] },
+  };
+  const PGB = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21].map((v) => (v + 0.5) / 64);
+  const pgBay = (x, y) => PGB[((y & 7) << 3) | (x & 7)];
+  // una celda encima de lo que haya (como source-over), en una ImageData de w celdas de ancho
+  function pgCell(d, w, h, x, y, r, g, b, a) {
+    if (a <= 0.01 || x < 0 || y < 0 || x >= w || y >= h) return;
+    const i = (y * w + x) * 4, A = a < 1 ? a : 1;
+    if (d[i + 3] === 0) { d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = A * 255; return; } // (sobre nada: tal cual)
+    const B = d[i + 3] / 255, o = A + B * (1 - A);
+    d[i] = (r * A + d[i] * B * (1 - A)) / o; d[i + 1] = (g * A + d[i + 1] * B * (1 - A)) / o; d[i + 2] = (b * A + d[i + 2] * B * (1 - A)) / o; d[i + 3] = o * 255;
+  }
+  // un círculo de píxeles (cx, cy, r en celdas): fill dentro, edge en su borde y un brillo arriba a la izquierda; cada
+  // celda, con put(x, y, r, g, b, opacidad)
+  function pgDot(put, cx, cy, r, fill, edge, hi, a) {
+    const R = Math.max(0.6, r), x0 = Math.floor(cx - R - 1), y0 = Math.floor(cy - R - 1);
+    for (let y = y0; y <= Math.ceil(cy + R + 1); y++) for (let x = x0; x <= Math.ceil(cx + R + 1); x++) {
+      const dd = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); if (dd > R) continue;
+      const c = dd > R - 1 && edge ? edge : fill; if (c) put(x, y, c[0], c[1], c[2], c[3] * a);
+    }
+    if (hi && R >= 1.4) put(Math.floor(cx - R * 0.45), Math.floor(cy - R * 0.5), hi[0], hi[1], hi[2], hi[3] * a);
+  }
+  let pgIds = 0; // (un número para cada fotograma, para saber cuándo cambia)
+  const pgCv = {}; // lienzos de trabajo (la máscara y la salida, de cada capa), con su ImageData vacía (pgImg)
+  function pgCanvas(k, w, h, read) {
+    let o = pgCv[k];
+    if (!o) { const c = document.createElement('canvas'); o = pgCv[k] = { c, x: c.getContext('2d', read ? { willReadFrequently: true } : undefined) }; }
+    if (o.c.width !== w || o.c.height !== h) { o.c.width = w; o.c.height = h; o.im = null; }
+    return o;
+  }
+  function pgImg(o) { if (!o.im) o.im = o.x.createImageData(o.c.width, o.c.height); else o.im.data.fill(0); return o.im; }
+  // lo que ocupa de verdad un fotograma de un personaje (sin el margen vacío de su celda): [x0, y0, x1, y1] en px de su
+  // hoja, y su máscara (f._pgm: 1 donde hay dibujo); se mira una vez por fotograma
+  function pgBox(set, f) {
+    if (f._pgbb) return f._pgbb;
+    const c = document.createElement('canvas'); c.width = f.w; c.height = f.h;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.setTransform(set.k, 0, 0, set.k, 0, 0);
+    SS.Anim.draw(x, set, f, f.ax / set.k, f.ay / set.k, 1, { rs: set.k });
+    const d = x.getImageData(0, 0, f.w, f.h).data; let x0 = f.w, y0 = f.h, x1 = 0, y1 = 0;
+    for (let j = 0; j < f.h; j++) for (let i = 0; i < f.w; i++) if (d[(j * f.w + i) * 4 + 3] > 100) { if (i < x0) x0 = i; if (i >= x1) x1 = i + 1; if (j < y0) y0 = j; if (j >= y1) y1 = j + 1; }
+    if (x1 <= x0) { x0 = y0 = 0; x1 = f.w; y1 = f.h; }
+    const m = (f._pgm = new Uint8Array((x1 - x0) * (y1 - y0)));
+    for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) m[(j - y0) * (x1 - x0) + i - x0] = d[(j * f.w + i) * 4 + 3] > 100 ? 1 : 0;
+    return (f._pgbb = [x0, y0, x1, y1]);
+  }
+  // memorias de trabajo (de n elementos al menos, del tipo T), que se reutilizan de un fotograma a otro
+  const pgBufs = {};
+  function pgBuf(k, n, T) { let b = pgBufs[k]; if (!b || b.length < n) b = pgBufs[k] = new T(n); return b; }
+  // lo lejos (en celdas, aproximado: chaflán 3-4) que queda cada celda de la más cercana con m distinto de 0, en o
+  function pgDist(m, w, h, o) {
+    const n = w * h;
+    for (let i = 0; i < n; i++) o[i] = m[i] ? 0 : 1e6;
+    for (let y = 0; y < h; y++) for (let x = 0, i = y * w; x < w; x++, i++) {
+      let v = o[i]; if (v === 0) continue;
+      if (x > 0 && o[i - 1] + 3 < v) v = o[i - 1] + 3;
+      if (y > 0) { if (o[i - w] + 3 < v) v = o[i - w] + 3; if (x > 0 && o[i - w - 1] + 4 < v) v = o[i - w - 1] + 4; if (x < w - 1 && o[i - w + 1] + 4 < v) v = o[i - w + 1] + 4; }
+      o[i] = v;
+    }
+    for (let y = h - 1; y >= 0; y--) for (let x = w - 1, i = y * w + x; x >= 0; x--, i--) {
+      let v = o[i]; if (v === 0) continue;
+      if (x < w - 1 && o[i + 1] + 3 < v) v = o[i + 1] + 3;
+      if (y < h - 1) { if (o[i + w] + 3 < v) v = o[i + w] + 3; if (x < w - 1 && o[i + w + 1] + 4 < v) v = o[i + w + 1] + 4; if (x > 0 && o[i + w - 1] + 4 < v) v = o[i + w - 1] + 4; }
+      o[i] = v;
+    }
+    for (let i = 0; i < n; i++) o[i] /= 3;
+  }
+  // el dibujo del Super Saiyan, de cristal y de píxeles del tamaño de los de los personajes: reducido a n × n píxeles
+  // (n: lo que mide en celdas) y, a esa resolución, lo de dentro (alfa > 96) algo más transparente y tramado (dos
+  // opacidades en damero de Bayer) y algo más saturado; en su canto (el píxel con un vecino vacío), luz: más blanco donde le da (arriba
+  // a la izquierda) y opaco; en el píxel de dentro del canto, un reflejo suave abajo a la derecha. Se guarda por n
+  const pgSsj = {};
+  function pgSsjCell(A, n) {
+    if (pgSsj[n]) return pgSsj[n];
+    const sm = FX.pixCell(A, 0, n / A.cell), c = document.createElement('canvas'); c.width = c.height = n;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(sm, 0, 0, n, n);
+    const id = x.getImageData(0, 0, n, n), d = id.data, al = new Uint8Array(n * n);
+    for (let i = 0; i < al.length; i++) al[i] = d[i * 4 + 3] > 96 ? 1 : 0;
+    const ins = (i, j) => i >= 0 && j >= 0 && i < n && j < n && al[j * n + i] === 1, [LX, LY] = PGA.L;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const o = (j * n + i) * 4;
+      if (!al[j * n + i]) { d[o + 3] = 0; continue; }
+      const e1 = !ins(i - 1, j) || !ins(i + 1, j) || !ins(i, j - 1) || !ins(i, j + 1);
+      const e2 = !e1 && (!ins(i - 2, j) || !ins(i + 2, j) || !ins(i, j - 2) || !ins(i, j + 2));
+      let dl = 0;
+      if (e1 || e2) { let nx = 0, ny = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (!ins(i + a, j + b)) { nx += a; ny += b; } const l = Math.hypot(nx, ny) || 1; dl = (nx / l) * LX + (ny / l) * LY; }
+      const wt = e1 ? 0.08 + 0.72 * Math.pow(Math.max(0, dl), 1.5) : e2 ? 0.25 * Math.max(0, -dl) : 0;
+      const l = 0.3 * d[o] + 0.59 * d[o + 1] + 0.11 * d[o + 2]; // (un poco más saturado: que no se lave al reducirlo)
+      for (let k = 0; k < 3; k++) { const v = clamp(l + (d[o + k] - l) * 1.25, 0, 255); d[o + k] = v + (255 - v) * wt; }
+      d[o + 3] = e1 ? 255 : e2 ? 240 : pgBay(i, j) < 0.5 ? 180 : 222;
+    }
+    x.putImageData(id, 0, 0);
+    return (pgSsj[n] = c);
+  }
   // Auras de las técnicas pasivas (11-12-2026, a petición: «las habilidades pasivas tienen que tener un efecto alrededor
   // del personaje… cuanto más acumulable haya, más efecto»; drawTecAura). Una por cada técnica pasiva activa en el Nexo
   // (las de la reserva no hacen nada, ver recalc), de su color, y más fuerte cuantas más cargas le quedan (de x1 a x8, en
@@ -4226,16 +4336,22 @@
       const end = this.over, dead = end && P.hp <= 0, hasDead = !!P.set.anims.dead;
       const fade = dead && !hasDead ? Math.max(0, 1 - P.endT * 1.2) : 1;
       if (!clone && !end && P.inv > 0 && P.hp > 0 && P.dashT <= 0 && P.hurtT <= 0 && Math.floor(this.realTime * 20) % 2 === 0 && P.inv < 1.2) return;
-      const name0 = dead ? 'dead' : P.anim, name = P.set.anims[name0] ? name0 : 'idle'; // (sin esa animación, en reposo)
-      // animación en 8 direcciones (dirAnims): la de la dirección en la que mira, con su propio dibujo (sin reflejar)
-      const A8 = !!(P.set.anims[name] && P.set.anims[name].dirs);
-      const f = SS.Anim.frame(P.set, name, end ? P.endT : P.at, A8 ? P.look : undefined), sc = this.pxScale(P.set), face = A8 ? 1 : P.face;
+      const { f, sc, face } = this.pFrame();
       if (clone) { SS.Anim.draw(ctx, P.set, f, clone.x - cx, clone.y - cy, face, { rs: this.rs, scale: sc, alpha: KAGE.alpha, outline: this.kageOutline(this.rs) }); return; }
       // estela del dash (Super Saiyan): fantasmas blancos del personaje donde ha pasado, que se apagan (ver dash)
       // (también las imágenes residuales del Ataque de teletransporte encadenado, js/attacks.js)
       if (!again) for (const g of P.ghosts) SS.Anim.draw(ctx, P.set, f, g.x - cx, g.y - cy, face, { rs: this.rs, scale: sc, flash: true, alpha: fade * 0.45 * (1 - g.t / DASH_GHOST.life) });
       if (!end && P.warp && P.warp.hide > 0) return; // (teletransporte encadenado: en cada salto, un instante sin verse)
       SS.Anim.draw(ctx, P.set, f, P.x - cx, P.y - cy, face, { rs: this.rs, scale: sc, flash: P.hitT > 0.1, alpha: fade });
+    }
+    // El fotograma del jugador que toca ahora (f), su escala (sc) y hacia dónde mira (face): el que dibuja drawPlayer
+    // (y el que siguen las auras de Pixel Glass, pgFlame)
+    pFrame() {
+      const P = this.P, end = this.over, dead = end && P.hp <= 0;
+      const name0 = dead ? 'dead' : P.anim, name = P.set.anims[name0] ? name0 : 'idle'; // (sin esa animación, en reposo)
+      // animación en 8 direcciones (dirAnims): la de la dirección en la que mira, con su propio dibujo (sin reflejar)
+      const A8 = !!(P.set.anims[name] && P.set.anims[name].dirs);
+      return { f: SS.Anim.frame(P.set, name, end ? P.endT : P.at, A8 ? P.look : undefined), sc: this.pxScale(P.set), face: A8 ? 1 : P.face };
     }
     // Aura de la habilidad especial que lleva (SS.SPECIALS[id].aura). 'kyubi' (Manto del Kyubi): un manto de chakra rojo
     // translúcido que envuelve al personaje y se mueve como una llama (su borde ondula y arriba se estira en lenguas que
@@ -4616,6 +4732,7 @@
       if (sp.aura === 'diabolica') return this.drawDiabolica(ctx, cx, cy, front, this.auraH(set));
       if (sp.aura === 'gear5') return this.drawGear5(ctx, cx, cy, front, this.auraH(set));
       if (sp.aura !== 'kyubi') return;
+      if (SS.PG) return this.pgFlame(ctx, cx, cy, front, this.auraH(set), 'kyubi'); // (Pixel Glass)
       const A = KYUBI_AURA, t = this.realTime;
       const H = this.auraH(set), mx = P.x - cx, my = P.y - cy - H * A.cy, rx = H * A.rx, ry = H * A.ry;
       const path = () => auraPath(ctx, A, mx, my, rx, ry, t);
@@ -4680,6 +4797,7 @@
     // Aura del Gear 5 (GEAR5): detrás, un halo blanco que suma luz y late y la llama blanca, suave, con el borde blanco;
     // delante, la llama muy suave y nubecillas blancas que suben por su borde, crecen y se deshacen
     drawGear5(ctx, cx, cy, front, H) {
+      if (SS.PG) return this.pgFlame(ctx, cx, cy, front, H, 'gear5'); // (Pixel Glass)
       const A = GEAR5, P = this.P, t = this.realTime, h = PX.hash2;
       const mx = P.x - cx, my = P.y - cy - H * A.cy, rx = H * A.rx, ry = H * A.ry;
       ctx.save();
@@ -4711,6 +4829,7 @@
     // Aura de la Unión Diabólica (DIABOLICA): detrás, un halo rojo que suma luz y late y la llama oscura con el borde
     // rojo; delante, la llama muy suave, jirones negros que suben y se deshacen por arriba y chispas rojas
     drawDiabolica(ctx, cx, cy, front, H) {
+      if (SS.PG) return this.pgFlame(ctx, cx, cy, front, H, 'diabolica'); // (Pixel Glass)
       const A = DIABOLICA, P = this.P, t = this.realTime, h = PX.hash2;
       const mx = P.x - cx, my = P.y - cy - H * A.cy, rx = H * A.rx, ry = H * A.ry;
       ctx.save();
@@ -4743,6 +4862,177 @@
       }
       ctx.restore();
     }
+    // Pixel Glass (PGA): el Manto del Kyubi, el Gear 5 y la Unión Diabólica, de píxeles de cristal y pegadas a la silueta
+    // del personaje (13-12-2026, Sergio: «Haz que el aura de estas habilidades vaya más pegada a la silueta del personaje
+    // y acorde a la misma. Ahora se ve como un ovalo sobre puesto por encima»). En cada fotograma, su dibujo de ahora, a
+    // la resolución de sus píxeles (pgU), es la máscara: el aura son las celdas a menos de sil[0] × su altura de él (el
+    // borde ondula) y, encima, lenguas de llama de hasta sil[1] × su altura (una cada sil[2] × su altura; sil[3]: lo
+    // deprisa que bailan, a PGA.fps pasos por segundo); bajo los pies se cierra, redondeada. Detrás (front
+    // false): el halo tramado que suma luz y late a su alrededor, y el aura: el relleno a escalones tramados (más
+    // transparente pegado a él, más denso hacia fuera y en las lenguas), un contorno de un píxel por fuera, el canto de
+    // luz (fuerte arriba a la izquierda, con un reflejo abajo a la derecha) y un canto suave por dentro. Delante (front
+    // true): su velo y lo que sube por ella (burbujas, nubecillas, jirones, chispas), siguiendo su forma
+    pgFlame(ctx, cx, cy, front, H, kind) {
+      const C = PGA[kind], A = kind === 'kyubi' ? KYUBI_AURA : kind === 'gear5' ? GEAR5 : DIABOLICA, P = this.P, h = PX.hash2;
+      const pf = this.pFrame(), fr = pf.f; if (!fr) return;
+      const rs = this.rs, kk = P.set.k / pf.sc, u = this.pgU(P.set), tr = this.realTime, t = Math.floor(tr * PGA.fps) / PGA.fps;
+      const snap = (v) => Math.round(v * rs) / rs, px = P.x - cx, py = P.y - cy, [k0, k1, sf, sv] = C.sil;
+      const pv = kind === 'diabolica' ? 5 : 4, pu = 0.5 + 0.5 * Math.sin(tr * pv), pq = 0.5 + 0.5 * Math.sin(t * pv);
+      // (en celdas) R0: lo que se separa de él; FL: lo más alto de las lenguas; HR: hasta dónde llega el halo
+      const R0 = Math.max(1.5, (k0 * H) / u), FL = (k1 * H) / u, HR = Math.max(2, R0 * 1.3);
+      const mL = Math.ceil(R0 + HR) + 2, mT = Math.ceil(R0 + FL * 1.25 + HR) + 2, mB = Math.ceil(R0) + 2;
+      // la caja: lo que ocupa su fotograma (pgBox; desde su esquina, donde la pone SS.Anim.draw, así las celdas caen en
+      // sus píxeles) y el margen para el aura
+      const ax = pf.face < 0 ? fr.w - fr.ax : fr.ax, bb = pgBox(P.set, fr), bx = pf.face < 0 ? fr.w - bb[2] : bb[0];
+      const x0 = snap(px - ax / kk) + bx / kk - mL * u, y0 = snap(py - fr.ay / kk) + bb[1] / kk - mT * u;
+      const w = Math.ceil((bb[2] - bb[0]) / kk / u) + 2 * mL, hh = Math.ceil((bb[3] - bb[1]) / kk / u) + mT + mB, n = w * hh, feet0 = Math.round((py - y0) / u);
+      // lo de detrás (el halo, ch, y el aura, cb) y el velo de delante (cv) solo cambian con su forma: con su fotograma,
+      // hacia dónde mira y el paso de las lenguas (PGA.fps por segundo); se guardan y, entre medias, solo se copian
+      const rl = pgBuf(kind + 'rl', hh, Int16Array), rr = pgBuf(kind + 'rr', hh, Int16Array);
+      const key = (fr._pgid || (fr._pgid = ++pgIds)) + ':' + pf.face + ':' + t + ':' + H + ':' + rs + ':' + u;
+      const ch = pgCanvas('h' + kind, w, hh), cb = pgCanvas('o' + kind, w, hh), cv = pgCanvas('v' + kind, w, hh);
+      if (C.key !== key) {
+        // (vistas de n elementos justos: fuera de ellas se lee undefined, así que mirar al vecino no necesita comprobar
+        // los bordes; el aura queda siempre a más de dos celdas de ellos)
+        const a = pgBuf(kind + 'a', n, Uint8Array).subarray(0, n), D = pgBuf(kind + 'd', n, Float32Array), RU = pgBuf(kind + 'ru', n, Float32Array);
+        C.key = key;
+        // la máscara: su dibujo (pgBox), a la resolución de las celdas (sk px de la hoja por celda), y lo lejos que queda
+        // cada celda de él
+        const bw = bb[2] - bb[0], bh = bb[3] - bb[1], bm = fr._pgm, sk = u * kk, mir = pf.face < 0;
+        a.fill(0);
+        for (let y = 0; y < hh; y++) {
+          const sy = Math.floor((y - mT + 0.5) * sk); if (sy < 0 || sy >= bh) continue;
+          for (let x = 0; x < w; x++) { const sx = Math.floor((x - mL + 0.5) * sk); if (sx >= 0 && sx < bw) a[y * w + x] = bm[sy * bw + (mir ? bw - 1 - sx : sx)]; }
+        }
+        pgDist(a, w, hh, D);
+        // el aura (1) y las lenguas (2; RU: lo alto que va cada celda en la suya, de 0 a 1), columna a columna de abajo
+        // arriba; su borde ondula (sin(y·0,55 − t·6 + x·0,25), con sus senos y cosenos por filas y columnas); bajo los
+        // pies, cada vez más pegada (redondeada)
+        // (las lenguas: triángulos de base 1,5 × SP celdas, uno cada SP, que se mecen de lado y crecen y menguan, cada
+        // uno a su ritmo; el largo de cada columna, el del más alto que pasa por ella)
+        const SP = Math.max(3, (sf * H) / u), hw = SP * 0.75, LN = pgBuf(kind + 'ln', w, Float32Array);
+        const SX = pgBuf('sx', w, Float32Array), CX = pgBuf('cx', w, Float32Array), SY = pgBuf('sy', hh, Float32Array), CY = pgBuf('cy', hh, Float32Array);
+        for (let x = 0; x < w; x++) { LN[x] = 0; SX[x] = 0.7 * Math.sin(x * 0.25); CX[x] = 0.7 * Math.cos(x * 0.25); }
+        for (let y = 0; y < hh; y++) { SY[y] = Math.sin(y * 0.55 - t * 6); CY[y] = Math.cos(y * 0.55 - t * 6); }
+        for (let k = Math.floor(-mL / SP) - 1; k <= Math.ceil((w - mL) / SP) + 1; k++) {
+          const ck = mL + k * SP + SP * 0.3 * Math.sin(t * sv * 0.45 + k * 1.7), Lk = FL * (0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * sv + k * 2.1))) * (0.7 + 0.3 * h(k, 1, 97));
+          for (let x = Math.max(0, Math.floor(ck - hw)); x <= Math.min(w - 1, Math.ceil(ck + hw)); x++) LN[x] = Math.max(LN[x], Lk * Math.max(0, 1 - Math.abs(x + 0.5 - ck) / hw));
+        }
+        for (let x = 0; x < w; x++) {
+          const L = LN[x], sx = SX[x], cx2 = CX[x];
+          let run = -1;
+          for (let y = hh - 1; y >= 0; y--) {
+            const i = y * w + x, R = R0 + SY[y] * cx2 + CY[y] * sx - (y > feet0 ? (y - feet0) * 1.3 : 0);
+            if (D[i] <= R) { a[i] = 1; run = 0; continue; }
+            if (run >= 0) run++;
+            if (run > 0 && run <= L) { a[i] = 2; RU[i] = run / L; } else a[i] = 0;
+          }
+        }
+        for (let y = 0; y < hh; y++) { rl[y] = -1; for (let x = 0; x < w; x++) if (a[y * w + x]) { if (rl[y] < 0) rl[y] = x; rr[y] = x; } }
+        let yT = 0; while (yT < hh && rl[yT] < 0) yT++;
+        let yB = yT; while (yB < hh - 1 && !a.subarray(yB * w, yB * w + w).includes(1)) yB++; // (arriba de su cabeza)
+        C.yT = yT; C.yB = yB; C.feet = feet0;
+        // el halo: suma luz dentro del aura y alrededor, tramado (a niveles de 0,12)
+        const DA = pgBuf(kind + 'da', n, Float32Array), hc = C.hc || (C.hc = C.halo.map((v) => v.split(',').map(Number)));
+        pgDist(a, w, hh, DA);
+        const him = pgImg(ch), hd = him.data;
+        for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
+          const i = y * w + x, dd = DA[i]; if (dd > HR) continue;
+          const lv = Math.floor((a[i] ? 0.5 : 0.55 * (1 - dd / (HR + 1))) / 0.12 + pgBay(x, y)) * 0.12; if (lv <= 0) continue;
+          const col = a[i] ? hc[0] : dd <= HR / 2 ? hc[1] : hc[2], o = i * 4;
+          hd[o] = col[0]; hd[o + 1] = col[1]; hd[o + 2] = col[2]; hd[o + 3] = Math.min(255, lv * 255);
+        }
+        ch.x.putImageData(him, 0, 0);
+        // el aura (cb) y su velo (cv)
+        const img = pgImg(cb), d = img.data, vim = pgImg(cv), vd = vim.data, F = C.fill, [LX, LY] = PGA.L, W2 = 2 * w;
+        // (hacia dónde mira el borde: la suma de las direcciones a las celdas vacías de alrededor, contra la luz)
+        const nrm = (i) => { let nx = 0, ny = 0; for (let b = -2; b <= 2; b++) for (let q = -2; q <= 2; q++) if (!a[i + b * w + q]) { nx += q; ny += b; } const l = Math.hypot(nx, ny) || 1; return (nx / l) * LX + (ny / l) * LY; };
+        const out = C.out, veil = C.veil;
+        for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
+          const i = y * w + x, ai = a[i];
+          if (!ai) {
+            // (el contorno: un píxel por fuera)
+            if (a[i - 1] || a[i + 1] || a[i - w] || a[i + w]) pgCell(d, w, hh, x, y, out[0], out[1], out[2], out[3]);
+            continue;
+          }
+          { const o = i * 4; vd[o] = veil[0]; vd[o + 1] = veil[1]; vd[o + 2] = veil[2]; vd[o + 3] = veil[3] * 255; }
+          // el relleno: los colores del degradado de antes (de dentro afuera), a escalones (q) tramados
+          const r = ai === 1 ? Math.min(1, D[i] / (R0 + 0.5)) * 0.85 : 0.85 + 0.15 * RU[i];
+          let k = 1; while (k < F.length - 1 && F[k][0] < r) k++;
+          const s0 = F[k - 1], s1 = F[k], f = clamp((r - s0[0]) / (s1[0] - s0[0] || 1), 0, 1);
+          pgCell(d, w, hh, x, y, s0[1] + (s1[1] - s0[1]) * f, s0[2] + (s1[2] - s0[2]) * f, s0[3] + (s1[3] - s0[3]) * f, Math.floor((s0[4] + (s1[4] - s0[4]) * f) / PGA.q + pgBay(x, y)) * PGA.q);
+          const e1 = !a[i - 1] || !a[i + 1] || !a[i - w] || !a[i + w];
+          if (!e1 && a[i - 2] && a[i + 2] && a[i - W2] && a[i + W2] && a[i - w - 1] && a[i + w + 1]) continue;
+          const dl = nrm(i), lt = dl > 0 ? Math.pow(dl, 1.5) : 0;
+          if (e1) {
+            const c = C.rim, l2 = C.lit;
+            pgCell(d, w, hh, x, y, c[0] + (l2[0] - c[0]) * lt, c[1] + (l2[1] - c[1]) * lt, c[2] + (l2[2] - c[2]) * lt, c[3] * (0.8 + 0.2 * pq) + 0.3 * lt + 0.12 * Math.max(0, -dl));
+          } else pgCell(d, w, hh, x, y, C.lens[0], C.lens[1], C.lens[2], C.lens[3] * (0.35 + 0.65 * Math.max(0, -dl)) + 0.08 * lt);
+        }
+        cb.x.putImageData(img, 0, 0); cv.x.putImageData(vim, 0, 0);
+      }
+      const yT = C.yT, yB = C.yB, feet = C.feet; if (yT >= hh) return;
+      ctx.save(); ctx.imageSmoothingEnabled = false;
+      if (!front) {
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = A.glow * (kind === 'diabolica' ? 0.7 + 0.3 * pu : 0.75 + 0.25 * pu);
+        ctx.drawImage(ch.c, x0, y0, w * u, hh * u);
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+        ctx.drawImage(cb.c, x0, y0, w * u, hh * u);
+      } else {
+        ctx.drawImage(cv.c, x0, y0, w * u, hh * u);
+        // lo que sube, en su propio lienzo (cp), celda a celda (put)
+        const cp = pgCanvas('p' + kind, w, hh), pim = pgImg(cp), pd = pim.data, put = (x, y, r, g, b, al) => pgCell(pd, w, hh, x, y, r, g, b, al);
+        // lo que sube, por su forma: ext(y), lo que ocupa el aura en esa fila (por encima de ella, lo de su fila de arriba)
+        const ext = (y) => { let j = clamp(Math.round(y), yT, hh - 1); while (j < hh - 1 && rl[j] < 0) j++; return [rl[j], rr[j]]; };
+        const span = Math.max(4, feet - yB), us = 1 / u; // (us: celdas por px del juego)
+        if (kind === 'kyubi') {
+          // burbujas: suben por dentro, crecen un poco y revientan (círculos de píxeles con el borde claro y un brillo)
+          for (let i = 0; i < A.bubbles; i++) {
+            const T = A.rise[0] + h(i, 1, 77) * (A.rise[1] - A.rise[0]), q = ((tr + h(i, 2, 77) * T) % T) / T;
+            const by = feet - 1 - q * span, [l, r] = ext(by), bx = (l + r) / 2 + (h(i, 3, 77) * 2 - 1) * ((r - l) / 2) * 0.7 + Math.sin(tr * 3 + i * 1.7) * 1.2 * us;
+            const pop = q > 0.88 ? (q - 0.88) / 0.12 : 0, al = Math.min(1, q / 0.15) * (1 - pop), br = (0.7 + h(i, 4, 77) * 1.4) * (1 + q * 0.35 + pop * 0.8);
+            if (al > 0.02) pgDot(put, bx, by, br * us, [255, 70, 60, 0.35], [255, 200, 190, 0.85], [255, 255, 255, 0.85], al);
+          }
+        } else if (kind === 'gear5') {
+          // nubecillas: suben por su borde, crecen y se deshacen (blancas, con su sombra lila abajo a la derecha)
+          for (let i = 0; i < A.puffs; i++) {
+            const T = A.rise[0] + h(i, 1, 87) * (A.rise[1] - A.rise[0]), q = ((tr + h(i, 2, 87) * T) % T) / T;
+            const side = h(i, 3, 87) < 0.5 ? -1 : 1, yy = feet - 2 - q * span * 1.15, [l, r] = ext(yy);
+            const xx = (side < 0 ? l + 0.5 : r + 0.5) + side * h(i, 4, 87) * 1.5 + Math.sin(tr * 3 + i) * us;
+            const rr2 = (1.2 + h(i, 5, 87) * 1.6) * (0.7 + q * 0.8) * us, al = Math.min(1, q / 0.15) * (1 - q) * 0.9;
+            if (al <= 0.02) continue;
+            pgDot(put, xx, yy, rr2, [255, 255, 255, 1], null, null, al);
+            pgDot(put, xx + rr2 * 0.3, yy + rr2 * 0.35, rr2 * 0.55, [214, 206, 246, 1], null, null, al);
+          }
+        } else {
+          // jirones negros que suben por dentro y salen por arriba, deshaciéndose: lenguas de píxeles que se estrechan
+          // hacia arriba y se deshacen tramadas (cada celda está o no, según su opacidad y la trama; la de arriba, algo
+          // roja)
+          for (let i = 0; i < A.wisps; i++) {
+            const T = A.rise[0] + h(i, 1, 83) * (A.rise[1] - A.rise[0]), q = ((tr + h(i, 2, 83) * T) % T) / T;
+            const by = Math.floor(feet - span * (0.3 + q * 1.05)), [l, r] = ext(by), ww = (1.2 + h(i, 4, 83) * 1.4) * (1 - q * 0.6);
+            const bx = (l + r) / 2 + (h(i, 3, 83) * 2 - 1) * ((r - l) / 2) * 0.75 + Math.sin(tr * 4 + i) * 1.2 * us;
+            const al = Math.min(1, q / 0.2) * (1 - q), wc = Math.max(1, Math.round(ww * us)), hc = Math.max(2, Math.round(ww * 2 * us));
+            for (let j = 0; j < hc; j++) {
+              const f = j / (hc - 1), rw = Math.max(1, Math.round(wc * (1 - f * 0.65))), sx = Math.round(bx - rw / 2 + Math.sin(tr * 5 + i + f * 2) * 0.6);
+              for (let xx = sx; xx < sx + rw; xx++) if (al * (1 - f * 0.45) > pgBay(xx, by - j)) put(xx, by - j, j === hc - 1 ? 70 : 12, 0, j === hc - 1 ? 16 : 6, 0.88);
+            }
+          }
+          // chispas rojas: columnas de píxeles que suben por dentro, con la punta clara
+          for (let i = 0; i < A.sparks; i++) {
+            const T = 0.5 + h(i, 5, 83) * 0.5, q = ((tr + h(i, 6, 83) * T) % T) / T, len = Math.max(2, Math.round((2 + h(i, 7, 83) * 4) * us));
+            const by = Math.floor(feet - 2 - q * span * 0.95), [l, r] = ext(by), bx = Math.floor((l + r) / 2 + (h(i, 8, 83) * 2 - 1) * ((r - l) / 2) * 0.85), al = Math.sin(q * Math.PI) * 0.9;
+            for (let j = 0; j < len; j++) put(bx, by - j, 255, j === len - 1 ? 170 : 52, j === len - 1 ? 150 : 52, al);
+          }
+        }
+        cp.x.putImageData(pim, 0, 0);
+        ctx.drawImage(cp.c, x0, y0, w * u, hh * u);
+      }
+      ctx.restore();
+    }
+    // Tamaño de las celdas de Pixel Glass sobre el personaje (px del juego): el de los píxeles de su dibujo (al menos uno
+    // de la pantalla)
+    pgU(set) { return Math.max(1 / this.rs, this.pxScale(set) / set.k); }
     // Aura del Super Saiyan (SSJ_AURA): el dibujo del aura alrededor del personaje, con la base bajo sus pies y h veces su
     // altura (H), que parpadea al estilo Dragon Ball: fps veces por segundo cambia al azar de tamaño, de opacidad y de
     // lado (reflejada). Detrás: el aura y un brillo que suma luz. Delante: una copia muy suave (las llamas que le pasan
@@ -4750,14 +5040,16 @@
     drawSsjAura(ctx, cx, cy, front, H) {
       const A = SSJ_AURA, im = A.img; if (!(im.complete && im.naturalWidth)) return;
       const P = this.P, t = this.realTime, fi = Math.floor(t * A.fps), h = PX.hash2;
-      const AH = H * A.h, k = (A.bottom - A.top) / AH, cv = FX.pixCell(A, 0, this.rs / k), S = A.cell / k;
+      const AH = H * A.h, k = (A.bottom - A.top) / AH, S = A.cell / k, pu = this.pgU(P.set);
+      const cv = SS.PG ? pgSsjCell(A, Math.round(S / pu)) : FX.pixCell(A, 0, this.rs / k); // (Pixel Glass: de celdas de pu px)
       const sx = 1 + A.jit[0] * (h(fi, 1, 91) * 2 - 1), sy = 1 + A.jit[1] * (h(fi, 2, 91) * 2 - 1), flip = h(fi, 3, 91) < 0.5;
       const px = P.x - cx, feet = P.y - cy + A.drop;
       // el dibujo con su base en los pies, centrado en el personaje (m: tamaño extra)
       const sprite = (alpha, m = 1) => {
         const w = S * sx * m, hh = S * sy * m;
-        ctx.save(); ctx.globalAlpha *= alpha; ctx.imageSmoothingEnabled = true;
-        ctx.translate(px, feet); if (flip) ctx.scale(-1, 1);
+        ctx.save(); ctx.globalAlpha *= alpha; ctx.imageSmoothingEnabled = !SS.PG;
+        if (SS.PG) ctx.translate(Math.round(px * this.rs) / this.rs, Math.round(feet * this.rs) / this.rs); else ctx.translate(px, feet);
+        if (flip) ctx.scale(-1, 1);
         ctx.drawImage(cv, -(A.cx / A.cell) * w, -(A.bottom / A.cell) * hh, w, hh);
         ctx.restore();
       };
@@ -4767,6 +5059,7 @@
         return;
       }
       sprite(A.front);
+      if (SS.PG) return this.pgSsjFront(ctx, px, feet, AH, fi);
       ctx.save();
       // destellos: rayas de luz que suben por dentro del aura, cada una a su ritmo
       ctx.lineWidth = 0.6;
@@ -4785,6 +5078,30 @@
           for (const [x, y] of pts.slice(1)) ctx.lineTo(x, y);
           ctx.stroke();
         }
+      }
+      ctx.restore();
+    }
+    // (Pixel Glass) lo de delante del Super Saiyan, de píxeles enteros (como en pgFlame): los destellos, columnas de
+    // píxeles que suben con la cabeza más clara, y el rayo, una línea de píxeles blancos con píxeles dorados a los lados
+    pgSsjFront(ctx, px, feet, AH, fi) {
+      const A = SSJ_AURA, t = this.realTime, h = PX.hash2, u = this.pgU(this.P.set), sn = (v) => Math.floor(v / u) * u;
+      ctx.save();
+      for (let i = 0; i < A.streaks; i++) {
+        const T = 0.45 + h(i, 5, 91) * 0.45, q = ((t + h(i, 6, 91) * T) % T) / T, len = 5 + h(i, 7, 91) * 7, a = 0.75 * Math.sin(q * Math.PI);
+        const x = sn(px + (h(i, 8, 91) * 2 - 1) * AH * 0.24), y = sn(feet - q * AH * 0.85 - len), n = Math.max(2, Math.round(len / u));
+        ctx.fillStyle = 'rgba(255,236,150,' + (a * 0.8).toFixed(2) + ')'; ctx.fillRect(x, y + u, u, (n - 1) * u);
+        ctx.fillStyle = 'rgba(255,252,225,' + a.toFixed(2) + ')'; ctx.fillRect(x, y, u, u);
+      }
+      if (h(fi, 9, 91) < A.bolt) {
+        const side = h(fi, 10, 91) < 0.5 ? -1 : 1, y0 = feet - AH * (0.25 + h(fi, 11, 91) * 0.5), pts = [];
+        for (let i = 0; i < 6; i++) pts.push([px + side * (AH * 0.2 + h(fi, 20 + i, 91) * AH * 0.12), y0 - i * AH * 0.06 + (h(fi, 30 + i, 91) - 0.5) * 3]);
+        const cells = [];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [ax, ay] = pts[i], [bx, by] = pts[i + 1], n = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) / u));
+          for (let j = 0; j <= n; j++) cells.push([sn(ax + ((bx - ax) * j) / n), sn(ay + ((by - ay) * j) / n)]);
+        }
+        ctx.fillStyle = 'rgba(255,200,50,0.55)'; for (const [x, y] of cells) { ctx.fillRect(x - u, y, u, u); ctx.fillRect(x + u, y, u, u); }
+        ctx.fillStyle = 'rgba(255,255,235,0.95)'; for (const [x, y] of cells) ctx.fillRect(x, y, u, u);
       }
       ctx.restore();
     }
