@@ -20,4 +20,5 @@ jobs:
         env:
           NUMERO: ${{ github.event.pull_request.number }}
           ACCION: ${{ github.event.action }}
-        run: echo "PR #$NUMERO ($ACCION): GitHub Pages se vuelve a publicar con las vistas previas al día"
+        run: |
+          echo "PR #$NUMERO ($ACCION): GitHub Pages se vuelve a publicar con las vistas previas al día"
