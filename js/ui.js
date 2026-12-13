@@ -4092,6 +4092,8 @@
   }
   // (res.desafio: era el Desafío semanal, 10-12-2026: lo suyo arriba, con el premio, y en vez de «Jugar de nuevo», su
   // ranking: solo hay un intento)
+  // Sus botones (13-12-2026, Sergio): «Jugar de nuevo» (o el ranking del desafío) a la izquierda y destacado, del color
+  // de acento (.btn); «Volver al menú» a la derecha, de cristal gris (.btn.blue, que con el estilo de cristal es gris)
   function showResults(res, loadout) {
     const rec = Save.applyRun(res); // { record, prev, best, mae }: récord de tiempo de la cuenta (y la maestría ganada)
     // (la dificultad y la maestría, 10-12-2026: en Difícil y Pesadilla, su nombre junto al personaje; y los puntos de
@@ -4113,7 +4115,7 @@
       ${maeHtml}${domHtml}
       ${best.length ? `<div class="jlist" style="justify-content:center;margin-top:10px">${best.map(([k, v]) => `<div class="jchip">${SS.JUTSU[k] ? ic('j_' + k) : k === 'bunshin' ? ic('s_kageBunshin') : k === 'nero' ? ic('s_nero') : k === 'amaterasu' ? ic('s_mangekyo') : k === 'godspeed' ? ic('s_godspeed') : k === 'potclean' ? ic('s_potclean') : k === 'rika' ? ic('s_rika') : k === 'sylph' ? ic('s_sylph') : k === 'zeus' ? ic('s_zeus') : k === 'enma' ? ic('s_enma') : ic('i_bolt')}${nm(k)}: <b class="yellow">${fmt(v)}</b></div>`).join('')}</div>` : ''}
       <p class="muted t12">${res.win ? '¡Llegar al minuto 30 te da una llave única! Úsala para abrir una caja única en la Tienda.' : 'Abre cajas en la Tienda para ampliar tu Colección y usa los ShuriKoins en Entrenamiento.'}</p>
-      <div class="row r-btns" style="margin-top:12px"><button class="btn big" id="r-menu">Volver al menú</button>${RD ? '<button class="btn big blue" id="r-rank">Ranking del desafío</button>' : '<button class="btn big blue" id="r-again">Jugar de nuevo</button>'}</div></div>`);
+      <div class="row r-btns" style="margin-top:12px">${RD ? '<button class="btn big" id="r-rank">Ranking del desafío</button>' : '<button class="btn big" id="r-again">Jugar de nuevo</button>'}<button class="btn big blue" id="r-menu">Volver al menú</button></div></div>`);
     $('#r-menu', m).onclick = () => { closeModal(); exitGame(); };
     if (RD) $('#r-rank', m).onclick = () => { closeModal(); exitGame(); retoRanking(); };
     else $('#r-again', m).onclick = () => { closeModal(); startGame(loadout); };
