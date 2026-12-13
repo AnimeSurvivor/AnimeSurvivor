@@ -203,6 +203,11 @@
     // arpegio de cristal)
     nexo: (t) => { tone(N(79), t, 0.12, 'triangle', 0.09); tone(N(86), t + 0.06, 0.2, 'triangle', 0.08); },
     nexoFrag: (t) => { tone(180, t, 0.9, 'sine', 0.1, 900); tone(183, t, 0.9, 'sine', 0.08, 880); [72, 79, 84, 88, 91, 96].forEach((n, i) => tone(N(n), t + 0.35 + i * 0.07, 0.45, 'triangle', 0.1)); },
+    // Las bolas de dragón (13-12-2026): bola, al recoger una (un brillo de cristal que sube y un acorde mayor que suena
+    // a premio, ~1 s; distinto de las llaves y del Nexo); reunion, al reunir las siete (un zumbido que sube y un arpegio
+    // largo de campanas, ~2 s; luego ruge Shenron)
+    bola: (t) => { tone(N(84), t, 0.5, 'sine', 0.1, N(96)); [67, 71, 74, 79, 83, 86].forEach((n, i) => tone(N(n), t + 0.08 + i * 0.06, 0.6 - i * 0.04, 'triangle', 0.1)); tone(N(91), t + 0.5, 0.6, 'sine', 0.07); },
+    reunion: (t) => { tone(110, t, 1.4, 'sine', 0.12, 880); [60, 64, 67, 72, 76, 79, 84, 88, 91].forEach((n, i) => tone(N(n), t + 0.3 + i * 0.12, 0.9, 'triangle', 0.09)); [72, 76, 79].forEach((n) => tone(N(n), t + 1.5, 1.2, 'square', 0.04)); },
     chestHit: (t) => { noise(t, 0.08, 0.16, 500, 'bandpass'); tone(180, t, 0.08, 'triangle', 0.08, 120); },
     warn: (t) => tone(520, t, 0.12, 'sine', 0.035, 760),
     clank: (t) => { tone(1600 + Math.random() * 400, t, 0.04, 'square', 0.025); noise(t, 0.04, 0.04, 3000, 'highpass'); },

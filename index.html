@@ -81,6 +81,7 @@
           <div id="hud-me"><div id="hud-hp"><div class="fill"></div><span></span></div><div id="hud-slots"></div></div>
           <div id="hud-timer"><div class="info"></div><b>00:00</b><small></small></div>
           <div id="hud-loot"></div>
+          <div id="hud-bolas" class="hidden"></div>
           <button class="btn icon" id="hud-pause" title="Pausa (Esc)" aria-label="Pausa (Esc)"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5v11M15 6.5v11"/></svg></button>
         </div>
       </div>
@@ -92,6 +93,7 @@
       <div id="terrain-pop"><small></small><b></b></div>
       <div id="boss-pop"><small></small><b></b></div>
       <div id="key-flash"></div>
+      <div id="bola-pop"></div>
       <div id="hud-actions">
         <button id="btn-dash" class="act dash hidden"><span>Dash</span><small>Espacio</small><div class="charge"></div></button>
       </div>
@@ -173,6 +175,8 @@
   <script src="js/data/dificultad.js"></script>
   <script src="js/data/maestria.js"></script>
   <script src="js/data/dominio.js"></script>
+  <!-- la búsqueda de las bolas de dragón tras el minuto 30 (13-12-2026): sus números; la partida, en js/bolas.js -->
+  <script src="js/data/bolas.js"></script>
   <script src="js/data/portraits.js"></script>
   <script src="js/data/charsheets.js"></script>
   <script src="js/data/bosssheets.js"></script>
@@ -186,6 +190,7 @@
   <script src="js/audio.js"></script>
   <script src="js/save.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/bolas.js"></script>
   <script src="js/attacks.js"></script>
   <script src="js/tienda.js"></script>
   <script src="js/logotext.js"></script>

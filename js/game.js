@@ -731,7 +731,14 @@
       // del puerto 8131, que pone window.SS_PRUEBA en la página; el juego normal no lo tiene). Empieza ya en el minuto 30,
       // con la cinemática del jefe final, y sin los enemigos normales, para probar la batalla contra él
       this.prueba = !!(window.SS_PRUEBA && window.SS_PRUEBA.jefeFinal);
-      if (this.prueba) {
+      // La búsqueda de las bolas de dragón (13-12-2026; js/bolas.js): bq, desde que acaba la cinemática de Shenron
+      // (bqStart), y reunion, la de las siete al conseguirlas todas. Con ?bolas en la dirección, una partida de prueba de
+      // la búsqueda (SS.PRUEBA_BOLAS, en js/data/bolas.js): como la de la batalla final, empieza ya en el minuto 30, con su
+      // cinemática, pero con los enemigos de siempre (a la fuerza de los del minuto SS.BUSQUEDA.prueba.min: ver escMin) y
+      // la búsqueda más deprisa. No en el Desafío semanal
+      this.bq = null; this.reunion = null;
+      this.pruebaBolas = !R && !this.prueba && !!SS.PRUEBA_BOLAS && !!SS.BUSQUEDA;
+      if (this.prueba || this.pruebaBolas) {
         this.time = FINAL_T; this.finalWarn = true; this.mark = Math.floor(FINAL_T / 300);
         this.waveMark = Math.floor(FINAL_T / WAVES.every); this.mapBossMark = Math.floor(FINAL_T / MAP_BOSS.every);
         SS.Anim.need(FINAL_SET);
@@ -745,7 +752,7 @@
       // vida que de verdad ha recuperado · low: su vida más baja (fracción) hasta el minuto 30 · caido: si ha llegado a 0
       // (aunque volviera con su pasiva o le echara una grieta) · jefes: los que ha derrotado, { id, s (segundos que duró
       // la pelea), low (su vida más baja mientras), tp (el tipo del golpe final) }
-      this.dom = this.reto || this.prueba ? null : { k: {}, d: {}, c: {}, b: {}, cura: 0, low: 1, caido: false, jefes: [] };
+      this.dom = this.reto || this.prueba || this.pruebaBolas ? null : { k: {}, d: {}, c: {}, b: {}, cura: 0, low: 1, caido: false, jefes: [] };
       this.flashT = 0;
       this.fade = null; // cambio de terreno en curso (ver setTerrain y render)
       this.initPlayer();
@@ -770,7 +777,7 @@
       this.running = true;
       requestAnimationFrame((t) => this.frame(t));
       // (la partida de prueba, sin la música ni el aviso del primer terreno: empieza directamente la cinemática)
-      if (!this.prueba) { SS.Audio && SS.Audio.music('partida'); this.terrainIntro(0); } // aviso con el nombre del primer terreno
+      if (!this.prueba && !this.pruebaBolas) { SS.Audio && SS.Audio.music('partida'); this.terrainIntro(0); } // aviso con el nombre del primer terreno
       // el objeto con el que empieza (Objeto inicial, 10-12-2026): su nombre y un anillo de su color, como al ganarlo. Con
       // el Segundo y el Tercer objeto (P.extras), los de todos: sus nombres juntos y un anillo de cada color, uno detrás
       // de otro
@@ -1307,12 +1314,15 @@
     update(dt) {
       // durante la cinemática del jefe final, el resto de la partida se queda quieto (ver updateCine)
       if (this.cine) { this.updateCine(dt); return; }
+      // (y durante la reunión de las siete bolas de dragón, igual: ver bqReunion en js/bolas.js)
+      if (this.reunion) { this.bqReunion(dt); return; }
       if (this.bars > 0) this.bars = Math.max(0, this.bars - dt * 1.6); // (sus franjas negras se van al acabar)
       this.time += dt;
       if (this.fade && (this.fade.t += dt) >= this.fade.dur) this.fade = null;
       this.warmNext();
       if (this.slowmo) { this.slowmo -= dt / 0.35; if (this.slowmo <= 0) this.slowmo = 0; }
       this.updateTime(dt);
+      if (this.bq) this.bqTick(dt); // (la búsqueda de las bolas de dragón: js/bolas.js)
       this.updateFoes(dt);
       this.updatePlayer(dt);
       this.tecTick(dt);
@@ -1604,13 +1614,18 @@
     // Escalón de dificultad: 1 al empezar y uno más cada WAVE_T segundos (16 al minuto 30). Sustituye a las antiguas
     // rondas en la vida y el daño de los enemigos, su ritmo de aparición y sus habilidades, y en el botín.
     wave() { return 1 + Math.floor(this.time / WAVE_T); }
+    // El minuto con el que crecen la vida y el daño de los enemigos y de los jefes (y los que pueden salir): el del reloj;
+    // en la partida de prueba de la búsqueda de las bolas de dragón, como mucho SS.BUSQUEDA.prueba.min (si no, en el
+    // 30:00, un personaje recién empezado no podría con nada)
+    escMin() { const m = this.time / 60; return this.pruebaBolas ? Math.min(m, SS.BUSQUEDA.prueba.min) : m; }
     updateTime(dt) {
       if (this.inRift) { this.updateRiftArena(dt); return; }
       const t = this.time;
       if (t < 2) return; // un respiro al empezar
       // (la partida de prueba del jefe final, sin enemigos normales; y desde el 09-12-2026, a petición, en la batalla final
       // tampoco: desde el minuto 30 solo está Shenron)
-      if (!this.prueba && t < FINAL_T) this.spawnTick(dt);
+      // (desde el 13-12-2026, con la búsqueda de las bolas de dragón, los enemigos vuelven tras la cinemática: bq)
+      if (!this.prueba && (t < FINAL_T || this.bq)) this.spawnTick(dt);
       // grietas dimensionales: una cada 1:30, 2:00 o 2:30 al azar (RIFT_GAPS; la cuenta se para dentro de una grieta),
       // hasta el minuto 30 (la primera, justo al 1:30, 2:00 o 2:30 del reloj de la partida)
       if (t < FINAL_T) {
@@ -1620,8 +1635,12 @@
       // oleadas cada 2 minutos y jefes del mapa cada 3, hasta el minuto 30 (si una marca pasó dentro de una grieta, sale
       // al volver)
       this.surgeT = Math.max(0, this.surgeT - dt); this.waveWarnT = Math.max(0, this.waveWarnT - dt);
-      if (t < FINAL_T) {
+      // (y con la búsqueda de las bolas de dragón, las oleadas siguen; los jefes del mapa, no mientras dura: los únicos jefes
+      // son sus guardianes. Vuelven en la etapa 3, la supervivencia infinita)
+      if (t < FINAL_T || this.bq) {
         const wv = Math.floor(t / WAVES.every); if (wv > this.waveMark && this.foeTypes().length) { this.waveMark = wv; this.startWave(wv); } // (si los enemigos aún se preparan, en cuanto estén)
+      }
+      if (t < FINAL_T || (this.bq && this.bq.fase === 3)) {
         const mb = Math.floor(t / MAP_BOSS.every); if (mb > this.mapBossMark) { this.mapBossMark = mb; if (!this.boss) this.callMapBoss(); }
       }
       // cada 5 minutos: cambia el terreno (con su aviso)
@@ -1673,7 +1692,7 @@
     // cerrados), los que no caben salen por fuera de la pantalla como los demás (spawnPoint)
     startHorde(form) {
       const ids = this.foeTypes(); if (!ids.length) return;
-      const P = this.P, min = this.time / 60, N = Math.round(WAVES.horde[0] + WAVES.horde[1] * min);
+      const P = this.P, min = this.escMin(), N = Math.round(WAVES.horde[0] + WAVES.horde[1] * min);
       const SIDES = [[-1, 0], [1, 0], [0, -1], [0, 1]]; // izquierda, derecha, arriba, abajo
       const s0 = Math.floor(Math.random() * 4), dirs = form === 'pinza' ? [SIDES[s0 & 2], SIDES[(s0 & 2) + 1]] : [SIDES[s0]];
       let left = 0;
@@ -1745,7 +1764,9 @@
     setTerrain(n) {
       const P = this.P, T = n === 'final' ? SS.FINAL_TERRAIN : SS.TERRAINS[n], old = this.world;
       this.terrainDef = T;
-      this.world = this.mainWorld = new SS.World(T.biome, this.seed + (n === 'final' ? 97 : n) * 7919, { origin: { x: Math.round(P.x), y: Math.round(P.y) } });
+      // (la Arena Final, desde el 13-12-2026 mucho más grande: en ella se buscan las bolas de dragón, SS.BUSQUEDA.arena)
+      const bound = n === 'final' && SS.BUSQUEDA ? SS.BUSQUEDA.arena : undefined;
+      this.world = this.mainWorld = new SS.World(T.biome, this.seed + (n === 'final' ? 97 : n) * 7919, { origin: { x: Math.round(P.x), y: Math.round(P.y) }, bound });
       for (const e of this.enemies) if (!e.dead) this.world.collide(e);
       if (this.boss) this.world.collide(this.boss);
       this.chests = []; this.vaults = []; this.chestScan = 0; this.breakables = []; this.propScan = 0;
@@ -1795,7 +1816,7 @@
     // está vacío y ninguno puede salir aún por su rareza (FOE.from: p. ej. solo hay Únicos), sale igualmente uno
     // de ellos: siempre hay enemigos desde el principio
     addFoe() {
-      const min = this.time / 60, ok = (id) => !this.foes.has(id) && !((this.foeSkip || {})[id] > this.time);
+      const min = this.escMin(), ok = (id) => !this.foes.has(id) && !((this.foeSkip || {})[id] > this.time);
       let list = this.foePool.filter((id) => ok(id) && FOE.from[SS.CHARS[id].rarity || 0] <= min);
       if (!list.length && !this.foes.size) list = this.foePool.filter(ok);
       if (!list.length) return null;
@@ -1847,7 +1868,7 @@
     // personaje (de 1 a 3 a partir del minuto 3, hasta 5 a partir del 8), por fuera de la pantalla
     spawnTick(dt) {
       const ids = this.foeTypes(); if (!ids.length) return; // aún preparándose
-      const min = this.time / 60; // (hasta el 30-11-2026, con el modo fácil de los ajustes, × 0,75: se quitó)
+      const min = this.escMin(); // (hasta el 30-11-2026, con el modo fácil de los ajustes, × 0,75: se quitó)
       const surge = this.surgeT > 0; // (justo después de una oleada: más enemigos, ver WAVES)
       // (la regla Horda del Desafío semanal: más enemigos, y caben más a la vez)
       const horda = this.regla.spawn || 1;
@@ -1869,7 +1890,7 @@
     // Un personaje enemigo. Vida y daño según su rareza y por la escala del minuto (foeHpMul y foeDmgMul); velocidad
     // según la de su ficha
     spawnFoe(id, x, y) {
-      const c = SS.CHARS[id], r = c.rarity || 0, min = this.time / 60, set = SS.Anim.get(id);
+      const c = SS.CHARS[id], r = c.rarity || 0, min = this.escMin(), set = SS.Anim.get(id);
       if (!set) return null;
       // su técnica a distancia, solo si tiene diseño (si no, de momento solo golpea cuerpo a cuerpo)
       // (las reglas Élites y Enemigos veloces del Desafío semanal: más élites y más rápidos)
@@ -2659,6 +2680,7 @@
       if (e.dead) return;
       e.dead = true; e.deadT = 0;
       this.stats.kills++;
+      if (e.bq) this.bqFoe(e); // (uno de un evento de la búsqueda de las bolas de dragón: js/bolas.js)
       this.dropXp(e.x, e.y, e.xp);
       const luck = 1 + (this.S.luck || 0), r = Math.random() / luck; // (la suerte de la pasiva: todo un poco más a menudo)
       if (e.elite) {
@@ -2688,7 +2710,7 @@
     spawnBoss(id, x, y, riftBoss) {
       // vida con la escala de los jefes (BOSS_CURVE) y daño con la de los enemigos (foeDmgMul): los de las grietas,
       // RIFT_BOSS_HP de su vida; los del mapa, MAP_BOSS.hp
-      const B = SS.BOSSES[id], min = this.time / 60;
+      const B = SS.BOSSES[id], min = this.escMin();
       const hp = B.hp * (riftBoss ? RIFT_BOSS_HP : MAP_BOSS.hp) * Math.max(0.1, BOSS_CURVE[0] * min + BOSS_CURVE[1] * min * min);
       const Z = BOSS_SIZE, e = {
         boss: true, id, B, x, y, r: (B.r || 18) * Z, body: (B.body || 28) * Z, top: (B.top || 76) * Z, mouth: (B.mouth || 28) * Z,
@@ -2716,7 +2738,7 @@
       this.cam.shake = 10;
       this.addFx({ type: 'smoke', x: e.x, y: e.y - 20, life: 0.8, size: 2.4 });
       SS.Audio && SS.Audio.sfx('bossDown');
-      const n = this.wave(), min = this.time / 60;
+      const n = this.wave(), min = this.escMin();
       // experiencia: la de las grietas, algo más (crece con el minuto, como su vida)
       this.dropXp(e.x, e.y, (e.rift ? 60 + min * 14 : 30 + min * 9), 10);
       // (hasta el 01-12-2026 también soltaban tickets de invocación en corro: 5 los de las grietas y 2 los del mapa; desde
@@ -2727,6 +2749,7 @@
       if (e.rift) { this.riftWon(e); return; }
       this.stats.bossKills.push(e.id);
       this.banner(e.B.name + ' derrotado', '#ffd84a', 2);
+      if (e.guard) this.bqJefe(e); // (un guardián dimensional de la búsqueda de las bolas de dragón: suelta su bola)
       // (hasta el 12-12-2026 los jefes del mapa no daban habilidad especial: solo los de las grietas, en riftWon. Desde
       // entonces, a veces la sueltan: SPECIAL_DROP)
       this.rollSpecial('mapBoss', e.x, e.y - 6);
@@ -2948,12 +2971,14 @@
       this.cine = null; this.finalJob = null;
       e.intro = false; e.alpha = 1; e.an = 'idle'; e.at = 0; e.t = 0; e.wake = CINE.wake;
       if (this.cfg.ui.cine) this.cfg.ui.cine(false);
-      if (this.cfg.ui.finalIntro) this.cfg.ui.finalIntro(FINAL_BOSS); else this.banner('¡' + FINAL_BOSS.name + ' ha despertado!', '#ff3a4a', 3, true);
+      const bq = !!this.bqStart; // (la búsqueda de las bolas de dragón: js/bolas.js)
+      if (this.cfg.ui.finalIntro) this.cfg.ui.finalIntro(FINAL_BOSS, bq ? 'Te rondará mientras buscas las bolas de dragón' : null); else this.banner('¡' + FINAL_BOSS.name + ' ha despertado!', '#ff3a4a', 3, true);
       this.cfg.ui.bossBar(e);
       P.inv = Math.max(P.inv, CINE.grace);
       this.stats.keys.unica++;
       if (this.cfg.ui.keyFlash) this.cfg.ui.keyFlash('unica');
       if (SS.Audio) { SS.Audio.music('final'); SS.Audio.sfx('keyGet'); }
+      if (bq) { this.waveMark = Math.floor(this.time / WAVES.every); this.mapBossMark = Math.floor(this.time / MAP_BOSS.every); this.bqStart(); }
     }
     // La lucha contra Shenron (FINAL_FIGHT): se queda a su distancia, rodeándote (cambia de sentido cada pocos segundos), y
     // te ataca de lejos (finalPattern), antes de cada ataque con su gesto (punch: se encoge y abre las fauces) casi quieto.
@@ -2967,9 +2992,14 @@
       if (e.wake > 0) { e.wake -= dt; e.at += dt; return; }
       if (P.hp <= 0) return;
       e.t += dt;
-      const f = Math.min(1, e.t / F.ramp), lerp = (r) => r[0] + (r[1] - r[0]) * f;
+      // Mientras dura la búsqueda de las bolas de dragón (etapa 2, 13-12-2026; a petición, «te ronda y ataca suave»): se
+      // queda a R.dist px, rodeándote, a R.spd × tu velocidad (y se aparta si te acercas), y te ataca de lejos cada R.pace
+      // s con R.pats, con la fuerza (f) de su lucha que sube hasta R.fMax en R.fDur minutos; no muerde y su contacto quita
+      // R.toque de tu vida máxima, no es mortal. Al terminarla (etapa 3), su lucha de siempre, desde el principio (e.t = 0)
+      const Q = this.bq, R = Q && Q.fase === 2 && SS.BUSQUEDA ? SS.BUSQUEDA.ronda : null, qm = R ? (this.time - Q.t0) / 60 : 0;
+      const f = R ? R.fMax * Math.min(1, qm / R.fDur) : Math.min(1, e.t / F.ramp), lerp = (r) => r[0] + (r[1] - r[0]) * f;
       const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
-      const sp = this.S.spd * (F.spd[0] + ((F.spd[1] - F.spd[0]) * e.t) / F.ramp), D = lerp(F.dist);
+      const sp = this.S.spd * (R ? R.spd : F.spd[0] + ((F.spd[1] - F.spd[0]) * e.t) / F.ramp), D = R ? R.dist : lerp(F.dist);
       const dk = Math.hypot(dx, dy * F.distY[dy > 0 ? 0 : 1]); // (su distancia «de pantalla»: ver distY; dy > 0, está encima)
       if (e.orb === undefined) { e.orb = Math.random() < 0.5 ? 1 : -1; e.orbT = rand(3, 6); e.cd = 1.2; e.last = null; }
       let moving = false;
@@ -2979,7 +3009,7 @@
       } else if (!e.hold) {
         // se acerca si está más lejos que su distancia y se aparta si estás mucho más cerca (al principio); y te rodea
         let mx = 0, my = 0;
-        if (dk > D + 12 || D < 40) { mx = ux; my = uy; } else if (dk < D - 40) { mx = -ux * 0.6; my = -uy * 0.6; }
+        if (dk > D + 12 || D < 40) { mx = ux; my = uy; } else if (dk < D - 40) { const b = R ? 1 : 0.6; mx = -ux * b; my = -uy * b; }
         if (D > 40) { const w = dk < D + 60 ? 0.6 : 0.25; mx += -uy * e.orb * w; my += ux * e.orb * w; }
         if ((e.orbT -= dt) <= 0) { e.orbT = rand(3, 6); e.orb = -e.orb; }
         const L = Math.hypot(mx, my), k = e.act ? 0.25 : 1; // (mientras hace su gesto, casi quieto)
@@ -2994,26 +3024,26 @@
         const c = e.act; c.t += dt;
         if (!c.fired && c.t >= c.ht) { c.fired = true; this.finalPattern(e, c.pat, f); }
         if (c.t >= c.dur) e.act = null;
-      } else if (!e.dash && !e.hold && d < FINAL_BOSS.reach) {
+      } else if (!R && !e.dash && !e.hold && d < FINAL_BOSS.reach) {
         // te tiene al alcance: te muerde (mortal si sigues a su alcance en el fotograma del golpe)
         const a = e.set && e.set.anims.punch;
         e.act = { t: 0, pat: 'mordisco', ht: a ? (a.hit || 0) / a.fps : 0.3, dur: a ? a.dur : 0.6, fired: false };
       } else if (!e.dash && !e.hold && (e.cd -= dt) <= 0) {
-        const all = Object.keys(F.from).filter((p) => e.t >= F.from[p]), pool = all.length > 1 ? all.filter((p) => p !== e.last) : all;
+        const all = R ? R.pats.filter((p) => p !== 'aliento' || qm >= R.aliento) : Object.keys(F.from).filter((p) => e.t >= F.from[p]), pool = all.length > 1 ? all.filter((p) => p !== e.last) : all;
         const pat = (e.last = pool[Math.floor(Math.random() * pool.length)]), a = e.set && e.set.anims.punch;
         e.act = { t: 0, pat, ht: a ? (a.hit || 0) / a.fps : 0, dur: a ? a.dur : 0.01, fired: false };
-        e.cd = e.t >= F.combo[0] && Math.random() < F.combo[1] ? 0.35 : lerp(F.pace) * rand(0.85, 1.15);
+        e.cd = R ? R.pace * rand(0.85, 1.15) : e.t >= F.combo[0] && Math.random() < F.combo[1] ? 0.35 : lerp(F.pace) * rand(0.85, 1.15);
       }
       // la espiral de orbes (dura un rato)
       const s = e.spiral;
       if (s) { if ((s.k -= dt) <= 0) { s.k = 0.1; s.a += 0.42; for (let i = 0; i < s.n; i++) this.finalShot(e, s.a + (i * TAU) / s.n, s.sp, s.dmg); } if ((s.t -= dt) <= 0) e.spiral = null; }
       // su animación: el gesto o el mordisco de cerca, moverse (más deprisa cuanto más corre) o quieto
-      const an = e.act || d < FINAL_BOSS.reach ? 'punch' : moving ? 'walk' : 'idle';
+      const an = e.act || (!R && d < FINAL_BOSS.reach) ? 'punch' : moving ? 'walk' : 'idle';
       if (an !== e.an) { e.an = an; e.at = 0; } else e.at += dt * (an === 'walk' ? clamp(sp / this.S.spd, 0.7, 2) : 1);
       // su pulso (solo visual)
       e.ringT -= dt;
       if (e.ringT <= 0) { e.ringT = 1.6; this.addFx({ type: 'ring', x: e.x, y: e.y - 70, r0: 8, r1: 80, c: FINAL_BOSS.pulse, w: 2, life: 0.7 }); }
-      if (d < e.r + P.r) this.hurtPlayer(0, null, true);
+      if (d < e.r + P.r) { if (R) this.hurtPlayer(P.hpMax * R.toque, e); else this.hurtPlayer(0, null, true); }
     }
     // Un orbe de Shenron: sale de su boca (FINAL_BOSS.mouth), dorado
     finalShot(e, a, sp, dmg) { this.enemyShot(e.x, e.y - FINAL_BOSS.mouth, a, sp, dmg, { h: FINAL_BOSS.mouth, col: FINAL_BOSS.orb, r: 5, life: 5 }); }
@@ -3481,7 +3511,7 @@
         // (una habilidad especial, solo sin ninguna ventana abierta: su ventana para la partida; si se recogen dos a la
         // vez, la segunda espera en el suelo a que se cierre la de la primera)
         if (p.type === 'special' && (this.paused || this.over || P.hp <= 0)) continue;
-        const big = p.type === 'key' ? 1.6 : p.type === 'special' ? SPECIAL_DROP.reach : p.type === 'xp' ? 1 : 1.2; // (las llaves y las habilidades especiales, desde más lejos)
+        const big = p.type === 'key' ? 1.6 : p.type === 'special' || p.type === 'bola' ? SPECIAL_DROP.reach : p.type === 'xp' ? 1 : 1.2; // (las llaves y las habilidades especiales, desde más lejos)
         if (!p.mag && d < mag * big) p.mag = true;
         if (p.mag) { p.sp = Math.min(420, (p.sp || 40) + 600 * dt); p.x += (dx / d) * p.sp * dt; p.y += (dy / d) * p.sp * dt; }
         if (d < 9) { this.picks.splice(i, 1); this.collect(p); }
@@ -3503,6 +3533,8 @@
         }
         // habilidad especial del suelo (SPECIAL_DROP): como la de una grieta, a un hueco libre o la ventana para cambiarla
         case 'special': this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 4, r1: 40, c: (SS.SPECIALS[p.id] || {}).color || '#ffd84a', life: 0.45 }); this.grantSpecial(null, p.id); break;
+        // una bola de dragón (la búsqueda: js/bolas.js)
+        case 'bola': this.bqGot(p.n); break;
         case 'magnet': for (const q of this.picks) if (q.type === 'xp' || q.type === 'ryo') q.mag = true; this.banner('¡Imán: todo viene hacia ti!', '#ff6a5a', 1.2); break;
         case 'bomb': { const vis = this.visibleEnemies(); this.flashT = 0.3; for (const e of vis) if (!e.boss) this.hitEnemy(e, e.hp + 1, { noCrit: true, noNum: true, src: 'bomba' }); else if (!e.final) this.hitEnemy(e, e.hpMax * 0.05, { src: 'bomba' }); /* (al jefe final no: su vida es infinita) */ this.cam.shake = 10; this.banner('¡Sello explosivo gigante!', '#ff8a2a', 1.2); SS.Audio && SS.Audio.sfx('boom'); break; }
       }
@@ -3537,7 +3569,8 @@
       }
       if (this.openChests.length) this.openChests = this.openChests.filter(left);
       // en la arena de la batalla final no hay cofres ni baúles (09-12-2026, a petición)
-      if (this.finalBoss && !this.inRift) { this.chests.length = 0; this.vaults.length = 0; return; }
+      // (desde el 13-12-2026, con la búsqueda de las bolas de dragón, en cuanto empieza vuelven: bq)
+      if (this.finalBoss && !this.inRift && !this.bq) { this.chests.length = 0; this.vaults.length = 0; return; }
       if ((this.chestScan -= dt) > 0) return;
       const M = MAP_CHEST, W = this.world;
       this.chestScan = M.scan;
@@ -3936,6 +3969,8 @@
         dom: this.domEnd(win), // (Pruebas de Dominio: lo de esta partida, para js/data/dominio.js; null si no cuenta)
         // (Desafío semanal: su semana, si llegó a la meta y si con eso ganó el premio, que ya está en la cuenta)
         desafio: this.reto ? { semana: this.reto.semana, meta: this.retoMeta, premio: !!this.stats.retoPremio } : null,
+        // (la búsqueda de las bolas de dragón: las conseguidas y las perdidas, en máscaras, y la etapa; null si no llegó)
+        bolas: this.bqResult ? this.bqResult() : null,
       };
       SS.Audio && SS.Audio.sfx('lose');
       // la música de la batalla final suena hasta que termina: se apaga poco a poco
@@ -3994,6 +4029,7 @@
         const p = this.portal;
         if (!FX.drawRift(ctx, p.x - cx, p.y + 6 - cy, p.at, p.closing, rs)) { const s = FX.rift(p.def.color, Math.floor(p.at * 10)); ctx.drawImage(s, Math.round(p.x - s.width / 2 - cx), Math.round(p.y - s.height + 6 - cy)); }
       }
+      if (this.bq) this.bqDrawSuelo(ctx, cx, cy); // (lo del suelo de la búsqueda de las bolas de dragón: js/bolas.js)
       // botín (solo el que se ve: drawPicks)
       this.drawPicks(ctx, cx, cy);
       // sombras del jugador y de los cofres
@@ -4018,6 +4054,7 @@
       if (this.boss) add(this.boss.y, 1, this.boss);
       if (this.dyingBoss) add(this.dyingBoss.y, 1, this.dyingBoss);
       if (this.finalBoss && !this.inRift) add(this.finalBoss.y, 6, this.finalBoss);
+      if (this.bq) for (const o of this.bq.objs) if (o.alto && !o.gone && inView(o)) add(o.y, 10, o); // (los cofres y el altar de la búsqueda)
       add(P.y, 2, P);
       if (this.nero) add(this.nero.y, 7, this.nero); // Nero (Ayuda de Nero), por la altura de su sombra
       if (this.clones && !this.over) for (const c of this.clones) add(c.y, 8, c); // clones del Kage Bunshin
@@ -4041,6 +4078,7 @@
         else if (it.k === 7) this.drawNero(ctx, it.o, cx, cy);
         else if (it.k === 8) this.drawPlayer(ctx, cx, cy, it.o);
         else if (it.k === 9) { this.drawFx(ctx, it.o, cx, cy); if (it.o.y >= P.y && Math.abs(it.o.x - P.x) < 40 && it.o.y < P.y + 45) ysCover = true; }
+        else if (it.k === 10) this.bqDrawObj(ctx, it.o, cx, cy);
       }
       if (this.save.settings.hpBars !== false) this.drawFoeBars(ctx, list, cx, cy); // (encima de los personajes y del decorado: no las tapa nada; Ajustes → Gráficos: Mostrar barras de vida)
       this.drawVaultBars(ctx, cx, cy); // (y la de apertura de los cofres malditos)
@@ -4061,6 +4099,8 @@
       if (this.eproj.length) this.drawEProjAura(ctx, cx, cy); // (su aura roja, debajo de cada uno: FOE_AURA)
       for (const q of this.eproj) this.drawEProj(ctx, q, cx, cy);
       for (const f of this.fx) if (!f.under && !f.ysort && !mine(f)) this.drawFx(ctx, f, cx, cy);
+      if (this.bq) this.bqDrawAire(ctx, cx, cy); // (meteoritos, rayos de luz, la bola que sube al recogerla)
+      if (this.reunion) this.bqDrawReunion(ctx, cx, cy); // (las siete bolas, juntándose)
       this.world.drawClouds(ctx, cx, cy, vw, vh, this.realTime);
       this.drawPlayerLight(ctx, cx, cy, vw, vh);
       // capas de pantalla completa (la viñeta): no tiemblan
@@ -4081,6 +4121,7 @@
       for (const p of this.picks) if (p.type === 'special' && !p.mag) this.drawArrow(ctx, p.x, p.y, (SS.SPECIALS[p.id] || {}).color || '#ffd84a', cx, cy, null, true);
       if (this.finalBoss && !this.inRift && !this.cine && P.hp > 0) this.drawArrow(ctx, this.finalBoss.x, this.finalBoss.y - 60, '#ff3a4a', cx, cy, '!'); // por dónde viene
       this.drawWaveWarn(ctx, cx, cy); // (por dónde viene la última horda: WAVES)
+      if (this.bq && !this.reunion) this.bqDrawGuia(ctx, cx, cy); // (las flechas de la búsqueda de las bolas de dragón)
       // viñeta de vida baja / destello
       ctx.setTransform(rs, 0, 0, rs, 0, 0);
       if (P.hp > 0 && P.hp < P.hpMax * 0.3) { const a = 0.18 + Math.sin(this.realTime * 6) * 0.08; ctx.fillStyle = 'rgba(200,0,20,' + a + ')'; ctx.fillRect(0, 0, vw, 3); ctx.fillRect(0, vh - 3, vw, 3); ctx.fillRect(0, 0, 3, vh); ctx.fillRect(vw - 3, 0, 3, vh); }
@@ -4983,9 +5024,10 @@
         const bob = Math.round(Math.sin(p.t * 4 + p.x) * 2), X = p.x - cx, Y = p.y - cy - 8 + bob;
         const pu = 0.5 + 0.5 * Math.sin(p.t * 4), R = SPECIAL_DROP.d * (0.95 + 0.3 * pu);
         ctx.globalAlpha = 0.5 + 0.35 * pu; ctx.drawImage(specHalo(p.id), X - R, Y - R, R * 2, R * 2);
-      }
+      } else if (p.type === 'bola') this.bqPickHalo(ctx, p, cx, cy);
     }
     drawPick(ctx, p, cx, cy) {
+      if (p.type === 'bola') { this.bqPick(ctx, p, cx, cy); return; } // (una bola de dragón: js/bolas.js)
       const ic = SS.Icons.get(p.icon), bob = Math.round(Math.sin(p.t * 5 + p.x) * 1.5);
       const x = Math.round(p.x - cx), y = Math.round(p.y - cy);
       if (p.type === 'xp') {
@@ -5214,6 +5256,8 @@
   }
   SS.segDist = segDist;
   SS.FINAL_T = FINAL_T; SS.FINAL_BOSS = FINAL_BOSS;
+  // (lo que usa la búsqueda de las bolas de dragón, js/bolas.js)
+  SS.GAME_KIT = { CHEST, VAULT, MAP_BOSS, FINAL_FIGHT, halo, glint, silOf, rimImg, hexA, look8, rand, clamp, ease, TAU };
   // ---------- El mundo de la próxima partida, preparado de antemano (04-12-2026) ----------
   // Toda partida empieza en el primer terreno (SS.TERRAINS[0]), con el personaje en (0, 30) (initPlayer) y una semilla al
   // azar. En sus dos primeros fotogramas se generaban los sectores de alrededor y se pintaba el suelo de todos los que se
