@@ -7,15 +7,16 @@
      otro detrás);
    - rayo: el Rayo Celestial. Avisa en el suelo y dispara un rayo verde en línea recta hacia ti que se alarga, atraviesa
      y desaparece (desde f = 0,6, un segundo, apuntado otra vez);
-   - esferas: Siete Esferas. Siete esferas verdes y doradas aparecen girando a su alrededor y salen disparadas hacia ti,
-     una detrás de otra;
+   - esferas: Siete Esferas. Las siete bolas de dragón (las imágenes de Sergio, assets/pickups/bolas/; a petición, 13-12-2026
+     a mediodía: «que use las bolas del dragón que te adjunté») aparecen girando a su alrededor y salen disparadas hacia
+     ti, una detrás de otra;
    - relampago: el Relámpago Divino. Rayos verdes que caen del cielo a tu alrededor (avisan en el suelo; el primero,
      donde estás) y dejan un círculo de energía;
    - torbellino: el Torbellino del Dragón. Un remolino verde que gira a su alrededor y se abre: dentro, te hace daño cada
      poco, y cerca te arrastra hacia él.
    Lo que está en marcha va en this.sh (shTick lo mueve, desde updateFinal, y lo dibujan shDrawSuelo, con los avisos del
-   suelo, y shDrawAire, encima de los personajes). Daño: dm (el de sus ataques en ese momento: FINAL_FIGHT.dmg × tu vida
-   máxima) × dmg de cada uno. */
+   suelo, y shDrawAire, encima de los personajes). Daño: dm (el de sus ataques en ese momento × tu vida máxima: ver
+   finalPattern) × dmg de cada uno; vienen de él (src: Shenron, para hurtPlayer: tu armadura cuenta menos). */
 (function () {
   'use strict';
   const SS = window.SS, K = SS.GAME_KIT;
@@ -35,7 +36,7 @@
     col: { verde: '#22d06a', fuerte: '#0e9a4c', borde: '#06381f', claro: '#dcffe6', oro: '#ffcc33', rgb: '34,208,106' },
     onda: { v: [150, 230], max: 460, w: 14, huecos: 3, hueco: [0.21, 0.14], dmg: 0.8 },
     rayo: { len: 640, w: [20, 30], crece: 0.14, dura: 0.38, dmg: 1.2 },
-    esferas: { n: 7, r: 44, giro: [1.3, 0.9], v: [165, 245], cada: [0.16, 0.1], rb: 6, dmg: 0.55 },
+    esferas: { n: 7, r: 44, giro: [1.3, 0.9], v: [165, 245], cada: [0.16, 0.1], rb: 7, dmg: 0.55 },
     relampago: { n: [4, 9], r: [30, 36], dist: [40, 150], dmg: 0.9 },
     torbellino: { r: [150, 215], crece: 0.7, dura: [2.2, 3.2], tick: 0.5, tira: [25, 50], aviso: 0.6, dmg: 0.45 },
   };
@@ -44,6 +45,9 @@
   const segDist = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1, u = clamp(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1); return Math.hypot(px - ax - dx * u, py - ay - dy * u); };
   const angDist = (a, b) => { let d = (a - b) % TAU; if (d < 0) d += TAU; return Math.min(d, TAU - d); };
   const MOUTH = (K.FINAL_BOSS && K.FINAL_BOSS.mouth) || 90;
+  // las siete bolas de dragón (Siete Esferas: la i-ésima, la de i + 1 estrellas)
+  const BOLA = [];
+  if (SS.bolaImg) for (let n = 1; n <= 7; n++) { BOLA[n] = new Image(); BOLA[n].src = SS.bolaImg(n); }
 
   // un ataque (desde finalPattern): pat, e (Shenron), f, dm (el daño) y w (lo que dura el aviso del suelo)
   G.shPat = function (e, pat, f, dm, w) {
@@ -87,7 +91,7 @@
         for (let i = 0; i < n; i++) {
           const a = Math.random() * TAU, dd = i ? rand(O.dist[0], O.dist[1]) : 0, x = P.x + Math.cos(a) * dd, y = P.y + Math.sin(a) * dd * 0.8, tt = w + i * 0.12;
           this.tele.push({ type: 'circle', x, y, r, t: tt, tMax: tt, col: C.verde, onEnd: () => {
-            if (P.hp > 0 && Math.hypot(P.x - x, P.y - y) < r + 4) this.hurtPlayer(dm * O.dmg, null);
+            if (P.hp > 0 && Math.hypot(P.x - x, P.y - y) < r + 4) this.hurtPlayer(dm * O.dmg, this.finalBoss);
             sh.push({ k: 'trueno', x, y, r, t: 0, seed: Math.random() * 1000 });
             this.addFx({ type: 'ring', x, y: y - 2, r0: 4, r1: r + 14, c: C.verde, w: 3, life: 0.4 });
             this.cam.shake = Math.max(this.cam.shake, 3);
@@ -118,14 +122,14 @@
         const dp = Math.hypot(P.x - s.x, P.y - s.y);
         if (alive && !s.hit && Math.abs(dp - s.r) < SH.onda.w / 2 + (P.r || 8)) {
           const a = Math.atan2(P.y - s.y, P.x - s.x);
-          if (!s.huecos.some((g) => angDist(a, g) < s.hw)) { s.hit = true; this.hurtPlayer(s.dm, null); }
+          if (!s.huecos.some((g) => angDist(a, g) < s.hw)) { s.hit = true; this.hurtPlayer(s.dm, this.finalBoss); }
         }
         fin = s.r >= SH.onda.max;
       } else if (s.k === 'rayo') {
         const O = SH.rayo;
         if (alive && !s.hit && s.t <= O.crece + O.dura) {
           const k = Math.min(1, s.t / O.crece), x2 = s.x + (s.x2 - s.x) * k, y2 = s.y + (s.y2 - s.y) * k;
-          if (segDist(P.x, P.y, s.x, s.y, x2, y2) < s.w / 2 + 4) { s.hit = true; this.hurtPlayer(s.dm, null); }
+          if (segDist(P.x, P.y, s.x, s.y, x2, y2) < s.w / 2 + 4) { s.hit = true; this.hurtPlayer(s.dm, this.finalBoss); }
         }
         fin = s.t >= O.crece + O.dura + 0.22;
       } else if (s.k === 'esferas') {
@@ -147,7 +151,7 @@
           } else {
             b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z = 56 + (14 - 56) * Math.min(1, b.t / 0.35);
             if (alive && Math.hypot(P.x - b.x, P.y - b.y) < O.rb + (P.r || 8)) {
-              b.st = 2; this.hurtPlayer(s.dm, null);
+              b.st = 2; this.hurtPlayer(s.dm, this.finalBoss);
               this.addFx({ type: 'ring', x: b.x, y: b.y - b.z, r0: 2, r1: 16, c: SH.col.oro, w: 2, life: 0.25 });
             } else if (b.t > 3.2) b.st = 2;
           }
@@ -161,7 +165,7 @@
         s.r = on ? s.R * clamp((s.t - O.aviso) / O.crece, 0.15, 1) * (s.t > end ? Math.max(0, 1 - (s.t - end) / 0.4) : 1) : 0;
         if (alive && on && s.t <= end) {
           const dx = s.x - P.x, dy = s.y - P.y, dp = Math.hypot(dx, dy) || 1;
-          if (dp < s.r && (s.tk -= dt) <= 0) { s.tk = O.tick; this.hurtPlayer(s.dm, null); }
+          if (dp < s.r && (s.tk -= dt) <= 0) { s.tk = O.tick; this.hurtPlayer(s.dm, this.finalBoss); }
           if (dp < s.R * 1.5 && dp > 12) this.world.move(P, (dx / dp) * s.tira * dt, (dy / dp) * s.tira * dt);
         }
         fin = s.t >= end + 0.4;
@@ -189,15 +193,21 @@
       ctx.globalAlpha = al * a; ctx.strokeStyle = c; ctx.lineWidth = ww; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke();
     }
   }
-  // una esfera dorada con su halo verde
+  // una bola de dragón (la de i + 1 estrellas) con su halo verde que late; sin su imagen, una esfera dorada
   function esfera(ctx, x, y, rt, i, a) {
-    const C = SH.col, p = 0.9 + 0.1 * Math.sin(rt * 9 + i);
-    ctx.globalAlpha = 0.35 * a; ctx.fillStyle = C.verde; ctx.beginPath(); ctx.arc(x, y, 10 * p, 0, TAU); ctx.fill();
-    ctx.globalAlpha = a; ctx.fillStyle = C.borde; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, TAU); ctx.fill();
-    const g = ctx.createRadialGradient(x - 1.5, y - 1.5, 0, x, y, 5.5);
-    g.addColorStop(0, '#fff6c0'); g.addColorStop(0.5, C.oro); g.addColorStop(1, '#c98a00');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, TAU); ctx.fill();
-    ctx.strokeStyle = C.verde; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 8 * p, 0, TAU); ctx.stroke();
+    const C = SH.col, p = 0.9 + 0.1 * Math.sin(rt * 9 + i), im = BOLA[i + 1];
+    ctx.globalAlpha = 0.35 * a; ctx.fillStyle = C.verde; ctx.beginPath(); ctx.arc(x, y, 12 * p, 0, TAU); ctx.fill();
+    ctx.globalAlpha = a; ctx.fillStyle = C.borde; ctx.beginPath(); ctx.arc(x, y, 8, 0, TAU); ctx.fill();
+    if (im && im.complete && im.naturalWidth) {
+      // (la imagen trae la bola en 66 de sus 72 px: 14 px de bola)
+      const D = 14 * 72 / 66, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(im, x - D / 2, y - D / 2, D, D); ctx.imageSmoothingEnabled = sm;
+    } else {
+      const g = ctx.createRadialGradient(x - 1.5, y - 1.5, 0, x, y, 6.5);
+      g.addColorStop(0, '#fff6c0'); g.addColorStop(0.5, C.oro); g.addColorStop(1, '#c98a00');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, TAU); ctx.fill();
+    }
+    ctx.strokeStyle = C.verde; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 9.5 * p, 0, TAU); ctx.stroke();
   }
   // lo del suelo: las ondas y los torbellinos (con los avisos del suelo, debajo de los personajes)
   G.shDrawSuelo = function (ctx, cx, cy) {

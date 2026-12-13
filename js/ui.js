@@ -535,7 +535,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
-    { img: 'assets/pickups/bolas/bola-4.png', t: 'Nueva etapa: la búsqueda de las bolas de dragón', p: 'Al llegar al minuto 30, Shenron ya no acaba la partida: te ronda de lejos mientras buscas las siete bolas de dragón, con cinco ataques nuevos: la Onda del Dragón, el Rayo Celestial, Siete Esferas, el Relámpago Divino y el Torbellino del Dragón. Cada bola sale de una sola oportunidad: tres guardianes dimensionales, cofres del dragón escondidos por el mapa y cuatro eventos (cofre dimensional, lluvia de meteoritos, grieta dimensional, donde hay que proteger su núcleo, y altar de invocación). Si fallas una, esa bola se pierde para siempre. Con las siete, Shenron despierta de verdad y empieza la supervivencia infinita. En los Récords, las bolas cuentan antes que el tiempo.' },
+    { img: 'assets/pickups/bolas/bola-4.png', t: 'Nueva etapa: la búsqueda de las bolas de dragón', p: 'Al llegar al minuto 30, Shenron ya no acaba la partida: te ronda de lejos mientras buscas las siete bolas de dragón, y sus ataques pueden matarte, con cinco nuevos: la Onda del Dragón, el Rayo Celestial, Siete Esferas, el Relámpago Divino y el Torbellino del Dragón. Sale una oportunidad cada 3 minutos, y cada bola tiene una sola: tres guardianes dimensionales, el cofre del dragón escondido por el mapa, el altar de invocación, el cofre dimensional o la lluvia de meteoritos y, siempre la última, Protege el artilugio. Si fallas una, esa bola se pierde para siempre. Al acabar, vuelves al centro de un mapa pequeño y redondo: sin más enemigos, Shenron va a por todas y te debilita cada poco. En los Récords, las bolas cuentan antes que el tiempo.' },
     { ic: 'i_objeto', t: 'Los objetos que llevas dependen de la dificultad', p: 'Cuántos objetos puedes llevar a la vez en la partida depende ahora de la dificultad: 1 en Normal, hasta 2 en Difícil y hasta 3 en Pesadilla. El segundo y el tercer hueco siguen saliendo de las mejoras Segundo objeto y Tercer objeto del Entrenamiento: en Difícil necesitas el Segundo objeto, y en Pesadilla, los dos.' },
     { ic: 'i_objeto', t: 'Habilidades especiales en cofres y jefes', p: 'Los cofres, los cofres malditos y los jefes que salen en el mapa tienen ahora un 30 % de probabilidad de soltar una habilidad especial. Cae al suelo con un halo de su color y, si queda fuera de la pantalla, una flecha en el borde te indica dónde está. Al recogerla, se queda en un hueco libre o puedes cambiarla por una de las tuyas. Los jefes de las grietas te siguen dando una siempre.' },
     { ic: 'i_nexo', t: 'Nexo o técnicas de fuera, y teclas 1, 2, 3…', p: 'Ya no es obligatorio usar el Nexo: usas un Nexo entero o una técnica de fuera de tus Nexos, pero nunca juntos. Elige qué usar tocándolo en la barra de abajo o con las teclas 1, 2, 3… (cada cosa lleva su número). Puedes conseguir hasta 12 técnicas por partida. Arriba a la izquierda ya solo salen las técnicas pasivas. La Ayuda de Nero aleja la cámara un 50 % (antes, un 75 %).' },
@@ -3631,7 +3631,9 @@
     }
     // (mientras no se puede volver a cambiar la suelta o de Nexo, las otras técnicas y los otros Nexos, más apagados: .nx-cd)
     if (nxRes && G.nexoWait) { const cd = G.nexoWait() > 0; if (nxRes._cd !== cd) { nxRes._cd = cd; nxRes.classList.toggle('nx-cd', cd); } }
-    if (G.boss && !G.finalBoss) hudSet('#bossbar .fill', 'width', Math.max(0, (G.boss.hp / G.boss.hpMax) * 100));
+    // (con el jefe final, la barra es la suya, sin vida que quitar; salvo si sale otro jefe: los guardianes de la búsqueda
+    // de las bolas de dragón, 13-12-2026, a petición: «que salga cómo les va bajando»)
+    if (G.boss && !G.boss.final) hudSet('#bossbar .fill', 'width', Math.max(0, (G.boss.hp / G.boss.hpMax) * 100));
     if (hudT > 0) return;
     hudT = 0.12;
     // (el jefe final no cae nunca: debajo de su barra, siempre llena, el daño que le llevas hecho)
@@ -3662,8 +3664,7 @@
     if (G.portal && !G.inRift) sub = '<span style="color:' + G.portal.def.color + '">Grieta ' + Math.ceil(G.portal.t) + 's</span>';
     // (la búsqueda de las bolas de dragón: lo que está en marcha, una línea cada cosa, y en la etapa 3, la supervivencia
     // infinita; ver bqHud en js/bolas.js)
-    else if (G.bq && G.bq.fase === 2) sub = G.bqHud().map((l) => '<span class="bq-l" style="color:' + l.c + '">' + l.t + (l.s ? '<i class="bq-sen s' + l.s + '"><i></i><i></i><i></i></i>' : '') + '</span>').join('');
-    else if (G.bq && G.bq.fase === 3) sub = '<span style="color:#ff8a8a">¡Supervivencia infinita!</span>';
+    else if (G.bq) sub = G.bqHud().map((l) => '<span class="bq-l" style="color:' + l.c + '">' + l.t + (l.s ? '<i class="bq-sen s' + l.s + '"><i></i><i></i><i></i></i>' : '') + '</span>').join('');
     else if (t >= FT) sub = '<span style="color:#ff8a8a">¡Esquiva a ' + FB + '!</span>';
     else if (t >= FT - 60) sub = FB + ' llega en ' + Math.ceil(FT - t) + 's';
     // (Desafío semanal: hasta dónde hay que aguantar y, al llegar, que está superado)

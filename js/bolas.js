@@ -1,21 +1,25 @@
 /* Anime Survivor — la búsqueda de las siete bolas de dragón en la partida (13-12-2026; qué es y sus números, en
    js/data/bolas.js, SS.BUSQUEDA). Añade a la partida (SS.Game, js/game.js) lo suyo:
-   - bqStart: al acabar la cinemática de Shenron (endCine), reparte las siete oportunidades: los tres guardianes y las
-     cuatro de las ventanas de tiempo (cofres del dragón y eventos), y empieza la etapa 2 (this.bq.fase 2).
-   - bqTick: cada paso de la partida, abre las oportunidades cuando les toca (nunca dos eventos a la vez; un guardián
-     solo si no hay otro jefe) y lleva la que está en marcha. Cada una, al abrirse, se queda con una bola al azar de las
-     que quedan (est: 'juego'); si se falla, esa bola se pierde (est: 'perdida'; un hueco en el marcador para toda la
-     partida); si se supera, la bola cae al suelo y hay que recogerla (pick 'bola': collect → bqGot).
+   - bqStart: al acabar la cinemática de Shenron (endCine), ordena las siete oportunidades (una cada SS.BUSQUEDA.cada
+     minutos: los tres guardianes, nunca dos seguidos, entre tres cofres o eventos, y «Protege el artilugio» la última)
+     y empieza la etapa 2 (this.bq.fase 2).
+   - bqTick: cada paso de la partida, abre la siguiente oportunidad cuando le toca (de una en una: si la anterior aún
+     dura, espera) y lleva la que está en marcha. Cada una, al abrirse, se queda con una bola al azar de las que quedan
+     (est: 'juego'); si se falla, esa bola se pierde (est: 'perdida'; un hueco en el marcador para toda la partida); si se
+     supera, la bola cae al suelo y hay que recogerla (pick 'bola': collect → bqGot).
    - Cuando ya no queda ninguna bola por intentar: con las siete, la reunión (this.reunion: la partida se para, las bolas
-     giran y se juntan, Shenron ruge) y, si no, un aviso; luego la etapa 3 (bqFase3): supervivencia infinita.
-   - El dibujo: lo del suelo (bqDrawSuelo: cráteres, el círculo del altar, la grieta, runas), lo que tiene altura y va
-     por profundidad con los personajes (bqDrawObj: los cofres, el altar), lo que va por el aire (bqDrawAire: los
-     meteoritos que caen, la bola que sube al recogerla) y las flechas del borde (bqDrawGuia). Las bolas del suelo, con
-     el resto del botín (bqPick, bqPickHalo).
-   - Lo que enseña el HUD (bqHud: lo que está en marcha, debajo del reloj) y lo que se guarda al terminar (bqResult).
+     giran y se juntan, Shenron ruge) y, si no, un aviso; luego la etapa 3 (bqFase3): el personaje vuelve al centro de la
+     arena, que se encoge a un círculo (world.round), Shenron llega otra vez con su cinemática (this.cine.f3, ver
+     updateCine y endCine en js/game.js) y, sin más enemigos, te persigue al máximo y te debilita cada poco (bqDebil).
+   - El dibujo: lo del suelo (bqDrawSuelo: cráteres, el altar, runas), lo que tiene altura y va por profundidad con los
+     personajes (bqDepth y bqDrawObj: los cofres, el artilugio, las columnas y los braseros del altar con su fuego), lo
+     que va por el aire (bqDrawAire: los meteoritos que caen, la bola que sube al recogerla) y las flechas del borde
+     (bqDrawGuia). Las bolas del suelo, con el resto del botín (bqPick, bqPickHalo).
+   - Lo que enseña el HUD (bqHud: lo que está en marcha, debajo del reloj; en la etapa 3, lo que te ha debilitado) y lo
+     que se guarda al terminar (bqResult).
    Los enemigos de los eventos llevan e.bq (su oportunidad): al caer, bqFoe. Los guardianes son jefes del mapa con
-   e.guard: al caer, bqJefe (desde killBoss). Los que atacan el núcleo de la grieta dimensional llevan además e.nuc (el
-   núcleo): van a por él y no a por ti (updateEnemies) y su golpe le da a él (foeAI → bqNucGolpe). */
+   e.guard: al caer, bqJefe (desde killBoss). Los que atacan el artilugio llevan además e.nuc (el artilugio): van a por
+   él y no a por ti (updateEnemies) y su golpe le da a él (foeAI → bqNucGolpe). */
 (function () {
   'use strict';
   const SS = window.SS, FX = SS.FX, K = SS.GAME_KIT, B = SS.BUSQUEDA;
@@ -24,9 +28,12 @@
   const G = SS.Game.prototype;
   const IMG = {};
   for (let n = 1; n <= 7; n++) { IMG[n] = new Image(); IMG[n].src = SS.bolaImg(n); }
-  // el núcleo de la grieta dimensional (tools/pack-bolas.py): su base, a NUC_Y de su alto
+  // el artilugio que hay que proteger (el núcleo, tools/pack-bolas.py): su base, a NUC_Y de su alto
   const NUC = new Image(); NUC.src = 'assets/pickups/bolas/nucleo.png';
   const NUC_Y = 0.93, nucOk = () => NUC.complete && NUC.naturalWidth > 0;
+  // el altar de invocación (tools/pack-bolas.py; sus medidas, en SS.BUSQUEDA.eventos.altar.img)
+  const ALT = new Image(); ALT.src = 'assets/pickups/bolas/altar.png';
+  const altOk = () => ALT.complete && ALT.naturalWidth > 0;
   const bit = (n) => 1 << (n - 1);
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -72,20 +79,21 @@
   G.bqFase = function () { return this.bq ? this.bq.fase : 1; };
   G.bqStart = function () {
     if (this.bq) return;
-    const k = this.pruebaBolas ? B.prueba.k : 1, t0 = this.time, at = (m) => t0 + m * 60 * k;
-    const evs = shuffle(Object.keys(B.eventos)), kinds = shuffle(['hito', 'cofre', 'evento', 'extra']);
-    const ops = B.jefes.map((m, i) => ({ k: 'jefe', i, at: at(m) }));
-    B.ventanas.forEach((w, i) => {
-      const kind = kinds[i], tipo = kind === 'cofre' || (kind === 'extra' && Math.random() < 0.5) ? 'cofre' : evs.shift();
-      ops.push({ k: kind, tipo, at: at(rand(w[0], w[1])) });
-    });
-    ops.sort((a, b) => a.at - b.at);
+    const k = this.pruebaBolas ? B.prueba.k : 1, t0 = this.time;
+    // el orden: las tres de `otros` (de una lista dentro, una al azar), en orden al azar, con los tres guardianes entre
+    // ellas sin que vayan dos seguidos (en los huecos 1, 3, 5; 1, 3, 6; 1, 4, 6 o 2, 4, 6), y la última, `ultimo`
+    const otros = shuffle(B.otros.map((o) => (Array.isArray(o) ? o[Math.floor(Math.random() * o.length)] : o)));
+    const G3 = [[0, 2, 4], [0, 2, 5], [0, 3, 5], [1, 3, 5]][Math.floor(Math.random() * 4)];
+    const ops = [];
+    for (let i = 0, j = 0; i < 6; i++) ops.push(G3.includes(i) ? { k: 'jefe' } : { k: 'evento', tipo: otros[j++] });
+    ops.push({ k: 'evento', tipo: B.ultimo });
+    ops.forEach((op, i) => { op.i = i; op.at = t0 + (i + 1) * B.cada * 60 * k; });
     // est[n]: cómo va la bola de n estrellas: 'pend' (aún sin intentar), 'juego' (su oportunidad está en marcha o ya ha
     // caído al suelo), 'ok' (conseguida) o 'perdida'. ok y lost: lo mismo en máscaras (bit n − 1)
-    this.bq = { fase: 2, t0, k, ops, est: [null, 'pend', 'pend', 'pend', 'pend', 'pend', 'pend', 'pend'], ok: 0, lost: 0, act: null, jefe: null, hueco: 0, objs: [], aire: [], fin: false, t3: 0 };
+    this.bq = { fase: 2, t0, k, ops, est: [null, 'pend', 'pend', 'pend', 'pend', 'pend', 'pend', 'pend'], ok: 0, lost: 0, act: null, jefe: null, hueco: 0, objs: [], aire: [], fin: false, t3: 0, debil: null };
     this.stats.bolas = 0;
     // (y el aviso, al irse el nombre de Shenron)
-    this.tele.push({ type: 'timer', t: 4.6, tMax: 0, onEnd: () => { if (this.cfg.ui.terrainPop) this.cfg.ui.terrainPop('Reúne las siete bolas de dragón', 'Guardianes, cofres y eventos: cada bola, una sola oportunidad', B.color); } });
+    this.tele.push({ type: 'timer', t: 4.6, tMax: 0, onEnd: () => { if (this.cfg.ui.terrainPop) this.cfg.ui.terrainPop('Reúne las siete bolas de dragón', 'Una cada 3 minutos: cada bola, una sola oportunidad', B.color); } });
     if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
   };
   // la bola que se juega una oportunidad que se abre: una al azar de las que aún no se han intentado
@@ -98,24 +106,31 @@
   };
   G.bqTick = function (dt) {
     const Q = this.bq; if (!Q) return;
-    // (lo que se va: las brechas de los guardianes al acabar su vida, la grieta al cerrarse y los cráteres que se enfrían)
+    // (lo que se va: las brechas de los guardianes al acabar su vida y los cráteres que se enfrían)
     const RC = FX.RIFT ? FX.RIFT.close : 0.4;
     for (const o of Q.objs) {
       o.t += dt;
       if (o.tipo === 'portal' && o.t >= o.life) o.gone = true;
       if (o.cierra && (o.closing = (o.closing || 0) + dt) >= RC) o.gone = true;
       if (o.frio && (o.ft = (o.ft || 0) + dt) >= 3) o.gone = true;
-      // (el núcleo, roto o ya hecho, se desvanece; el golpe que recibe lo hace brillar y temblar un momento)
+      // (el artilugio, roto o ya hecho, se desvanece; el golpe que recibe lo hace brillar y temblar un momento)
       if (o.tipo === 'nucleo') { o.flash = Math.max(0, (o.flash || 0) - dt); if ((o.roto || o.hecho) && (o.ft = (o.ft || 0) + dt) >= (o.roto ? 0.9 : 1.6)) o.gone = true; }
+      // (el altar, ya cargado, se queda un poco y se desvanece)
+      if (o.tipo === 'altar' && o.hecho && (o.ft = (o.ft || 0) + dt) >= 4) o.gone = true;
     }
     for (let i = Q.aire.length - 1; i >= 0; i--) { const a = Q.aire[i]; a.t += dt; if (a.t >= a.life) Q.aire.splice(i, 1); }
     Q.objs = Q.objs.filter((o) => !o.gone);
-    if (Q.fase !== 2 || this.P.hp <= 0) return;
-    // abrir las que ya toca (los eventos y cofres, de uno en uno; los guardianes, sin otro jefe)
-    for (const op of Q.ops) {
-      if (op.est || this.time < op.at) continue;
-      if (op.k === 'jefe') { if (!this.boss && !Q.jefe) this.bqGuard(op); }
-      else if (!Q.act && this.time >= Q.hueco) this.bqOpen(op);
+    // (las columnas y los braseros del altar no se atraviesan: sus pies, círculos sólidos del mundo)
+    const W = this.world; W.circles.length = 0;
+    for (const o of Q.objs) if (o.solidos) for (const c of o.solidos) W.circles.push(c);
+    if (this.P.hp <= 0) return;
+    if (Q.fase === 3) { this.bqDebilTick(); return; }
+    if (Q.fase !== 2) return;
+    // abrir la siguiente cuando le toca, de una en una: si la anterior (o su guardián) aún dura, espera a que acabe,
+    // más B.hueco s (un guardián, además, sin otro jefe)
+    const op = Q.ops.find((o) => !o.est);
+    if (op && this.time >= op.at && !Q.act && !Q.jefe && this.time >= Q.hueco) {
+      if (op.k === 'jefe') { if (!this.boss) this.bqGuard(op); } else this.bqOpen(op);
     }
     if (Q.jefe) this.bqGuardTick(Q.jefe, dt);
     if (Q.act) this.bqEvTick(Q.act, dt);
@@ -127,8 +142,9 @@
   const grande = () => (window.innerWidth || 0) >= 1100;
   G.bqWin = function (op, x, y) {
     const Q = this.bq; op.est = 'win';
-    if (Q.act === op) { Q.act = null; Q.hueco = this.time + B.hueco * Q.k; }
+    if (Q.act === op) Q.act = null;
     if (Q.jefe === op) Q.jefe = null;
+    Q.hueco = this.time + B.hueco * Q.k;
     this.picks.push({ type: 'bola', n: op.n, v: 1, x, y, t: 0, pop: 0.6, vx: rand(-18, 18), vy: -120 });
     for (const o of Q.objs) if (o.op === op && o.tipo === 'crater') o.frio = true; // (los cráteres de la lluvia se enfrían)
     this.addFx({ type: 'ring', x, y: y - 8, r0: 4, r1: 46, c: B.color, w: 3, life: 0.6 });
@@ -140,8 +156,9 @@
   // la oportunidad op sale mal: su bola se pierde para siempre
   G.bqFail = function (op, why) {
     const Q = this.bq; op.est = 'fail';
-    if (Q.act === op) { Q.act = null; Q.hueco = this.time + B.hueco * Q.k; }
+    if (Q.act === op) Q.act = null;
     if (Q.jefe === op) Q.jefe = null;
+    Q.hueco = this.time + B.hueco * Q.k;
     if (op.n) { Q.est[op.n] = 'perdida'; Q.lost |= bit(op.n); }
     for (const o of Q.objs) if (o.op === op && o.tipo !== 'crater' && !o.cierra && !o.roto) { o.gone = true; this.addFx({ type: 'smoke', x: o.x, y: o.y - 12, life: 0.6, size: 1.4 }); }
     for (const o of Q.objs) if (o.op === op && o.tipo === 'crater') o.frio = true;
@@ -191,22 +208,75 @@
     }
     const c = SS.bolasN(Q.ok);
     if (this.cfg.ui.terrainPop) this.cfg.ui.terrainPop('La búsqueda ha terminado', (c === 1 ? 'Has reunido 1 bola de 7' : 'Has reunido ' + c + ' bolas de 7') + ' · Ahora, a sobrevivir', '#ff8a6a');
-    this.bqFase3(false);
+    // (un momento para leerlo y, luego, al centro: ver bqFase3)
+    Q.espera = true;
+    this.tele.push({ type: 'timer', t: 2.6, tMax: 0, onEnd: () => { if (this.P.hp > 0 && !this.over) this.bqFase3(false); } });
   };
-  // Etapa 3: supervivencia infinita. Shenron vuelve a perseguirte desde el principio de su batalla (e.t = 0, ver
-  // updateFinal) y vuelven los jefes del mapa (desde ahora, no de golpe)
+  // Etapa 3 (a petición: «volveremos a aparecer en el centro con la aparición de Shenlong y esta vez el mapa será más
+  // pequeño y circular; ahí tendremos que aguantar todo lo posible»; «ya no aparecerán enemigos normales, solo estará
+  // Shenlong, pero atacándote al máximo … y conforme pase el tiempo te irá aplicando nerfeos»). La pantalla de antes se
+  // difumina; los enemigos, sus proyectiles y los avisos del suelo desaparecen; el personaje vuelve al centro de la Arena
+  // Final, que ahora es un círculo de fase3.radio px (otro mundo con el mismo suelo: world.round), y Shenron llega otra
+  // vez con su cinemática (this.cine.f3; al acabar, endCine → bqFase3Lucha). all: con las siete bolas
   G.bqFase3 = function (all) {
-    const Q = this.bq; Q.fase = 3; Q.t3 = this.time;
-    // (tras la reunión, Shenron está justo encima: se queda quieto un momento, como al acabar su cinemática, y el
-    // personaje es invulnerable un poco más, para que le dé tiempo a apartarse)
-    const e = this.finalBoss; if (e) { e.t = 0; e.cd = 2; e.act = null; e.hold = false; e.dash = null; e.wake = all ? 1.5 : 0; }
-    if (all) this.P.inv = Math.max(this.P.inv, 2.5);
-    this.mapBossMark = Math.floor(this.time / K.MAP_BOSS.every);
-    this.tele.push({ type: 'timer', t: all ? 0.2 : 3.4, tMax: 0, onEnd: () => {
-      this.banner('¡Supervivencia infinita!', '#ff3a4a', 2.6, true);
-      if (SS.Audio) SS.Audio.sfx('warn');
-    } });
+    const Q = this.bq, P = this.P, F3 = B.fase3, old = this.world, e = this.finalBoss;
+    Q.fase = 3; Q.t3 = this.time; Q.espera = false; Q.all = !!all;
+    Q.debil = { n: 0, lento: 0, fragil: 0, debil: 0, herida: 0, next: Infinity };
+    this.fade = { snap: this.snapshot(), t: 0, dur: 1.2 };
+    for (const f of this.enemies) if (!f.dead) f.dead = true;
+    this.enemies = []; this.eproj = []; this.sh = []; this.surgeT = 0; this.waveWarnT = 0;
+    this.tele = this.tele.filter((q) => q.type === 'timer');
+    if (this.boss) { this.freeBoss(this.boss); this.boss = null; }
+    this.chests = []; this.vaults = []; this.breakables = [];
+    for (const p of this.picks) p.mag = true;
+    if (this.portal) this.portal = null;
+    // el mundo: el mismo suelo (su semilla y su centro), encogido a un círculo
+    const o = old.origin;
+    this.world = this.mainWorld = new SS.World(old.id, old.seed, { origin: { x: o.x, y: o.y }, bound: F3.radio, round: true });
+    // el personaje, en el centro (un poco al sur: Shenron aparece al norte)
+    P.x = o.x; P.y = o.y + 60; P.dvx = 0; P.dvy = 0; P.dashT = 0; P.act = null;
+    this.cam.x = P.x - this.vw / 2; this.cam.y = P.y - 16 - this.vh / 2;
+    if (this.clones) for (const c of this.clones) { c.x = P.x; c.y = P.y; }
+    if (this.nero) { this.nero.x = P.x; this.nero.y = P.y; }
+    if (this.cfg.ui.bossBar) this.cfg.ui.bossBar(null);
+    // Shenron, al norte, invisible hasta que se abre su brecha: su cinemática otra vez (ver updateCine)
+    if (e) {
+      e.x = P.x; e.y = P.y - 165; e.act = null; e.dash = null; e.hold = false; e.spiral = null; e.intro = true; e.alpha = 0; e.an = 'spawn'; e.at = 0; e.look = 4;
+      this.cine = { t: 0, from: { x: this.cam.x, y: this.cam.y }, wait: 0, pulse: 0, red: 0, f3: true };
+      if (this.cfg.ui.cine) this.cfg.ui.cine(true);
+      if (SS.Audio) { if (SS.Audio.stopMusic) SS.Audio.stopMusic(1.2); SS.Audio.sfx('rumble'); }
+      this.cam.shake = 3;
+    } else this.bqFase3Lucha();
     if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
+  };
+  // Al acabar la cinemática de la etapa 3 (endCine): empieza la lucha (Shenron desde el principio de su batalla, e.t = 0,
+  // pero con todo al máximo: ver updateFinal) y la cuenta de los debilitamientos
+  G.bqFase3Lucha = function () {
+    const Q = this.bq, e = this.finalBoss;
+    if (e) { e.t = 0; e.cd = 1.5; e.act = null; e.hold = false; e.dash = null; }
+    Q.debil.next = this.time + B.fase3.debil.cada * Q.k;
+    this.tele.push({ type: 'timer', t: 0.3, tMax: 0, onEnd: () => { this.banner('¡Supervivencia infinita!', '#ff3a4a', 2.6, true); SS.Audio && SS.Audio.sfx('warn'); } });
+    if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
+  };
+  // Los debilitamientos de la etapa 3 (fase3.debil): cada `cada` s, uno más, en su orden. Se aplican en recalc (js/game.js:
+  // velocidad, daño recibido, daño) y en heal (curación); con su aviso y su marca en el HUD (bqHud)
+  // (cada uno con cuántas veces, así, entero, para que se traduzca: «Lentitud {}»)
+  const DEBIL = { lento: (n) => 'Lentitud ' + n, fragil: (n) => 'Fragilidad ' + n, debil: (n) => 'Debilidad ' + n, herida: (n) => 'Herida ' + n };
+  G.bqDebilTick = function () {
+    const Q = this.bq, D = Q.debil; if (!D || this.cine || this.time < D.next) return;
+    const DB = B.fase3.debil, id = DB.orden[D.n % DB.orden.length];
+    D.n++; D[id]++; D.next = this.time + DB.cada * Q.k; D.ult = id; D.t = this.time;
+    this.recalc();
+    const P = this.P;
+    for (let i = 0; i < 2; i++) this.addFx({ type: 'ring', x: P.x, y: P.y - 14, r0: 30 - i * 10, r1: 4, c: i ? '#b46aff' : '#ff3a5a', w: 3 - i, life: 0.5 + i * 0.15 });
+    this.banner('¡Shenron te debilita! · ' + DEBIL[id](D[id]), '#ff5a7a', 2.2, grande());
+    SS.Audio && SS.Audio.sfx('lose');
+  };
+  // lo que te queda de cada cosa con los debilitamientos (1: nada; ver recalc y heal en js/game.js)
+  G.bqDebilK = function () {
+    const D = this.bq && this.bq.debil, DB = B.fase3.debil;
+    if (!D || !D.n) return null;
+    return { spd: Math.max(DB.minVel, 1 - DB.lento * D.lento), dmgIn: DB.fragil * D.fragil, dmg: Math.max(DB.minDano, 1 - DB.debil * D.debil), cura: Math.max(0, 1 - DB.herida * D.herida) };
   };
 
   // ---------- la reunión de las siete (this.reunion; la partida se para, como en una cinemática) ----------
@@ -268,7 +338,7 @@
   G.bqGuard = function (op) {
     const Q = this.bq;
     const id = SS.BOSSES[this.nextMapBoss] ? this.nextMapBoss : this.pickMapBoss();
-    if (!id) { op.k = 'cofre'; op.tipo = 'cofre'; return; } // (sin ningún jefe con su hoja: un cofre del dragón en su lugar)
+    if (!id) { op.k = 'evento'; op.tipo = 'cofre'; return; } // (sin ningún jefe con su hoja: un cofre del dragón en su lugar)
     this.nextMapBoss = this.pickMapBoss(id);
     op.est = 'on'; op.n = this.bqTake(); Q.jefe = op; op.id = id;
     const P = this.P, W = this.world;
@@ -311,11 +381,11 @@
 
   // ---------- los cofres y los eventos ----------
   // un sitio libre a entre d0 y d1 px del personaje (dentro de la arena y sin obstáculos)
-  G.bqSpot = function (d0, d1) {
+  G.bqSpot = function (d0, d1, m = 80) {
     const P = this.P, W = this.world;
     for (let i = 0; i < 40; i++) {
       const a = Math.random() * TAU, d = rand(d0, d1), x = P.x + Math.cos(a) * d, y = P.y + Math.sin(a) * d * 0.8;
-      if (!W.outside(x, y, 80) && !W.blocked(x, y, 24) && W.groundAt(x, y) !== 'void') return [Math.round(x), Math.round(y)];
+      if (!W.outside(x, y, m) && !W.blocked(x, y, 24) && W.groundAt(x, y) !== 'void') return [Math.round(x), Math.round(y)];
     }
     // (si no, hacia el centro de la arena)
     const o = W.origin || { x: 0, y: 0 }, dx = o.x - P.x, dy = o.y - P.y, L = Math.hypot(dx, dy) || 1, d = Math.min(L, (d0 + d1) / 2);
@@ -325,7 +395,7 @@
     const Q = this.bq, P = this.P;
     op.est = 'on'; op.n = this.bqTake(); Q.act = op; op.t0 = this.time; op.vivos = 0; op.muertos = 0;
     const E = op.tipo === 'cofre' ? B.cofre : B.eventos[op.tipo];
-    op.dur = E.dur;
+    op.dur = E.dur || 0;
     const nm = SS.bolaName(op.n), pop = (t, s) => { if (this.cfg.ui.terrainPop) this.cfg.ui.terrainPop(t, s, B.color); };
     switch (op.tipo) {
       case 'cofre': {
@@ -350,22 +420,26 @@
         this.banner('¡Lluvia de meteoritos!', '#ff7a2a', 2.2, true);
         break;
       }
-      case 'grieta': {
-        // (el núcleo, delante de la grieta: la grieta, un poco más al fondo, asoma por encima de él)
+      case 'artilugio': {
+        // el artilugio: la defensa empieza ya (los primeros llegan a los E.espera s); dura lo que tiene que aguantar
         const [x, y] = this.bqSpot(E.dist[0], E.dist[1]);
         Q.objs.push({ tipo: 'nucleo', x, y, t: 0, op, vida: E.vida, r: E.r, alto: true });
-        Q.objs.push({ tipo: 'grieta', x, y: y - 30, t: 0, op });
-        op.x = x; op.y = y; op.next = 0;
-        pop('Grieta dimensional', nm + ' · Protege el núcleo');
-        this.banner('¡Grieta dimensional!', '#ff4a6a', 2.2, true);
-        SS.Audio && SS.Audio.sfx('rift');
+        op.x = x; op.y = y; op.next = this.time + E.espera * Math.max(0.5, Q.k); op.dur = E.hold;
+        pop('Protege el artilugio', nm + ' · Que aguante ' + E.hold + ' s');
+        this.banner('¡Protege el artilugio!', '#ff8a3a', 2.2, true);
+        SS.Audio && SS.Audio.sfx('warn');
         break;
       }
       case 'altar': {
-        const [x, y] = this.bqSpot(E.dist[0], E.dist[1]);
-        Q.objs.push({ tipo: 'altar', x, y, t: 0, op, alto: true });
+        // el altar: su dibujo (ALT) en su sitio, con sus partes altas (columnas y braseros) por profundidad (bqDepth)
+        const [x, y] = this.bqSpot(E.dist[0], E.dist[1], 130);
+        const o = { tipo: 'altar', x, y, t: 0, op, partes: [] };
+        const I = E.img;
+        for (const pt of E.partes) o.partes.push({ altar: o, pt, y: y + (pt.y - I.centro[1]) * I.k });
+        o.solidos = E.solidos.map(([sx, sy, r]) => ({ x: x + (sx - I.centro[0]) * I.k, y: y + (sy - I.centro[1]) * I.k, r: r * I.k }));
+        Q.objs.push(o);
         op.x = x; op.y = y; op.prog = 0; op.spT = 0;
-        pop('Altar de invocación', nm + ' · Quédate en su círculo');
+        pop('Altar de invocación', nm + ' · Súbete a él');
         this.banner('¡Altar de invocación!', B.color, 2.2);
         break;
       }
@@ -447,16 +521,10 @@
         }
         break;
       }
-      case 'grieta': {
-        // o: el núcleo. Al llegar, empieza la defensa (y, si llegas tarde, el evento dura lo que haga falta para acabarla)
-        if (!op.activa && d < E.cerca) {
-          op.activa = true; op.t2 = this.time; op.next = this.time + 1;
-          op.dur = Math.max(op.dur, this.time - op.t0 + E.hold + 3);
-          this.banner('¡Protege el núcleo!', '#ff8a3a', 1.8); SS.Audio && SS.Audio.sfx('warn');
-        }
-        if (!op.activa) break;
-        // cada E.cada s, una tanda que llega de fuera, por un lado (dentro de la arena), a por el núcleo
-        if (this.time >= op.next) {
+      case 'artilugio': {
+        // o: el artilugio. Cada E.cada s, una tanda que llega de fuera, por un lado (dentro de la arena), a por él: solo a
+        // golpes (sin su técnica a distancia ni su papel: ni proyectiles, ni rayos, ni saltos)
+        if (o && this.time >= op.next) {
           op.next = this.time + E.cada;
           const W = this.world, n = Math.round(E.n[0] + E.n[1] * this.escMin());
           let sx = o.x, sy = o.y;
@@ -465,14 +533,12 @@
             sx = o.x + Math.cos(a) * R; sy = o.y + Math.sin(a) * R * 0.8;
             if (!W.outside(sx, sy, 40) && !W.blocked(sx, sy, 20)) break;
           }
-          const m = this.bqFoes(op, n, sx, sy, 36, E.hp, false, (e) => { e.nuc = o; e.skill = null; e.rol = null; });
+          const m = this.bqFoes(op, n, sx, sy, 36, E.hp, false, (e) => { e.nuc = o; e.skill = null; e.rol = null; e.elite = false; });
           if (!m) op.next = this.time + 0.5; // (si aún no hay enemigos preparados, lo vuelve a intentar enseguida)
         }
-        // aguanta: la grieta se cierra y el núcleo suelta la bola
-        if (this.time - op.t2 >= E.hold) {
+        // aguanta: suelta la bola
+        if (o && this.time - op.t0 >= E.hold) {
           o.hecho = true; o.ft = 0;
-          const gr = Q.objs.find((x) => x.op === op && x.tipo === 'grieta');
-          if (gr) { gr.closing = 0; gr.cierra = true; }
           for (let i = 0; i < 2; i++) this.addFx({ type: 'ring', x: o.x, y: o.y - 30, r0: 8 + i * 10, r1: 60 + i * 30, c: i ? '#ffe08a' : '#ff9a2a', w: 3 - i, life: 0.6 + i * 0.2 });
           this.bqWin(op, o.x, o.y - 8);
           return;
@@ -480,11 +546,11 @@
         break;
       }
       case 'altar': {
-        const inside = d < E.r && P.hp > 0;
+        const inside = this.bqEnAltar(o, P.x, P.y) && P.hp > 0;
         op.prog = inside ? op.prog + dt : Math.max(0, op.prog - dt * E.baja);
         if (inside && (op.spT -= dt) <= 0) {
           op.spT = E.cada;
-          const n = Math.round(E.n[0] + E.n[1] * this.escMin()), a = Math.random() * TAU, R = E.r + rand(70, 120);
+          const n = Math.round(E.n[0] + E.n[1] * this.escMin()), a = Math.random() * TAU, R = E.img.k * E.zona[0] + rand(90, 140);
           this.bqFoes(op, n, o.x + Math.cos(a) * R, o.y + Math.sin(a) * R * 0.8, 40, 1, false);
         }
         if (op.prog >= E.hold) {
@@ -496,11 +562,9 @@
         break;
       }
     }
-    if (left <= 30 && !op.avisado && !op.activa) { op.avisado = true; this.banner('¡Quedan 30 s! · ' + opName(op), '#ff8a6a', 1.8); }
-    if (left <= 0) {
-      if (op.tipo === 'grieta') { const gr = Q.objs.find((x) => x.op === op && x.tipo === 'grieta'); if (gr) { gr.closing = 0; gr.cierra = true; } }
-      this.bqFail(op, '¡Se acabó el tiempo!');
-    }
+    if (op.tipo === 'artilugio') return; // (el artilugio no tiene tiempo: aguanta o se rompe)
+    if (left <= 30 && !op.avisado) { op.avisado = true; this.banner('¡Quedan 30 s! · ' + opName(op), '#ff8a6a', 1.8); }
+    if (left <= 0) this.bqFail(op, '¡Se acabó el tiempo!');
   };
   // un cofre (del dragón o dimensional) que se abre: salta, suelta la bola y se desvanece en humo
   G.bqAbre = function (o) {
@@ -511,15 +575,15 @@
     this.bqWin(o.op, o.x, o.y - 8);
     this.tele.push({ type: 'timer', t: 0.35, tMax: 0, onEnd: () => { o.gone = true; this.addFx({ type: 'smoke', x: o.x, y: o.y - 14, life: 0.5, size: 1.3 }); } });
   };
-  // lo que le queda a la oportunidad op (s): en la grieta, mientras defiendes el núcleo, lo que falta para aguantar
+  // lo que le queda a la oportunidad op (s): con el artilugio, lo que falta para que aguante
   G.bqLeft = function (op) {
-    if (op.tipo === 'grieta' && op.activa) return op.t2 + B.eventos.grieta.hold - this.time;
+    if (op.tipo === 'artilugio') return op.t0 + B.eventos.artilugio.hold - this.time;
     return (op.tipo === 'meteoritos' ? op.t1 : op.t0) + op.dur - this.time;
   };
-  // un enemigo golpea el núcleo de la grieta (foeAI, con e.nuc): pierde vida, brilla y tiembla, saltan chispas y, si se
-  // rompe, la bola se pierde
+  // un enemigo golpea el artilugio (foeAI, con e.nuc): pierde vida, brilla y tiembla, saltan chispas y, si se rompe, la
+  // bola se pierde
   G.bqNucGolpe = function (e) {
-    const o = e.nuc, op = o && o.op, E = B.eventos.grieta;
+    const o = e.nuc, op = o && o.op, E = B.eventos.artilugio;
     if (!o || o.roto || o.hecho || o.gone || !op || op.est !== 'on') return;
     o.vida = Math.max(0, o.vida - E.golpe); o.flash = 0.14;
     const a = Math.atan2(e.y - o.y, e.x - o.x), hx = o.x + Math.cos(a) * 14, hy = o.y - 16 + Math.sin(a) * 6;
@@ -531,9 +595,7 @@
     for (let i = 0; i < 3; i++) this.addFx({ type: 'smoke', x: o.x + (i - 1) * 16, y: o.y - 14 - (i % 2) * 16, life: 0.6, size: 0.9, tint: '#a8949c' });
     this.cam.shake = Math.max(this.cam.shake, 8);
     SS.Audio && SS.Audio.sfx('boom');
-    const gr = this.bq.objs.find((x) => x.op === op && x.tipo === 'grieta');
-    if (gr) { gr.closing = 0; gr.cierra = true; }
-    this.bqFail(op, '¡El núcleo se ha roto!');
+    this.bqFail(op, '¡El artilugio se ha roto!');
   };
   // la señal de lo que hay que encontrar (el cofre del dragón o el meteorito bueno): 0 (nada que buscar), 1 débil,
   // 2 media o 3 fuerte, según lo cerca que esté
@@ -543,29 +605,44 @@
     if (op.tipo === 'cofre') o = Q.objs.find((x) => x.op === op && x.tipo === 'cofre');
     else if (op.tipo === 'meteoritos') o = Q.objs.find((x) => x.op === op && x.tipo === 'crater' && x.bola && !x.buscado);
     if (!o) return 0;
-    const d = Math.hypot(this.P.x - o.x, this.P.y - o.y);
-    return d < 260 ? 3 : d < 700 ? 2 : 1;
+    const d = Math.hypot(this.P.x - o.x, this.P.y - o.y), S = B.cofre.senal;
+    return d < S[0] ? 3 : d < S[1] ? 2 : 1;
   };
-  // lo que dice el HUD debajo del reloj: una línea por cada cosa en marcha ({ t, c }); en la etapa 3, nada (lo pone el HUD)
+  // lo que dice el HUD debajo del reloj: una línea por cada cosa en marcha ({ t, c, s: la señal }); en la etapa 3, la
+  // supervivencia infinita y lo que te ha debilitado Shenron (y cuándo lo hará otra vez)
   G.bqHud = function () {
-    const Q = this.bq; if (!Q || Q.fase !== 2) return [];
+    const Q = this.bq; if (!Q) return [];
+    if (Q.fase === 3) {
+      // (en una sola línea: debajo va el nombre de Shenron, en su barra; con debilitamientos, cuándo viene el siguiente
+      // y los que lleva)
+      const D = Q.debil, nx = D && D.next < Infinity ? mmss(D.next - this.time) : '';
+      if (D && D.n) return [{ t: (nx ? ['Otro debilitamiento en ' + nx] : []).concat(Object.keys(DEBIL).filter((k) => D[k] > 0).map((k) => DEBIL[k](D[k]))).join(' · '), c: '#ff8a8a' }];
+      return [{ t: '¡Supervivencia infinita!' + (nx ? ' · Shenron te debilitará en ' + nx : ''), c: '#ff8a8a' }];
+    }
     if (Q.fin) return [{ t: SS.bolasN(Q.ok) === 7 ? '¡Las siete bolas de dragón!' : 'La búsqueda ha terminado', c: B.color }];
     const out = [], SEN = ['', 'Señal débil', 'Señal media', 'Señal fuerte'];
     const J = Q.jefe;
-    if (J) { const l = this.bqGuardLeft(J); out.push({ t: 'Guardián dimensional' + (l !== null ? ' · ' + mmss(l) : ''), c: B.guardian.color }); }
+    if (J) {
+      // (cuánta vida le queda: Sergio, «que salga cómo les va bajando»)
+      const l = this.bqGuardLeft(J), e = J.e, v = e && !e.dead ? Math.max(1, Math.ceil((e.hp / e.hpMax) * 100)) + ' %' : '';
+      out.push({ t: 'Guardián dimensional' + (v ? ' · ' + v : '') + (l !== null ? ' · ' + mmss(l) : ''), c: B.guardian.color });
+    }
     const op = Q.act;
     if (op && op.est === 'on') {
       const E = op.tipo === 'cofre' ? B.cofre : B.eventos[op.tipo], left = this.bqLeft(op), s = this.bqSenal();
       let mid = '';
       if (op.tipo === 'cofreDim') mid = op.guardas ? (op.vivos > 0 ? (op.vivos === 1 ? 'Queda 1 guarda' : 'Quedan ' + op.vivos + ' guardas') : 'Sello roto') : 'Ve hasta el cofre';
-      else if (op.tipo === 'grieta') { const o = Q.objs.find((x) => x.op === op && x.tipo === 'nucleo'); mid = op.activa && o ? 'Núcleo ' + Math.ceil((o.vida / E.vida) * 100) + ' %' : 'Ve hasta la grieta'; }
+      else if (op.tipo === 'artilugio') { const o = Q.objs.find((x) => x.op === op && x.tipo === 'nucleo'); mid = o ? 'Vida ' + Math.ceil((o.vida / E.vida) * 100) + ' %' : ''; }
       else if (op.tipo === 'altar') mid = Math.floor((op.prog / E.hold) * 100) + ' %';
+      else if (op.tipo === 'cofre') { const o = Q.objs.find((x) => x.op === op && x.tipo === 'cofre'); mid = (o ? dirTxt(o.x - this.P.x, o.y - this.P.y) : '') + (s ? ' · ' + SEN[s] : ''); }
       else if (s) mid = SEN[s];
-      out.push({ t: opName(op) + (mid ? ' · ' + mid : '') + ' · ' + mmss(left), c: op.tipo === 'grieta' ? '#ff6a7a' : op.tipo === 'cofreDim' ? '#d3a2ff' : B.color, s });
+      out.push({ t: opName(op) + (mid ? ' · ' + mid : '') + ' · ' + mmss(left), c: op.tipo === 'artilugio' ? '#ff9a5a' : op.tipo === 'cofreDim' ? '#d3a2ff' : B.color, s });
     }
     if (!out.length) {
-      const lying = this.picks.some((p) => p.type === 'bola');
-      out.push({ t: lying ? '¡Recoge la bola de dragón!' : 'Busca las bolas de dragón', c: '#ffd27a' });
+      const lying = this.picks.some((p) => p.type === 'bola'), nx = Q.ops.find((o) => !o.est);
+      if (lying) out.push({ t: '¡Recoge la bola de dragón!', c: '#ffd27a' });
+      else if (nx) { const t = mmss(Math.max(nx.at, Q.hueco) - this.time); out.push({ t: nx.tipo === B.ultimo ? 'La última bola, en ' + t : 'Siguiente bola en ' + t, c: '#ffd27a' }); }
+      else out.push({ t: 'Busca las bolas de dragón', c: '#ffd27a' });
     }
     return out;
   };
@@ -577,13 +654,19 @@
   G.bqDrawSuelo = function (ctx, cx, cy) {
     const Q = this.bq; if (!Q) return;
     const rt = this.realTime || 0, vw = this.vw, vh = this.vh, inV = (x, y, m) => x > cx - m && x < cx + vw + m && y > cy - m && y < cy + vh + m;
+    // (en la etapa 3, el borde de la arena redonda: trazos rojos que giran despacio)
+    const W = this.world;
+    if (Q.fase === 3 && W.round) {
+      ctx.save(); ctx.strokeStyle = '#ff4a6a'; ctx.lineWidth = 2; ctx.globalAlpha = 0.45 + 0.2 * Math.sin(rt * 2); ctx.setLineDash([14, 10]); ctx.lineDashOffset = -rt * 18;
+      ctx.beginPath(); ctx.arc(W.origin.x - cx, W.origin.y - cy, W.bound - 6, 0, TAU); ctx.stroke(); ctx.restore();
+    }
     // bajo el guardián, sus runas moradas
     const J = Q.jefe && Q.jefe.e;
     if (J && !J.dead && inV(J.x, J.y, 80)) runas(ctx, J.x - cx, J.y - cy, (J.r || 20) + 18, ((J.r || 20) + 18) * 0.45, rt, B.guardian.color, 0.85);
     // bajo los enemigos de los eventos, un aro carmesí
     for (const e of this.enemies) if (e.dim && !e.dead && inV(e.x, e.y, 20)) { ctx.globalAlpha = 0.75; ctx.strokeStyle = '#ff3a6a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(e.x - cx, e.y - cy, 9, 4, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
     for (const o of Q.objs) {
-      if (!inV(o.x, o.y, 120)) continue;
+      if (!inV(o.x, o.y, o.tipo === 'cofre' ? 420 : 140)) continue;
       const X = o.x - cx, Y = o.y - cy;
       if (o.tipo === 'crater') {
         const E = B.eventos.meteoritos, f = o.frio ? Math.max(0, 1 - (o.ft || 0) / 3) : 1; if (f <= 0) continue;
@@ -600,39 +683,52 @@
           for (let i = 0; i < 4; i++) { const u = (rt * 0.9 + i * 0.25) % 1; glint(ctx, Math.round(X + Math.sin(i * 2.1 + rt) * 10), Math.round(Y - 4 - u * 22), Math.sin(u * Math.PI), 2); }
         }
       } else if (o.tipo === 'altar') {
-        const E = B.eventos.altar, op = o.op, k = clamp((op.prog || 0) / E.hold, 0, 1), on = Math.hypot(this.P.x - o.x, this.P.y - o.y) < E.r;
-        ctx.save();
-        ctx.globalAlpha = 0.16 + 0.1 * Math.sin(rt * 3); ctx.fillStyle = B.color; ctx.beginPath(); ctx.ellipse(X, Y, E.r, E.r * 0.5, 0, 0, TAU); ctx.fill();
+        // el altar entero (lo alto se vuelve a dibujar por profundidad: bqDrawObj) y, en su plataforma, el remolino que
+        // se enciende y el círculo de lo que lleva cargado; mientras estás arriba, brilla más
+        const E = B.eventos.altar, I = E.img, op = o.op, k = clamp((op.prog || 0) / E.hold, 0, 1), on = !o.hecho && this.bqEnAltar(o, this.P.x, this.P.y);
+        altarDibujo(ctx, o, cx, cy);
+        const rx = E.zona[0] * I.k, ry = E.zona[1] * I.k, fd = o.ft ? Math.max(0, 1 - o.ft / 0.8) : 1;
+        ctx.save(); ctx.globalAlpha = fd;
+        ctx.globalAlpha = fd * (0.1 + 0.25 * k + (on ? 0.12 : 0) + 0.06 * Math.sin(rt * 3)); ctx.fillStyle = B.color; ctx.beginPath(); ctx.ellipse(X, Y, rx * 0.62, ry * 0.62, 0, 0, TAU); ctx.fill();
         ctx.restore();
-        runas(ctx, X, Y, E.r, E.r * 0.5, rt * (on ? 2.2 : 0.8), on ? '#ffe08a' : B.color, 0.9);
-        if (!o.hecho) arco(ctx, X, Y, E.r + 4, k, '#ffe08a', E.r * 0.5 + 2);
+        runas(ctx, X, Y, rx * 0.66, ry * 0.66, rt * (on ? 2.2 : 0.8), on ? '#ffe08a' : B.color, (0.5 + 0.5 * k) * fd);
+        if (!o.hecho) arco(ctx, X, Y, rx * 0.95, k, '#ffe08a', ry * 0.95);
       } else if (o.tipo === 'cofreDim') {
         runas(ctx, X, Y + 2, 34, 15, rt, B.guardian.color, o.sello ? 0.9 : 0.5);
         ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(X, Y, 22, 6, 0, 0, TAU); ctx.fill();
       } else if (o.tipo === 'nucleo') {
-        // su sombra y, mientras lo defiendes, un círculo naranja que se va llenando con lo que lleva aguantado
-        const E = B.eventos.grieta, op = o.op, fd = o.roto || o.hecho ? Math.max(0, 1 - (o.ft || 0) / (o.roto ? 0.9 : 1.6)) : 1;
+        // su sombra y un círculo naranja que se va llenando con lo que lleva aguantado
+        const E = B.eventos.artilugio, op = o.op, fd = o.roto || o.hecho ? Math.max(0, 1 - (o.ft || 0) / (o.roto ? 0.9 : 1.6)) : 1;
         ctx.save(); ctx.globalAlpha = fd;
         ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(X, Y + 1, 30, 8, 0, 0, TAU); ctx.fill();
-        if (op.activa && !o.roto && !o.hecho) {
-          const k = clamp((this.time - op.t2) / E.hold, 0, 1);
+        if (!o.roto && !o.hecho) {
+          const k = clamp((this.time - op.t0) / E.hold, 0, 1);
           ctx.globalAlpha = 0.14 + 0.06 * Math.sin(rt * 4); ctx.fillStyle = '#ff9a2a'; ctx.beginPath(); ctx.ellipse(X, Y, 44, 18, 0, 0, TAU); ctx.fill();
           ctx.globalAlpha = 1; arco(ctx, X, Y, 46, k, '#ffd27a', 20);
         }
         ctx.restore();
       } else if (o.tipo === 'cofre') {
         ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(X, Y, 17, 5, 0, 0, TAU); ctx.fill();
+        // (y su columna de luz, que se ve desde lejos: sube por encima de la pantalla)
+        // (con su color, sin sumar luz: sobre el mármol de la Arena Final se quedaba en blanco)
+        if (o.abierto === undefined) {
+          const pa = 0.3 + 0.1 * Math.sin(rt * 2.5), g = ctx.createLinearGradient(0, Y - 420, 0, Y - 8);
+          g.addColorStop(0, 'rgba(255,162,26,0)'); g.addColorStop(0.5, 'rgba(255,162,26,' + (pa * 0.8).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,190,60,' + pa.toFixed(3) + ')');
+          ctx.fillStyle = g; ctx.fillRect(Math.round(X - 6), Math.round(Y - 420), 12, 412);
+          ctx.fillStyle = 'rgba(255,246,200,' + (pa * 0.9).toFixed(3) + ')'; ctx.fillRect(Math.round(X - 1.5), Math.round(Y - 300), 3, 292);
+        }
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 + 0.15 * Math.sin(rt * 3); ctx.drawImage(bolaHalo(), X - 30, Y - 16, 60, 30); ctx.restore();
-      } else if (o.tipo === 'grieta' || o.tipo === 'portal') {
-        // el portal de las grietas (FX.drawRift): se abre y, al acabar (o.closing), se cierra
+      } else if (o.tipo === 'portal') {
+        // la brecha por la que llega o se va un guardián (el portal de las grietas, FX.drawRift): se abre y se cierra
         if (o.gone) continue;
-        const RC = FX.RIFT ? FX.RIFT.close : 0.4, closing = o.tipo === 'portal' ? (o.t > o.life - RC ? o.t - (o.life - RC) : undefined) : o.cierra ? o.closing || 0 : undefined;
-        if (!FX.drawRift(ctx, X, Y + 6, o.t, closing, this.rs)) { const s = FX.rift(o.tipo === 'portal' ? B.guardian.color : '#ff4a6a', Math.floor(o.t * 10)); ctx.drawImage(s, Math.round(X - s.width / 2), Math.round(Y - s.height + 6)); }
+        const RC = FX.RIFT ? FX.RIFT.close : 0.4, closing = o.t > o.life - RC ? o.t - (o.life - RC) : undefined;
+        if (!FX.drawRift(ctx, X, Y + 6, o.t, closing, this.rs)) { const s = FX.rift(B.guardian.color, Math.floor(o.t * 10)); ctx.drawImage(s, Math.round(X - s.width / 2), Math.round(Y - s.height + 6)); }
       }
     }
   };
   // lo que tiene altura (con los personajes, por profundidad): los cofres y el altar
   G.bqDrawObj = function (ctx, o, cx, cy) {
+    if (o.altar) { this.bqDrawParte(ctx, o, cx, cy); return; }
     const rt = this.realTime || 0, X = o.x - cx, Y = o.y - cy, C = o.tipo === 'cofreDim' ? K.VAULT : K.CHEST;
     if (o.tipo === 'cofre' || o.tipo === 'cofreDim') {
       if (!(C.img.complete && C.img.naturalWidth)) return;
@@ -665,17 +761,16 @@
       }
       if (u > 0 && op < 0) arco(ctx, X, Y - s * 0.4, 18, u, o.tipo === 'cofre' ? '#ffe08a' : '#e2c8ff');
     } else if (o.tipo === 'nucleo') {
-      // el núcleo: su imagen (tools/pack-bolas.py) con su resplandor naranja que late (más fuerte mientras lo defiendes);
-      // al recibir un golpe, un destello blanco y un temblor; roto, se oscurece y se hunde; hecho, se desvanece en luz.
-      // Encima, su barra de vida
+      // el artilugio: su imagen (tools/pack-bolas.py) con su resplandor naranja que late; al recibir un golpe, un
+      // destello blanco y un temblor; roto, se oscurece y se hunde; hecho, se desvanece en luz. Encima, su barra de vida
       if (!nucOk()) return;
-      const E = B.eventos.grieta, op = o.op, w = NUC.naturalWidth * E.escala, h = NUC.naturalHeight * E.escala;
+      const E = B.eventos.artilugio, op = o.op, w = NUC.naturalWidth * E.escala, h = NUC.naturalHeight * E.escala;
       const fd = o.roto || o.hecho ? Math.max(0, 1 - (o.ft || 0) / (o.roto ? 0.9 : 1.6)) : 1, fl = (o.flash || 0) / 0.14;
       const sx = fl > 0 ? Math.sin(rt * 90) * 1.6 * fl : 0, sink = o.roto ? (o.ft || 0) * 10 : 0;
       const dx = X - w / 2 + sx, dy = Y - h * NUC_Y + sink;
       ctx.save(); ctx.imageSmoothingEnabled = true;
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = fd * (o.hecho ? 0.9 : (op.activa ? 0.5 : 0.32) + 0.14 * Math.sin(rt * (op.activa ? 6 : 3)));
+      ctx.globalAlpha = fd * (o.hecho ? 0.9 : 0.5 + 0.14 * Math.sin(rt * 6));
       ctx.drawImage(bolaHalo(), X - w * 0.6, Y - h * 0.82, w * 1.2, h * 0.9);
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = fd;
       ctx.drawImage(NUC, dx, dy, w, h);
@@ -684,39 +779,103 @@
       if (o.hecho) { ctx.globalAlpha = 0.7 * Math.min(1, (o.ft || 0) * 2) * fd; ctx.drawImage(K.silOf(NUC, '#ffe8a8'), dx, dy, w, h); }
       ctx.restore();
       // (chispas que suben del cristal mientras aguanta)
-      if (!o.roto && !o.hecho) for (let i = 0; i < 3; i++) { const u = (rt * 0.8 + i / 3) % 1; glint(ctx, Math.round(X + Math.sin(i * 2.3 + rt * 1.3) * 12), Math.round(Y - h * 0.45 - u * 30), Math.sin(u * Math.PI) * (op.activa ? 1 : 0.6), 2); }
-      if (op.activa && !o.roto && !o.hecho) {
+      if (!o.roto && !o.hecho) for (let i = 0; i < 3; i++) { const u = (rt * 0.8 + i / 3) % 1; glint(ctx, Math.round(X + Math.sin(i * 2.3 + rt * 1.3) * 12), Math.round(Y - h * 0.45 - u * 30), Math.sin(u * Math.PI), 2); }
+      if (!o.roto && !o.hecho) {
         const bw = 44, bx = Math.round(X - bw / 2), by = Math.round(dy - 8), k = o.vida / E.vida;
         ctx.fillStyle = '#120818'; ctx.fillRect(bx - 1, by - 1, bw + 2, 6);
         ctx.fillStyle = '#3a2a30'; ctx.fillRect(bx, by, bw, 4);
         ctx.fillStyle = k > 0.5 ? '#ffb02a' : k > 0.25 ? '#ff7a2a' : '#ff3a3a'; ctx.fillRect(bx, by, Math.round(bw * k), 4);
         ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(bx, by, Math.round(bw * k), 1);
       }
-    } else if (o.tipo === 'altar') {
-      // el altar: un pedestal de piedra con la bola que se juega flotando encima, cada vez más nítida
-      const E = B.eventos.altar, k = clamp((o.op.prog || 0) / E.hold, 0, 1);
-      ctx.save();
-      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(X, Y + 1, 14, 5, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#5a5068'; ctx.fillRect(Math.round(X - 12), Math.round(Y - 6), 24, 6);
-      ctx.fillStyle = '#7a7090'; ctx.fillRect(Math.round(X - 12), Math.round(Y - 7), 24, 2);
-      ctx.fillStyle = '#6a6080'; ctx.fillRect(Math.round(X - 7), Math.round(Y - 20), 14, 14);
-      ctx.fillStyle = '#8a80a4'; ctx.fillRect(Math.round(X - 7), Math.round(Y - 20), 14, 2);
-      ctx.fillStyle = '#4a4058'; ctx.fillRect(Math.round(X - 9), Math.round(Y - 23), 18, 4);
-      ctx.fillStyle = B.color; ctx.globalAlpha = 0.6 + 0.4 * Math.sin(rt * 4); ctx.fillRect(Math.round(X - 2), Math.round(Y - 16), 4, 6);
-      ctx.restore();
-      if (!o.hecho) {
-        const by = Y - 36 + Math.sin(rt * 2.4) * 2;
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25 + 0.6 * k; ctx.drawImage(bolaHalo(), X - 16, by - 16, 32, 32); ctx.restore();
-        drawBola(ctx, o.op.n || 1, X, by, 11, 0.3 + 0.7 * k);
-        // (y un haz de luz del altar al cielo mientras se carga)
-        if (k > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25 * k; ctx.fillStyle = '#ffd27a'; ctx.fillRect(Math.round(X - 3), Math.round(Y - 140), 6, 118); ctx.restore(); }
-      }
     }
   };
+  // ---------- el altar de invocación (su imagen: ALT; sus medidas: SS.BUSQUEDA.eventos.altar.img y partes) ----------
+  // de px de la imagen original a px del juego, con el altar en (o.x, o.y)
+  const altX = (o, sx) => o.x + (sx - B.eventos.altar.img.centro[0]) * B.eventos.altar.img.k;
+  const altY = (o, sy) => o.y + (sy - B.eventos.altar.img.centro[1]) * B.eventos.altar.img.k;
+  // lo que se desvanece al acabar (ya cargado, a los 3,2 s; ver bqTick)
+  const altFd = (o) => (o.hecho && o.ft > 3.2 ? Math.max(0, 1 - (o.ft - 3.2) / 0.8) : 1);
+  // el altar entero (en el suelo) o, con cajas, solo lo que hay en ellas (una parte alta, encima de lo de detrás)
+  function altarDibujo(ctx, o, cx, cy, cajas) {
+    if (!altOk()) return;
+    const I = B.eventos.altar.img, s = I.k * I.paso, x = altX(o, I.origen[0]) - cx, y = altY(o, I.origen[1]) - cy;
+    ctx.save(); ctx.globalAlpha = altFd(o);
+    if (cajas) { ctx.beginPath(); for (const c of cajas) ctx.rect(altX(o, c[0]) - cx, altY(o, c[1]) - cy, (c[2] - c[0]) * I.k, (c[3] - c[1]) * I.k); ctx.clip(); }
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(ALT, x, y, ALT.naturalWidth * s, ALT.naturalHeight * s);
+    ctx.restore();
+  }
+  // un fuego de brasero, dibujado cada fotograma (a petición: «dale animación a los cuatro fuegos»): capas en forma de
+  // gota (rojo, naranja, amarillo y el centro casi blanco) que se mecen y laten cada una a su ritmo, dos lenguas a los
+  // lados y chispas que suben; se pinta en un lienzo pequeño, a 1 px por px del juego, y se amplía sin suavizar (pixel
+  // art, como la imagen). x, y: su base (px del juego, en pantalla); s: su tamaño; ph: su fase; k: su fuerza (0 a 1:
+  // crece mientras se carga el altar)
+  const FW = 26, FH = 40, FCV = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  if (FCV) { FCV.width = FW; FCV.height = FH; }
+  function gota(g, x, y, w, h, sw) {
+    g.beginPath(); g.moveTo(x - w / 2, y);
+    g.bezierCurveTo(x - w / 2, y - h * 0.5, x + sw - w * 0.18, y - h * 0.72, x + sw, y - h);
+    g.bezierCurveTo(x + sw + w * 0.18, y - h * 0.72, x + w / 2, y - h * 0.5, x + w / 2, y);
+    g.ellipse(x, y, w / 2, w * 0.3, 0, 0, Math.PI); g.fill();
+  }
+  function fuego(ctx, x, y, s, t, ph, k, a) {
+    if (!FCV) return;
+    const g = FCV.getContext('2d'), bx = FW / 2, by = FH - 5;
+    g.clearRect(0, 0, FW, FH);
+    const fl = 1 + 0.14 * Math.sin(t * 11 + ph) + 0.07 * Math.sin(t * 23 + ph * 1.7), h = (16 + 8 * k) * fl, w = 11 + 3 * k, sw = Math.sin(t * 6.5 + ph) * 1.8 + Math.sin(t * 13 + ph * 2) * 0.8;
+    // (las lenguas de los lados, más bajas y con su propio ritmo)
+    g.fillStyle = '#c83a12';
+    for (const sg of [-1, 1]) gota(g, bx + sg * w * 0.28, by, w * 0.42, h * (0.48 + 0.12 * Math.sin(t * 9 + ph + sg)), sw * 0.6 + sg * 1.2);
+    for (const [c, kh, kw] of [['#b8300e', 1, 1], ['#f05a1a', 0.86, 0.8], ['#ff9a22', 0.66, 0.62], ['#ffd84a', 0.44, 0.42], ['#fff6c8', 0.22, 0.2]]) { g.fillStyle = c; gota(g, bx, by, w * kw, h * kh, sw * kh); }
+    const sm = ctx.imageSmoothingEnabled;
+    ctx.save(); ctx.globalAlpha = a;
+    // su luz sobre la piedra (sumando luz, poca) y el fuego
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * (0.32 + 0.12 * k + 0.06 * Math.sin(t * 9 + ph));
+    const R = (15 + 6 * k) * s; ctx.drawImage(halo('bq-fuego', '255,230,150', '255,120,30', '200,40,0'), x - R, y - R * 1.15, R * 2, R * 2);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a;
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(FCV, x - bx * s, y - by * s, FW * s, FH * s);
+    // chispas que suben
+    for (let i = 0; i < 3; i++) {
+      const u = (t * (0.7 + 0.15 * i) + i / 3 + ph * 0.1) % 1, px = Math.round(x + Math.sin(t * 3 + i * 2.1 + ph) * 4 * s), py = Math.round(y - (h * 0.7 + u * 16) * s);
+      ctx.globalAlpha = a * (1 - u); ctx.fillStyle = u < 0.5 ? '#ffe08a' : '#ff8a2a'; ctx.fillRect(px, py, 1, 1);
+    }
+    ctx.restore(); ctx.imageSmoothingEnabled = sm;
+  }
+  // ¿(x, y) está en la plataforma del altar (su elipse, zona)?
+  G.bqEnAltar = function (o, x, y) { const E = B.eventos.altar, rx = E.zona[0] * E.img.k, ry = E.zona[1] * E.img.k, dx = (x - o.x) / rx, dy = (y - o.y) / ry; return dx * dx + dy * dy <= 1; };
+  // lo que va por profundidad con los personajes (desde render, en js/game.js): los cofres y el artilugio, y del altar,
+  // cada parte alta (sus columnas y braseros, cada una por su base)
+  G.bqDepth = function (add, inView) {
+    const cx = this.cam.x, cy = this.cam.y, vw = this.vw, vh = this.vh;
+    for (const o of this.bq.objs) {
+      if (o.gone) continue;
+      if (o.partes) { if (Math.abs(o.x - cx - vw / 2) < vw / 2 + 120 && o.y > cy - 120 && o.y < cy + vh + 160) for (const p of o.partes) add(p.y, 10, p); }
+      else if (o.alto && inView(o)) add(o.y, 10, o);
+    }
+  };
+  // una parte alta del altar: lo suyo de la imagen y, si es un brasero, su fuego
+  G.bqDrawParte = function (ctx, p, cx, cy) {
+    const o = p.altar, pt = p.pt, rt = this.realTime || 0;
+    altarDibujo(ctx, o, cx, cy, pt.cajas);
+    if (pt.fuego) {
+      const E = B.eventos.altar, k = o.hecho ? 1 : clamp((o.op.prog || 0) / E.hold, 0, 1), f = pt.fuego;
+      fuego(ctx, altX(o, f[0]) - cx, altY(o, f[1]) - cy, f[2], rt, f[0] * 0.013, k, altFd(o));
+    }
+  };
+  // la bola que se juega, flotando sobre la plataforma del altar (cada vez más nítida) y un haz de luz mientras se carga
+  // (encima de todo lo del altar: va con lo del aire, bqDrawAire)
+  function altarBola(ctx, o, cx, cy, rt) {
+    if (o.hecho || o.gone) return;
+    const E = B.eventos.altar, k = clamp((o.op.prog || 0) / E.hold, 0, 1), X = o.x - cx, by = o.y - cy - 34 + Math.sin(rt * 2.4) * 2;
+    if (k > 0) { const g = ctx.createLinearGradient(0, by - 120, 0, o.y - cy); g.addColorStop(0, 'rgba(255,210,122,0)'); g.addColorStop(1, 'rgba(255,210,122,' + (0.45 * k).toFixed(3) + ')'); ctx.fillStyle = g; ctx.fillRect(Math.round(X - 3), Math.round(by - 120), 6, Math.round(o.y - cy - by + 120)); }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25 + 0.6 * k; ctx.drawImage(bolaHalo(), X - 16, by - 16, 32, 32); ctx.restore();
+    drawBola(ctx, o.op.n || 1, X, by, 11, 0.3 + 0.7 * k);
+  }
   // lo que va por el aire: los meteoritos que caen, el rayo de luz donde cae una bola y la bola que sube al recogerla
   G.bqDrawAire = function (ctx, cx, cy) {
     const Q = this.bq; if (!Q) return;
     const P = this.P;
+    for (const o of Q.objs) if (o.tipo === 'altar') altarBola(ctx, o, cx, cy, this.realTime || 0);
     for (const a of Q.aire) {
       if (a.t >= a.life) continue;
       const k = a.t / a.life;
@@ -752,7 +911,7 @@
     if (!op || op.est !== 'on') return;
     const left = Math.ceil(this.bqLeft(op)) + 's';
     for (const o of Q.objs) {
-      if (o.op !== op || o.gone || o.tipo === 'crater' || o.tipo === 'grieta' || o.roto || o.hecho) continue; // (la de la grieta, en su núcleo)
+      if (o.op !== op || o.gone || o.tipo === 'crater' || o.roto || o.hecho) continue;
       if (o.tipo === 'cofre' && Math.hypot(this.P.x - o.x, this.P.y - o.y) > B.cofre.ver) continue;
       this.drawArrow(ctx, o.x, o.y - 16, o.tipo === 'nucleo' ? '#ff8a3a' : o.tipo === 'cofreDim' ? B.guardian.color : B.color, cx, cy, left, false);
     }

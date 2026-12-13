@@ -72,12 +72,17 @@
     // crear el mundo (el Santuario pone world.fly: por dónde vuela el jefe final); drawGround, en vez de pintar el suelo
     // por sectores (lo usaba el Santuario cuando era una ilustración); outside(world, x, y, m) y clamp(world, e, r), su
     // propio borde en vez del cuadrado de bound
+    // opts.round (13-12-2026: la etapa 3 de la búsqueda de las bolas de dragón, js/bolas.js): la arena es un círculo de
+    // radio bound, no un cuadrado. Y world.circles: círculos sólidos sueltos ({ x, y, r }) por los que no se pasa (las
+    // columnas y los braseros del altar de invocación), además de los objetos del terreno
     constructor(biomeId, seed, opts = {}) {
       this.id = biomeId;
       this.b = BIOMES[biomeId];
       this.seed = seed;
       this.origin = opts.origin || { x: 0, y: 30 };
       this.bound = opts.bound !== undefined ? opts.bound : this.b.bound || 0;
+      this.round = !!opts.round && !!this.bound;
+      this.circles = [];
       this.chunks = new Map();
       this.order = [];
       this.cells = new Map();
@@ -95,6 +100,7 @@
     // del bioma), encogida m px?
     outside(x, y, m = 0) {
       if (this.b.outside) return this.b.outside(this, x, y, m);
+      if (this.round) return Math.hypot(x - this.origin.x, y - this.origin.y) > this.bound - m;
       return !!this.bound && Math.max(Math.abs(x - this.origin.x), Math.abs(y - this.origin.y)) > this.bound - m;
     }
     // casilla del terreno (de TC px; ver cells en js/terrain.js) de un punto: [sector, índice]
@@ -311,7 +317,18 @@
         const a0 = Math.floor((e.x - r) / TC), a1 = Math.floor((e.x + r) / TC), b0 = Math.floor((e.y - r) / TC), b1 = Math.floor((e.y + r) / TC), box = [0, 0, 0, 0];
         for (let j = b0; j <= b1; j++) for (let i = a0; i <= a1; i++) if (this.highCell(i, j)) { box[0] = i * TC; box[1] = j * TC; box[2] = (i + 1) * TC; box[3] = (j + 1) * TC; push(box); }
       }
+      // (los círculos sólidos sueltos: circles)
+      for (const c of this.circles) {
+        const dx = e.x - c.x, dy = e.y - c.y, rr = c.r + r, d2 = dx * dx + dy * dy;
+        if (d2 >= rr * rr) continue;
+        hit = true;
+        if (d2 > 0.0001) { const d = Math.sqrt(d2); e.x = c.x + (dx / d) * rr; e.y = c.y + (dy / d) * rr; } else e.x = c.x + rr;
+      }
       if (this.b.clamp) { if (this.b.clamp(this, e, r)) hit = true; } // (el borde del bioma: js/cielo.js)
+      else if (this.round) { // la arena redonda: hacia su centro
+        const o = this.origin, dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy), lim = this.bound - r;
+        if (d > lim) { e.x = o.x + (dx / d) * lim; e.y = o.y + (dy / d) * lim; hit = true; }
+      }
       else if (this.bound) { // la arena cuadrada: cada eje por separado
         const o = this.origin, lim = this.bound - r;
         if (e.x - o.x > lim) { e.x = o.x + lim; hit = true; } else if (o.x - e.x > lim) { e.x = o.x - lim; hit = true; }

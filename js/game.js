@@ -1028,6 +1028,11 @@
       if (this.regla.hp) S.hpMax = Math.max(1, Math.round(S.hpMax * this.regla.hp));
       if (this.regla.dmg) { S.dmg *= this.regla.dmg; S.atk *= this.regla.dmg; S.matk *= this.regla.dmg; }
       S.crit = Math.min(1, S.crit); // (el crítico nunca pasa del 100 %: regla de las voluntades)
+      // (los debilitamientos de la etapa 3 de la búsqueda de las bolas de dragón, js/bolas.js: menos velocidad, más daño
+      // recibido, menos daño y menos regeneración; spdBase, la velocidad sin ellos, para Shenron)
+      S.spdBase = S.spd;
+      const DB = this.bqDebilK ? this.bqDebilK() : null;
+      if (DB) { S.spd *= DB.spd; S.dmgIn -= DB.dmgIn; S.dmg *= DB.dmg; S.atk *= DB.dmg; S.matk *= DB.dmg; S.regen *= DB.cura; }
       S.spdK = S.spd / BASE_SPD; // (la velocidad en tanto por uno, como en la ficha: la pausa, 11-12-2026)
       const old = this.S;
       this.S = S;
@@ -1421,6 +1426,7 @@
       const P = this.P; if (P.hp <= 0) return;
       if (this.reto && this.reto.regla === 'sinCura') return; // (la regla Sin curación del Desafío semanal: nada cura)
       if (this.pas) n *= 1 + this.pasSum('heal', (f) => this.pasHp(f)) + (item ? this.pasSum('healItem') : 0);
+      const DB = this.bq && this.bq.debil && this.bqDebilK(); if (DB) n *= DB.cura; // (la Herida de la etapa 3 de la búsqueda)
       const before = P.hp; P.hp = Math.min(P.hpMax, P.hp + n);
       if (this.dom && P.hp > before) this.dom.cura += P.hp - before; // (Pruebas de Dominio: solo lo que de verdad recupera)
       if (show && P.hp - before >= 1) this.num(P.x, P.y - 42, '+' + Math.round(P.hp - before), '#7aff8a');
@@ -1514,7 +1520,9 @@
         return;
       }
       if (!lethal && this.dif.dmg !== 1) dmg *= this.dif.dmg; // (la dificultad: ×1,5 en Difícil y ×2 en Pesadilla)
-      const red = S.armor / (S.armor + 15);
+      // (contra Shenron, src.final, tu armadura cuenta menos: SS.BUSQUEDA.armadura; 13-12-2026, a petición: «que sus
+      // ataques te puedan matar»)
+      const red = (S.armor / (S.armor + 15)) * (src && src.final && SS.BUSQUEDA ? SS.BUSQUEDA.armadura : 1);
       let d = lethal ? P.hp : Math.max(1, dmg * tm * (this.clima ? SS.climaMul(this.clima, tp) : 1) * (1 - red)); // (y el clima del Desafío semanal)
       if (!lethal && S.dmgIn) d = Math.max(1, d * (1 - S.dmgIn)); // (−10 % de la Arena Protectora de Gaara; +8 % del Dedo de Sukuna)
       // menos daño por su habilidad pasiva (dmgIn: según el tipo del golpe, su vida, si viene de cerca o si es eficaz
@@ -1626,8 +1634,10 @@
       if (t < 2) return; // un respiro al empezar
       // (la partida de prueba del jefe final, sin enemigos normales; y desde el 09-12-2026, a petición, en la batalla final
       // tampoco: desde el minuto 30 solo está Shenron)
-      // (desde el 13-12-2026, con la búsqueda de las bolas de dragón, los enemigos vuelven tras la cinemática: bq)
-      if (!this.prueba && (t < FINAL_T || this.bq)) this.spawnTick(dt);
+      // (desde el 13-12-2026, con la búsqueda de las bolas de dragón, los enemigos vuelven tras la cinemática: bq; y en
+      // su etapa 3 ya no: solo está Shenron. bqSolo)
+      const bqSolo = this.bq && this.bq.fase === 3;
+      if (!this.prueba && (t < FINAL_T || (this.bq && !bqSolo))) this.spawnTick(dt);
       // grietas dimensionales: una cada 1:30, 2:00 o 2:30 al azar (RIFT_GAPS; la cuenta se para dentro de una grieta),
       // hasta el minuto 30 (la primera, justo al 1:30, 2:00 o 2:30 del reloj de la partida)
       if (t < FINAL_T) {
@@ -1637,12 +1647,12 @@
       // oleadas cada 2 minutos y jefes del mapa cada 3, hasta el minuto 30 (si una marca pasó dentro de una grieta, sale
       // al volver)
       this.surgeT = Math.max(0, this.surgeT - dt); this.waveWarnT = Math.max(0, this.waveWarnT - dt);
-      // (y con la búsqueda de las bolas de dragón, las oleadas siguen; los jefes del mapa, no mientras dura: los únicos jefes
-      // son sus guardianes. Vuelven en la etapa 3, la supervivencia infinita)
-      if (t < FINAL_T || this.bq) {
+      // (y con la búsqueda de las bolas de dragón, las oleadas siguen; los jefes del mapa, no: los únicos jefes son sus
+      // guardianes. En la etapa 3, ni oleadas ni jefes: solo Shenron)
+      if (t < FINAL_T || (this.bq && !bqSolo)) {
         const wv = Math.floor(t / WAVES.every); if (wv > this.waveMark && this.foeTypes().length) { this.waveMark = wv; this.startWave(wv); } // (si los enemigos aún se preparan, en cuanto estén)
       }
-      if (t < FINAL_T || (this.bq && this.bq.fase === 3)) {
+      if (t < FINAL_T) {
         const mb = Math.floor(t / MAP_BOSS.every); if (mb > this.mapBossMark) { this.mapBossMark = mb; if (!this.boss) this.callMapBoss(); }
       }
       // cada 5 minutos: cambia el terreno (con su aviso)
@@ -2976,10 +2986,19 @@
     // empieza la persecución (con CINE.grace s de invulnerabilidad para el personaje). El premio por llegar al minuto 30,
     // una llave única de la Tienda, se ve ahora (se guarda al terminar la partida, en endRun)
     endCine() {
-      const e = this.finalBoss, P = this.P;
+      const e = this.finalBoss, P = this.P, f3 = this.cine && this.cine.f3;
       this.cine = null; this.finalJob = null;
       e.intro = false; e.alpha = 1; e.an = 'idle'; e.at = 0; e.t = 0; e.wake = CINE.wake;
       if (this.cfg.ui.cine) this.cfg.ui.cine(false);
+      // (la de la etapa 3 de la búsqueda de las bolas de dragón: vuelve a llegar, ahora a por todas; js/bolas.js)
+      if (f3) {
+        if (this.cfg.ui.finalIntro) this.cfg.ui.finalIntro(FINAL_BOSS, 'Ahora va a por todas: aguanta todo lo que puedas');
+        this.cfg.ui.bossBar(e);
+        P.inv = Math.max(P.inv, CINE.grace);
+        if (SS.Audio) SS.Audio.music('final');
+        this.bqFase3Lucha();
+        return;
+      }
       const bq = !!this.bqStart; // (la búsqueda de las bolas de dragón: js/bolas.js)
       if (this.cfg.ui.finalIntro) this.cfg.ui.finalIntro(FINAL_BOSS, bq ? 'Te rondará mientras buscas las bolas de dragón' : null); else this.banner('¡' + FINAL_BOSS.name + ' ha despertado!', '#ff3a4a', 3, true);
       this.cfg.ui.bossBar(e);
@@ -3004,12 +3023,15 @@
       e.t += dt;
       // Mientras dura la búsqueda de las bolas de dragón (etapa 2, 13-12-2026; a petición, «te ronda y ataca suave»): se
       // queda a R.dist px, rodeándote, a R.spd × tu velocidad (y se aparta si te acercas), y te ataca de lejos cada R.pace
-      // s con R.pats, con la fuerza (f) de su lucha que sube hasta R.fMax en R.fDur minutos; no muerde y su contacto quita
-      // R.toque de tu vida máxima, no es mortal. Al terminarla (etapa 3), su lucha de siempre, desde el principio (e.t = 0)
-      const Q = this.bq, R = Q && Q.fase === 2 && SS.BUSQUEDA ? SS.BUSQUEDA.ronda : null, qm = R ? (this.time - Q.t0) / 60 : 0;
-      const f = R ? R.fMax * Math.min(1, qm / R.fDur) : Math.min(1, e.t / F.ramp), lerp = (r) => r[0] + (r[1] - r[0]) * f;
+      // s con R.pats, con la fuerza (f) de su lucha que sube hasta R.fMax en R.fDur minutos; no muerde ni le hace nada
+      // tocarle (solo ataca de lejos). Al terminarla (etapa 3, F3), su lucha de siempre desde el principio (e.t = 0), pero
+      // con todos sus ataques y su fuerza al máximo (F3.f); lo que crece con el tiempo (m3, en F3.ramp s) es su velocidad,
+      // su ritmo y su daño. (Su velocidad, la de tu personaje sin los debilitamientos de la etapa 3: S.spdBase)
+      const Q = this.bq, BQ = SS.BUSQUEDA, R = Q && Q.fase === 2 && BQ ? BQ.ronda : null, F3 = Q && Q.fase === 3 && BQ ? BQ.fase3 : null, qm = R ? (this.time - Q.t0) / 60 : 0;
+      const f = R ? R.fMax * Math.min(1, qm / R.fDur) : F3 ? F3.f : Math.min(1, e.t / F.ramp), lerp = (r) => r[0] + (r[1] - r[0]) * f;
+      const m3 = F3 ? Math.min(1, e.t / F3.ramp) : 0, L3 = (r) => r[0] + (r[1] - r[0]) * m3;
       const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
-      const sp = this.S.spd * (R ? R.spd : F.spd[0] + ((F.spd[1] - F.spd[0]) * e.t) / F.ramp), D = R ? R.dist : lerp(F.dist);
+      const sp = (this.S.spdBase || this.S.spd) * (R ? R.spd : F3 ? L3(F3.spd) : F.spd[0] + ((F.spd[1] - F.spd[0]) * e.t) / F.ramp), D = R ? R.dist : lerp(F.dist);
       const dk = Math.hypot(dx, dy * F.distY[dy > 0 ? 0 : 1]); // (su distancia «de pantalla»: ver distY; dy > 0, está encima)
       if (e.orb === undefined) { e.orb = Math.random() < 0.5 ? 1 : -1; e.orbT = rand(3, 6); e.cd = 1.2; e.last = null; }
       let moving = false;
@@ -3039,10 +3061,10 @@
         const a = e.set && e.set.anims.punch;
         e.act = { t: 0, pat: 'mordisco', ht: a ? (a.hit || 0) / a.fps : 0.3, dur: a ? a.dur : 0.6, fired: false };
       } else if (!e.dash && !e.hold && (e.cd -= dt) <= 0) {
-        const all = R ? R.pats.filter((p) => p !== 'aliento' || qm >= R.aliento) : Object.keys(F.from).filter((p) => e.t >= F.from[p]), pool = all.length > 1 ? all.filter((p) => p !== e.last) : all;
+        const all = R ? R.pats.filter((p) => p !== 'aliento' || qm >= R.aliento) : F3 ? Object.keys(F.from) : Object.keys(F.from).filter((p) => e.t >= F.from[p]), pool = all.length > 1 ? all.filter((p) => p !== e.last) : all;
         const pat = (e.last = pool[Math.floor(Math.random() * pool.length)]), a = e.set && e.set.anims.punch;
         e.act = { t: 0, pat, ht: a ? (a.hit || 0) / a.fps : 0, dur: a ? a.dur : 0.01, fired: false };
-        e.cd = R ? R.pace * rand(0.85, 1.15) : e.t >= F.combo[0] && Math.random() < F.combo[1] ? 0.35 : lerp(F.pace) * rand(0.85, 1.15);
+        e.cd = R ? R.pace * rand(0.85, 1.15) : (F3 || e.t >= F.combo[0]) && Math.random() < F.combo[1] ? 0.35 : (F3 ? L3(F3.pace) : lerp(F.pace)) * rand(0.85, 1.15);
       }
       // la espiral de orbes (dura un rato)
       const s = e.spiral;
@@ -3053,10 +3075,11 @@
       // su pulso (solo visual)
       e.ringT -= dt;
       if (e.ringT <= 0) { e.ringT = 1.6; this.addFx({ type: 'ring', x: e.x, y: e.y - 70, r0: 8, r1: 80, c: FINAL_BOSS.pulse, w: 2, life: 0.7 }); }
-      if (d < e.r + P.r) { if (R) this.hurtPlayer(P.hpMax * R.toque, e); else this.hurtPlayer(0, null, true); }
+      if (d < e.r + P.r && !R) this.hurtPlayer(0, null, true); // (en la búsqueda, solo ataca de lejos: tocarle no hace nada)
     }
     // Un orbe de Shenron: sale de su boca (FINAL_BOSS.mouth), dorado
-    finalShot(e, a, sp, dmg) { this.enemyShot(e.x, e.y - FINAL_BOSS.mouth, a, sp, dmg, { h: FINAL_BOSS.mouth, col: FINAL_BOSS.orb, r: 5, life: 5 }); }
+    // (src: él, para hurtPlayer: contra él tu armadura cuenta menos, SS.BUSQUEDA.armadura)
+    finalShot(e, a, sp, dmg) { this.enemyShot(e.x, e.y - FINAL_BOSS.mouth, a, sp, dmg, { h: FINAL_BOSS.mouth, col: FINAL_BOSS.orb, r: 5, life: 5, src: e }); }
     // Sus ataques (f: lo avanzada que va la lucha, de 0 a 1; ver FINAL_FIGHT). Todos se pueden esquivar: los orbes van
     // apuntados a donde estás (no te siguen) y lo demás avisa en el suelo (warn)
     //  - orbes: un abanico de 3 orbes (5 desde f = 0,4 y 7 desde 0,8), cada vez más rápidos;
@@ -3068,7 +3091,11 @@
     //  - espiral: orbes girando a su alrededor durante 1,4-2,2 s (2 brazos; 3 desde f = 0,7).
     finalPattern(e, pat, f) {
       const P = this.P, F = FINAL_FIGHT, col = FINAL_BOSS.orb, H = FINAL_BOSS.mouth;
-      const dm = P.hpMax * (F.dmg[0] + (F.dmg[1] - F.dmg[0]) * f), w = F.warn[0] + (F.warn[1] - F.warn[0]) * f;
+      // su daño: × tu vida máxima. En la búsqueda de las bolas de dragón, el de su ronda (SS.BUSQUEDA.ronda.dmg, que crece
+      // en fDur minutos) y, en su etapa 3, el de fase3.dmg (en fase3.ramp s); si no, el de su lucha (FINAL_FIGHT.dmg)
+      const Q = this.bq, BQ = SS.BUSQUEDA, R = Q && Q.fase === 2 && BQ ? BQ.ronda : null, F3 = Q && Q.fase === 3 && BQ ? BQ.fase3 : null;
+      const dr = R ? R.dmg : F3 ? F3.dmg : F.dmg, df = R ? Math.min(1, (this.time - Q.t0) / 60 / R.fDur) : F3 ? Math.min(1, e.t / F3.ramp) : f;
+      const dm = P.hpMax * (dr[0] + (dr[1] - dr[0]) * df), w = F.warn[0] + (F.warn[1] - F.warn[0]) * f;
       const aim = Math.atan2(P.y - 10 - (e.y - H), P.x - e.x), sx = e.x, sy = e.y, ga = Math.atan2(P.y - sy, P.x - sx);
       switch (pat) {
         case 'mordisco': if (Math.hypot(P.x - e.x, P.y - e.y) < FINAL_BOSS.reach) { this.hurtPlayer(0, null, true); this.cam.shake = Math.max(this.cam.shake, 10); } break;
@@ -3077,7 +3104,7 @@
           const n = 3 + Math.round(5 * f), r = 26 + 6 * f;
           for (let i = 0; i < n; i++) {
             const a = Math.random() * TAU, dd = i ? rand(40, 130) : 0, x = P.x + Math.cos(a) * dd, y = P.y + Math.sin(a) * dd * 0.8, tt = w + i * 0.08;
-            this.tele.push({ type: 'circle', x, y, r, t: tt, tMax: tt, onEnd: () => { this.explodeAt(x, y, r, dm, true, null); this.addFx({ type: 'ring', x, y: y - 4, r0: 4, r1: r + 12, c: col, w: 3, life: 0.35 }); } });
+            this.tele.push({ type: 'circle', x, y, r, t: tt, tMax: tt, onEnd: () => { this.explodeAt(x, y, r, dm, true, e); this.addFx({ type: 'ring', x, y: y - 4, r0: 4, r1: r + 12, c: col, w: 3, life: 0.35 }); } });
           }
           break;
         }
@@ -3088,7 +3115,7 @@
             const a = ga + (i - (n - 1) / 2) * 0.32, x2 = sx + Math.cos(a) * L, y2 = sy + Math.sin(a) * L;
             this.tele.push({ type: 'line', x: sx, y: sy, x2, y2, w: bw, t: w, tMax: w, onEnd: () => {
               e.hold = false;
-              if (segDist(P.x, P.y, sx, sy, x2, y2) < bw / 2 + 4) this.hurtPlayer(dm * 1.3, null);
+              if (segDist(P.x, P.y, sx, sy, x2, y2) < bw / 2 + 4) this.hurtPlayer(dm * 1.3, e);
               this.addFx({ type: 'rayo', x: sx, y: sy - 16, x2, y2: y2 - 16, w: bw, c: col, life: 0.32 });
               this.cam.shake = Math.max(this.cam.shake, 5);
               if (!i && SS.Audio) SS.Audio.sfx('boom');
@@ -3583,7 +3610,8 @@
       if (this.openChests.length) this.openChests = this.openChests.filter(left);
       // en la arena de la batalla final no hay cofres ni baúles (09-12-2026, a petición)
       // (desde el 13-12-2026, con la búsqueda de las bolas de dragón, en cuanto empieza vuelven: bq)
-      if (this.finalBoss && !this.inRift && !this.bq) { this.chests.length = 0; this.vaults.length = 0; return; }
+      // (y en su etapa 3, otra vez no: solo está Shenron)
+      if (this.finalBoss && !this.inRift && (!this.bq || this.bq.fase === 3)) { this.chests.length = 0; this.vaults.length = 0; return; }
       if ((this.chestScan -= dt) > 0) return;
       const M = MAP_CHEST, W = this.world;
       this.chestScan = M.scan;
@@ -3923,7 +3951,7 @@
         if (this.chests.some((c) => Math.abs(c.x - q.x) < 12 && Math.abs(c.y - 4 - gy) < 8) || this.vaults.some((v) => Math.abs(v.x - q.x) < 20 && Math.abs(v.y - 5 - gy) < 10)) { end(i, q); continue; }
         // (q.tipo: el de quien lo lanzó. Si el golpe le saca de una grieta, la lista de proyectiles ya es otra, vacía: se
         // para aquí; antes seguía recorriendo la vieja con los índices de la nueva y la partida se quedaba colgada)
-        if (Math.hypot(P.x - q.x, P.y - 10 - q.y) < q.r + 5) { const L = this.eproj; this.hurtPlayer(q.dmg, q.tipo); if (this.eproj !== L) return; end(i, q); }
+        if (Math.hypot(P.x - q.x, P.y - 10 - q.y) < q.r + 5) { const L = this.eproj; this.hurtPlayer(q.dmg, q.src || q.tipo); if (this.eproj !== L) return; end(i, q); }
       }
     }
     // (Las zonas de daño de las técnicas, addZone, y las invocaciones se quitaron el 02-12-2026: no las usaba nada. Las
@@ -4068,7 +4096,7 @@
       if (this.boss) add(this.boss.y, 1, this.boss);
       if (this.dyingBoss) add(this.dyingBoss.y, 1, this.dyingBoss);
       if (this.finalBoss && !this.inRift) add(this.finalBoss.y, 6, this.finalBoss);
-      if (this.bq) for (const o of this.bq.objs) if (o.alto && !o.gone && inView(o)) add(o.y, 10, o); // (los cofres y el altar de la búsqueda)
+      if (this.bq) this.bqDepth(add, inView); // (los cofres, el artilugio y las columnas y los braseros del altar de la búsqueda)
       add(P.y, 2, P);
       if (this.nero) add(this.nero.y, 7, this.nero); // Nero (Ayuda de Nero), por la altura de su sombra
       if (this.clones && !this.over) for (const c of this.clones) add(c.y, 8, c); // clones del Kage Bunshin
