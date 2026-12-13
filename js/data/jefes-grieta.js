@@ -57,6 +57,17 @@
       //    con un hueco de `hueco` rad por donde pasar (0: sin hueco); con arco > 0, en vez de anillos enteros, arcos de
       //    ese ancho dirigidos hacia ti
       anillos: { aviso: 0.45, n: 2, cada: 0.45, vel: 125, alcance: 330, grosor: 9, hueco: 0.75, arco: 0, dmg: 0.9, cd: 5 },
+      // --- (13-12-2026) Solo los usan, de momento, los jefes de la búsqueda de las bolas de dragón (ver
+      //     SS.BUSQUEDA.jefes.deSusPatrones, en js/data/bolas.js): los jefes de las grietas siguen con los suyos ---
+      // 9. Abanico de rayos: n rayos que salen de él, repartidos en abre rad hacia ti (con su línea de aviso); los corta un muro
+      abanico: { aviso: 0.9, dura: 0.4, n: 5, abre: 1.1, alcance: 430, ancho: 16, dmg: 1.1, cd: 5.5 },
+      // 10. Línea que cruza: n rayos largos (largo px) por donde estás, en horizontal, vertical o diagonal, uno cada
+      //     `cada` s (los siguientes, a menos de abre px de ti); bajan del cielo: no los para nada
+      linea: { aviso: 1, dura: 0.35, n: 2, cada: 0.4, largo: 720, ancho: 24, abre: 50, dmg: 1.2, cd: 6.5 },
+      // 11. Estela de impactos: n círculos en fila desde él hacia ti (cada paso px), que estallan uno detrás de otro
+      estela: { aviso: 0.55, n: 7, cada: 0.11, r: 24, paso: 42, dmg: 1, cd: 5 },
+      // 12. Zona: un círculo grande donde estás (radio r) que estalla al llenarse (fn: con la forma del impacto)
+      zona: { fn: 'impacto', aviso: 1.3, n: 1, cada: 0, r: 82, alcance: 0, dmg: 1.5, cd: 7.5 },
     },
 
     // ---------- Ataques especiales de transición ----------

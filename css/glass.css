@@ -2011,6 +2011,11 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 @keyframes bolaGira { 0% { transform: rotate(-200deg) scale(.2); } 70% { transform: rotate(12deg) scale(1.15); } 100% { transform: rotate(0) scale(1); } }
 /* debajo del reloj: una línea por cada cosa en marcha (el guardián, el evento) y la señal (1 a 3 rayas) */
 #hud-timer small .bq-l { display: table; margin: 3px auto 0; padding: 2px 10px 3px; border-radius: 99px; background: rgba(14,12,20,.66); box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+/* su barra (el tiempo que le queda a la oportunidad; en el altar, lo que lleva cargado) y, con poco tiempo, en rojo y latiendo */
+#hud-timer small .bq-bar { display: block; height: 3px; margin: 2px 0 0; border-radius: 2px; background: rgba(255,255,255,.16); overflow: hidden; }
+#hud-timer small .bq-bar i { display: block; height: 100%; border-radius: 2px; background: currentColor; transition: width .25s linear; }
+#hud-timer small .bq-l.urge { color: #ff5a5a !important; animation: bqUrge .5s ease-in-out infinite alternate; }
+@keyframes bqUrge { from { box-shadow: 0 2px 8px rgba(0,0,0,.3); } to { box-shadow: 0 0 0 2px rgba(255,70,70,.55), 0 2px 10px rgba(255,40,40,.45); } }
 #hud-timer small .bq-sen { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 10px; margin-left: 6px; vertical-align: -1px; }
 #hud-timer small .bq-sen i { width: 3px; background: rgba(255,255,255,.28); border-radius: 1px; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
 #hud-timer small .bq-sen i:nth-child(1) { height: 4px; } #hud-timer small .bq-sen i:nth-child(2) { height: 7px; } #hud-timer small .bq-sen i:nth-child(3) { height: 10px; }

@@ -3,14 +3,16 @@
      1. Hasta el minuto 30, como siempre.
      2. Al minuto 30 llega Shenron (su cinemática) y empieza la búsqueda: hay que conseguir las siete bolas (de 1 a 7
         estrellas, cada una una sola vez) mientras se sobrevive a Shenron, que te ronda de lejos (Sergio, en la tarjeta:
-        «Te ronda y ataca suave»; desde el 13-12-2026 a mediodía, con ataques que pueden matar). Cada bola sale de una
-        oportunidad, una cada 3 minutos (a petición: «deja que haya más espacio entre la aparición de las bolas, unos 3
-        min por bola»): los tres guardianes dimensionales (jefes), tres cofres o eventos y, siempre la última, «Protege el
-        artilugio». Qué bola da cada oportunidad, al azar. Si una oportunidad se falla, su bola se pierde para siempre
-        (Sergio: «no se podrán volver a conseguir las bolas que ya se hayan intentado conseguir, así que se quedará un
-        hueco y la partida continuará»).
-     3. Cuando ya no queda ninguna bola por intentar (las siete conseguidas, o con huecos), termina la búsqueda: con las
-        siete, se reúnen y Shenron hace su presentación. Luego (a petición: «volveremos a aparecer en el centro con la
+        «Te ronda y ataca suave»; desde el 13-12-2026 a mediodía, con ataques que pueden matar). Desde el 13-12-2026 por
+        la tarde (a petición, «Actualización de la fase 2»), sin enemigos normales: solo Shenron y jefes de verdad, con
+        la vida ×10 (×8 desde las 21:35 UTC), más defensa y un daño que crece de forma exponencial (jefes). Desde esa noche (a petición, con un
+        vídeo de referencia), muchos a la vez: sale uno cada 6-8 s por fuera de la pantalla y los anteriores se quedan,
+        cada uno con sus ataques y su ritmo, hasta un máximo que crece con la búsqueda. Cada bola sale de
+        una oportunidad, una cada 3 minutos (a petición: «unos 3 min por bola»): guardianes dimensionales (el jefe que
+        lucha guarda la bola) y cofres o eventos, uno y uno, y «Protege el artilugio» para la última. Qué bola da cada
+        oportunidad, al azar. Cada oportunidad dura 45 s, hasta recoger su bola: si se acaba el tiempo, su bola vuelve a
+        esconderse y saldrá en otra (hasta esa tarde, se perdía para siempre).
+     3. Con las siete, termina la búsqueda: se reúnen y Shenron hace su presentación. Luego (a petición: «volveremos a aparecer en el centro con la
         aparición de Shenlong y esta vez el mapa será más pequeño y circular; ahí tendremos que aguantar todo lo
         posible»), el personaje vuelve al centro de la Arena Final, que se encoge a un círculo, y Shenron llega otra vez
         con su cinemática. Ya no salen enemigos ni jefes: solo él, con todos sus ataques al máximo, y cada poco te
@@ -35,57 +37,106 @@
     // la Arena Final, mientras dura la búsqueda: un cuadrado de 2 × arena px de lado (antes de la búsqueda, el de su
     // bioma, 496: solo para Shenron). Hay sitio para buscar cofres
     arena: 1900,
-    // Las siete oportunidades, una cada `cada` minutos (Sergio: «unos 3 min por bola»; la primera, a los `cada` de
-    // empezar). Si la anterior aún dura (o su guardián sigue vivo), la siguiente espera a que acabe, más `hueco` s. El
-    // orden: los tres guardianes, nunca dos seguidos, entre las tres de `otros` (en orden al azar; una lista dentro,
-    // una de ellas al azar) y, siempre la última, `ultimo` (Sergio: «esta siempre será la última fase»)
+    // Las oportunidades: una cada `cada` minutos (Sergio: «unos 3 min por bola»; la primera, a los `cada` de empezar), de
+    // una en una: si la anterior aún dura (o su bola sigue en el suelo), la siguiente espera a que acabe, más `hueco` s.
+    // Desde el 13-12-2026 por la tarde (a petición, «Actualización de la fase 2»), cada una dura como mucho `tiempo` s
+    // (también en la partida de prueba), contando desde que aparece hasta que recoges su bola: si no, desaparece y su
+    // bola vuelve a esconderse (sigue pendiente y saldrá en otra oportunidad; ya no se pierde para siempre). A
+    // `aviso` s del final, un aviso; desde `urge` s, el HUD en rojo y la bola del suelo parpadeando. Las oportunidades
+    // salen hasta tener las siete: guardián y evento, uno y uno (la primera, al azar); los eventos, de la bolsa `otros`
+    // (cuando se vacía, se rellena; en orden al azar), y cuando solo queda una bola por conseguir, `ultimo` (Sergio:
+    // «esta siempre será la última fase»)
     cada: 3,
     hueco: 15,
-    otros: ['cofre', 'altar', ['cofreDim', 'meteoritos']],
+    tiempo: 45,
+    aviso: 15,
+    urge: 10,
+    otros: ['cofre', 'altar', 'cofreDim', 'meteoritos'],
     ultimo: 'artilugio',
-    // los tres guardianes dimensionales: hp × la vida de un jefe del mapa en ese minuto (Sergio: «está bien que tengan
-    // tanta vida, pero que salga cómo les va bajando»: su barra arriba y su % en el HUD); limite: s que tienes para
-    // derrotarlo (después se vuelve a su dimensión y su bola se pierde); aviso: s antes de irse en que lo avisa
-    guardian: { hp: 3, limite: 150, aviso: 30, color: '#b46aff' },
+    // Los jefes de la etapa 2 (13-12-2026 por la tarde, a petición: «el combate debe centrarse exclusivamente en
+    // Shenron y en los jefes … no deben aparecer enemigos normales … bastantes enfrentamientos contra jefes … auténticos
+    // jefes del juego»; y esa noche, con un vídeo de referencia: «un enfrentamiento de supervivencia con múltiples jefes
+    // que van apareciendo progresivamente», «cuando aparece un jefe nuevo, los anteriores deben permanecer»).
+    //  - Aparición: el primero a los `primero` s de empezar la búsqueda y luego uno cada `cada` s (al azar entre los
+    //    dos; también en la partida de prueba), por fuera de la pantalla (a `fuera` px más allá de su borde), cada uno
+    //    por otro lado (lo más lejos posible de por donde salieron los últimos), y van a por ti. Los anteriores se quedan.
+    //  - Cuántos a la vez, como mucho: max.base + max.bola por cada bola conseguida + 1 cada max.cadaMin minutos de
+    //    búsqueda, hasta max.tope. Con el máximo, no sale ninguno más hasta que caiga uno (y entonces, a los `pausa` s
+    //    como pronto).
+    //  - Cada uno, uno distinto de los que ya están (si se puede), de los del mapa de siempre (los que tienen hoja). Sus
+    //    ataques: los suyos de las grietas (SS.JEFES_GRIETA.jefes) más los que le tocan según sus patrones del mapa
+    //    (deSusPatrones: p. ej. quien embestía, `dash`, lanza la línea que cruza), y su ritmo propio: entre un ataque y el
+    //    siguiente, ritmo s (uno al azar entre los dos, suyo para siempre) × (1 - ritmoBola por bola conseguida, hasta
+    //    ritmoMin), ±15 % cada vez. Cada ataque tiene además su recarga (cd en js/data/jefes-grieta.js). Cada uno va a lo
+    //    suyo: no esperan a los demás.
+    //  - lejos: la parte de ellos que pelea de lejos (se queda a entre lejosD px de ti); el resto se acerca hasta quedarse
+    //    a `cerca` px de tocarte. No se amontonan: se apartan entre ellos (separa: × la suma de sus radios), y el que
+    //    tapa al personaje se ve medio transparente. tam: su tamaño (× el de los jefes del mapa).
+    //  Y, como los de antes:
+    //  - vida: × su vida normal en ese minuto (Sergio: «multiplicar por 10 la vida que tendría normalmente cada jefe»;
+    //    desde las 21:35 UTC del 13-12-2026, «bájales un poco la vida»: ×8);
+    //  - defensa: la parte del daño que le hacen que para (de 0 a 1; antes, los jefes no tenían ninguna): base al
+    //    empezar la búsqueda, + min por cada minuto de búsqueda y + bola por cada bola conseguida, hasta max;
+    //  - dano: × el daño normal de un jefe en el minuto en que empezó la búsqueda (desde ahí ya no crece con la curva de
+    //    siempre, sino así): base × min^minutos de búsqueda × bola^bolas conseguidas, hasta max. Crece de forma
+    //    exponencial, y cada jefe pega distinto según cuándo sale (y sigue creciendo mientras dura). (Desde las 21:35 UTC
+    //    del 13-12-2026, «aumenta el daño de los enemigos»: base 1,6 en vez de 1,25 y tope 10 en vez de 8, un 28 % más)
+    //  Su defensa y su daño se rehacen cada `rehacer` s. Todo esto, solo en la búsqueda: sus fichas no cambian
+    jefes: {
+      primero: 3, cada: [6, 8], fuera: 40, pausa: 2,
+      max: { base: 4, bola: 1, cadaMin: 3, tope: 10 },
+      ritmo: [1.1, 1.8], ritmoBola: 0.05, ritmoMin: 0.65,
+      lejos: 0.45, lejosD: [120, 190], cerca: 40, separa: 2, tam: 0.8,
+      deSusPatrones: { fan: 'abanico', beam: 'abanico', dash: 'linea', slam: 'zona', meteor: 'descargas', snakes: 'estela', teleport: 'estela', spiral: 'proyectil', ring: 'anillos', push: 'onda' },
+      vida: 8, rehacer: 1,
+      defensa: { base: 0.35, min: 0.01, bola: 0.02, max: 0.6 },
+      dano: { base: 1.6, min: 1.06, bola: 1.08, max: 10 },
+    },
+    // Guardián dimensional: uno de los jefes que están luchando (el más cercano; o el siguiente, si no hay ninguno)
+    // guarda la bola, con su aura
+    // morada. Para que la suelte, hay que derrotarlo antes de que se acabe el tiempo de la oportunidad (Sergio, en la
+    // tarjeta del 13-12-2026: «Derrotarlo en 45 s», aunque con tanta vida casi nunca dé tiempo); si no, la bola vuelve a
+    // esconderse y él sigue luchando como los demás
+    guardian: { color: '#b46aff' },
     // Cofre del dragón (exploración): aparece lejos (dist px), en una dirección al azar dentro de la arena. El HUD dice
     // hacia dónde queda (norte, noreste…, siempre al día) y su señal (débil, media o fuerte a menos de senal[1] y
     // senal[0] px); a menos de `ver` px sale su flecha en el borde de la pantalla, y de lejos se ve su columna de luz.
-    // Se abre quedándose a su lado `abrir` s. Dura `dur` s: si no se abre, se esfuma y su bola se pierde. (Más fácil
-    // desde el 13-12-2026 a mediodía, a petición: «haz que sea un poco más fácil encontrar el cofre del dragón»; antes,
-    // dist 1050-1500, ver 620 y la dirección solo al salir)
-    cofre: { dist: [650, 1000], ver: 1000, abrir: 1, dur: 150, reach: 34, senal: [320, 700] },
+    // Se abre quedándose a su lado `abrir` s
+    cofre: { dist: [600, 900], ver: 1000, abrir: 1, reach: 34, senal: [320, 700] },
     // Los eventos:
     eventos: {
-      // Cofre dimensional: un cofre sellado a dist px; al llegar a `cerca` px salen sus guardas (n[0] + n[1] × minuto
-      // enemigos de los que hay, con hp × su vida, en corro alrededor). Mientras quede alguno, el sello no se rompe; sin
-      // ellos, se abre quedándose a su lado `abrir` s. Dura `dur` s
-      cofreDim: { name: 'Cofre dimensional', dist: [420, 620], cerca: 300, n: [8, 0.1], hp: 2.5, abrir: 1.2, dur: 150, reach: 40 },
+      // Cofre dimensional: un cofre sellado a dist px. Al llegar a `cerca` px, el jefe que está luchando viene a
+      // guardarlo (si no hay ninguno, sale uno ya, a su lado). El sello se rompe quedándose a su lado (a menos de reach
+      // px) `sello` s (si te alejas, se va descargando, el doble de deprisa); entonces se abre y suelta la bola
+      cofreDim: { name: 'Cofre dimensional', dist: [360, 520], cerca: 260, sello: 5, reach: 46 },
       // Lluvia de meteoritos: caen n meteoritos, uno cada `cada` s, a entre dist px de ti (cada uno avisa en el suelo
       // warn s antes: r px; si te pilla, dmg × tu vida máxima). Cada uno deja un cráter; uno de ellos (no de los dos
       // primeros) guarda la bola: al pisarlo (reach px), sale. Los demás, al pisarlos, sueltan algo de experiencia. Cerca
-      // del bueno (brillo, a menos de `brillo` px) se ven chispas doradas. Dura `dur` s desde el primero
-      meteoritos: { name: 'Lluvia de meteoritos', n: 9, cada: 1.4, dist: [140, 480], r: 30, warn: 1.4, dmg: 0.12, reach: 24, brillo: 150, dur: 100, xp: 12 },
-      // Protege el artilugio (antes, la grieta dimensional; desde el 13-12-2026 a mediodía, a petición: «en el momento
-      // en el que aparece el artilugio que hay que proteger, los enemigos van directamente a por él, pero solo pueden
-      // pegarle con ataques físicos … y no sale ninguna grieta; ponle de nombre a la fase "Protege el artilugio"»). El
-      // artilugio (el núcleo, imagen de Sergio: assets/pickups/bolas/nucleo.png, a `escala` px del juego por px de la
-      // imagen; r: su radio, hasta donde llegan los que lo atacan) aparece a dist px y la defensa empieza ya: a los
-      // `espera` s y luego cada `cada` s llegan de fuera (a lejos px de él, por un lado) n[0] + n[1] × minuto enemigos,
-      // con hp × su vida, que van a por él y no a por ti, solo a golpes (sin técnicas a distancia, rayos ni saltos);
-      // cada golpe le quita `golpe` de su vida (vida). Si aguanta hold s, suelta la bola; si se rompe, se pierde
-      artilugio: { name: 'Protege el artilugio', dist: [240, 360], espera: 4, hold: 40, vida: 100, golpe: 4, cada: 4.5, n: [3, 0.08], lejos: [250, 320], hp: 1.5, escala: 0.5, r: 22 },
-      // Altar de invocación: aparece a dist px. Subido a él (dentro de su plataforma) se carga (hold s en total; fuera,
-      // se descarga `baja` veces más despacio). Mientras estás arriba, cada `cada` s salen enemigos a su alrededor (n[0]
-      // + n[1] × minuto). Dura `dur` s. Desde el 13-12-2026 a mediodía, con la imagen de Sergio (assets/pickups/bolas/
-      // altar.png; «intenta que sea un objeto físico, es decir que puedas subir y bajar por sus cuatro lados; también
-      // dale animación a los cuatro fuegos que tiene alrededor»). img: su dibujo, medido en px de la imagen original
+      // del bueno (brillo, a menos de `brillo` px) se ven chispas doradas
+      meteoritos: { name: 'Lluvia de meteoritos', n: 9, cada: 1.4, dist: [140, 480], r: 30, warn: 1.4, dmg: 0.12, reach: 24, brillo: 150, xp: 12 },
+      // Protege el artilugio (antes, la grieta dimensional; a petición: «en el momento en el que aparece el artilugio
+      // que hay que proteger, los enemigos van directamente a por él, pero solo pueden pegarle con ataques físicos … y no
+      // sale ninguna grieta»; desde el 13-12-2026 por la tarde, sin enemigos normales: va a por él el jefe que está
+      // luchando, o el siguiente; con varios a la vez, los `jefes` más cercanos a él). El artilugio (el núcleo, imagen de Sergio: assets/pickups/bolas/nucleo.png, a `escala`
+      // px del juego por px de la imagen; r: su radio) aparece a dist px. El jefe va a por él y no a por ti, solo a golpes
+      // (sin sus ataques a distancia): cada `cadaGolpe` s que lo tiene al lado, le quita `golpe` de su vida (vida). Para
+      // apartarlo, pégale: cada vez que le quitas `empuje` de su vida (de la que tiene entera), sale despedido `retro` px
+      // hacia atrás y se queda aturdido `aturde` s. Si aguanta hold s, suelta la bola; si se rompe, la bola vuelve a
+      // esconderse
+      artilugio: { name: 'Protege el artilugio', jefes: 1, dist: [220, 320], hold: 30, vida: 100, golpe: 9, cadaGolpe: 1.2, empuje: 0.025, retro: 110, aturde: 0.7, escala: 0.5, r: 22 },
+      // Altar de invocación: aparece a dist px. Subido a él (dentro de su plataforma) se carga: hold s en total (Sergio:
+      // «el jugador deberá permanecer en la zona durante 30 segundos»; desde las 21:35 UTC del 13-12-2026, «baja el tiempo
+      // del altar a 15 segundos»); fuera, se descarga `baja` veces más despacio.
+      // Mientras, el jefe que está luchando te sigue atacando. Con la imagen de Sergio (assets/pickups/bolas/altar.png;
+      // «intenta que sea un objeto físico, es decir que puedas subir y bajar por sus cuatro lados; también dale animación
+      // a los cuatro fuegos que tiene alrededor»). img: su dibujo, medido en px de la imagen original
       // (assets/pickups/src/bolas/altar.png): origen y paso, lo que imprime tools/pack-bolas.py; k: px del juego por px
       // de la original; centro: el punto del altar que va en su sitio (el remolino de la plataforma). zona: los radios
       // de la plataforma (elipse). solidos: los pies de las columnas y los braseros [x, y, r], por los que no se pasa.
       // partes: lo alto (columnas y braseros), que tapa lo que pasa por detrás: y, su base; cajas, lo que ocupa; fuego,
       // dónde arde su fuego [x, y, tamaño]. Todo lo demás es suelo: se sube por cualquier lado
       altar: {
-        name: 'Altar de invocación', dist: [380, 560], hold: 25, baja: 0.5, cada: 3, n: [3, 0.05], dur: 150,
+        name: 'Altar de invocación', dist: [280, 420], hold: 15, baja: 0.5,
         img: { origen: [219, 43], paso: 4.8, k: 0.18, centro: [770, 462] },
         zona: [225, 145],
         solidos: [[552, 330, 72], [988, 330, 72], [393, 505, 58], [1142, 505, 58], [436, 838, 72], [1098, 838, 72]],
@@ -106,7 +157,9 @@
     // Su daño, dmg × tu vida máxima (de dmg[0] a dmg[1] en fDur minutos; × lo de cada ataque), y de tu armadura solo
     // cuenta `armadura` contra él (a petición, 13-12-2026 a mediodía: «haz que Shenlong haga más daño en esta segunda
     // fase; solo puede atacar de lejos, pero que sus ataques te puedan matar»; antes, el de su batalla, 0,06-0,11)
-    ronda: { dist: 240, spd: 1.05, pace: 3.2, fMax: 0.45, fDur: 20, dmg: [0.16, 0.26], pats: ['orbes', 'lluvia', 'onda', 'rayo', 'esferas', 'relampago', 'torbellino', 'aliento'], aliento: 8 },
+    // (Desde el 13-12-2026 por la tarde, mientras hay un jefe luchando, ataca conJefe veces más despacio: los dos a la
+    // vez, sin que se le quite ningún ataque)
+    ronda: { dist: 240, spd: 1.05, pace: 3.2, conJefe: 1.35, fMax: 0.45, fDur: 20, dmg: [0.16, 0.26], pats: ['orbes', 'lluvia', 'onda', 'rayo', 'esferas', 'relampago', 'torbellino', 'aliento'], aliento: 8 },
     armadura: 0.35,
     // Etapa 3 (a petición, 13-12-2026 a mediodía: «en la fase tres ya no aparecerán enemigos normales, solo estará
     // Shenlong, pero atacándote al máximo de sus capacidades con todo lo que tiene; conforme pase el tiempo te irá
@@ -126,9 +179,13 @@
     // cam: cuántos px por encima del personaje queda el centro de la cámara
     reunion: { dur: 5.2, r: 46, despeja: 300, shenron: 95, cam: 70 },
     // Partida de prueba de la búsqueda (?bolas o #bolas en la dirección): empieza en el 30:00 con la cinemática de
-    // Shenron; los tiempos de la búsqueda, × k (más seguidos), y los enemigos y los guardianes, con la fuerza del minuto
-    // min (no del 30). Se guarda como cualquier partida
-    prueba: { k: 0.3, min: 3 },
+    // Shenron; los tiempos entre oportunidades y entre jefes, × k (más seguidos; lo que dura cada oportunidad, no), y los
+    // jefes, con la vida y el daño del minuto min (no del 30). Se guarda como cualquier partida.
+    // build (13-12-2026, a petición: «solo para la prueba dame una build completa de 3 ataques y la pasiva de
+    // velocidad»): empieza con su Nexo entero, `ataques` técnicas de ataque de su personaje y la técnica pasiva `pasiva`
+    // (Impulso, la de velocidad de movimiento), todas al nivel máximo, y el Impulso con todas sus cargas (js/bolas.js →
+    // bqPruebaBuild). Solo en la partida de prueba: la normal empieza como siempre
+    prueba: { k: 0.3, min: 3, build: { ataques: 3, pasiva: 'impulso' } },
   };
   SS.PRUEBA_BOLAS = (() => { try { return /[?#&]bolas\b/i.test((location.search || '') + (location.hash || '')); } catch (e) { return false; } })();
 })();

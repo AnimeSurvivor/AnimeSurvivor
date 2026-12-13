@@ -536,8 +536,9 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { img: 'assets/pickups/bolas/bola-1.png', t: 'La búsqueda de las bolas, ahora contra jefes', p: 'Durante la búsqueda de las bolas de dragón ya no salen enemigos normales: solo Shenron y jefes, que llegan uno cada pocos segundos y se quedan, cada vez más a la vez, cada uno con sus ataques, con ocho veces más vida, más defensa y un daño que crece cada vez más deprisa. Cada oportunidad dura 45 segundos, hasta recoger su bola: al guardián hay que derrotarlo a tiempo, y en el altar hay que aguantar 15 segundos encima. Si se acaba el tiempo, la bola vuelve a esconderse y saldrá en otra oportunidad.' },
     { ic: 'i_skull', t: 'Los jefes de las grietas luchan en tres fases', p: 'Los jefes de las grietas dimensionales tienen ahora tres fases, con la barra de vida partida en tres. Al vaciar un tramo, el jefe vuelve al centro, se hace invulnerable 2 segundos mientras carga y lanza un ataque especial que cubre casi toda la arena: una explosión dimensional, un barrido de rayos o una lluvia de meteoritos. Solo el escenario te protege: escóndete detrás de una roca, un árbol o un muro, o de los pilares de piedra que salen del suelo. Cada jefe tiene sus propios ataques, todos del color de su tipo, y en cada fase ataca más a menudo.' },
-    { img: 'assets/pickups/bolas/bola-4.png', t: 'Nueva etapa: la búsqueda de las bolas de dragón', p: 'Al llegar al minuto 30, Shenron ya no acaba la partida: te ronda de lejos mientras buscas las siete bolas de dragón, y sus ataques pueden matarte, con cinco nuevos: la Onda del Dragón, el Rayo Celestial, Siete Esferas, el Relámpago Divino y el Torbellino del Dragón. Sale una oportunidad cada 3 minutos, y cada bola tiene una sola: tres guardianes dimensionales, el cofre del dragón escondido por el mapa, el altar de invocación, el cofre dimensional o la lluvia de meteoritos y, siempre la última, Protege el artilugio. Si fallas una, esa bola se pierde para siempre. Al acabar, vuelves al centro de un mapa pequeño y redondo: sin más enemigos, Shenron va a por todas y te debilita cada poco. En los Récords, las bolas cuentan antes que el tiempo.' },
+    { img: 'assets/pickups/bolas/bola-4.png', t: 'Nueva etapa: la búsqueda de las bolas de dragón', p: 'Al llegar al minuto 30, Shenron ya no acaba la partida: te ronda de lejos mientras buscas las siete bolas de dragón, y sus ataques pueden matarte, con cinco nuevos: la Onda del Dragón, el Rayo Celestial, Siete Esferas, el Relámpago Divino y el Torbellino del Dragón. Sale una oportunidad cada 3 minutos: guardianes dimensionales, el cofre del dragón escondido por el mapa, el altar de invocación, el cofre dimensional, la lluvia de meteoritos y, para la última bola, Protege el artilugio. Al reunirlas, vuelves al centro de un mapa pequeño y redondo: sin más enemigos, Shenron va a por todas y te debilita cada poco. En los Récords, las bolas cuentan antes que el tiempo.' },
     { ic: 'i_objeto', t: 'Los objetos que llevas dependen de la dificultad', p: 'Cuántos objetos puedes llevar a la vez en la partida depende ahora de la dificultad: 1 en Normal, hasta 2 en Difícil y hasta 3 en Pesadilla. El segundo y el tercer hueco siguen saliendo de las mejoras Segundo objeto y Tercer objeto del Entrenamiento: en Difícil necesitas el Segundo objeto, y en Pesadilla, los dos.' },
     { ic: 'i_objeto', t: 'Habilidades especiales en cofres y jefes', p: 'Los cofres, los cofres malditos y los jefes que salen en el mapa tienen ahora un 30 % de probabilidad de soltar una habilidad especial. Cae al suelo con un halo de su color y, si queda fuera de la pantalla, una flecha en el borde te indica dónde está. Al recogerla, se queda en un hueco libre o puedes cambiarla por una de las tuyas. Los jefes de las grietas te siguen dando una siempre.' },
     { ic: 'i_nexo', t: 'Nexo o técnicas de fuera, y teclas 1, 2, 3…', p: 'Ya no es obligatorio usar el Nexo: usas un Nexo entero o una técnica de fuera de tus Nexos, pero nunca juntos. Elige qué usar tocándolo en la barra de abajo o con las teclas 1, 2, 3… (cada cosa lleva su número). Puedes conseguir hasta 12 técnicas por partida. Arriba a la izquierda ya solo salen las técnicas pasivas. La Ayuda de Nero aleja la cámara un 50 % (antes, un 75 %).' },
@@ -3708,7 +3709,9 @@
     if (nxRes && G.nexoWait) { const cd = G.nexoWait() > 0; if (nxRes._cd !== cd) { nxRes._cd = cd; nxRes.classList.toggle('nx-cd', cd); } }
     // (con el jefe final, la barra es la suya, sin vida que quitar; salvo si sale otro jefe: los guardianes de la búsqueda
     // de las bolas de dragón, 13-12-2026, a petición: «que salga cómo les va bajando»)
-    if (G.boss && !G.boss.final) hudSet('#bossbar .fill', 'width', Math.max(0, (G.boss.hp / G.boss.hpMax) * 100));
+    // (en la búsqueda de las bolas de dragón, con varios jefes a la vez, la barra es la de uno de ellos: G.jefeFoco)
+    const bB = G.boss || G.jefeFoco;
+    if (bB && !bB.final) hudSet('#bossbar .fill', 'width', Math.max(0, (bB.hp / bB.hpMax) * 100));
     if (hudT > 0) return;
     hudT = 0.12;
     // (el jefe final no cae nunca: debajo de su barra, siempre llena, el daño que le llevas hecho)
@@ -3739,7 +3742,9 @@
     if (G.portal && !G.inRift) sub = '<span style="color:' + G.portal.def.color + '">Grieta ' + Math.ceil(G.portal.t) + 's</span>';
     // (la búsqueda de las bolas de dragón: lo que está en marcha, una línea cada cosa, y en la etapa 3, la supervivencia
     // infinita; ver bqHud en js/bolas.js)
-    else if (G.bq) sub = G.bqHud().map((l) => '<span class="bq-l" style="color:' + l.c + '">' + l.t + (l.s ? '<i class="bq-sen s' + l.s + '"><i></i><i></i><i></i></i>' : '') + '</span>').join('');
+    // (la búsqueda de las bolas de dragón: una línea por cosa en marcha, con su barra, k: el tiempo que le queda o, en el
+    // altar, lo que lleva cargado; u: urgente, en rojo y latiendo)
+    else if (G.bq) sub = G.bqHud().map((l) => '<span class="bq-l' + (l.u ? ' urge' : '') + '" style="color:' + l.c + '">' + l.t + (l.s ? '<i class="bq-sen s' + l.s + '"><i></i><i></i><i></i></i>' : '') + (l.k !== undefined ? '<i class="bq-bar"><i style="width:' + Math.round(Math.max(0, Math.min(1, l.k)) * 100) + '%' + (l.bc ? ';background:' + l.bc : '') + '"></i></i>' : '') + '</span>').join('');
     else if (t >= FT) sub = '<span style="color:#ff8a8a">¡Esquiva a ' + FB + '!</span>';
     else if (t >= FT - 60) sub = FB + ' llega en ' + Math.ceil(FT - t) + 's';
     // (Desafío semanal: hasta dónde hay que aguantar y, al llegar, que está superado)
@@ -3836,7 +3841,7 @@
     // Los jefes de las grietas (13-12-2026, js/jefes-grieta.js): la barra partida en tres tramos, uno por fase (.fases),
     // del color de su tipo, con la fase en la que va bajo el nombre; mientras cambia de fase, invulnerable (.escudo). Se
     // vuelve a llamar al empezar y al acabar cada transición
-    const J = e.gj, bar = $('.bbar', bb);
+    const J = e.rift ? e.gj : null, bar = $('.bbar', bb); // (los de la búsqueda de las bolas también llevan gj, sin fases)
     bb.classList.toggle('fases', !!J); bb.classList.toggle('escudo', !!(J && e.inv));
     let segs = $('.bb-segs', bar);
     if (J && !segs) { segs = document.createElement('div'); segs.className = 'bb-segs'; bar.appendChild(segs); }
@@ -3863,9 +3868,12 @@
     const p = $('#boss-pop');
     if (!p || !B) { if (SS.RIFT_TERRAIN.name) UI.terrainPop(SS.RIFT_TERRAIN.name, def.name, def.color); return; }
     $('small', p).textContent = def.name; $('b', p).textContent = B.name; // (encima, «Grieta Dimensional»)
+    // (si aún seguía el del jefe final o el de las siete bolas, sin su línea de abajo ni su estilo: también lo usan los
+    // guardianes dimensionales de la búsqueda de las bolas)
+    clearTimeout(UI.finalIntro && UI.finalIntro.t); const em = $('em', p); if (em) em.remove();
     p.style.setProperty('--bp', B.color || def.color || '#ff7a1a');
     const tp = $('#terrain-pop'); if (tp) tp.classList.remove('show'); // (si aún se veía el del terreno, se va)
-    p.classList.remove('show'); void p.offsetWidth; p.classList.add('show');
+    p.classList.remove('show', 'final'); void p.offsetWidth; p.classList.add('show');
   };
   // La cinemática del jefe final (05-12-2026): mientras dura, el HUD (barras, reloj, técnicas, botones) se aparta
   // difuminándose; los avisos (terreno, nombre del jefe) siguen viéndose
@@ -3901,12 +3909,13 @@
       + [1, 2, 3, 4, 5, 6, 7].map((n) => { const st = Q.est[n]; return `<i class="hb-b ${st}${got === n ? ' got' : ''}" title="${SS.bolaName(n)}">${st === 'perdida' ? '' : `<img src="${SS.bolaImg(n)}" alt="" draggable="false">`}<em>${n}</em></i>`; }).join('')
       + `</div>${lost ? `<div class="hb-x">${lost === 1 ? '1 perdida' : lost + ' perdidas'}</div>` : ''}`;
   };
-  // El aviso al conseguir una bola (ok) o al perderla: la bola en grande, su nombre y cuántas lleva
+  // El aviso al conseguir una bola (ok) o al escaparse (se acabó su tiempo): la bola en grande, su nombre y cuántas lleva
   UI.bolaPop = (n, ok, G) => {
     const p = $('#bola-pop'); if (!p) return;
     const k = G && G.bq ? SS.bolasN(G.bq.ok) : 0;
     p.className = ok ? 'ok' : 'mal';
-    p.innerHTML = `<img src="${SS.bolaImg(n)}" alt="" draggable="false"><div><b>${ok ? '¡' + SS.bolaName(n) + '!' : SS.bolaName(n) + ' perdida'}</b><small>Bolas de dragón: ${k}/7</small></div>`;
+    // (desde el 13-12-2026 por la tarde, una bola fallada ya no se pierde: vuelve a esconderse)
+    p.innerHTML = `<img src="${SS.bolaImg(n)}" alt="" draggable="false"><div><b>${ok ? '¡' + SS.bolaName(n) + '!' : SS.bolaName(n) + ' se escapa'}</b><small>${ok ? 'Bolas de dragón: ' + k + '/7' : 'Saldrá en otra oportunidad'}</small></div>`;
     void p.offsetWidth; p.classList.add('show');
   };
   // Al reunir las siete: el aviso grande, en dorado, como el del jefe final
