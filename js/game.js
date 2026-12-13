@@ -855,6 +855,11 @@
       }
       this.boss = null; this.portal = null; this.inRift = null; this.riftsThisRun = 0;
       this.dyingBoss = null; this.riftBossesSeen = []; // el jefe que acaba de caer (su derrota) y los de las grietas de esta partida
+      // Los jefes de más (13-12-2026, la etapa 2 de la búsqueda de las bolas de dragón, js/bolas.js: varios a la vez, cada
+      // uno con lo suyo): además de this.boss, los de jefesX (vivos) y muertosX (cayendo: su derrota). Están en todo lo
+      // que mira a this.boss: se mueven y atacan (updateBoss), se les apunta y se les golpea (query, nearest,
+      // visibleEnemies) y se dibujan
+      this.jefesX = []; this.muertosX = [];
       this.stats = { kills: 0, elites: 0, bossKills: [], riftsEntered: 0, riftWins: [], ryo: 0, ramen: 0, keys: { normal: 0, rara: 0, legendaria: 0, unica: 0 }, dmgBy: {}, maxLvl: 1, cleared: false, frags: 0 };
       // Pruebas de Dominio (11-12-2026; ver js/data/dominio.js): lo que cuenta para la prueba del personaje en esta
       // partida (no en el Desafío semanal, que va con un personaje prestado, ni en la partida de prueba del jefe final).
@@ -1449,6 +1454,8 @@
       this.updateEnemies(dt);
       if (this.boss) this.updateBoss(dt);
       if (this.dyingBoss) { const d = this.dyingBoss; d.deadT += dt; d.flash = Math.max(0, d.flash - dt); if (d.deadT > d.deadDur) { this.dyingBoss = null; this.freeBoss(d); } }
+      if (this.jefesX.length) for (const e of this.jefesX.slice()) if (!e.dead) this.updateBoss(dt, e);
+      for (let i = this.muertosX.length - 1; i >= 0; i--) { const d = this.muertosX[i]; d.deadT += dt; d.flash = Math.max(0, d.flash - dt); if (d.deadT > d.deadDur) { this.muertosX.splice(i, 1); this.freeBoss(d); } }
       if (this.finalBoss && !this.inRift) this.updateFinal(dt);
       if (SS.Weapons) SS.Weapons.update(this, dt); // técnicas del jugador (perfiles de ataque: js/attacks.js)
       this.updateProj(dt);
@@ -1873,7 +1880,7 @@
     // que salía dejaba guardados los suyos toda la partida). Si vuelve a salir, se rehacen. No si sigue otro con su hoja
     freeBoss(e) {
       if (!e || !e.id) return;
-      const busy = [this.boss, this.saved && this.saved.boss, this.dyingBoss].some((b) => b && b !== e && b.id === e.id);
+      const busy = [this.boss, this.saved && this.saved.boss, this.dyingBoss].concat(this.jefesX, this.muertosX).some((b) => b && b !== e && b.id === e.id);
       if (!busy) SS.Anim.release('boss:' + e.id);
     }
     // Cambia de terreno (n: índice de SS.TERRAINS o 'final', el del jefe final). El nuevo se genera alrededor del
@@ -1890,6 +1897,7 @@
       this.world = this.mainWorld = new SS.World(T.biome, this.seed + (n === 'final' ? 97 : n) * 7919, { origin: { x: Math.round(P.x), y: Math.round(P.y) }, bound });
       for (const e of this.enemies) if (!e.dead) this.world.collide(e);
       if (this.boss) this.world.collide(this.boss);
+      for (const e of this.jefesX) this.world.collide(e);
       this.chests = []; this.vaults = []; this.chestScan = 0; this.breakables = []; this.propScan = 0;
       this.fade = { world: old, t: 0, dur: FADE_T };
       this.terrainIntro(n);
@@ -2243,6 +2251,8 @@
       for (const b of [this.boss, this.finalTarget()]) {
         if (b && !b.dead) { const m = r + 24 + b.r * 1.6; if (Math.abs(b.x - x) < m && y > b.y - b.body - m && y < b.y + m && fn(b) === false) return; }
       }
+      // (y los de más: jefesX)
+      for (const b of this.jefesX) if (!b.dead) { const m = r + 24 + b.r * 1.6; if (Math.abs(b.x - x) < m && y > b.y - b.body - m && y < b.y + m && fn(b) === false) return; }
     }
     // El jefe final como objetivo de las técnicas (desde la noche del 05-12-2026): en cuanto acaba su cinemática. No cae
     // nunca (vida infinita); lo que se le hace se suma en stats.finalDmg (hitEnemy) y se ve en su barra y en el resultado
@@ -2254,7 +2264,7 @@
       let best = null, bd = maxD * maxD, list = null;
       // un cofre muy cercano solo se apunta si no hay ningún enemigo bastante más cerca
       const consider = (e) => { if (e.dead || e.prop || (skip && skip.has(e))) return; let d = (e.x - x) ** 2 + (e.y - y) ** 2; if (e.chest) { if (d > 80 * 80) return; d *= 5; } if (list) { if (d < maxD * maxD) list.push([d, e]); return; } if (d < bd) { bd = d; best = e; } };
-      const scan = () => { if (maxD < 220) this.query(x, y, maxD, consider); else { for (const e of this.enemies) consider(e); if (this.boss) consider(this.boss); const fb = this.finalTarget(); if (fb) consider(fb); for (const c of this.chests) consider(c); } };
+      const scan = () => { if (maxD < 220) this.query(x, y, maxD, consider); else { for (const e of this.enemies) consider(e); if (this.boss) consider(this.boss); for (const b of this.jefesX) consider(b); const fb = this.finalTarget(); if (fb) consider(fb); for (const c of this.chests) consider(c); } };
       scan();
       if (!best || this.vista(x, y, best.x, best.y)) return best;
       list = []; scan(); list.sort((u, v) => u[0] - v[0]);
@@ -2283,6 +2293,7 @@
       const x0 = this.cam.x - 10, y0 = this.cam.y - 10, x1 = this.cam.x + this.vw + 10, y1 = this.cam.y + this.vh + 20;
       const out = this.enemies.filter((e) => !e.dead && e.x > x0 && e.x < x1 && e.y > y0 && e.y < y1);
       if (this.boss && !this.boss.dead) out.push(this.boss);
+      for (const b of this.jefesX) if (!b.dead && b.x > x0 - b.r && b.x < x1 + b.r && b.y > y0 && b.y < y1 + b.top) out.push(b);
       const fb = this.finalTarget(); if (fb && fb.x > x0 && fb.x < x1 && fb.y > y0 && fb.y < y1 + fb.top) out.push(fb);
       return out;
     }
@@ -2840,7 +2851,8 @@
     // ================= JEFES =================
     // Con su hoja de animación ('boss:<id>', ver SS.BOSSES): mira al jugador en 8 direcciones (look), camina hacia él
     // (walk) o se queda quieto (idle), hace su ataque (punch) antes de cada patrón y cae con su derrota (dead).
-    spawnBoss(id, x, y, riftBoss) {
+    // (extra: uno de los jefes de más, jefesX, que no ocupa this.boss ni su barra: los de la búsqueda de las bolas)
+    spawnBoss(id, x, y, riftBoss, extra) {
       // vida con la escala de los jefes (BOSS_CURVE) y daño con la de los enemigos (foeDmgMul): los de las grietas,
       // RIFT_BOSS_HP de su vida; los del mapa, MAP_BOSS.hp
       const B = SS.BOSSES[id], min = this.escMin();
@@ -2855,8 +2867,9 @@
       if (this.dif.hp !== 1) e.hp = e.hpMax = e.hp * this.dif.hp; // (la dificultad: más vida)
       e.t0 = this.time; e.low = this.P.hp / this.P.hpMax; // (Pruebas de Dominio: cuándo empezó la pelea y su vida más baja en ella)
       if (riftBoss && this.gjInit) this.gjInit(e); // (los de las grietas: tres fases y sus ataques, js/jefes-grieta.js)
-      this.boss = e;
       this.addFx({ type: 'smoke', x, y: y - 20, life: 0.7, size: 2 });
+      if (extra) { e.extra = true; this.jefesX.push(e); if (this.onScreen(e, 20)) this.cam.shake = Math.max(this.cam.shake, 3); return e; }
+      this.boss = e;
       this.cam.shake = 6;
       this.cfg.ui.bossBar(e);
       return e;
@@ -2865,9 +2878,16 @@
       e.dead = true; e.deadT = 0; e.hp = 0; e.act = null; e.pat = null; e.dashT = 0;
       // su derrota (y luego se desvanece): sigue dibujándose aparte, ya sin vida ni golpes
       const da = e.set && e.set.anims.dead;
-      if (da) { e.deadDur = da.dur + 0.9; this.dyingBoss = e; }
-      this.boss = null;
-      this.cfg.ui.bossBar(this.finalBoss); // si ya ha llegado el jefe final, la barra pasa a ser la suya
+      const ix = e === this.boss ? -1 : this.jefesX.indexOf(e); // (uno de los de más: jefesX)
+      if (ix >= 0) {
+        this.jefesX.splice(ix, 1);
+        if (da) { e.deadDur = da.dur + 0.9; this.muertosX.push(e); } else this.freeBoss(e);
+        if (this.bq && this.bqCae) this.bqCae(e); // (la búsqueda de las bolas: su barra pasa a otro)
+      } else {
+        if (da) { e.deadDur = da.dur + 0.9; this.dyingBoss = e; }
+        this.boss = null;
+        this.cfg.ui.bossBar(this.finalBoss); // si ya ha llegado el jefe final, la barra pasa a ser la suya
+      }
       this.slowmo = 1;
       this.cam.shake = 10;
       this.addFx({ type: 'smoke', x: e.x, y: e.y - 20, life: 0.8, size: 2.4 });
@@ -2939,8 +2959,9 @@
         if (done) done();
       });
     }
-    updateBoss(dt) {
-      const e = this.boss, P = this.P;
+    // (e: el jefe; si no se dice, this.boss. Los de más, jefesX, también pasan por aquí)
+    updateBoss(dt, e = this.boss) {
+      const P = this.P;
       e.at += dt; e.flash = Math.max(0, e.flash - dt);
       if (e.gj && this.gjBoss(e, dt)) return; // (los de las grietas: sus fases y transiciones, js/jefes-grieta.js)
       if (e.push) { const [px, py] = this.pushStep(e, dt); this.world.move(e, px, py); } // (la Arena Protectora de Gaara)
@@ -2962,8 +2983,9 @@
         if (Math.abs(e.dvx) + Math.abs(e.dvy) > 1) e.look = look8(e.dvx, e.dvy);
       } else if (!e.pat) {
         const sp = e.spd * (e.phase === 2 ? 1.2 : 1);
-        // (se para a 16 px de tocarle: con su cuerpo, r, más grande desde el 28-11-2026; antes, siempre a 40)
-        if (d > e.r + 16) { e.x += (dx / d) * sp * dt; e.y += (dy / d) * sp * dt; an = 'walk'; }
+        // (se para a 16 px de tocarle: con su cuerpo, r, más grande desde el 28-11-2026; antes, siempre a 40. Los de la
+        // búsqueda de las bolas que pelean de lejos, a e.lejos)
+        if (d > (e.lejos || e.r + 16)) { e.x += (dx / d) * sp * dt; e.y += (dy / d) * sp * dt; an = 'walk'; }
         e.look = look8(dx, dy);
         e.pt -= dt;
         if (e.pt <= 0) {
@@ -3182,7 +3204,7 @@
         const all = R ? R.pats.filter((p) => p !== 'aliento' || qm >= R.aliento) : F3 ? Object.keys(F.from) : Object.keys(F.from).filter((p) => e.t >= F.from[p]), pool = all.length > 1 ? all.filter((p) => p !== e.last) : all;
         const pat = (e.last = pool[Math.floor(Math.random() * pool.length)]), a = e.set && e.set.anims.punch;
         e.act = { t: 0, pat, ht: a ? (a.hit || 0) / a.fps : 0, dur: a ? a.dur : 0.01, fired: false };
-        e.cd = R ? R.pace * (this.boss && this.boss.bqF2 && !this.boss.dead ? R.conJefe || 1 : 1) * rand(0.85, 1.15) : (F3 || e.t >= F.combo[0]) && Math.random() < F.combo[1] ? 0.35 : (F3 ? L3(F3.pace) : lerp(F.pace)) * rand(0.85, 1.15);
+        e.cd = R ? R.pace * (this.jefesX.length ? R.conJefe || 1 : 1) * rand(0.85, 1.15) : (F3 || e.t >= F.combo[0]) && Math.random() < F.combo[1] ? 0.35 : (F3 ? L3(F3.pace) : lerp(F.pace)) * rand(0.85, 1.15);
       }
       // la espiral de orbes (dura un rato)
       const s = e.spiral;
@@ -4216,6 +4238,7 @@
       for (const e of this.enemies) if (e.x > cx - 30 && e.x < cx + vw + 30 && e.y > cy - 10 && e.y < cy + vh + 50) add(e.y, 1, e);
       if (this.boss) add(this.boss.y, 1, this.boss);
       if (this.dyingBoss) add(this.dyingBoss.y, 1, this.dyingBoss);
+      for (const b of this.jefesX.concat(this.muertosX)) if (b.x > cx - 40 - b.r * 2 && b.x < cx + vw + 40 + b.r * 2 && b.y > cy - 10 && b.y < cy + vh + b.top + 20) add(b.y, 1, b);
       if (this.finalBoss && !this.inRift) add(this.finalBoss.y, 6, this.finalBoss);
       if (this.bq) this.bqDepth(add, inView); // (los cofres, el artilugio y las columnas y los braseros del altar de la búsqueda)
       add(P.y, 2, P);
@@ -4254,6 +4277,8 @@
       // proyectiles de los enemigos y el resto de efectos (humo, anillos, técnicas de los enemigos)
       const mine = (f) => { const A = f.type === 'atk' && SS.ATTACKS && SS.ATTACKS[f.prof]; return !!(A && A.who === 'jugador'); };
       let cover = ysCover;
+      // (y si le tapa uno de los jefes de más, jefesX, que ya se dibuja medio transparente: ver drawBoss)
+      if (!cover) for (const b of this.jefesX) if (b.vela < 0.9) { cover = true; break; }
       const near = (x, y) => Math.abs(x - P.x) < 80 && y > P.y - 110 && y < P.y + 120;
       for (const p of this.proj) { const A = p.prof && SS.ATTACKS && SS.ATTACKS[p.prof]; if (A) { A.draw(this, ctx, p, cx, cy); if (!cover && near(p.x, p.y)) cover = true; } }
       for (const f of this.fx) if (!f.under && !f.ysort && mine(f)) { this.drawFx(ctx, f, cx, cy); if (!cover && (f.part === 'beam' || near(f.x, f.y))) cover = true; }
@@ -5270,7 +5295,9 @@
     drawBoss(ctx, e, cx, cy) {
       const x = Math.round((e.x - cx) * this.rs) / this.rs, y = Math.round((e.y - cy) * this.rs) / this.rs;
       const set = e.set || (e.set = SS.Anim.get('boss:' + e.id)), col = e.col || '#ffb04a';
-      const fade = e.dead ? clamp((e.deadDur - e.deadT) / 0.9, 0, 1) : 1;
+      let fade = e.dead ? clamp((e.deadDur - e.deadT) / 0.9, 0, 1) : 1;
+      // (los de más, jefesX, delante del personaje y tapándolo: medio transparentes, para que se le vea entre todos)
+      if (e.extra) { const P = this.P, tapa = !e.dead && P && e.y > P.y && e.y - e.top < P.y && Math.abs(e.x - P.x) < e.r * 2.6; e.vela = (e.vela === undefined ? 1 : e.vela) + ((tapa ? 0.45 : 1) - (e.vela === undefined ? 1 : e.vela)) * 0.25; fade *= e.vela; }
       ctx.save();
       ctx.globalAlpha = 0.35 * fade; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, y, e.r * 1.4, e.r * 0.42, 0, 0, TAU); ctx.fill();
       ctx.globalAlpha = 1;
@@ -5288,11 +5315,13 @@
       const name = e.dead ? 'dead' : e.act ? 'punch' : e.an === 'dash' ? 'walk' : e.an;
       const t = e.dead ? e.deadT : e.act ? e.act.t : (e.wt || 0) * (e.an === 'dash' ? 2.5 : 1);
       // (con el mismo borde rojo que los enemigos: FOE.outline; BOSS_SIZE veces su hoja, ver bossScale)
-      SS.Anim.draw(ctx, set, SS.Anim.frame(set, name, t, e.look), x, y, 1, { rs: this.rs, scale: this.bossScale(set), flash: e.flash > 0.02, alpha: fade, outline: this.foeOutline(this.rs) });
+      SS.Anim.draw(ctx, set, SS.Anim.frame(set, name, t, e.look), x, y, 1, { rs: this.rs, scale: this.bossScale(set, e.esc), flash: e.flash > 0.02, alpha: fade, outline: this.foeOutline(this.rs) });
+      if (e.extra && !e.dead && this.bqBarra) this.bqBarra(ctx, e, x, y); // (los de más: su vida encima, js/bolas.js)
     }
     // Escala de dibujo de un jefe: BOSS_SIZE, ajustada como pxScale para que cada píxel de su hoja ocupe un número entero
     // de píxeles de pantalla (nítido) si con eso no cambia más de un 10 %
-    bossScale(set) { return BOSS_SIZE * SS.Anim.crisp({ k: set.k / BOSS_SIZE }, this.rs); }
+    // (k: su tamaño, × BOSS_SIZE: los de la búsqueda de las bolas, algo más pequeños, e.esc)
+    bossScale(set, k = 1) { const Z = BOSS_SIZE * k; return Z * SS.Anim.crisp({ k: set.k / Z }, this.rs); }
     // Trayectoria de los proyectiles enemigos (09-12-2026, a petición: que se vean y se esquiven mejor): una línea fina
     // discontinua, del color del proyectil y muy tenue, que sale de delante de él en la dirección en la que vuela y se
     // desvanece en lo que recorrerá en ~0,7 s (nunca más allá de donde se deshará). Las rayas avanzan con él

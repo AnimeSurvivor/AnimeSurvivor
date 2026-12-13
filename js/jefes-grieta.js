@@ -53,20 +53,30 @@
   // ================= FICHA Y FASES =================
   // Lo que usa el jefe id (D.jefes; sin ficha, D.porDefecto): sus ataques y especiales, con sus números (los de cada
   // ataque, con sus ajustes encima)
-  function ficha(id) {
+  // (mas: otros ataques que se le suman al final de su lista, sin repetir: los de la búsqueda de las bolas de dragón)
+  function ficha(id, mas) {
     const J = D.jefes[id] || D.porDefecto, aj = J.ajustes || {}, at = {}, es = {};
-    for (const k of J.ataques) if (D.ataques[k]) at[k] = Object.assign({}, D.ataques[k], aj[k]);
+    const lista = mas ? J.ataques.concat(mas.filter((k, i) => !J.ataques.includes(k) && mas.indexOf(k) === i)) : J.ataques;
+    for (const k of lista) if (D.ataques[k]) at[k] = Object.assign({}, D.ataques[k], aj[k]);
     for (const k of J.especiales) if (D.especiales[k]) es[k] = Object.assign({}, D.especiales[k], aj[k]);
-    return { ataques: J.ataques.filter((k) => at[k]), especiales: J.especiales.filter((k) => es[k]), at, es };
+    return { ataques: lista.filter((k) => at[k]), especiales: J.especiales.filter((k) => es[k]), at, es };
   }
   // al salir el jefe de una grieta (spawnBoss): su ficha, su paleta (la de su tipo principal) y la fase 1. Su color de
   // siempre (e.col: su aura y sus proyectiles) pasa a ser el de su tipo
-  G.gjInit = function (e) {
+  // o (13-12-2026, los jefes de la etapa 2 de la búsqueda de las bolas de dragón, varios a la vez: js/bolas.js): sin fases
+  // (ni transiciones ni especiales), con todos sus ataques desde el principio, más los de o.mas, y su propio ritmo
+  // (o.ritmo(): los segundos hasta el siguiente). Lo que hay en marcha (gjFx) es de todos: no se vacía al salir otro
+  G.gjInit = function (e, o) {
     const pal = SS.tipoPaleta ? SS.tipoPaleta(e.tipos && e.tipos[0]) : null; if (!pal) return;
-    e.gj = { f: ficha(e.id), pal, fase: 1, umbral: (e.hpMax * (D.fases - 1)) / D.fases, cd: {}, tr: null, ultimo: null, inmT: 0, spd0: e.spd };
+    e.gj = { f: ficha(e.id, o && o.mas), pal, fase: 1, umbral: o ? 0 : (e.hpMax * (D.fases - 1)) / D.fases, cd: {}, tr: null, ultimo: null, inmT: 0, spd0: e.spd };
+    if (o) { e.gj.usa = 99; e.gj.extra = 0; e.gj.ritmo = o.ritmo; }
     e.col = pal.color;
+    if (o && this.gjFx) return;
     this.gjFx = []; this.gjMapa = null; this.gjCob = null; this.gjPil = [];
   };
+  // ¿Sigue en pie este jefe y su combate? (el de la grieta, this.boss; o uno de los de más, jefesX). Si no, lo suyo que
+  // estaba en marcha se acaba
+  G.gjActivo = function (e) { return !e.dead && (this.boss === e || (!!this.jefesX && this.jefesX.indexOf(e) >= 0)); };
   // ¿No le hace nada este golpe? Mientras cambia de fase (e.inv) o si ya está al final de su tramo (la transición
   // empieza en su siguiente paso). Sale «Inmune» sobre él, como mucho cada 0,4 s
   G.gjInmune = function (e) {
@@ -84,14 +94,16 @@
   // está en ella (o ya no es el jefe: le ha sacado de la grieta), y updateBoss no sigue
   G.gjBoss = function (e, dt) {
     const J = e.gj;
-    this.gjTick(dt);
-    if (this.boss !== e || e.dead) return true;
+    // (lo que está en marcha se mueve una vez por paso, aunque haya varios jefes: el primero que pasa por aquí)
+    if (this.gjPaso !== this.time) { this.gjPaso = this.time; this.gjTick(dt); }
+    if (!this.gjActivo(e)) return true;
     if (!J.tr) {
-      if (J.fase < D.fases && e.hp <= J.umbral + 1e-6) this.gjTransicion(e);
+      if (J.fase < D.fases && J.umbral > 0 && e.hp <= J.umbral + 1e-6) this.gjTransicion(e);
       else {
-        // (el siguiente ataque espera a que acabe del todo el anterior: nunca dos a la vez. No cuentan los remolinos, que
-        // se quedan persiguiéndote un rato, ni los proyectiles ya lanzados)
-        if (e.pt < 0.2 && this.gjFx.some((f) => !f.esp && !f.rem)) e.pt = 0.2;
+        // (su siguiente ataque espera a que acabe del todo el anterior suyo: nunca dos suyos a la vez. Los de otros
+        // jefes no cuentan: cada uno va a lo suyo. Tampoco los remolinos, que se quedan persiguiéndote un rato, ni los
+        // proyectiles ya lanzados)
+        if (e.pt < 0.2 && this.gjFx.some((f) => f.e === e && !f.esp && !f.rem)) e.pt = 0.2;
         return false;
       }
     }
@@ -328,7 +340,7 @@
       e, pal, esp: true, t: 0, rp: 0, golpe: false,
       upd(G, f) {
         const P = G.P, d = Math.hypot(P.x - ox, P.y - oy), r = E.vel * f.t;
-        if (!f.golpe && d >= f.rp - E.grosor / 2 - 4 && d <= r + E.grosor / 2 + 4 && !G.gjSeguro(P.x, P.y)) { f.golpe = true; G.hurtPlayer(e.dmg * E.dmg, e); if (G.boss !== e) return false; }
+        if (!f.golpe && d >= f.rp - E.grosor / 2 - 4 && d <= r + E.grosor / 2 + 4 && !G.gjSeguro(P.x, P.y)) { f.golpe = true; G.hurtPlayer(e.dmg * E.dmg, e); if (!G.gjActivo(e)) return false; }
         for (const q of tocan) if (!q.ok && r >= q.d) { q.ok = true; G.choque(q.x, q.y - 10, pal.claro); }
         f.rp = r;
         return E.vel * (f.t - (E.ondas - 1) * E.cada) < lim;
@@ -356,7 +368,7 @@
         f.chT -= dt; const ch = f.chT <= 0; if (ch) f.chT = 0.09;
         if (f.t < E.dura) for (let i = 0; i < E.rayos; i++) {
           const a = ang(f.t, i), L = largo(f.t, a), x2 = ox + Math.cos(a) * L, y2 = oy + Math.sin(a) * L;
-          if (!f.golpes[i] && !seg && segDist(P.x, P.y, ox, oy, x2, y2) < E.ancho / 2 + 4) { f.golpes[i] = true; G.hurtPlayer(e.dmg * E.dmg, e); if (G.boss !== e) return false; }
+          if (!f.golpes[i] && !seg && segDist(P.x, P.y, ox, oy, x2, y2) < E.ancho / 2 + 4) { f.golpes[i] = true; G.hurtPlayer(e.dmg * E.dmg, e); if (!G.gjActivo(e)) return false; }
           const b = binOf(a); if (ch && M.sombra[b] && L >= M.depth[b] - 1) G.choque(x2, y2, pal.claro);
         }
         return f.t < E.dura + 0.3;
@@ -395,7 +407,7 @@
         let quedan = f.ola < E.oleadas;
         for (const m of f.met) {
           if (m.hecho) continue;
-          if (f.t >= m.at) { m.hecho = true; G.gjBoom(e, m.x, m.y, E.r, E.dmg, 'cob'); if (G.boss !== e) return false; if (m.tope) G.choque(m.x, m.y - 6, pal.claro); }
+          if (f.t >= m.at) { m.hecho = true; G.gjBoom(e, m.x, m.y, E.r, E.dmg, 'cob'); if (!G.gjActivo(e)) return false; if (m.tope) G.choque(m.x, m.y - 6, pal.claro); }
           else quedan = true;
         }
         return quedan;
@@ -414,14 +426,15 @@
   G.gjAtaque = function (e) {
     const J = e.gj; if (!J || J.tr || e.inv) return;
     const at = J.f.at, rem = this.gjFx.filter((f) => f.rem).length;
-    const lista = J.f.ataques.slice(0, D.usa[J.fase - 1] || 99).filter((k) => !(k === 'remolino' && rem >= at.remolino.max));
+    const lista = J.f.ataques.slice(0, J.usa || D.usa[J.fase - 1] || 99).filter((k) => !(k === 'remolino' && rem >= at.remolino.max));
     if (!lista.length) return;
     let ok = lista.filter((k) => (J.cd[k] || 0) <= this.time && k !== J.ultimo);
     if (!ok.length) ok = lista.filter((k) => (J.cd[k] || 0) <= this.time);
     if (!ok.length) { const m = Math.min(...lista.map((k) => J.cd[k] || 0)); ok = lista.filter((k) => (J.cd[k] || 0) === m); }
-    const id = ok[Math.floor(Math.random() * ok.length)], A = at[id], x = D.extra[J.fase - 1] || 0;
+    const id = ok[Math.floor(Math.random() * ok.length)], A = at[id], x = J.extra !== undefined ? J.extra : D.extra[J.fase - 1] || 0;
     let f = null, ocupa = 0.4;
-    switch (id) {
+    // (A.fn: otro con la forma de uno de estos, p. ej. la zona, un impacto grande)
+    switch (A.fn || id) {
       case 'proyectil': f = proyectil(e, A, A.n + x); ocupa = A.aviso + (A.n + x) * A.cada; break;
       case 'impacto': f = impacto(this, e, A, A.n + x); ocupa = 0.45; break;
       case 'rayo': f = rayo(this, e, A); ocupa = A.aviso + A.dura; break;
@@ -430,18 +443,22 @@
       case 'pinchos': f = pinchos(this, e, A, A.n + 2 * x); ocupa = 0.4; break;
       case 'remolino': f = remolino(this, e, A); ocupa = A.aviso; break;
       case 'anillos': f = anillos(this, e, A, A.n + x); ocupa = A.aviso + (A.n + x - 1) * A.cada; break;
+      // (13-12-2026, para los jefes de la búsqueda de las bolas de dragón: abanico de rayos, línea que cruza y estela)
+      case 'abanico': f = abanico(this, e, A); ocupa = A.aviso + A.dura; break;
+      case 'linea': f = linea(this, e, A); ocupa = 0.5; break;
+      case 'estela': f = estela(this, e, A); ocupa = 0.4; break;
     }
-    if (!f) return;
+    if (!f) { J.cd[id] = this.time + 1; e.pt = 0.3; return; } // (no ha podido: p. ej. la estela, con un muro delante)
     this.gjFx.push(f);
     J.cd[id] = this.time + A.cd; J.ultimo = id;
     e.pat = 'gj'; e.patT = ocupa;
-    e.pt = (D.ritmo[J.fase - 1] || 2) * rand(0.85, 1.15);
+    e.pt = (J.ritmo ? J.ritmo(e) : D.ritmo[J.fase - 1] || 2) * rand(0.85, 1.15);
     SS.Audio && SS.Audio.sfx('cast');
   };
   // una explosión en (x, y) de radio r: le da si está dentro y nada la tapa (tapa: 'cob', los muros, los elementos y los
   // pilares, gjTapado; true, solo los muros, como las de siempre; false, nada); k × el daño del jefe
   G.gjBoom = function (e, x, y, r, k, tapa) {
-    if (this.boss !== e) return;
+    if (!this.gjActivo(e)) return;
     const P = this.P, pal = e.gj.pal;
     this.gjFx.push({ e, pal, t: 0, x, y, r, upd: (G, f) => f.t < 0.45, aire: dibujaBoom, rnd: Math.random() * TAU });
     this.cam.shake = Math.max(this.cam.shake, 4);
@@ -456,7 +473,7 @@
     return {
       e, pal, t: 0, k: 0,
       upd(G, f) {
-        if (G.boss !== e || e.dead) return false;
+        if (!G.gjActivo(e)) return false;
         while (f.k < n && f.t >= A.aviso + f.k * A.cada) {
           // (el primero, justo hacia ti; los demás, abiertos un poco al azar)
           const P = G.P, sx = e.x, sy = e.y - e.mouth, a = Math.atan2(P.y - 10 - sy, P.x - sx) + (f.k ? rand(-A.abre, A.abre) : 0);
@@ -479,7 +496,7 @@
     }
     return {
       e, pal, t: 0,
-      upd(G, f) { let q = false; for (const p of pts) { if (p.hecho) continue; if (f.t >= p.at) { p.hecho = true; G.gjBoom(e, p.x, p.y, A.r, A.dmg, true); if (G.boss !== e) return false; } else q = true; } return q; },
+      upd(G, f) { let q = false; for (const p of pts) { if (p.hecho) continue; if (f.t >= p.at) { p.hecho = true; G.gjBoom(e, p.x, p.y, A.r, A.dmg, true); if (!G.gjActivo(e)) return false; } else q = true; } return q; },
       suelo(G, ctx, f, cx, cy) { for (const p of pts) if (!p.hecho) { p.av.t = p.at - f.t; p.av.tMax = p.at; G.drawTele(ctx, p.av, cx, cy); } },
     };
   }
@@ -494,7 +511,7 @@
         if (f.t >= A.aviso) {
           if (!f.sale) { f.sale = true; G.cam.shake = Math.max(G.cam.shake, 5); if (L < A.alcance - 2) G.choque(x2, y2, pal.claro); }
           const P = G.P;
-          if (!f.golpe && G.boss === e && f.t < A.aviso + A.dura && segDist(P.x, P.y - 6, ox, oy, x2, y2) < A.ancho / 2 + 4) { f.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (G.boss !== e) return false; }
+          if (!f.golpe && G.gjActivo(e) && f.t < A.aviso + A.dura && segDist(P.x, P.y - 6, ox, oy, x2, y2) < A.ancho / 2 + 4) { f.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
         }
         return f.t < A.aviso + A.dura + 0.15;
       },
@@ -514,7 +531,7 @@
         if (f.t < A.aviso) return true;
         if (!f.sale) { f.sale = true; G.cam.shake = Math.max(G.cam.shake, 6); }
         const k = clamp((f.t - A.aviso) / A.dura, 0, 1), r = r0 + (A.alcance - r0) * (1 - (1 - k) * (1 - k)), P = G.P, d = Math.hypot(P.x - ox, P.y - oy);
-        if (!f.golpe && G.boss === e && d >= f.rp - A.grosor / 2 - 4 && d <= r + A.grosor / 2 + 4 && G.vista(ox, oy, P.x, P.y)) { f.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (G.boss !== e) return false; }
+        if (!f.golpe && G.gjActivo(e) && d >= f.rp - A.grosor / 2 - 4 && d <= r + A.grosor / 2 + 4 && G.vista(ox, oy, P.x, P.y)) { f.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
         f.rp = f.r = r;
         return k < 1;
       },
@@ -542,7 +559,7 @@
           if (f.t < p.at) { q = true; continue; }
           p.hecho = true; p.zz = zigzag(p.x, p.y); q = true;
           G.cam.shake = Math.max(G.cam.shake, 3);
-          const P = G.P; if (G.boss === e && Math.hypot(P.x - p.x, P.y - p.y) < A.r + 4) { G.hurtPlayer(e.dmg * A.dmg, e); if (G.boss !== e) return false; }
+          const P = G.P; if (G.gjActivo(e) && Math.hypot(P.x - p.x, P.y - p.y) < A.r + 4) { G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
         }
         return q;
       },
@@ -569,7 +586,7 @@
       e, pal, t: 0, golpe: false,
       upd(G, f) {
         const P = G.P;
-        if (!f.golpe && G.boss === e) for (const p of pts) if (f.t >= p.at && f.t < p.at + A.dura * 0.75 && Math.hypot(P.x - p.x, P.y - p.y) < A.r + 3) { f.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (G.boss !== e) return false; break; }
+        if (!f.golpe && G.gjActivo(e)) for (const p of pts) if (f.t >= p.at && f.t < p.at + A.dura * 0.75 && Math.hypot(P.x - p.x, P.y - p.y) < A.r + 3) { f.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; break; }
         return f.t < fin;
       },
       suelo(G, ctx, f, cx, cy) {
@@ -589,7 +606,7 @@
     return {
       e, pal, t: 0, w, a, cdT: 0, rem: true,
       upd(G, f, dt) {
-        if (G.boss !== e || e.dead) return false; // (si cae el jefe, se deshace)
+        if (!G.gjActivo(e)) return false; // (si cae el jefe, se deshace)
         const T = f.t - A.aviso;
         if (T > 0 && T < A.dura) {
           const P = G.P; let da = Math.atan2(P.y - f.w.y, P.x - f.w.x) - f.a;
@@ -597,7 +614,7 @@
           f.a += clamp(da, -A.giro * dt, A.giro * dt);
           G.world.move(f.w, Math.cos(f.a) * A.vel * dt, Math.sin(f.a) * A.vel * dt);
           f.cdT -= dt;
-          if (f.cdT <= 0 && Math.hypot(P.x - f.w.x, P.y - f.w.y) < A.r + 4) { f.cdT = 0.8; G.hurtPlayer(e.dmg * A.dmg, e); if (G.boss !== e) return false; }
+          if (f.cdT <= 0 && Math.hypot(P.x - f.w.x, P.y - f.w.y) < A.r + 4) { f.cdT = 0.8; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
         }
         return T < A.dura + 0.35;
       },
@@ -621,10 +638,10 @@
           const r = g.r0 + A.vel * (f.t - g.at); g.r = r;
           if (r > A.alcance) continue;
           q = true;
-          if (!g.golpe && G.boss === e) {
+          if (!g.golpe && G.gjActivo(e)) {
             const d = Math.hypot(P.x - g.x, P.y - g.y), an = Math.atan2(P.y - g.y, P.x - g.x);
             const en = A.arco > 0 ? angDist(an, g.dir) <= A.arco / 2 : !(A.hueco > 0 && angDist(an, g.gap) <= A.hueco / 2);
-            if (en && d >= g.rp - A.grosor / 2 - 4 && d <= r + A.grosor / 2 + 4 && G.vista(g.x, g.y, P.x, P.y)) { g.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (G.boss !== e) return false; }
+            if (en && d >= g.rp - A.grosor / 2 - 4 && d <= r + A.grosor / 2 + 4 && G.vista(g.x, g.y, P.x, P.y)) { g.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
           }
           g.rp = r;
         }
@@ -640,6 +657,85 @@
           else anillo(ctx, X, Y, g.r, A.grosor, pal, al, 0, TAU);
         }
       },
+    };
+  }
+
+  // 9. Abanico de rayos (13-12-2026, búsqueda de las bolas): n rayos que salen de él, repartidos en abre rad alrededor de
+  //    la dirección hacia ti; cada uno avisa con su línea y lo corta un muro, como el rayo. Un golpe como mucho
+  function abanico(G, e, A) {
+    const P = G.P, pal = e.gj.pal, ox = e.x, oy = e.y, a0 = Math.atan2(P.y - oy, P.x - ox), n = Math.max(1, A.n), rs = [];
+    for (let i = 0; i < n; i++) {
+      const a = a0 + (n > 1 ? (i / (n - 1) - 0.5) * A.abre : 0) + rand(-0.04, 0.04);
+      const L = Math.max(30, A.alcance * G.world.rayClip(ox, oy, ox + Math.cos(a) * A.alcance, oy + Math.sin(a) * A.alcance));
+      const x2 = ox + Math.cos(a) * L, y2 = oy + Math.sin(a) * L;
+      rs.push({ x2, y2, L, av: marca('line', ox, oy, 0, pal.vivo, { x2, y2, w: A.ancho }) });
+    }
+    return {
+      e, pal, t: 0, golpe: false, sale: false,
+      upd(G, f) {
+        if (f.t >= A.aviso) {
+          if (!f.sale) { f.sale = true; G.cam.shake = Math.max(G.cam.shake, 4); for (const r of rs) if (r.L < A.alcance - 2) G.choque(r.x2, r.y2, pal.claro); }
+          const P = G.P;
+          if (!f.golpe && G.gjActivo(e) && f.t < A.aviso + A.dura) for (const r of rs) if (segDist(P.x, P.y - 6, ox, oy, r.x2, r.y2) < A.ancho / 2 + 4) { f.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; break; }
+        }
+        return f.t < A.aviso + A.dura + 0.15;
+      },
+      suelo(G, ctx, f, cx, cy) {
+        if (f.t < A.aviso) { for (const r of rs) { r.av.t = A.aviso - f.t; r.av.tMax = A.aviso; G.drawTele(ctx, r.av, cx, cy); } return; }
+        const k = (f.t - A.aviso) / A.dura, al = k > 1 ? 1 - (f.t - A.aviso - A.dura) / 0.15 : 1, w = A.ancho * (k < 0.15 ? 0.5 + k * 3.3 : 1);
+        for (const r of rs) haz(ctx, ox - cx, oy - cy, r.x2 - cx, r.y2 - cy, w, pal, al, G.realTime);
+      },
+    };
+  }
+  // 10. Línea que cruza (13-12-2026): n rayos largos (largo px) que atraviesan el escenario por donde estás, en
+  //     horizontal, en vertical o en diagonal (cada uno distinto del anterior; los siguientes, a menos de abre px de ti),
+  //     uno cada `cada` s. Todos avisan con su línea desde el principio. Bajan del cielo: no los para nada
+  const DIRS = [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4];
+  function linea(G, e, A) {
+    const P = G.P, pal = e.gj.pal, ls = [], h = A.largo / 2;
+    let prev = -1;
+    for (let i = 0; i < A.n; i++) {
+      let j = Math.floor(Math.random() * DIRS.length); if (j === prev) j = (j + 1 + Math.floor(Math.random() * (DIRS.length - 1))) % DIRS.length; prev = j;
+      const ux = Math.cos(DIRS[j]), uy = Math.sin(DIRS[j]), px = P.x + (i ? rand(-A.abre, A.abre) : 0), py = P.y + (i ? rand(-A.abre, A.abre) : 0);
+      const x1 = px - ux * h, y1 = py - uy * h, x2 = px + ux * h, y2 = py + uy * h;
+      ls.push({ x1, y1, x2, y2, at: A.aviso + i * A.cada, av: marca('line', x1, y1, 0, pal.vivo, { x2, y2, w: A.ancho }) });
+    }
+    const fin = A.aviso + (A.n - 1) * A.cada + A.dura + 0.15;
+    return {
+      e, pal, t: 0,
+      upd(G, f) {
+        const P = G.P;
+        for (const l of ls) {
+          if (f.t < l.at || f.t >= l.at + A.dura) continue;
+          if (!l.sale) { l.sale = true; G.cam.shake = Math.max(G.cam.shake, 4); }
+          if (!l.golpe && G.gjActivo(e) && segDist(P.x, P.y - 6, l.x1, l.y1, l.x2, l.y2) < A.ancho / 2 + 4) { l.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
+        }
+        return f.t < fin;
+      },
+      suelo(G, ctx, f, cx, cy) {
+        for (const l of ls) {
+          if (f.t < l.at) { l.av.t = l.at - f.t; l.av.tMax = l.at; G.drawTele(ctx, l.av, cx, cy); continue; }
+          const T = f.t - l.at; if (T > A.dura + 0.15) continue;
+          const al = T > A.dura ? 1 - (T - A.dura) / 0.15 : 1, k = T / A.dura, w = A.ancho * (k < 0.15 ? 0.5 + k * 3.3 : 1);
+          haz(ctx, l.x1 - cx, l.y1 - cy, l.x2 - cx, l.y2 - cy, w, pal, al, G.realTime);
+        }
+      },
+    };
+  }
+  // 11. Estela de impactos (13-12-2026): n círculos en fila desde él hacia donde estás (y más allá, cada paso px), que
+  //     avisan uno detrás de otro y estallan en orden (cada s entre uno y el siguiente). La para un muro
+  function estela(G, e, A) {
+    const P = G.P, pal = e.gj.pal, W = G.world, a = Math.atan2(P.y - e.y, P.x - e.x), pts = [];
+    for (let i = 0; i < A.n; i++) {
+      const d = e.r + A.paso * (i + 0.6), x = e.x + Math.cos(a) * d, y = e.y + Math.sin(a) * d;
+      if (W.solidAt(x, y) || W.outside(x, y, 2)) break;
+      pts.push({ x, y, at: A.aviso + i * A.cada, av: marca('circle', x, y, A.r, pal.vivo) });
+    }
+    if (!pts.length) return null;
+    return {
+      e, pal, t: 0,
+      upd(G, f) { let q = false; for (const p of pts) { if (p.hecho) continue; if (f.t >= p.at) { p.hecho = true; G.gjBoom(e, p.x, p.y, A.r, A.dmg, true); if (!G.gjActivo(e)) return false; } else q = true; } return q; },
+      suelo(G, ctx, f, cx, cy) { for (const p of pts) if (!p.hecho && f.t >= p.at - A.aviso) { p.av.t = p.at - f.t; p.av.tMax = A.aviso; G.drawTele(ctx, p.av, cx, cy); } },
     };
   }
 

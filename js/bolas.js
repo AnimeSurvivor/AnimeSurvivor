@@ -1,15 +1,19 @@
 /* Anime Survivor — la búsqueda de las siete bolas de dragón en la partida (13-12-2026; qué es y sus números, en
    js/data/bolas.js, SS.BUSQUEDA). Añade a la partida (SS.Game, js/game.js) lo suyo:
    - bqStart: al acabar la cinemática de Shenron (endCine), empieza la etapa 2 (this.bq.fase 2).
-   - bqTick: cada paso de la partida, lleva los jefes (bqJefesTick: sin enemigos normales, un jefe detrás de otro, con
-     la vida ×10, defensa y un daño que crece de forma exponencial, bqJefeEscala), abre la siguiente oportunidad
+   - bqTick: cada paso de la partida, lleva los jefes (bqJefesTick: sin enemigos normales; jefes que van llegando, uno
+     cada 6-8 s por fuera de la pantalla, y se quedan, varios a la vez (en this.jefesX de js/game.js), cada uno con sus
+     ataques (los de js/jefes-grieta.js) y su ritmo; con la vida ×10, defensa y un daño que crece de forma exponencial,
+     bqJefeEscala), abre la siguiente oportunidad
      cuando le toca (una cada SS.BUSQUEDA.cada minutos, de una en una: guardián y evento, uno y uno, y «Protege el
      artilugio» para la última bola; bqNuevaOp) y lleva la que está en marcha. Cada una, al abrirse, se queda con una
      bola al azar de las que siguen escondidas (est: 'juego') y dura B.tiempo s (45) hasta recoger su bola: si se
      supera, la bola cae al suelo (pick 'bola': collect → bqGot); si se acaba el tiempo (o se rompe el artilugio), lo
      suyo desaparece y la bola vuelve a esconderse (est: 'pend'; saldrá en otra).
-   - Los guardianes: el jefe que lucha guarda la bola (e.guard): hay que derrotarlo a tiempo (killBoss → bqJefe). El
-     artilugio: el jefe que lucha va a por él (e.nuc: updateBoss → bqNucJefe) y le golpea (bqNucGolpe); pegarle lo aparta.
+   - Los guardianes: el jefe más cercano guarda la bola (e.guard): hay que derrotarlo a tiempo (killBoss → bqJefe). El
+     artilugio: el jefe más cercano a él va a por él (e.nuc: updateBoss → bqNucJefe) y le golpea (bqNucGolpe); pegarle
+     lo aparta. La barra de arriba es la de uno de ellos (this.jefeFoco: el guardián o el más cercano); los demás
+     llevan la suya encima (bqBarra).
    - Con las siete: la reunión (this.reunion: la partida se para, las bolas giran y se juntan, Shenron ruge) y luego la
      etapa 3 (bqFase3): el personaje vuelve al centro de la arena, que se encoge a un círculo (world.round), Shenron
      llega otra vez con su cinemática (this.cine.f3, ver updateCine y endCine en js/game.js) y, sin más enemigos ni
@@ -84,12 +88,13 @@
     // al suelo) u 'ok' (conseguida). ok: las conseguidas, en una máscara (bit n − 1); lost: las perdidas (desde el
     // 13-12-2026 por la tarde ya no se pierde ninguna: se queda en 0). ops: las oportunidades que han salido (la
     // siguiente, a las nextAt s; sig: qué toca, 'jefe' o 'evento'; bolsa: los eventos que quedan por salir en esta
-    // vuelta). Los jefes: jefeNext, cuándo sale el siguiente; jefeVa, el que está llegando (su brecha); min0, el minuto
-    // de la partida en el que empezó (el daño de sus jefes parte del de ese minuto)
+    // vuelta). Los jefes: jefeNext, cuándo sale el siguiente; jefeVa, el que está llegando (su brecha); angs, por dónde
+    // salieron los últimos; llegan, las flechas de los que acaban de salir; min0, el minuto de la partida en el que
+    // empezó (el daño de sus jefes parte del de ese minuto)
     this.bq = {
       fase: 2, t0, k, ops: [], nextAt: t0 + B.cada * 60 * k, sig: Math.random() < 0.5 ? 'jefe' : 'evento', bolsa: [],
       est: [null, 'pend', 'pend', 'pend', 'pend', 'pend', 'pend', 'pend'], ok: 0, lost: 0, act: null, jefe: null, suelo: null, hueco: 0,
-      jefeNext: t0 + B.jefes.primero * k, jefeVa: null, jefeT: 0, min0: this.escMin(),
+      jefeNext: t0 + B.jefes.primero, jefeVa: null, jefeT: 0, angs: [], llegan: [], focoT: 0, min0: this.escMin(),
       objs: [], aire: [], fin: false, t3: 0, debil: null,
     };
     this.stats.bolas = 0;
@@ -212,9 +217,19 @@
   // el jefe que tenía que ver con la oportunidad op (su guardián, el que atacaba el artilugio) vuelve a luchar como
   // siempre
   G.bqSuelta = function (op) {
-    const e = this.boss;
-    if (e && e.guard === op) { e.guard = null; e.col = e.col0 || e.col; }
-    if (e && e.nuc && e.nuc.op === op) { e.nuc = null; e.act = null; }
+    for (const e of this.jefesX) {
+      if (e.guard === op) { e.guard = null; e.col = e.col0 || e.col; }
+      if (e.nuc && e.nuc.op === op) { e.nuc = null; e.act = null; }
+    }
+  };
+  // los jefes de la etapa 2 se van (en humo) y lo suyo que estaba en marcha se acaba
+  G.bqQuitaJefes = function () {
+    for (const b of this.jefesX.concat(this.muertosX)) { if (!b.dead) this.addFx({ type: 'smoke', x: b.x, y: b.y - 30, life: 0.6, size: 1.8 }); b.dead = true; }
+    const L = this.jefesX.concat(this.muertosX); this.jefesX = []; this.muertosX = [];
+    for (const b of L) this.freeBoss(b);
+    this.jefeFoco = null;
+    if (this.bq) this.bq.llegan = [];
+    if (this.gjFx) this.gjFx = this.gjFx.filter((f) => !f.e || !f.e.bqF2);
   };
   // (los enemigos de los eventos: desde el 13-12-2026 por la tarde ya no hay; por si queda alguno)
   G.bqFoe = function (e) { e.bq = null; };
@@ -239,9 +254,10 @@
       // proyectiles y los avisos del suelo desaparecen, y Shenron se coloca encima del personaje, de frente
       const P = this.P, e = this.finalBoss, R = B.reunion;
       this.reunion = { t: 0, roar: false };
-      // (el jefe que estaba luchando se va en humo, y el que iba a salir ya no sale)
+      // (los jefes que estaban luchando se van en humo, y el que iba a salir ya no sale)
       Q.jefeVa = null;
-      if (this.boss) { const b = this.boss; this.addFx({ type: 'smoke', x: b.x, y: b.y - 30, life: 0.6, size: 1.8 }); this.freeBoss(b); this.boss = null; if (this.cfg.ui.bossBar) this.cfg.ui.bossBar(e); }
+      this.bqQuitaJefes();
+      if (this.cfg.ui.bossBar) this.cfg.ui.bossBar(e);
       P.act = null; this.eproj = []; this.sh = [];
       this.tele = this.tele.filter((q) => q.type === 'timer' || q.type === 'spawnBoss');
       for (const f of this.enemies) {
@@ -278,6 +294,7 @@
     this.enemies = []; this.eproj = []; this.sh = []; this.surgeT = 0; this.waveWarnT = 0;
     this.tele = this.tele.filter((q) => q.type === 'timer');
     if (this.boss) { this.freeBoss(this.boss); this.boss = null; }
+    this.bqQuitaJefes();
     this.chests = []; this.vaults = []; this.breakables = [];
     for (const p of this.picks) p.mag = true;
     if (this.portal) this.portal = null;
@@ -386,47 +403,118 @@
   };
 
   // ---------- los jefes de la etapa 2 (SS.BUSQUEDA.jefes) ----------
-  // Uno detrás de otro: mientras hay uno luchando, se rehacen su defensa y su daño (bqJefeEscala); cuando cae, el
-  // siguiente sale a los B.jefes.pausa s
+  // Van llegando (13-12-2026 por la noche, a petición, con un vídeo de referencia): uno cada B.jefes.cada s, por fuera
+  // de la pantalla, y se quedan; varios a la vez (this.jefesX, en js/game.js), hasta bqMaxJefes. Cada paso: se rehacen
+  // su defensa y su daño (bqJefeEscala, cada `rehacer` s), se apartan un poco entre ellos, se elige el de la barra
+  // (bqFoco) y, si toca y cabe otro, sale el siguiente
   G.bqJefesTick = function (dt) {
-    const Q = this.bq, J = B.jefes, e = this.boss;
-    if (e && !e.dead) {
-      if (e.bqF2 && (Q.jefeT -= dt) <= 0) { Q.jefeT = J.rehacer; this.bqJefeEscala(e); }
-      return;
+    const Q = this.bq, J = B.jefes, L = this.jefesX;
+    if ((Q.jefeT -= dt) <= 0) { Q.jefeT = J.rehacer; for (const e of L) if (!e.dead) this.bqJefeEscala(e); }
+    // (no se amontonan del todo: si dos se pisan, se apartan un poco)
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, m = (a.r + b.r) * J.separa;
+      if (d < m) { const k = Math.min(1, (m - d) / m) * 40 * dt, ux = dx / d, uy = dy / d; a.x -= ux * k; a.y -= uy * k; b.x += ux * k; b.y += uy * k; }
     }
-    if (Q.jefeVa) return;
-    if (Q.jefeNext === null) Q.jefeNext = this.time + J.pausa * Q.k; // (acaba de caer el anterior)
-    if (this.time >= Q.jefeNext) this.bqJefeSale();
+    for (let i = Q.llegan.length - 1; i >= 0; i--) if ((Q.llegan[i].t += dt) >= 3) Q.llegan.splice(i, 1);
+    if ((Q.focoT -= dt) <= 0) { Q.focoT = 0.5; this.bqFoco(); }
+    if (Q.jefeVa || this.time < Q.jefeNext) return;
+    if (L.length >= this.bqMaxJefes()) return;
+    this.bqJefeSale();
   };
-  // Sale un jefe: uno de los del mapa (con su hoja ya pedida: nextMapBoss), por una brecha en (x, y) (si no se dice,
-  // cerca del personaje) y, a los 1,6 s, él, con su vida ×B.jefes.vida; cb(e), lo que tenga que hacer al salir (un
-  // guardián, el que guarda un cofre; quiet: sin su aviso, que ya da quien lo llama). Si ya viene uno, cb se apunta a ese
-  G.bqJefeSale = function (x, y, cb, quiet) {
-    const Q = this.bq, P = this.P, W = this.world;
-    if (Q.jefeVa) { if (cb) Q.jefeVa.cbs.push(cb); return; }
-    const id = SS.BOSSES[this.nextMapBoss] ? this.nextMapBoss : this.pickMapBoss();
-    if (!id) return;
-    this.nextMapBoss = this.pickMapBoss(id);
-    if (x === undefined) { x = P.x; y = P.y - 130; if (W.blocked(x, y, 12) || W.outside(x, y, 60)) { x = P.x + 120; y = P.y; if (W.outside(x, y, 60)) x = P.x - 120; } }
-    const V = (Q.jefeVa = { id, x, y, cbs: cb ? [cb] : [] });
-    Q.objs.push({ tipo: 'portal', x, y, t: 0, life: 3.2 });
-    if (!quiet) {
-      this.banner('¡JEFE! ' + SS.BOSSES[id].name, '#ff5a5a', 2.4);
-      if (this.cfg.ui.bossIntro) this.cfg.ui.bossIntro(SS.BOSSES[id]);
+  // cuántos jefes puede haber a la vez ahora mismo (crece con las bolas y con el tiempo de búsqueda)
+  G.bqMaxJefes = function () {
+    const Q = this.bq, M = B.jefes.max, m = Math.max(0, (this.time - Q.t0) / 60 / Q.k);
+    return Math.min(M.tope, M.base + M.bola * SS.bolasN(Q.ok) + Math.floor(m / M.cadaMin));
+  };
+  // ha caído uno (killBoss): el siguiente no sale antes de `pausa` s; la barra pasa a otro
+  G.bqCae = function (e) {
+    const Q = this.bq; if (!Q) return;
+    Q.jefeNext = Math.max(Q.jefeNext, this.time + B.jefes.pausa);
+    if (this.jefeFoco === e) { this.jefeFoco = null; Q.focoT = 0; }
+  };
+  // el jefe de la barra de arriba: el guardián, si lo hay; si no, el más cercano (sin cambiar por poco: el de ahora,
+  // mientras no haya otro un 25 % más cerca)
+  G.bqFoco = function () {
+    const P = this.P, L = this.jefesX.filter((e) => !e.dead); let f = L.find((e) => e.guard) || null;
+    if (!f && L.length) {
+      const d = (e) => Math.hypot(e.x - P.x, e.y - P.y);
+      f = L.reduce((a, b) => (d(b) < d(a) ? b : a));
+      const cur = this.jefeFoco; if (cur && !cur.dead && L.includes(cur) && d(cur) < d(f) * 1.25) f = cur;
     }
+    if (f === this.jefeFoco) return;
+    this.jefeFoco = f;
+    if (this.cfg.ui.bossBar) this.cfg.ui.bossBar(f || (this.finalBoss && !this.finalBoss.intro ? this.finalBoss : null));
+  };
+  // el siguiente: uno al azar de los del mapa (los que tienen hoja), mejor si no está ya luchando ni es `not` (el que
+  // está llegando); su hoja empieza a descargarse ya (para el que viene después)
+  G.bqPickJefe = function (not) {
+    const all = Object.keys(SS.BOSSES).filter((b) => SS.BOSSES[b].rift && SS.Anim.has('boss:' + b));
+    const vivos = new Set(this.jefesX.map((e) => e.id)), libres = all.filter((b) => !vivos.has(b) && b !== not);
+    const ids = libres.length ? libres : all; if (!ids.length) return null;
+    const id = ids[Math.floor(Math.random() * ids.length)];
+    SS.Anim.need('boss:' + id);
+    return id;
+  };
+  // por dónde sale: por fuera de la pantalla (a B.jefes.fuera px de su borde), en la dirección más alejada de por donde
+  // salieron los últimos (de 12 al azar, las que quedan dentro de la arena y libres)
+  G.bqJefeSitio = function () {
+    // (alrededor del centro de lo que se ve, que no siempre es el personaje)
+    const Q = this.bq, W = this.world, R = Math.hypot(this.vw, this.vh) / 2 + B.jefes.fuera, P = { x: this.cam.x + this.vw / 2, y: this.cam.y + this.vh / 2 };
+    const angDist = (a, b) => { let d = Math.abs(a - b) % TAU; return d > Math.PI ? TAU - d : d; };
+    let best = null, bv = -1;
+    for (let i = 0; i < 12; i++) {
+      const a = Math.random() * TAU;
+      for (const k of [1, 0.75, 0.5]) {
+        const x = P.x + Math.cos(a) * R * k, y = P.y + Math.sin(a) * R * k;
+        if (W.outside(x, y, 50) || W.blocked(x, y, 16)) continue;
+        const v = Q.angs.length ? Math.min(...Q.angs.map((b) => angDist(a, b))) : Math.random();
+        if (v * k > bv) { bv = v * k; best = { x, y, a }; }
+        break;
+      }
+    }
+    if (!best) { const [x, y] = this.bqSpot(200, 320); best = { x, y, a: Math.atan2(y - this.P.y, x - this.P.x) }; }
+    Q.angs.push(best.a); if (Q.angs.length > 3) Q.angs.shift();
+    return best;
+  };
+  // Sale un jefe: por una brecha en (x, y) (si no se dice, bqJefeSitio) y, a los 1,6 s, él, con su vida ×B.jefes.vida;
+  // cb(e), lo que tenga que hacer al salir (un guardián, el que guarda un cofre). Si ya viene uno, cb se apunta a ese.
+  // Su aviso: «¡X se une al combate!» sobre el personaje, del color de su tipo, y una flecha en el borde de la
+  // pantalla hacia donde llega
+  G.bqJefeSale = function (x, y, cb) {
+    const Q = this.bq;
+    if (Q.jefeVa) { if (cb) Q.jefeVa.cbs.push(cb); return; }
+    // (el que se eligió antes, con su hoja ya pedida; si entretanto ha salido otro igual, otro)
+    const id = SS.BOSSES[Q.jefeSig] && !this.jefesX.some((e) => e.id === Q.jefeSig) ? Q.jefeSig : this.bqPickJefe();
+    if (!id) return;
+    Q.jefeSig = this.bqPickJefe(id);
+    if (x === undefined) ({ x, y } = this.bqJefeSitio());
+    const V = (Q.jefeVa = { id, x, y, cbs: cb ? [cb] : [] });
+    Q.jefeNext = this.time + rand(B.jefes.cada[0], B.jefes.cada[1]);
+    Q.objs.push({ tipo: 'portal', x, y, t: 0, life: 3.2 });
     SS.Audio && SS.Audio.sfx('boss');
     this.tele.push({ type: 'timer', t: 1.6, tMax: 0, onEnd: () => {
       if (Q.jefeVa !== V) return;
       Q.jefeVa = null;
-      if (Q.fase !== 2 || Q.fin || this.boss || this.P.hp <= 0) { Q.jefeNext = this.time + 1; return; }
-      const e = this.spawnBoss(V.id, V.x, V.y, false);
+      if (Q.fase !== 2 || Q.fin || this.P.hp <= 0) return;
+      const e = this.spawnBoss(V.id, V.x, V.y, false, true);
       // (su vida normal en este minuto, ×vida; su daño, el normal del minuto en que empezó la búsqueda, y desde ahí, el
       // de bqJefeEscala)
-      e.bqF2 = true; e.col0 = e.col; e.hp = e.hpMax = e.hpMax * B.jefes.vida;
+      e.bqF2 = true; e.hp = e.hpMax = e.hpMax * B.jefes.vida;
+      // (algo más pequeños que los del mapa: con tantos a la vez, que se vea lo que pasa)
+      const z = B.jefes.tam; e.esc = z; e.r *= z; e.body *= z; e.top *= z; e.mouth *= z;
       e.dmg0 = (e.dmg / this.foeDmgMul(this.escMin())) * this.foeDmgMul(Q.min0);
-      this.bqJefeEscala(e); Q.jefeT = B.jefes.rehacer; Q.jefeNext = null;
+      // sus ataques (los de js/jefes-grieta.js: los suyos y los de sus patrones del mapa) y su ritmo, suyo para siempre
+      const J = B.jefes, mas = (e.B.pats || []).map((k) => J.deSusPatrones[k]).filter(Boolean), r0 = rand(J.ritmo[0], J.ritmo[1]);
+      if (this.gjInit) this.gjInit(e, { mas, ritmo: () => r0 * Math.max(J.ritmoMin, 1 - J.ritmoBola * SS.bolasN(this.bq ? this.bq.ok : 0)) });
+      e.col0 = e.col; // (su color: el de su tipo, gjInit)
+      e.pt = rand(0.6, r0); // (el primero, sin esperar mucho y no todos a la vez)
+      e.lejos = Math.random() < J.lejos ? rand(J.lejosD[0], J.lejosD[1]) : e.r + J.cerca;
+      this.bqJefeEscala(e);
+      const col = e.col || '#ff5a5a', P = this.P;
+      this.num(P.x, P.y - 64, '¡' + e.B.name + ' se une al combate!', col, true);
+      Q.llegan.push({ e, col, t: 0 });
       for (const f of V.cbs) f(e);
-      if (this.cfg.ui.bossBar) this.cfg.ui.bossBar(e);
+      Q.focoT = 0;
     } });
   };
   // La defensa (e.def: la parte del daño que para; ver hitEnemy en js/game.js) y el daño de un jefe de la etapa 2, según
@@ -437,9 +525,19 @@
     e.dmgK = Math.min(J.dano.max, J.dano.base * Math.pow(J.dano.min, m) * Math.pow(J.dano.bola, b));
     e.dmg = e.dmg0 * e.dmgK;
   };
+  // su vida, encima de cada uno (en px de pantalla de la cámara: x, y, sus pies), de su color; la del guardián, morada
+  G.bqBarra = function (ctx, e, x, y) {
+    if (e === this.jefeFoco) return;
+    const w = Math.round(Math.max(28, e.r * 2)), h = 3, X = Math.round(x - w / 2), Y = Math.round(y - e.top - 10), k = clamp(e.hp / e.hpMax, 0, 1);
+    ctx.save();
+    ctx.fillStyle = 'rgba(10,8,16,0.75)'; ctx.fillRect(X - 1, Y - 1, w + 2, h + 2);
+    ctx.fillStyle = e.guard ? B.guardian.color : e.col || '#ff5a5a'; ctx.fillRect(X, Y, Math.max(1, Math.round(w * k)), h);
+    ctx.restore();
+  };
 
   // ---------- los guardianes dimensionales ----------
-  // El jefe que está luchando (o el siguiente) guarda la bola: hay que derrotarlo antes de que se acabe el tiempo
+  // Uno de los jefes que están luchando (el más cercano; si no hay ninguno, el siguiente) guarda la bola: hay que
+  // derrotarlo antes de que se acabe el tiempo
   G.bqGuard = function (op) {
     const Q = this.bq;
     op.est = 'on'; op.n = this.bqTake(); Q.jefe = op; op.t0 = this.time; op.fin = this.time + B.tiempo;
@@ -450,10 +548,16 @@
       if (this.cfg.ui.riftIntro) this.cfg.ui.riftIntro({ name: 'Guardián dimensional', color: B.guardian.color }, e.B);
       if (this.cfg.ui.bossBar) this.cfg.ui.bossBar(e);
     };
-    const e = this.boss;
-    if (e && !e.dead && e.bqF2) { toma(e); SS.Audio && SS.Audio.sfx('warn'); } else this.bqJefeSale(undefined, undefined, toma, true);
+    const e = this.bqCercano(this.P.x, this.P.y, (f) => !f.nuc);
+    if (e) { toma(e); SS.Audio && SS.Audio.sfx('warn'); } else this.bqJefeSale(undefined, undefined, toma);
     this.banner('¡Guardián dimensional! · Derrótalo en ' + B.tiempo + ' s', B.guardian.color, 2.8);
     if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
+  };
+  // el jefe de la etapa 2 más cercano a (x, y) de los que están luchando (y cumplen ok, si se dice), o null
+  G.bqCercano = function (x, y, ok) {
+    let best = null, bd = Infinity;
+    for (const e of this.jefesX) { if (e.dead || !e.bqF2 || (ok && !ok(e))) continue; const d = Math.hypot(e.x - x, e.y - y); if (d < bd) { bd = d; best = e; } }
+    return best;
   };
   G.bqGuardTick = function (op) {
     this.bqAviso(op);
@@ -540,17 +644,18 @@
         break;
       }
       case 'cofreDim': {
-        // al llegar, el jefe viene a guardarlo (el que está luchando, a su lado; si no hay ninguno, sale uno ahí)
+        // al llegar, un jefe viene a guardarlo (el más cercano al cofre de los que están luchando, a su lado; si no hay
+        // ninguno, sale uno ahí)
         if (!op.guardas && d < E.cerca) {
           op.guardas = true;
-          const e = this.boss, gx = o.x + (P.x < o.x ? 70 : -70), gy = o.y - 30;
-          if (e && !e.dead && e.bqF2) {
+          const e = this.bqCercano(o.x, o.y, (f) => !f.nuc), gx = o.x + (P.x < o.x ? 70 : -70), gy = o.y - 30;
+          if (e) {
             this.addFx({ type: 'smoke', x: e.x, y: e.y - 30, life: 0.6, size: 1.8 });
             e.x = gx; e.y = gy; e.act = null; e.dashT = 0; e.pat = null; this.world.collide(e);
             this.addFx({ type: 'smoke', x: e.x, y: e.y - 30, life: 0.6, size: 1.8 });
             this.banner('¡' + e.B.name + ' protege el cofre!', B.guardian.color, 1.8);
             SS.Audio && SS.Audio.sfx('warn');
-          } else if (!this.boss) this.bqJefeSale(gx, gy);
+          } else this.bqJefeSale(gx, gy);
         }
         // el sello se rompe quedándose a su lado E.sello s; entonces se abre
         o.prog = d < E.reach ? o.prog + dt : Math.max(0, o.prog - dt * 2);
@@ -591,11 +696,15 @@
         break;
       }
       case 'artilugio': {
-        // o: el artilugio. Va a por él el jefe que está luchando (bqNucJefe); si no hay ninguno, sale uno ya, a su lado
-        const e = this.boss;
+        // o: el artilugio. Van a por él los E.jefes jefes más cercanos a él (bqNucJefe); los demás, a por ti. Si no hay
+        // ninguno, sale uno ya, a su lado
         if (o && !o.roto && !o.hecho) {
-          if (e && !e.dead && e.bqF2 && !e.nuc) { e.nuc = o; e.nucHp = e.hp; e.act = null; e.pat = null; e.dashT = 0; }
-          else if (!e && !Q.jefeVa) { const a = Math.random() * TAU; this.bqJefeSale(o.x + Math.cos(a) * 170, o.y + Math.sin(a) * 120); }
+          let van = this.jefesX.filter((f) => !f.dead && f.nuc === o).length;
+          while (van < (E.jefes || 1)) {
+            const e = this.bqCercano(o.x, o.y, (f) => !f.nuc && !f.guard); if (!e) break;
+            e.nuc = o; e.nucHp = e.hp; e.act = null; e.pat = null; e.dashT = 0; van++;
+          }
+          if (!van && !this.jefesX.some((f) => !f.dead) && !Q.jefeVa) { const a = Math.random() * TAU; this.bqJefeSale(o.x + Math.cos(a) * 170, o.y + Math.sin(a) * 120); }
         }
         // aguanta: suelta la bola
         if (o && this.time - op.t0 >= E.hold) {
@@ -1001,6 +1110,10 @@
   G.bqDrawGuia = function (ctx, cx, cy) {
     const Q = this.bq; if (!Q || this.P.hp <= 0) return;
     const op = Q.act;
+    // (los jefes que acaban de llegar, mientras no se ven: una flecha pequeña de su color, parpadeando, unos segundos)
+    if (Math.floor((this.realTime || 0) * 5) % 2) for (const l of Q.llegan) if (!l.e.dead) this.drawArrow(ctx, l.e.x, l.e.y - l.e.body, l.col, cx, cy, '!', true);
+    // (y el guardián, si no se ve, con su tiempo)
+    if (Q.jefe && Q.jefe.est === 'on' && Q.jefe.e && !Q.jefe.e.dead) this.drawArrow(ctx, Q.jefe.e.x, Q.jefe.e.y - Q.jefe.e.body, B.guardian.color, cx, cy, Math.max(0, Math.ceil(this.bqLeft(Q.jefe))) + 's');
     for (const p of this.picks) if (p.type === 'bola' && !p.mag) this.drawArrow(ctx, p.x, p.y, B.color, cx, cy, p.op ? Math.max(0, Math.ceil(this.bqLeft(p.op))) + 's' : null, true);
     if (!op || op.est !== 'on') return;
     const left = Math.ceil(this.bqLeft(op)) + 's';

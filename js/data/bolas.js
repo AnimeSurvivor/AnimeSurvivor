@@ -4,8 +4,10 @@
      2. Al minuto 30 llega Shenron (su cinemática) y empieza la búsqueda: hay que conseguir las siete bolas (de 1 a 7
         estrellas, cada una una sola vez) mientras se sobrevive a Shenron, que te ronda de lejos (Sergio, en la tarjeta:
         «Te ronda y ataca suave»; desde el 13-12-2026 a mediodía, con ataques que pueden matar). Desde el 13-12-2026 por
-        la tarde (a petición, «Actualización de la fase 2»), sin enemigos normales: solo Shenron y jefes de verdad, uno
-        detrás de otro, con la vida ×10, más defensa y un daño que crece de forma exponencial (jefes). Cada bola sale de
+        la tarde (a petición, «Actualización de la fase 2»), sin enemigos normales: solo Shenron y jefes de verdad, con
+        la vida ×10, más defensa y un daño que crece de forma exponencial (jefes). Desde esa noche (a petición, con un
+        vídeo de referencia), muchos a la vez: sale uno cada 6-8 s por fuera de la pantalla y los anteriores se quedan,
+        cada uno con sus ataques y su ritmo, hasta un máximo que crece con la búsqueda. Cada bola sale de
         una oportunidad, una cada 3 minutos (a petición: «unos 3 min por bola»): guardianes dimensionales (el jefe que
         lucha guarda la bola) y cofres o eventos, uno y uno, y «Protege el artilugio» para la última. Qué bola da cada
         oportunidad, al azar. Cada oportunidad dura 45 s, hasta recoger su bola: si se acaba el tiempo, su bola vuelve a
@@ -53,9 +55,24 @@
     ultimo: 'artilugio',
     // Los jefes de la etapa 2 (13-12-2026 por la tarde, a petición: «el combate debe centrarse exclusivamente en
     // Shenron y en los jefes … no deben aparecer enemigos normales … bastantes enfrentamientos contra jefes … auténticos
-    // jefes del juego»). Uno detrás de otro: el primero a los `primero` s de empezar la búsqueda y, cuando cae uno, el
-    // siguiente a los `pausa` s (× k en la partida de prueba). Son los jefes del mapa de siempre (uno al azar de los que
-    // tienen hoja, con sus ataques), con:
+    // jefes del juego»; y esa noche, con un vídeo de referencia: «un enfrentamiento de supervivencia con múltiples jefes
+    // que van apareciendo progresivamente», «cuando aparece un jefe nuevo, los anteriores deben permanecer»).
+    //  - Aparición: el primero a los `primero` s de empezar la búsqueda y luego uno cada `cada` s (al azar entre los
+    //    dos; también en la partida de prueba), por fuera de la pantalla (a `fuera` px más allá de su borde), cada uno
+    //    por otro lado (lo más lejos posible de por donde salieron los últimos), y van a por ti. Los anteriores se quedan.
+    //  - Cuántos a la vez, como mucho: max.base + max.bola por cada bola conseguida + 1 cada max.cadaMin minutos de
+    //    búsqueda, hasta max.tope. Con el máximo, no sale ninguno más hasta que caiga uno (y entonces, a los `pausa` s
+    //    como pronto).
+    //  - Cada uno, uno distinto de los que ya están (si se puede), de los del mapa de siempre (los que tienen hoja). Sus
+    //    ataques: los suyos de las grietas (SS.JEFES_GRIETA.jefes) más los que le tocan según sus patrones del mapa
+    //    (deSusPatrones: p. ej. quien embestía, `dash`, lanza la línea que cruza), y su ritmo propio: entre un ataque y el
+    //    siguiente, ritmo s (uno al azar entre los dos, suyo para siempre) × (1 - ritmoBola por bola conseguida, hasta
+    //    ritmoMin), ±15 % cada vez. Cada ataque tiene además su recarga (cd en js/data/jefes-grieta.js). Cada uno va a lo
+    //    suyo: no esperan a los demás.
+    //  - lejos: la parte de ellos que pelea de lejos (se queda a entre lejosD px de ti); el resto se acerca hasta quedarse
+    //    a `cerca` px de tocarte. No se amontonan: se apartan entre ellos (separa: × la suma de sus radios), y el que
+    //    tapa al personaje se ve medio transparente. tam: su tamaño (× el de los jefes del mapa).
+    //  Y, como los de antes:
     //  - vida: × su vida normal en ese minuto (Sergio: «multiplicar por 10 la vida que tendría normalmente cada jefe»);
     //  - defensa: la parte del daño que le hacen que para (de 0 a 1; antes, los jefes no tenían ninguna): base al
     //    empezar la búsqueda, + min por cada minuto de búsqueda y + bola por cada bola conseguida, hasta max;
@@ -64,11 +81,17 @@
     //    exponencial, y cada jefe pega distinto según cuándo sale (y sigue creciendo mientras dura).
     //  Su defensa y su daño se rehacen cada `rehacer` s. Todo esto, solo en la búsqueda: sus fichas no cambian
     jefes: {
-      primero: 6, pausa: 8, vida: 10, rehacer: 1,
+      primero: 3, cada: [6, 8], fuera: 40, pausa: 2,
+      max: { base: 4, bola: 1, cadaMin: 3, tope: 10 },
+      ritmo: [1.1, 1.8], ritmoBola: 0.05, ritmoMin: 0.65,
+      lejos: 0.45, lejosD: [120, 190], cerca: 40, separa: 2, tam: 0.8,
+      deSusPatrones: { fan: 'abanico', beam: 'abanico', dash: 'linea', slam: 'zona', meteor: 'descargas', snakes: 'estela', teleport: 'estela', spiral: 'proyectil', ring: 'anillos', push: 'onda' },
+      vida: 10, rehacer: 1,
       defensa: { base: 0.35, min: 0.01, bola: 0.02, max: 0.6 },
       dano: { base: 1.25, min: 1.06, bola: 1.08, max: 8 },
     },
-    // Guardián dimensional: el jefe que está luchando (o el siguiente, si no hay ninguno) guarda la bola, con su aura
+    // Guardián dimensional: uno de los jefes que están luchando (el más cercano; o el siguiente, si no hay ninguno)
+    // guarda la bola, con su aura
     // morada. Para que la suelte, hay que derrotarlo antes de que se acabe el tiempo de la oportunidad (Sergio, en la
     // tarjeta del 13-12-2026: «Derrotarlo en 45 s», aunque con la vida ×10 casi nunca dé tiempo); si no, la bola vuelve a
     // esconderse y él sigue luchando como los demás
@@ -92,13 +115,13 @@
       // Protege el artilugio (antes, la grieta dimensional; a petición: «en el momento en el que aparece el artilugio
       // que hay que proteger, los enemigos van directamente a por él, pero solo pueden pegarle con ataques físicos … y no
       // sale ninguna grieta»; desde el 13-12-2026 por la tarde, sin enemigos normales: va a por él el jefe que está
-      // luchando, o el siguiente). El artilugio (el núcleo, imagen de Sergio: assets/pickups/bolas/nucleo.png, a `escala`
+      // luchando, o el siguiente; con varios a la vez, los `jefes` más cercanos a él). El artilugio (el núcleo, imagen de Sergio: assets/pickups/bolas/nucleo.png, a `escala`
       // px del juego por px de la imagen; r: su radio) aparece a dist px. El jefe va a por él y no a por ti, solo a golpes
       // (sin sus ataques a distancia): cada `cadaGolpe` s que lo tiene al lado, le quita `golpe` de su vida (vida). Para
       // apartarlo, pégale: cada vez que le quitas `empuje` de su vida (de la que tiene entera), sale despedido `retro` px
       // hacia atrás y se queda aturdido `aturde` s. Si aguanta hold s, suelta la bola; si se rompe, la bola vuelve a
       // esconderse
-      artilugio: { name: 'Protege el artilugio', dist: [220, 320], hold: 30, vida: 100, golpe: 9, cadaGolpe: 1.2, empuje: 0.025, retro: 110, aturde: 0.7, escala: 0.5, r: 22 },
+      artilugio: { name: 'Protege el artilugio', jefes: 1, dist: [220, 320], hold: 30, vida: 100, golpe: 9, cadaGolpe: 1.2, empuje: 0.025, retro: 110, aturde: 0.7, escala: 0.5, r: 22 },
       // Altar de invocación: aparece a dist px. Subido a él (dentro de su plataforma) se carga: hold s en total (Sergio:
       // «el jugador deberá permanecer en la zona durante 30 segundos»); fuera, se descarga `baja` veces más despacio.
       // Mientras, el jefe que está luchando te sigue atacando. Con la imagen de Sergio (assets/pickups/bolas/altar.png;
