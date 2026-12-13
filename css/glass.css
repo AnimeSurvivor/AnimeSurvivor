@@ -376,7 +376,10 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
 .dk-it:hover .dk-pic { transform: translateY(-2px); filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)) drop-shadow(0 0 7px rgba(39,161,153,.75)) brightness(1.08); }
 .dk-it[data-k="play"]:hover .dk-pic { filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)) drop-shadow(0 0 7px rgba(255,174,0,.7)) brightness(1.08); }
 .dk-it:active .dk-pic { transform: scale(.88); transition-duration: .1s; }
-.dk-it:focus-visible .dk-ic { box-shadow: 0 0 0 2px rgba(143,192,234,.65); }
+/* (con el teclado, el icono con el foco se ilumina igual que al pasar el ratón; sin el anillo de antes alrededor,
+   que con Pixel Glass salía como un cuadrado: 13-12-2026, Sergio, «sale esto. Quítalo») */
+.dk-it:focus-visible .dk-pic { transform: translateY(-2px); filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)) drop-shadow(0 0 7px rgba(39,161,153,.75)) brightness(1.08); }
+.dk-it[data-k="play"]:focus-visible .dk-pic { filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)) drop-shadow(0 0 7px rgba(255,174,0,.7)) brightness(1.08); }
 .dk-lb { display: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9px; font-weight: 800; line-height: 12px; letter-spacing: .02em; color: rgba(246,241,236,.72); transition: color .3s, opacity .3s; }
 .dk-it.on .dk-lb { color: var(--menu-ink); }
 .dk-it[data-k="play"].on .dk-lb { color: var(--play-ink); }

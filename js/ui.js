@@ -1122,7 +1122,9 @@
         el._its = [...box.querySelectorAll('.dk-it')];
         for (const b of el._its) {
           b._ic = b.querySelector('.dk-ic');
-          b.onclick = () => press(b.dataset.k);
+          // (con el ratón o el dedo, el botón no se queda con el foco: si no, al cerrar la pantalla con Esc, el navegador
+          // lo tomaba por foco de teclado y lo marcaba. Con el teclado, Intro o espacio, sí se queda: e.detail es 0)
+          b.onclick = (e) => { if (e.detail) b.blur(); press(b.dataset.k); };
           b.onpointerenter = (e) => { if (e.pointerType === 'mouse') tip(b); };
           b.onfocus = () => { if (b.matches(':focus-visible')) tip(b); };
           b.onblur = () => tip(null);
