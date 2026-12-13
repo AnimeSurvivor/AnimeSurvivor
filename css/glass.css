@@ -390,9 +390,13 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
 .dk-orb::before { content: ''; position: absolute; left: 22%; right: 22%; top: 7%; height: 30%; border-radius: 50%; background: linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,0)); pointer-events: none; }
 .dk-orb-ic { display: grid; place-items: center; will-change: transform, opacity; }
 /* (dentro del círculo, el icono de su opción, que casi lo llena; el de Jugar, que ya es un botón redondo, lo cubre
-   entero: el círculo naranja es él) */
+   entero: el círculo naranja es él. Su moneda ocupa el 94,5 % de su imagen (de 3 a 124 de 128 px): la imagen, un 7 % más
+   grande que el círculo, y con margen negativo del 3,5 % por cada lado, para que lo que ocupa sea justo el círculo y
+   quede centrada en él y en su muesca. Sin ese margen, al ser más grande que el círculo, se salía solo por la derecha y
+   por abajo, y se veía el borde del círculo naranja arriba a la izquierda: 13-12-2026, Sergio, «el círculo no está
+   centrado en su hueco») */
 .dk-orb-ic .dk-pic { width: calc(var(--dock-orb) * .76); height: calc(var(--dock-orb) * .76); filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
-.dk-orb-ic .dk-pic-play { width: calc(var(--dock-orb) + 2px); height: calc(var(--dock-orb) + 2px); filter: none; }
+.dk-orb-ic .dk-pic-play { width: calc(var(--dock-orb) * 1.07); height: calc(var(--dock-orb) * 1.07); margin: calc(var(--dock-orb) * -.035); filter: none; }
 /* al pulsar Jugar: una onda que sale del círculo */
 .dk-orb::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid var(--orb-ring); opacity: 0; pointer-events: none; }
 .dk-orb.beat::after { animation: dkBeat .7s var(--ease); }
