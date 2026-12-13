@@ -177,8 +177,12 @@
     reunion: { dur: 5.2, r: 46, despeja: 300, shenron: 95, cam: 70 },
     // Partida de prueba de la búsqueda (?bolas o #bolas en la dirección): empieza en el 30:00 con la cinemática de
     // Shenron; los tiempos entre oportunidades y entre jefes, × k (más seguidos; lo que dura cada oportunidad, no), y los
-    // jefes, con la vida y el daño del minuto min (no del 30). Se guarda como cualquier partida
-    prueba: { k: 0.3, min: 3 },
+    // jefes, con la vida y el daño del minuto min (no del 30). Se guarda como cualquier partida.
+    // build (13-12-2026, a petición: «solo para la prueba dame una build completa de 3 ataques y la pasiva de
+    // velocidad»): empieza con su Nexo entero, `ataques` técnicas de ataque de su personaje y la técnica pasiva `pasiva`
+    // (Impulso, la de velocidad de movimiento), todas al nivel máximo, y el Impulso con todas sus cargas (js/bolas.js →
+    // bqPruebaBuild). Solo en la partida de prueba: la normal empieza como siempre
+    prueba: { k: 0.3, min: 3, build: { ataques: 3, pasiva: 'impulso' } },
   };
   SS.PRUEBA_BOLAS = (() => { try { return /[?#&]bolas\b/i.test((location.search || '') + (location.hash || '')); } catch (e) { return false; } })();
 })();

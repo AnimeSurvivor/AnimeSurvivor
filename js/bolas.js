@@ -81,6 +81,30 @@
   G.bqOn = function () { return !!this.bq; };
   // la etapa en la que está la partida: 1 (hasta el minuto 30 y su cinemática), 2 (la búsqueda) o 3 (supervivencia infinita)
   G.bqFase = function () { return this.bq ? this.bq.fase : 1; };
+  // La build de la partida de prueba (?bolas; 13-12-2026, a petición: «solo para la prueba dame una build completa de 3
+  // ataques y la pasiva de velocidad»; SS.BUSQUEDA.prueba.build): tres técnicas de ataque de su personaje (las que ya
+  // tiene al empezar y, si le faltan, las primeras de las que le pueden salir en las cartas: su `pool` y las de su tipo,
+  // SS.charPool, sin las selladas) y la técnica pasiva Impulso, todas al nivel máximo, y el Impulso con todas sus cargas.
+  // Las devuelve, para que formen su Nexo entero desde el principio (js/game.js, al crear el personaje). Solo en la
+  // partida de prueba
+  G.bqPruebaBuild = function () {
+    const P = this.P, C = B.prueba && B.prueba.build; if (!C) return null;
+    const ok = (id) => SS.jutsuReady(id) && !SS.isTecPasiva(id) && !P.sealed.includes(id) && (!SS.jutsuFits || SS.jutsuFits(P.ch, id));
+    const ids = [];
+    for (const a of P.owned) if (ok(a.id) && !ids.includes(a.id)) ids.push(a.id);
+    for (const id of SS.charPool ? SS.charPool(this.cfg.charId) : []) if (ok(id) && !ids.includes(id)) ids.push(id);
+    const top = SS.JUTSU_MAX_LVL || 5;
+    const t = ids.slice(0, C.ataques || 3).map((id) => P.owned.find((a) => a.id === id) || { id, lvl: 1, t: rand(0.2, 0.8), st: {} });
+    for (const a of t) { a.lvl = top; if (a.t == null) a.t = rand(0.2, 0.8); }
+    if (C.pasiva && SS.TEC_PASIVAS && SS.TEC_PASIVAS[C.pasiva]) {
+      const lv = SS.TEC_PASIVA_MAX || 5;
+      t.push(P.owned.find((a) => a.id === C.pasiva) || { id: C.pasiva, lvl: lv, t: 0, st: {} });
+      Object.assign(t[t.length - 1], { lvl: lv, stk: SS.tecCap(lv), stT: 0, stOn: true });
+    }
+    // (las demás que tuviera al empezar, detrás, fuera del Nexo)
+    P.owned = t.concat(P.owned.filter((a) => !t.includes(a)));
+    return t.slice(0, SS.MAX_SLOTS);
+  };
   G.bqStart = function () {
     if (this.bq) return;
     const k = this.pruebaBolas ? B.prueba.k : 1, t0 = this.time;
@@ -218,7 +242,7 @@
   // siempre
   G.bqSuelta = function (op) {
     for (const e of this.jefesX) {
-      if (e.guard === op) { e.guard = null; e.col = e.col0 || e.col; }
+      if (e.guard === op) { e.guard = null; e.col = e.col0 || e.col; if (this.bq) this.bq.focoT = 0; }
       if (e.nuc && e.nuc.op === op) { e.nuc = null; e.act = null; }
     }
   };
@@ -546,7 +570,7 @@
       op.e = e; e.guard = op; e.col0 = e.col0 || e.col; e.col = B.guardian.color;
       this.addFx({ type: 'ring', x: e.x, y: e.y - e.body, r0: 10, r1: 90, c: B.guardian.color, w: 3, life: 0.7 });
       if (this.cfg.ui.riftIntro) this.cfg.ui.riftIntro({ name: 'Guardián dimensional', color: B.guardian.color }, e.B);
-      if (this.cfg.ui.bossBar) this.cfg.ui.bossBar(e);
+      this.jefeFoco = e; if (this.cfg.ui.bossBar) this.cfg.ui.bossBar(e); // (la barra de arriba, ya la suya: bqFoco)
     };
     const e = this.bqCercano(this.P.x, this.P.y, (f) => !f.nuc);
     if (e) { toma(e); SS.Audio && SS.Audio.sfx('warn'); } else this.bqJefeSale(undefined, undefined, toma);

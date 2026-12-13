@@ -1050,10 +1050,11 @@
       // Movimiento inicial o la de su ficha), en el hueco suelto (P.suelta); la del Segundo movimiento inicial o la de Mil
       // Técnicas, en reserva (t: null, nunca ha estado activa: al entrar, su recarga entera; ver nexoIn), para cambiarla
       // por la suelta o elegirla al ganar la primera grieta. En la partida de prueba del jefe final, que empieza en el
-      // minuto 30 sin pasar por las grietas, con un Nexo entero (y la quinta, si la tiene, suelta)
-      const P0 = this.P;
-      P0.nexos = this.prueba ? [{ t: P0.owned.slice(0, SS.MAX_SLOTS), cap: SS.MAX_SLOTS }] : [];
-      P0.nxA = this.prueba ? 0 : -1; P0.nxB = 0;
+      // minuto 30 sin pasar por las grietas, con un Nexo entero (y la quinta, si la tiene, suelta). En la de la búsqueda de
+      // las bolas (?bolas), también, con su build entera: tres ataques y el Impulso, al máximo (bqPruebaBuild, js/bolas.js)
+      const P0 = this.P, build = this.pruebaBolas && this.bqPruebaBuild ? this.bqPruebaBuild() : null;
+      P0.nexos = build && build.length ? [{ t: build, cap: SS.MAX_SLOTS }] : this.prueba ? [{ t: P0.owned.slice(0, SS.MAX_SLOTS), cap: SS.MAX_SLOTS }] : [];
+      P0.nxA = P0.nexos.length ? 0 : -1; P0.nxB = 0;
       P0.suelta = P0.owned.find((a) => !this.nexoIn_(a)) || null;
       this.nexoSync();
       for (const a of P0.owned) if (!P0.attacks.includes(a)) a.t = null;
