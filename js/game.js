@@ -1744,10 +1744,10 @@
       if (t < 2) return; // un respiro al empezar
       // (la partida de prueba del jefe final, sin enemigos normales; y desde el 09-12-2026, a petición, en la batalla final
       // tampoco: desde el minuto 30 solo está Shenron)
-      // (desde el 13-12-2026, con la búsqueda de las bolas de dragón, los enemigos vuelven tras la cinemática: bq; y en
-      // su etapa 3 ya no: solo está Shenron. bqSolo)
-      const bqSolo = this.bq && this.bq.fase === 3;
-      if (!this.prueba && (t < FINAL_T || (this.bq && !bqSolo))) this.spawnTick(dt);
+      // (con la búsqueda de las bolas de dragón, del 13-12-2026 a mediodía a esa tarde, los enemigos volvían tras la
+      // cinemática; desde entonces, a petición, «durante la segunda fase no deben aparecer enemigos normales»: solo
+      // Shenron y los jefes de la búsqueda, js/bolas.js; y en su etapa 3, solo Shenron)
+      if (!this.prueba && t < FINAL_T) this.spawnTick(dt);
       // grietas dimensionales: una cada 1:30, 2:00 o 2:30 al azar (RIFT_GAPS; la cuenta se para dentro de una grieta),
       // hasta el minuto 30 (la primera, justo al 1:30, 2:00 o 2:30 del reloj de la partida)
       if (t < FINAL_T) {
@@ -1757,9 +1757,8 @@
       // oleadas cada 2 minutos y jefes del mapa cada 3, hasta el minuto 30 (si una marca pasó dentro de una grieta, sale
       // al volver)
       this.surgeT = Math.max(0, this.surgeT - dt); this.waveWarnT = Math.max(0, this.waveWarnT - dt);
-      // (y con la búsqueda de las bolas de dragón, las oleadas siguen; los jefes del mapa, no: los únicos jefes son sus
-      // guardianes. En la etapa 3, ni oleadas ni jefes: solo Shenron)
-      if (t < FINAL_T || (this.bq && !bqSolo)) {
+      // (y en la búsqueda de las bolas de dragón, tampoco: ni oleadas ni jefes del mapa; sus jefes, los de js/bolas.js)
+      if (t < FINAL_T) {
         const wv = Math.floor(t / WAVES.every); if (wv > this.waveMark && this.foeTypes().length) { this.waveMark = wv; this.startWave(wv); } // (si los enemigos aún se preparan, en cuanto estén)
       }
       if (t < FINAL_T) {
@@ -2432,6 +2431,9 @@
       if (o.dot) e.dotT = this.time + 0.75; // (con daño continuo encima: las Trampas y el Círculo a distancia lo renuevan cada 0,5 s)
       let crit = false;
       if (!o.noCrit && Math.random() < S.crit) { dmg *= 1.5 + (S.critDmg || 0) + (this.pas && this.pas.critDmg ? this.pasCritDmg(tp) : 0); crit = true; } // (el crítico: ×1,5; más con el Destello Negro y la pasiva)
+      // (la defensa de los jefes de la etapa 2 de la búsqueda de las bolas de dragón: la parte del daño que paran, e.def;
+      // ver SS.BUSQUEDA.jefes. Ningún otro enemigo ni jefe la tiene)
+      if (e.def) dmg *= 1 - e.def;
       dmg = Math.max(1, dmg);
       // el escudo que le ha puesto un enemigo de escudo (FOE_ROL.escudo) se lleva el golpe antes que su vida; si se acaba,
       // se rompe. (Lo que se lleva el escudo cuenta como daño hecho, en los resultados y en las Pruebas de Dominio)
@@ -2942,6 +2944,7 @@
       e.at += dt; e.flash = Math.max(0, e.flash - dt);
       if (e.gj && this.gjBoss(e, dt)) return; // (los de las grietas: sus fases y transiciones, js/jefes-grieta.js)
       if (e.push) { const [px, py] = this.pushStep(e, dt); this.world.move(e, px, py); } // (la Arena Protectora de Gaara)
+      if (e.nuc && this.bqNucJefe(e, dt)) return; // (va a por el artilugio de la búsqueda de las bolas de dragón: js/bolas.js)
       // aturdido por la explosión de Potclean (potBoom): quieto, sin atacar (lo que estaba haciendo se corta)
       if (e.stunT > this.time) { e.act = null; e.dashT = 0; e.pat = null; if (e.an !== 'idle') { e.an = 'idle'; e.wt = 0; } this.world.collide(e); return; }
       if (e.phase === 1 && !e.gj && e.hp < e.hpMax * 0.5) { e.phase = 2; this.banner(e.B.name + ' se enfurece', '#ff5a5a', 1.4); this.addFx({ type: 'ring', x: e.x, y: e.y - e.body, r0: 10, r1: 90, c: '#ff3a3a', life: 0.5 }); }
@@ -3179,7 +3182,7 @@
         const all = R ? R.pats.filter((p) => p !== 'aliento' || qm >= R.aliento) : F3 ? Object.keys(F.from) : Object.keys(F.from).filter((p) => e.t >= F.from[p]), pool = all.length > 1 ? all.filter((p) => p !== e.last) : all;
         const pat = (e.last = pool[Math.floor(Math.random() * pool.length)]), a = e.set && e.set.anims.punch;
         e.act = { t: 0, pat, ht: a ? (a.hit || 0) / a.fps : 0, dur: a ? a.dur : 0.01, fired: false };
-        e.cd = R ? R.pace * rand(0.85, 1.15) : (F3 || e.t >= F.combo[0]) && Math.random() < F.combo[1] ? 0.35 : (F3 ? L3(F3.pace) : lerp(F.pace)) * rand(0.85, 1.15);
+        e.cd = R ? R.pace * (this.boss && this.boss.bqF2 && !this.boss.dead ? R.conJefe || 1 : 1) * rand(0.85, 1.15) : (F3 || e.t >= F.combo[0]) && Math.random() < F.combo[1] ? 0.35 : (F3 ? L3(F3.pace) : lerp(F.pace)) * rand(0.85, 1.15);
       }
       // la espiral de orbes (dura un rato)
       const s = e.spiral;
