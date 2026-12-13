@@ -305,6 +305,30 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
 #hero-stats .st b { font-size: 19px; font-weight: 900; line-height: 1.15; color: #fff; text-shadow: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #hero-stats .st > span { flex: none; max-width: 100%; font-size: 11px; font-weight: 700; line-height: 1.25; color: var(--muted); text-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #hero-stats.s-nolbl .st > span { font-size: 0; }
+/* (en escritorio, desde el 13-12-2026 por la tarde, a petición: primero «haz que el apartado de récords sea más
+   pequeño y súbelo un poco» y luego «haz lo de récords más grande y bájalo 2 píxeles»: a medio camino entre los dos
+   tamaños, algo más anchos que el marco (--rec-w 1,02; antes de esos cambios, 1,1, y entre medias, 0,94), y más pegados
+   a la tarjeta del personaje. --rec-k, el ancho de la columna (lo que mide fitDock para poner al lado el panel de las
+   pantallas), el de los récords, para que no se salgan de ella. --rec-lift: el alto que se le ha quitado a la columna,
+   que se le deja debajo como margen, para que el personaje se quede donde estaba y lo que sube sean los récords;
+   fitHeroNow, en js/ui.js, lo descuenta del hueco) */
+@media (min-width: 721px) and (min-height: 501px) {
+  /* (y la columna entera, tarjeta y récords, 5 px más arriba: 13-12-2026, Sergio, «sube la tarjeta de personaje y la
+     tarjeta de tus record 5 pixeles hacia arriba»; con top, sin mover nada más. Los récords, luego, 2 px más abajo) */
+  #side { --rec-k: 1.02; --rec-w: 1.02; --rec-lift: 19px; margin-bottom: var(--rec-lift); top: -5px; }
+  #hero { gap: 6px; }
+  #hero-stats { position: relative; top: 2px; width: calc(var(--hero-h, 440px) * var(--hero-ar) * var(--rec-w)); align-self: center; padding: 10px 11px 11px; }
+  #hero-stats .st-h { gap: 8px; margin: 2px 5px 8px; font-size: 13px; }
+  #hero-stats .st-h > .gi { width: 18px; height: 18px; }
+  #hero-stats .st-h .st-go { width: 15px; height: 15px; }
+  #hero-stats .st-grid { gap: 8px; }
+  #hero-stats .st { padding: 7px 4px 8px; }
+  #hero-stats .st .gi { width: 18px; height: 18px; margin-bottom: 2px; }
+  #hero-stats .st b { font-size: 18px; }
+  #hero-stats .st > span { font-size: 10.5px; }
+}
+/* (con la ventana baja, sus nombres un pelo más pequeños, para que sigan cabiendo en las casillas, más estrechas) */
+@media (min-width: 721px) and (min-height: 501px) and (max-height: 860px) { #hero-stats .st > span { font-size: 10px; } }
 /* pie: una línea pequeña abajo en el centro, bajo el dock */
 #legal { position: fixed; left: 50%; bottom: 9px; transform: translateX(-50%); width: max-content; max-width: min(1000px, calc(100vw - 48px)); text-align: center; font-size: 10px; line-height: 13px; color: rgba(238,232,224,.42); text-shadow: none; pointer-events: none; z-index: 1; }
 
@@ -376,7 +400,10 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
 .dk-it:hover .dk-pic { transform: translateY(-2px); filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)) drop-shadow(0 0 7px rgba(39,161,153,.75)) brightness(1.08); }
 .dk-it[data-k="play"]:hover .dk-pic { filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)) drop-shadow(0 0 7px rgba(255,174,0,.7)) brightness(1.08); }
 .dk-it:active .dk-pic { transform: scale(.88); transition-duration: .1s; }
-.dk-it:focus-visible .dk-ic { box-shadow: 0 0 0 2px rgba(143,192,234,.65); }
+/* (con el teclado, el icono con el foco se ilumina igual que al pasar el ratón; sin el anillo de antes alrededor,
+   que con Pixel Glass salía como un cuadrado: 13-12-2026, Sergio, «sale esto. Quítalo») */
+.dk-it:focus-visible .dk-pic { transform: translateY(-2px); filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)) drop-shadow(0 0 7px rgba(39,161,153,.75)) brightness(1.08); }
+.dk-it[data-k="play"]:focus-visible .dk-pic { filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)) drop-shadow(0 0 7px rgba(255,174,0,.7)) brightness(1.08); }
 .dk-lb { display: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9px; font-weight: 800; line-height: 12px; letter-spacing: .02em; color: rgba(246,241,236,.72); transition: color .3s, opacity .3s; }
 .dk-it.on .dk-lb { color: var(--menu-ink); }
 .dk-it[data-k="play"].on .dk-lb { color: var(--play-ink); }
@@ -415,14 +442,17 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
 .dk-orb::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid var(--orb-ring); opacity: 0; pointer-events: none; }
 .dk-orb.beat::after { animation: dkBeat .7s var(--ease); }
 @keyframes dkBeat { 0% { opacity: .95; transform: scale(1); } 100% { opacity: 0; transform: scale(1.75); } }
-/* la burbuja con el nombre y lo que hay (con ratón): encima del círculo, que va al icono que tiene el ratón; al pasar
-   de un icono a otro se desliza con él */
-.dk-tip { position: absolute; left: var(--tx, 50%); bottom: calc(100% + var(--dock-orb) * .55 + 8px); z-index: 3; padding: 8px 14px 9px; border-radius: 16px; text-align: center; white-space: nowrap; pointer-events: none;
+/* la burbuja con el nombre y lo que hay (con ratón): justo encima de la barra y, en el icono que tiene el círculo
+   (.orb), encima de este; al pasar de un icono a otro se desliza con él. (13-12-2026, Sergio: «hazlas un poco más
+   pequeñas y acércalas un poco más al dock para que no se sobrepongan por encima del panel Tus récords»; hasta
+   entonces, siempre a la altura de encima del círculo, que seguía al ratón, y con letra de 12 y 11 px) */
+.dk-tip { position: absolute; left: var(--tx, 50%); bottom: calc(100% + 6px); z-index: 3; padding: 6px 11px 7px; border-radius: 16px; text-align: center; white-space: nowrap; pointer-events: none;
   background: rgba(36,34,37,.8); border: 1px solid var(--gl-line); box-shadow: var(--gl-drop-s), var(--gl-hi); -webkit-backdrop-filter: var(--gl-blur-s); backdrop-filter: var(--gl-blur-s);
-  opacity: 0; transform: translate(-50%, 8px) scale(.94); transform-origin: 50% 100%; transition: opacity .2s, transform .35s var(--ease), left .45s var(--ease); }
+  opacity: 0; transform: translate(-50%, 8px) scale(.94); transform-origin: 50% 100%; transition: opacity .2s, transform .35s var(--ease), left .45s var(--ease), bottom .35s var(--ease); }
+.dk-tip.orb { bottom: calc(100% + var(--dock-orb) * .55 + 8px); }
 .dk-tip.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
-.dk-tip b { display: block; font-size: 12px; font-weight: 850; color: #fff; line-height: 1.2; }
-.dk-tip small { display: block; margin-top: 1px; font-size: 11px; color: var(--muted); line-height: 1.25; }
+.dk-tip b { display: block; font-size: 11px; font-weight: 850; color: #fff; line-height: 1.2; }
+.dk-tip small { display: block; margin-top: 1px; font-size: 10px; color: var(--muted); line-height: 1.25; }
 .dk-tip small .badge { display: none; }
 /* pantallas táctiles: sin burbuja; el nombre, bajo cada icono */
 @media (hover: none) {
@@ -925,6 +955,11 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
    (un portátil de 1366 × 768), algo menos; y en las bajas, menos aún y más cerca del borde */
 @media (max-height: 860px) and (min-width: 721px) { :root { --dock-h: 80px; --dock-orb: 60px; --dock-r: 35px; --dock-w: 880px; --dock-ic: 42px; --dock-px: 46px; } }
 @media (max-height: 700px) and (min-width: 721px) { :root { --dock-y: 30px; --dock-h: 66px; --dock-orb: 48px; --dock-r: 29px; --dock-w: 720px; --dock-ic: 36px; --dock-px: 34px; } #legal { bottom: 6px; } }
+/* (con la ventana baja, la burbuja del dock aún más pequeña y más pegada, para que quepa entre el dock y «Tus récords») */
+@media (max-height: 860px) and (min-width: 721px) {
+  .dk-tip { padding: 4px 9px 5px; } .dk-tip:not(.orb) { bottom: calc(100% + 3px); }
+  .dk-tip b { font-size: 10px; } .dk-tip small { margin-top: 0; font-size: 9.5px; line-height: 1.2; }
+}
 /* móvil: todo en una columna que se desliza (barra, protagonista, récords y pie) y el dock fijo abajo */
 @media (max-width: 720px) {
   :root { --dock-h: 62px; --dock-orb: 44px; --dock-r: 26px; --dock-y: 10px; --dock-w: 520px; --dock-ic: 36px; --dock-px: 18px; }
