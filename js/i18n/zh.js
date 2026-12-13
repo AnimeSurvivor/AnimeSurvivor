@@ -1188,7 +1188,7 @@ SS.I18N.add('zh', {
 "Dragón de Madera": "木龙",
 "Dragón del Mar": "海龙",
 "Duración": "持续时间",
-"Durante la búsqueda de las bolas de dragón ya no salen enemigos normales: solo Shenron y jefes, que llegan uno cada pocos segundos y se quedan, cada vez más a la vez, cada uno con sus ataques, con diez veces más vida, más defensa y un daño que crece cada vez más deprisa. Cada oportunidad dura 45 segundos, hasta recoger su bola: al guardián hay que derrotarlo a tiempo, y en el altar hay que aguantar 30 segundos encima. Si se acaba el tiempo, la bola vuelve a esconderse y saldrá en otra oportunidad.": "寻找龙珠期间不再出现普通敌人：只有神龙和首领。首领每隔几秒到来一个并留在场上，同时在场的越来越多，各有各的攻击，生命值是十倍，防御更高，造成的伤害也增长得越来越快。每次机会持续45秒，直到捡起龙珠为止：必须及时击败守护者，在祭坛上则要坚持站满30秒。时间一到，龙珠会再次藏起来，并在之后的机会中再出现。",
+"Durante la búsqueda de las bolas de dragón ya no salen enemigos normales: solo Shenron y jefes, que llegan uno cada pocos segundos y se quedan, cada vez más a la vez, cada uno con sus ataques, con ocho veces más vida, más defensa y un daño que crece cada vez más deprisa. Cada oportunidad dura 45 segundos, hasta recoger su bola: al guardián hay que derrotarlo a tiempo, y en el altar hay que aguantar 15 segundos encima. Si se acaba el tiempo, la bola vuelve a esconderse y saldrá en otra oportunidad.": "寻找龙珠期间不再出现普通敌人：只有神龙和首领。首领每隔几秒到来一个并留在场上，同时在场的越来越多，各有各的攻击，生命值是八倍，防御更高，造成的伤害也增长得越来越快。每次机会持续45秒，直到捡起龙珠为止：必须及时击败守护者，在祭坛上则要坚持站满15秒。时间一到，龙珠会再次藏起来，并在之后的机会中再出现。",
 "Eclipse": "日食",
 "Efectos": "音效",
 "Eficacia": "克制",

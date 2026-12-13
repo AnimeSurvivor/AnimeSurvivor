@@ -5,7 +5,7 @@
         estrellas, cada una una sola vez) mientras se sobrevive a Shenron, que te ronda de lejos (Sergio, en la tarjeta:
         «Te ronda y ataca suave»; desde el 13-12-2026 a mediodía, con ataques que pueden matar). Desde el 13-12-2026 por
         la tarde (a petición, «Actualización de la fase 2»), sin enemigos normales: solo Shenron y jefes de verdad, con
-        la vida ×10, más defensa y un daño que crece de forma exponencial (jefes). Desde esa noche (a petición, con un
+        la vida ×10 (×8 desde las 21:35 UTC), más defensa y un daño que crece de forma exponencial (jefes). Desde esa noche (a petición, con un
         vídeo de referencia), muchos a la vez: sale uno cada 6-8 s por fuera de la pantalla y los anteriores se quedan,
         cada uno con sus ataques y su ritmo, hasta un máximo que crece con la búsqueda. Cada bola sale de
         una oportunidad, una cada 3 minutos (a petición: «unos 3 min por bola»): guardianes dimensionales (el jefe que
@@ -73,12 +73,14 @@
     //    a `cerca` px de tocarte. No se amontonan: se apartan entre ellos (separa: × la suma de sus radios), y el que
     //    tapa al personaje se ve medio transparente. tam: su tamaño (× el de los jefes del mapa).
     //  Y, como los de antes:
-    //  - vida: × su vida normal en ese minuto (Sergio: «multiplicar por 10 la vida que tendría normalmente cada jefe»);
+    //  - vida: × su vida normal en ese minuto (Sergio: «multiplicar por 10 la vida que tendría normalmente cada jefe»;
+    //    desde las 21:35 UTC del 13-12-2026, «bájales un poco la vida»: ×8);
     //  - defensa: la parte del daño que le hacen que para (de 0 a 1; antes, los jefes no tenían ninguna): base al
     //    empezar la búsqueda, + min por cada minuto de búsqueda y + bola por cada bola conseguida, hasta max;
     //  - dano: × el daño normal de un jefe en el minuto en que empezó la búsqueda (desde ahí ya no crece con la curva de
     //    siempre, sino así): base × min^minutos de búsqueda × bola^bolas conseguidas, hasta max. Crece de forma
-    //    exponencial, y cada jefe pega distinto según cuándo sale (y sigue creciendo mientras dura).
+    //    exponencial, y cada jefe pega distinto según cuándo sale (y sigue creciendo mientras dura). (Desde las 21:35 UTC
+    //    del 13-12-2026, «aumenta el daño de los enemigos»: base 1,6 en vez de 1,25 y tope 10 en vez de 8, un 28 % más)
     //  Su defensa y su daño se rehacen cada `rehacer` s. Todo esto, solo en la búsqueda: sus fichas no cambian
     jefes: {
       primero: 3, cada: [6, 8], fuera: 40, pausa: 2,
@@ -86,14 +88,14 @@
       ritmo: [1.1, 1.8], ritmoBola: 0.05, ritmoMin: 0.65,
       lejos: 0.45, lejosD: [120, 190], cerca: 40, separa: 2, tam: 0.8,
       deSusPatrones: { fan: 'abanico', beam: 'abanico', dash: 'linea', slam: 'zona', meteor: 'descargas', snakes: 'estela', teleport: 'estela', spiral: 'proyectil', ring: 'anillos', push: 'onda' },
-      vida: 10, rehacer: 1,
+      vida: 8, rehacer: 1,
       defensa: { base: 0.35, min: 0.01, bola: 0.02, max: 0.6 },
-      dano: { base: 1.25, min: 1.06, bola: 1.08, max: 8 },
+      dano: { base: 1.6, min: 1.06, bola: 1.08, max: 10 },
     },
     // Guardián dimensional: uno de los jefes que están luchando (el más cercano; o el siguiente, si no hay ninguno)
     // guarda la bola, con su aura
     // morada. Para que la suelte, hay que derrotarlo antes de que se acabe el tiempo de la oportunidad (Sergio, en la
-    // tarjeta del 13-12-2026: «Derrotarlo en 45 s», aunque con la vida ×10 casi nunca dé tiempo); si no, la bola vuelve a
+    // tarjeta del 13-12-2026: «Derrotarlo en 45 s», aunque con tanta vida casi nunca dé tiempo); si no, la bola vuelve a
     // esconderse y él sigue luchando como los demás
     guardian: { color: '#b46aff' },
     // Cofre del dragón (exploración): aparece lejos (dist px), en una dirección al azar dentro de la arena. El HUD dice
@@ -123,7 +125,8 @@
       // esconderse
       artilugio: { name: 'Protege el artilugio', jefes: 1, dist: [220, 320], hold: 30, vida: 100, golpe: 9, cadaGolpe: 1.2, empuje: 0.025, retro: 110, aturde: 0.7, escala: 0.5, r: 22 },
       // Altar de invocación: aparece a dist px. Subido a él (dentro de su plataforma) se carga: hold s en total (Sergio:
-      // «el jugador deberá permanecer en la zona durante 30 segundos»); fuera, se descarga `baja` veces más despacio.
+      // «el jugador deberá permanecer en la zona durante 30 segundos»; desde las 21:35 UTC del 13-12-2026, «baja el tiempo
+      // del altar a 15 segundos»); fuera, se descarga `baja` veces más despacio.
       // Mientras, el jefe que está luchando te sigue atacando. Con la imagen de Sergio (assets/pickups/bolas/altar.png;
       // «intenta que sea un objeto físico, es decir que puedas subir y bajar por sus cuatro lados; también dale animación
       // a los cuatro fuegos que tiene alrededor»). img: su dibujo, medido en px de la imagen original
@@ -133,7 +136,7 @@
       // partes: lo alto (columnas y braseros), que tapa lo que pasa por detrás: y, su base; cajas, lo que ocupa; fuego,
       // dónde arde su fuego [x, y, tamaño]. Todo lo demás es suelo: se sube por cualquier lado
       altar: {
-        name: 'Altar de invocación', dist: [280, 420], hold: 30, baja: 0.5,
+        name: 'Altar de invocación', dist: [280, 420], hold: 15, baja: 0.5,
         img: { origen: [219, 43], paso: 4.8, k: 0.18, centro: [770, 462] },
         zona: [225, 145],
         solidos: [[552, 330, 72], [988, 330, 72], [393, 505, 58], [1142, 505, 58], [436, 838, 72], [1098, 838, 72]],

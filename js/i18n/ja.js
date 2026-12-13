@@ -1188,7 +1188,7 @@ SS.I18N.add('ja', {
 "Dragón de Madera": "木龍",
 "Dragón del Mar": "海竜",
 "Duración": "持続時間",
-"Durante la búsqueda de las bolas de dragón ya no salen enemigos normales: solo Shenron y jefes, que llegan uno cada pocos segundos y se quedan, cada vez más a la vez, cada uno con sus ataques, con diez veces más vida, más defensa y un daño que crece cada vez más deprisa. Cada oportunidad dura 45 segundos, hasta recoger su bola: al guardián hay que derrotarlo a tiempo, y en el altar hay que aguantar 30 segundos encima. Si se acaba el tiempo, la bola vuelve a esconderse y saldrá en otra oportunidad.": "ドラゴンボール探しの間は、もう通常の敵は出てこない：出るのは神龍とボスだけ。ボスは数秒ごとに現れてそのまま残り、同時にどんどん増えていく。それぞれが自分の攻撃を持ち、体力は10倍、防御力も高く、与えるダメージはどんどん速く増えていく。各チャンスはボールを拾うまでの45秒：守護者は時間内に倒し、祭壇では30秒間上にとどまる必要がある。時間切れになると、ボールはまた隠れて、別のチャンスで再び現れる。",
+"Durante la búsqueda de las bolas de dragón ya no salen enemigos normales: solo Shenron y jefes, que llegan uno cada pocos segundos y se quedan, cada vez más a la vez, cada uno con sus ataques, con ocho veces más vida, más defensa y un daño que crece cada vez más deprisa. Cada oportunidad dura 45 segundos, hasta recoger su bola: al guardián hay que derrotarlo a tiempo, y en el altar hay que aguantar 15 segundos encima. Si se acaba el tiempo, la bola vuelve a esconderse y saldrá en otra oportunidad.": "ドラゴンボール探しの間は、もう通常の敵は出てこない：出るのは神龍とボスだけ。ボスは数秒ごとに現れてそのまま残り、同時にどんどん増えていく。それぞれが自分の攻撃を持ち、体力は8倍、防御力も高く、与えるダメージはどんどん速く増えていく。各チャンスはボールを拾うまでの45秒：守護者は時間内に倒し、祭壇では15秒間上にとどまる必要がある。時間切れになると、ボールはまた隠れて、別のチャンスで再び現れる。",
 "Eclipse": "日食",
 "Efectos": "効果音",
 "Eficacia": "相性",

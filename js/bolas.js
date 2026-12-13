@@ -3,7 +3,7 @@
    - bqStart: al acabar la cinemática de Shenron (endCine), empieza la etapa 2 (this.bq.fase 2).
    - bqTick: cada paso de la partida, lleva los jefes (bqJefesTick: sin enemigos normales; jefes que van llegando, uno
      cada 6-8 s por fuera de la pantalla, y se quedan, varios a la vez (en this.jefesX de js/game.js), cada uno con sus
-     ataques (los de js/jefes-grieta.js) y su ritmo; con la vida ×10, defensa y un daño que crece de forma exponencial,
+     ataques (los de js/jefes-grieta.js) y su ritmo; con la vida ×8 (SS.BUSQUEDA.jefes.vida), defensa y un daño que crece de forma exponencial,
      bqJefeEscala), abre la siguiente oportunidad
      cuando le toca (una cada SS.BUSQUEDA.cada minutos, de una en una: guardián y evento, uno y uno, y «Protege el
      artilugio» para la última bola; bqNuevaOp) y lleva la que está en marcha. Cada una, al abrirse, se queda con una

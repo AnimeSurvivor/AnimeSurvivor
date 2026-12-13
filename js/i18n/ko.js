@@ -1188,7 +1188,7 @@ SS.I18N.add('ko', {
 "Dragón de Madera": "목룡",
 "Dragón del Mar": "해룡",
 "Duración": "지속 시간",
-"Durante la búsqueda de las bolas de dragón ya no salen enemigos normales: solo Shenron y jefes, que llegan uno cada pocos segundos y se quedan, cada vez más a la vez, cada uno con sus ataques, con diez veces más vida, más defensa y un daño que crece cada vez más deprisa. Cada oportunidad dura 45 segundos, hasta recoger su bola: al guardián hay que derrotarlo a tiempo, y en el altar hay que aguantar 30 segundos encima. Si se acaba el tiempo, la bola vuelve a esconderse y saldrá en otra oportunidad.": "드래곤볼을 찾는 동안에는 더 이상 일반 적이 나오지 않는다: 신룡과 보스만 나온다. 보스는 몇 초마다 하나씩 나와서 그대로 남고, 동시에 점점 많아진다. 각자 자신의 공격을 가지며, 체력은 10배, 방어력도 높고, 주는 피해는 점점 더 빠르게 커진다. 각 기회는 볼을 주울 때까지 45초: 수호자는 시간 안에 쓰러뜨려야 하고, 제단에서는 30초 동안 위에 버텨야 한다. 시간이 다 되면 볼은 다시 숨고, 다른 기회에 다시 나온다.",
+"Durante la búsqueda de las bolas de dragón ya no salen enemigos normales: solo Shenron y jefes, que llegan uno cada pocos segundos y se quedan, cada vez más a la vez, cada uno con sus ataques, con ocho veces más vida, más defensa y un daño que crece cada vez más deprisa. Cada oportunidad dura 45 segundos, hasta recoger su bola: al guardián hay que derrotarlo a tiempo, y en el altar hay que aguantar 15 segundos encima. Si se acaba el tiempo, la bola vuelve a esconderse y saldrá en otra oportunidad.": "드래곤볼을 찾는 동안에는 더 이상 일반 적이 나오지 않는다: 신룡과 보스만 나온다. 보스는 몇 초마다 하나씩 나와서 그대로 남고, 동시에 점점 많아진다. 각자 자신의 공격을 가지며, 체력은 8배, 방어력도 높고, 주는 피해는 점점 더 빠르게 커진다. 각 기회는 볼을 주울 때까지 45초: 수호자는 시간 안에 쓰러뜨려야 하고, 제단에서는 15초 동안 위에 버텨야 한다. 시간이 다 되면 볼은 다시 숨고, 다른 기회에 다시 나온다.",
 "Eclipse": "일식",
 "Efectos": "효과음",
 "Eficacia": "상성",
