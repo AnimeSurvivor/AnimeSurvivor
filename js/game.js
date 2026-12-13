@@ -736,7 +736,7 @@
       // la búsqueda (SS.PRUEBA_BOLAS, en js/data/bolas.js): como la de la batalla final, empieza ya en el minuto 30, con su
       // cinemática, pero con los enemigos de siempre (a la fuerza de los del minuto SS.BUSQUEDA.prueba.min: ver escMin) y
       // la búsqueda más deprisa. No en el Desafío semanal
-      this.bq = null; this.reunion = null;
+      this.bq = null; this.reunion = null; this.sh = []; // (sh: los ataques de Shenron en marcha, js/shenron.js)
       this.pruebaBolas = !R && !this.prueba && !!SS.PRUEBA_BOLAS && !!SS.BUSQUEDA;
       if (this.prueba || this.pruebaBolas) {
         this.time = FINAL_T; this.finalWarn = true; this.mark = Math.floor(FINAL_T / 300);
@@ -1932,7 +1932,7 @@
       if (e.stunT > this.time || e.bindT > this.time) { e.act = null; if (e.an !== 'idle') { e.an = 'idle'; e.at = 0; } return 1; }
       if (e.act) {
         const c = e.act; c.t += dt;
-        if (!c.hit && c.t >= c.ht) { c.hit = true; if (c.onHit) c.onHit(); else if (c.name === 'punch' && dn < FOE.reach + P.r + 6) this.hurtPlayer(e.dmg, e); }
+        if (!c.hit && c.t >= c.ht) { c.hit = true; if (c.onHit) c.onHit(); else if (c.name === 'punch' && dn < FOE.reach + P.r + 6) { if (e.nuc) this.bqNucGolpe(e); else this.hurtPlayer(e.dmg, e); } }
         if (c.t >= c.a.dur) e.act = null;
         return 1;
       }
@@ -1941,7 +1941,7 @@
       if (near && e.cd <= 0) {
         e.cd = rand(1.3, 1.9);
         if (A.punch) { e.act = { name: 'punch', a: A.punch, t: 0, ht: (A.punch.hit || 0) / A.punch.fps, hit: false }; e.at = 0; }
-        else this.hurtPlayer(e.dmg, e);
+        else if (e.nuc) this.bqNucGolpe(e); else this.hurtPlayer(e.dmg, e);
         return 1;
       }
       // su papel (escudo, cura, salto o rayo), cuando puede: ver rolAI
@@ -2177,7 +2177,14 @@
         if (e.dead) { e.deadT += dt; if (e.deadT > e.deadDur) this.enemies.splice(i, 1); continue; }
         e.at += dt;
         e.flash = Math.max(0, e.flash - dt);
-        const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
+        let dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
+        // (los que atacan el núcleo de la grieta dimensional de la búsqueda de las bolas de dragón, e.nuc: van a por él,
+        // hasta su borde, y no a por ti; ver js/bolas.js)
+        const N = e.nuc;
+        if (N) {
+          if (N.gone || N.roto || N.hecho) e.nuc = null;
+          else { dx = N.x - e.x; dy = N.y - e.y; const dn = Math.hypot(dx, dy) || 1, k = Math.max(1, dn - N.r) / dn; dx *= k; dy *= k; d = Math.max(1, dn - N.r); }
+        }
         // (saltando hacia ti, un enemigo de salto: lo lleva leapTick, por el aire, sin chocar ni apartarse)
         if (e.leap) { this.leapTick(e, dt); continue; }
         if (d > far && !e.boss) { const [nx, ny] = this.spawnPoint(); e.x = nx; e.y = ny; continue; }
@@ -2990,6 +2997,7 @@
     updateFinal(dt) {
       const e = this.finalBoss, P = this.P, F = FINAL_FIGHT;
       e.flash = Math.max(0, e.flash - dt); // (el destello de cada golpe que recibe)
+      if (this.sh && this.sh.length) this.shTick(dt); // (sus ataques de js/shenron.js que están en marcha)
       // (al acabar la cinemática se queda quieto CINE.wake s, mientras sale su nombre, antes de empezar)
       if (e.wake > 0) { e.wake -= dt; e.at += dt; return; }
       if (P.hp <= 0) return;
@@ -3101,6 +3109,9 @@
           break;
         }
         case 'espiral': e.spiral = { t: 1.4 + 0.8 * f, k: 0, a: aim, n: f >= 0.7 ? 3 : 2, sp: 85 + 30 * f, dmg: dm * 0.6 }; break;
+        // (y los cinco de js/shenron.js: la Onda del Dragón, el Rayo Celestial, Siete Esferas, el Relámpago Divino y el
+        // Torbellino del Dragón)
+        default: if (this.shPat) this.shPat(e, pat, f, dm, w);
       }
     }
     // Dibujo: su hoja (FINAL_SET) en la dirección en la que mira, con su sombra y un aura que late detrás (sus colores,
@@ -4026,6 +4037,7 @@
       this.drawHealGlow(ctx, cx, cy, vw, vh, na);
       // avisos en el suelo de los ataques del jefe
       for (const t of this.tele) this.drawTele(ctx, t, cx, cy);
+      if (this.sh && this.sh.length) this.shDrawSuelo(ctx, cx, cy); // (las ondas y los torbellinos de Shenron: js/shenron.js)
       // portal
       if (this.portal) {
         const p = this.portal;
@@ -4102,6 +4114,7 @@
       for (const q of this.eproj) this.drawEProj(ctx, q, cx, cy);
       for (const f of this.fx) if (!f.under && !f.ysort && !mine(f)) this.drawFx(ctx, f, cx, cy);
       if (this.bq) this.bqDrawAire(ctx, cx, cy); // (meteoritos, rayos de luz, la bola que sube al recogerla)
+      if (this.sh && this.sh.length) this.shDrawAire(ctx, cx, cy); // (los rayos, las esferas y los relámpagos de Shenron)
       if (this.reunion) this.bqDrawReunion(ctx, cx, cy); // (las siete bolas, juntándose)
       this.world.drawClouds(ctx, cx, cy, vw, vh, this.realTime);
       this.drawPlayerLight(ctx, cx, cy, vw, vh);
@@ -5259,7 +5272,7 @@
   SS.segDist = segDist;
   SS.FINAL_T = FINAL_T; SS.FINAL_BOSS = FINAL_BOSS;
   // (lo que usa la búsqueda de las bolas de dragón, js/bolas.js)
-  SS.GAME_KIT = { CHEST, VAULT, MAP_BOSS, FINAL_FIGHT, halo, glint, silOf, rimImg, hexA, look8, rand, clamp, ease, TAU };
+  SS.GAME_KIT = { CHEST, VAULT, MAP_BOSS, FINAL_FIGHT, FINAL_BOSS, halo, glint, silOf, rimImg, hexA, look8, rand, clamp, ease, TAU };
   // ---------- El mundo de la próxima partida, preparado de antemano (04-12-2026) ----------
   // Toda partida empieza en el primer terreno (SS.TERRAINS[0]), con el personaje en (0, 30) (initPlayer) y una semilla al
   // azar. En sus dos primeros fotogramas se generaban los sectores de alrededor y se pintaba el suelo de todos los que se

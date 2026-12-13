@@ -58,10 +58,15 @@
       // primeros) guarda la bola: al pisarlo (reach px), sale. Los demás, al pisarlos, sueltan algo de experiencia. Cerca
       // del bueno (brillo, a menos de `brillo` px) se ven chispas doradas. Dura `dur` s desde el primero
       meteoritos: { name: 'Lluvia de meteoritos', n: 9, cada: 1.4, dist: [140, 480], r: 30, warn: 1.4, dmg: 0.12, reach: 24, brillo: 150, dur: 100, xp: 12 },
-      // Grieta dimensional: se abre a dist px (el portal de las grietas); al acercarte (cerca px) escupe n enemigos
-      // especiales en `oleadas` tandas (cada `cada` s), con hp × su vida, que hay que derrotar. Hechos todos, la grieta se
-      // cierra y suelta la bola. Dura `dur` s
-      grieta: { name: 'Grieta dimensional', dist: [300, 460], cerca: 220, n: 14, oleadas: 4, cada: 5, hp: 2.5, dur: 120 },
+      // Grieta dimensional: se abre a dist px (el portal de las grietas) y, delante, el núcleo que la contiene (desde la
+      // noche del 13-12-2026, a petición: «en vez de que salgan enemigos de la grieta pon un objeto que haya que
+      // proteger»; su imagen, de Sergio: assets/pickups/bolas/nucleo.png, a `escala` px del juego por px de la imagen;
+      // r: su radio, hasta donde llegan los que lo atacan). Al acercarte (cerca px) empieza la defensa: cada `cada` s
+      // llegan de fuera (a lejos px del núcleo, por un lado) n[0] + n[1] × minuto enemigos, con hp × su vida, que van a
+      // por el núcleo y no a por ti; cada golpe le quita `golpe` de su vida (vida). Si aguanta hold s, la grieta se cierra
+      // y el núcleo suelta la bola; si se rompe, la bola se pierde. Dura `dur` s (si empiezas la defensa tarde, lo que
+      // haga falta para acabarla)
+      grieta: { name: 'Grieta dimensional', dist: [300, 460], cerca: 200, hold: 35, vida: 100, golpe: 4, cada: 4.5, n: [3, 0.08], lejos: [250, 320], hp: 1.5, escala: 0.5, r: 22, dur: 120 },
       // Altar de invocación: aparece a dist px; dentro de su círculo (r px) se carga (hold s en total; fuera, se
       // descarga `baja` veces más despacio). Mientras te quedas, cada `cada` s salen enemigos a su alrededor (n[0] +
       // n[1] × minuto). Dura `dur` s
@@ -69,9 +74,10 @@
     },
     // Shenron durante la búsqueda («Te ronda y ataca suave»): se queda a dist px rodeándote (más cerca por arriba y por
     // abajo: distY, como en su batalla), a spd × tu velocidad; si te acercas, se aparta. Ataca cada pace s (±15 %) con
-    // `pats` (de los de su batalla final), al nivel f que sube de 0 a fMax en fDur minutos (ver FINAL_FIGHT en
-    // js/game.js). Tocarle quita toque × tu vida máxima (no es mortal, como en la etapa 3)
-    ronda: { dist: 240, spd: 1.05, pace: 3.4, fMax: 0.35, fDur: 20, toque: 0.25, pats: ['orbes', 'lluvia', 'orbes', 'lluvia', 'aliento'], aliento: 8 },
+    // `pats` (de los de su batalla final, y desde la noche del 13-12-2026 los cinco nuevos de js/shenron.js), al nivel f
+    // que sube de 0 a fMax en fDur minutos (ver FINAL_FIGHT en js/game.js); el aliento, solo desde el minuto `aliento` de
+    // la búsqueda. Tocarle quita toque × tu vida máxima (no es mortal, como en la etapa 3)
+    ronda: { dist: 240, spd: 1.05, pace: 3.4, fMax: 0.35, fDur: 20, toque: 0.25, pats: ['orbes', 'lluvia', 'onda', 'rayo', 'esferas', 'relampago', 'torbellino', 'aliento'], aliento: 8 },
     // La reunión de las siete (al conseguir la séptima): la partida se para; las bolas salen del personaje, giran a su
     // alrededor y se juntan en un destello mientras Shenron ruge. dur s; r: el radio del corro (px); despeja: los
     // enemigos a menos de esos px salen despedidos hasta ahí; shenron: a cuántos px por encima del personaje se pone;

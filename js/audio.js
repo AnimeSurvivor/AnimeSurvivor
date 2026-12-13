@@ -207,6 +207,9 @@
     // a premio, ~1 s; distinto de las llaves y del Nexo); reunion, al reunir las siete (un zumbido que sube y un arpegio
     // largo de campanas, ~2 s; luego ruge Shenron)
     bola: (t) => { tone(N(84), t, 0.5, 'sine', 0.1, N(96)); [67, 71, 74, 79, 83, 86].forEach((n, i) => tone(N(n), t + 0.08 + i * 0.06, 0.6 - i * 0.04, 'triangle', 0.1)); tone(N(91), t + 0.5, 0.6, 'sine', 0.07); },
+    // (los ataques de Shenron, js/shenron.js: la Onda del Dragón, un golpe grave que se abre, y el Relámpago Divino, un trueno)
+    onda: (t) => { tone(70, t, 0.7, 'sine', 0.3, 160); noise(t, 0.5, 0.16, 500); tone(N(55), t + 0.02, 0.5, 'triangle', 0.06, N(67)); },
+    trueno: (t) => { noise(t, 0.09, 0.32, 5200, 'highpass'); noise(t + 0.03, 0.7, 0.22, 380); tone(55, t + 0.02, 0.5, 'sine', 0.22, 32); },
     reunion: (t) => { tone(110, t, 1.4, 'sine', 0.12, 880); [60, 64, 67, 72, 76, 79, 84, 88, 91].forEach((n, i) => tone(N(n), t + 0.3 + i * 0.12, 0.9, 'triangle', 0.09)); [72, 76, 79].forEach((n) => tone(N(n), t + 1.5, 1.2, 'square', 0.04)); },
     chestHit: (t) => { noise(t, 0.08, 0.16, 500, 'bandpass'); tone(180, t, 0.08, 'triangle', 0.08, 120); },
     warn: (t) => tone(520, t, 0.12, 'sine', 0.035, 760),

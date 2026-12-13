@@ -14,7 +14,8 @@
      el resto del botín (bqPick, bqPickHalo).
    - Lo que enseña el HUD (bqHud: lo que está en marcha, debajo del reloj) y lo que se guarda al terminar (bqResult).
    Los enemigos de los eventos llevan e.bq (su oportunidad): al caer, bqFoe. Los guardianes son jefes del mapa con
-   e.guard: al caer, bqJefe (desde killBoss). */
+   e.guard: al caer, bqJefe (desde killBoss). Los que atacan el núcleo de la grieta dimensional llevan además e.nuc (el
+   núcleo): van a por él y no a por ti (updateEnemies) y su golpe le da a él (foeAI → bqNucGolpe). */
 (function () {
   'use strict';
   const SS = window.SS, FX = SS.FX, K = SS.GAME_KIT, B = SS.BUSQUEDA;
@@ -23,6 +24,9 @@
   const G = SS.Game.prototype;
   const IMG = {};
   for (let n = 1; n <= 7; n++) { IMG[n] = new Image(); IMG[n].src = SS.bolaImg(n); }
+  // el núcleo de la grieta dimensional (tools/pack-bolas.py): su base, a NUC_Y de su alto
+  const NUC = new Image(); NUC.src = 'assets/pickups/bolas/nucleo.png';
+  const NUC_Y = 0.93, nucOk = () => NUC.complete && NUC.naturalWidth > 0;
   const bit = (n) => 1 << (n - 1);
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -101,6 +105,8 @@
       if (o.tipo === 'portal' && o.t >= o.life) o.gone = true;
       if (o.cierra && (o.closing = (o.closing || 0) + dt) >= RC) o.gone = true;
       if (o.frio && (o.ft = (o.ft || 0) + dt) >= 3) o.gone = true;
+      // (el núcleo, roto o ya hecho, se desvanece; el golpe que recibe lo hace brillar y temblar un momento)
+      if (o.tipo === 'nucleo') { o.flash = Math.max(0, (o.flash || 0) - dt); if ((o.roto || o.hecho) && (o.ft = (o.ft || 0) + dt) >= (o.roto ? 0.9 : 1.6)) o.gone = true; }
     }
     for (let i = Q.aire.length - 1; i >= 0; i--) { const a = Q.aire[i]; a.t += dt; if (a.t >= a.life) Q.aire.splice(i, 1); }
     Q.objs = Q.objs.filter((o) => !o.gone);
@@ -137,7 +143,7 @@
     if (Q.act === op) { Q.act = null; Q.hueco = this.time + B.hueco * Q.k; }
     if (Q.jefe === op) Q.jefe = null;
     if (op.n) { Q.est[op.n] = 'perdida'; Q.lost |= bit(op.n); }
-    for (const o of Q.objs) if (o.op === op && o.tipo !== 'crater' && !o.cierra) { o.gone = true; this.addFx({ type: 'smoke', x: o.x, y: o.y - 12, life: 0.6, size: 1.4 }); }
+    for (const o of Q.objs) if (o.op === op && o.tipo !== 'crater' && !o.cierra && !o.roto) { o.gone = true; this.addFx({ type: 'smoke', x: o.x, y: o.y - 12, life: 0.6, size: 1.4 }); }
     for (const o of Q.objs) if (o.op === op && o.tipo === 'crater') o.frio = true;
     this.banner(why || SS.bolaName(op.n) + ' perdida', '#ff6a6a', 2.4, grande());
     if (op.n && this.cfg.ui.bolaPop) this.cfg.ui.bolaPop(op.n, false, this);
@@ -146,7 +152,7 @@
     if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
   };
   // los enemigos de un evento que ya ha terminado siguen, como enemigos normales
-  G.bqFoesFree = function (op) { for (const e of this.enemies) if (e.bq === op) e.bq = null; };
+  G.bqFoesFree = function (op) { for (const e of this.enemies) if (e.bq === op) { e.bq = null; e.nuc = null; } };
   // un enemigo de un evento cae
   G.bqFoe = function (e) { const op = e.bq; e.bq = null; if (op && op.est === 'on') { op.vivos = Math.max(0, (op.vivos || 0) - 1); op.muertos = (op.muertos || 0) + 1; } };
   // recoge la bola de n estrellas: su animación (sube sobre el personaje), el aviso, el marcador y su sonido
@@ -168,7 +174,7 @@
       // proyectiles y los avisos del suelo desaparecen, y Shenron se coloca encima del personaje, de frente
       const P = this.P, e = this.finalBoss, R = B.reunion;
       this.reunion = { t: 0, roar: false };
-      P.act = null; this.eproj = [];
+      P.act = null; this.eproj = []; this.sh = [];
       this.tele = this.tele.filter((q) => q.type === 'timer' || q.type === 'spawnBoss');
       for (const f of this.enemies) {
         if (f.dead) continue;
@@ -345,10 +351,12 @@
         break;
       }
       case 'grieta': {
+        // (el núcleo, delante de la grieta: la grieta, un poco más al fondo, asoma por encima de él)
         const [x, y] = this.bqSpot(E.dist[0], E.dist[1]);
-        Q.objs.push({ tipo: 'grieta', x, y, t: 0, op });
-        op.x = x; op.y = y; op.ola = 0; op.next = 0;
-        pop('Grieta dimensional', nm + ' · Derrota a lo que salga de ella');
+        Q.objs.push({ tipo: 'nucleo', x, y, t: 0, op, vida: E.vida, r: E.r, alto: true });
+        Q.objs.push({ tipo: 'grieta', x, y: y - 30, t: 0, op });
+        op.x = x; op.y = y; op.next = 0;
+        pop('Grieta dimensional', nm + ' · Protege el núcleo');
         this.banner('¡Grieta dimensional!', '#ff4a6a', 2.2, true);
         SS.Audio && SS.Audio.sfx('rift');
         break;
@@ -365,8 +373,9 @@
     SS.Audio && SS.Audio.sfx('round');
     if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
   };
-  // enemigos de un evento: cnt de los que hay ahora, en (x, y) ± sp px (en corro, si ring), con hp × su vida
-  G.bqFoes = function (op, cnt, x, y, sp, hp, ring) {
+  // enemigos de un evento: cnt de los que hay ahora, en (x, y) ± sp px (en corro, si ring), con hp × su vida (y, si
+  // hay prep, prep(e) con cada uno)
+  G.bqFoes = function (op, cnt, x, y, sp, hp, ring, prep) {
     const ids = this.foeTypes(); if (!ids.length) return 0;
     const W = this.world; let made = 0;
     for (let i = 0; i < cnt; i++) {
@@ -380,6 +389,7 @@
       if (!e) continue;
       if (hp && hp !== 1) e.hp = e.hpMax = e.hpMax * hp;
       e.bq = op; e.dim = true; op.vivos++; made++;
+      if (prep) prep(e);
       this.addFx({ type: 'smoke', x: px, y: py - 10, life: 0.45, size: 0.9, tint: '#e2c8ff' });
     }
     return made;
@@ -438,18 +448,33 @@
         break;
       }
       case 'grieta': {
-        if (!op.activa && d < E.cerca) { op.activa = true; op.next = this.time; op.salidos = 0; this.banner('¡Algo sale de la grieta!', '#ff4a6a', 1.8); }
-        // (en E.oleadas tandas, una cada E.cada s, hasta que han salido E.n)
-        if (op.activa && op.salidos < E.n && this.time >= op.next) {
-          op.next = this.time + E.cada * Math.max(0.5, Q.k);
-          const m = this.bqFoes(op, Math.min(Math.ceil(E.n / E.oleadas), E.n - op.salidos), o.x, o.y, 40, E.hp, false);
-          op.salidos += m;
-          if (m) { this.addFx({ type: 'ring', x: o.x, y: o.y - 20, r0: 6, r1: 50, c: '#ff4a6a', w: 2, life: 0.5 }); SS.Audio && SS.Audio.sfx('breach'); }
-          else op.next = this.time + 0.5; // (si aún no hay enemigos preparados, lo vuelve a intentar enseguida)
+        // o: el núcleo. Al llegar, empieza la defensa (y, si llegas tarde, el evento dura lo que haga falta para acabarla)
+        if (!op.activa && d < E.cerca) {
+          op.activa = true; op.t2 = this.time; op.next = this.time + 1;
+          op.dur = Math.max(op.dur, this.time - op.t0 + E.hold + 3);
+          this.banner('¡Protege el núcleo!', '#ff8a3a', 1.8); SS.Audio && SS.Audio.sfx('warn');
         }
-        if (op.activa && op.salidos >= E.n && op.vivos <= 0) {
-          o.closing = 0; o.cierra = true;
-          this.bqWin(op, o.x, o.y + 6);
+        if (!op.activa) break;
+        // cada E.cada s, una tanda que llega de fuera, por un lado (dentro de la arena), a por el núcleo
+        if (this.time >= op.next) {
+          op.next = this.time + E.cada;
+          const W = this.world, n = Math.round(E.n[0] + E.n[1] * this.escMin());
+          let sx = o.x, sy = o.y;
+          for (let i = 0; i < 10; i++) {
+            const a = Math.random() * TAU, R = rand(E.lejos[0], E.lejos[1]);
+            sx = o.x + Math.cos(a) * R; sy = o.y + Math.sin(a) * R * 0.8;
+            if (!W.outside(sx, sy, 40) && !W.blocked(sx, sy, 20)) break;
+          }
+          const m = this.bqFoes(op, n, sx, sy, 36, E.hp, false, (e) => { e.nuc = o; e.skill = null; e.rol = null; });
+          if (!m) op.next = this.time + 0.5; // (si aún no hay enemigos preparados, lo vuelve a intentar enseguida)
+        }
+        // aguanta: la grieta se cierra y el núcleo suelta la bola
+        if (this.time - op.t2 >= E.hold) {
+          o.hecho = true; o.ft = 0;
+          const gr = Q.objs.find((x) => x.op === op && x.tipo === 'grieta');
+          if (gr) { gr.closing = 0; gr.cierra = true; }
+          for (let i = 0; i < 2; i++) this.addFx({ type: 'ring', x: o.x, y: o.y - 30, r0: 8 + i * 10, r1: 60 + i * 30, c: i ? '#ffe08a' : '#ff9a2a', w: 3 - i, life: 0.6 + i * 0.2 });
+          this.bqWin(op, o.x, o.y - 8);
           return;
         }
         break;
@@ -471,9 +496,9 @@
         break;
       }
     }
-    if (left <= 30 && !op.avisado) { op.avisado = true; this.banner('¡Quedan 30 s! · ' + opName(op), '#ff8a6a', 1.8); }
+    if (left <= 30 && !op.avisado && !op.activa) { op.avisado = true; this.banner('¡Quedan 30 s! · ' + opName(op), '#ff8a6a', 1.8); }
     if (left <= 0) {
-      if (o && op.tipo === 'grieta') { o.closing = 0; o.cierra = true; }
+      if (op.tipo === 'grieta') { const gr = Q.objs.find((x) => x.op === op && x.tipo === 'grieta'); if (gr) { gr.closing = 0; gr.cierra = true; } }
       this.bqFail(op, '¡Se acabó el tiempo!');
     }
   };
@@ -485,6 +510,30 @@
     SS.Audio && SS.Audio.sfx('chestHit');
     this.bqWin(o.op, o.x, o.y - 8);
     this.tele.push({ type: 'timer', t: 0.35, tMax: 0, onEnd: () => { o.gone = true; this.addFx({ type: 'smoke', x: o.x, y: o.y - 14, life: 0.5, size: 1.3 }); } });
+  };
+  // lo que le queda a la oportunidad op (s): en la grieta, mientras defiendes el núcleo, lo que falta para aguantar
+  G.bqLeft = function (op) {
+    if (op.tipo === 'grieta' && op.activa) return op.t2 + B.eventos.grieta.hold - this.time;
+    return (op.tipo === 'meteoritos' ? op.t1 : op.t0) + op.dur - this.time;
+  };
+  // un enemigo golpea el núcleo de la grieta (foeAI, con e.nuc): pierde vida, brilla y tiembla, saltan chispas y, si se
+  // rompe, la bola se pierde
+  G.bqNucGolpe = function (e) {
+    const o = e.nuc, op = o && o.op, E = B.eventos.grieta;
+    if (!o || o.roto || o.hecho || o.gone || !op || op.est !== 'on') return;
+    o.vida = Math.max(0, o.vida - E.golpe); o.flash = 0.14;
+    const a = Math.atan2(e.y - o.y, e.x - o.x), hx = o.x + Math.cos(a) * 14, hy = o.y - 16 + Math.sin(a) * 6;
+    this.addFx({ type: 'ring', x: hx, y: hy, r0: 2, r1: 14, c: '#ffb04a', w: 2, life: 0.25 });
+    if (this.time - (o.snd || 0) > 0.35) { o.snd = this.time; SS.Audio && SS.Audio.sfx('chestHit'); }
+    if (o.vida > 0) return;
+    o.roto = true; o.ft = 0;
+    for (let i = 0; i < 2; i++) this.addFx({ type: 'ring', x: o.x, y: o.y - 24, r0: 6 + i * 8, r1: 56 + i * 26, c: i ? '#ff5a2a' : '#ffb04a', w: 3 - i, life: 0.5 + i * 0.2 });
+    for (let i = 0; i < 3; i++) this.addFx({ type: 'smoke', x: o.x + (i - 1) * 16, y: o.y - 14 - (i % 2) * 16, life: 0.6, size: 0.9, tint: '#a8949c' });
+    this.cam.shake = Math.max(this.cam.shake, 8);
+    SS.Audio && SS.Audio.sfx('boom');
+    const gr = this.bq.objs.find((x) => x.op === op && x.tipo === 'grieta');
+    if (gr) { gr.closing = 0; gr.cierra = true; }
+    this.bqFail(op, '¡El núcleo se ha roto!');
   };
   // la señal de lo que hay que encontrar (el cofre del dragón o el meteorito bueno): 0 (nada que buscar), 1 débil,
   // 2 media o 3 fuerte, según lo cerca que esté
@@ -506,10 +555,10 @@
     if (J) { const l = this.bqGuardLeft(J); out.push({ t: 'Guardián dimensional' + (l !== null ? ' · ' + mmss(l) : ''), c: B.guardian.color }); }
     const op = Q.act;
     if (op && op.est === 'on') {
-      const E = op.tipo === 'cofre' ? B.cofre : B.eventos[op.tipo], left = (op.tipo === 'meteoritos' ? op.t1 : op.t0) + op.dur - this.time, s = this.bqSenal();
+      const E = op.tipo === 'cofre' ? B.cofre : B.eventos[op.tipo], left = this.bqLeft(op), s = this.bqSenal();
       let mid = '';
       if (op.tipo === 'cofreDim') mid = op.guardas ? (op.vivos > 0 ? (op.vivos === 1 ? 'Queda 1 guarda' : 'Quedan ' + op.vivos + ' guardas') : 'Sello roto') : 'Ve hasta el cofre';
-      else if (op.tipo === 'grieta') mid = op.activa ? op.muertos + '/' + E.n : 'Ve hasta la grieta';
+      else if (op.tipo === 'grieta') { const o = Q.objs.find((x) => x.op === op && x.tipo === 'nucleo'); mid = op.activa && o ? 'Núcleo ' + Math.ceil((o.vida / E.vida) * 100) + ' %' : 'Ve hasta la grieta'; }
       else if (op.tipo === 'altar') mid = Math.floor((op.prog / E.hold) * 100) + ' %';
       else if (s) mid = SEN[s];
       out.push({ t: opName(op) + (mid ? ' · ' + mid : '') + ' · ' + mmss(left), c: op.tipo === 'grieta' ? '#ff6a7a' : op.tipo === 'cofreDim' ? '#d3a2ff' : B.color, s });
@@ -560,6 +609,17 @@
       } else if (o.tipo === 'cofreDim') {
         runas(ctx, X, Y + 2, 34, 15, rt, B.guardian.color, o.sello ? 0.9 : 0.5);
         ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(X, Y, 22, 6, 0, 0, TAU); ctx.fill();
+      } else if (o.tipo === 'nucleo') {
+        // su sombra y, mientras lo defiendes, un círculo naranja que se va llenando con lo que lleva aguantado
+        const E = B.eventos.grieta, op = o.op, fd = o.roto || o.hecho ? Math.max(0, 1 - (o.ft || 0) / (o.roto ? 0.9 : 1.6)) : 1;
+        ctx.save(); ctx.globalAlpha = fd;
+        ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(X, Y + 1, 30, 8, 0, 0, TAU); ctx.fill();
+        if (op.activa && !o.roto && !o.hecho) {
+          const k = clamp((this.time - op.t2) / E.hold, 0, 1);
+          ctx.globalAlpha = 0.14 + 0.06 * Math.sin(rt * 4); ctx.fillStyle = '#ff9a2a'; ctx.beginPath(); ctx.ellipse(X, Y, 44, 18, 0, 0, TAU); ctx.fill();
+          ctx.globalAlpha = 1; arco(ctx, X, Y, 46, k, '#ffd27a', 20);
+        }
+        ctx.restore();
       } else if (o.tipo === 'cofre') {
         ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(X, Y, 17, 5, 0, 0, TAU); ctx.fill();
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 + 0.15 * Math.sin(rt * 3); ctx.drawImage(bolaHalo(), X - 30, Y - 16, 60, 30); ctx.restore();
@@ -604,6 +664,34 @@
         for (let i = 0; i < 2; i++) { const g = (rt * 0.7 + i * 0.5) % 1; if (g < 0.3) glint(ctx, Math.round(X - 18 + i * 30), Math.round(Y - 38 + i * 12), Math.sin((g / 0.3) * Math.PI), 2); }
       }
       if (u > 0 && op < 0) arco(ctx, X, Y - s * 0.4, 18, u, o.tipo === 'cofre' ? '#ffe08a' : '#e2c8ff');
+    } else if (o.tipo === 'nucleo') {
+      // el núcleo: su imagen (tools/pack-bolas.py) con su resplandor naranja que late (más fuerte mientras lo defiendes);
+      // al recibir un golpe, un destello blanco y un temblor; roto, se oscurece y se hunde; hecho, se desvanece en luz.
+      // Encima, su barra de vida
+      if (!nucOk()) return;
+      const E = B.eventos.grieta, op = o.op, w = NUC.naturalWidth * E.escala, h = NUC.naturalHeight * E.escala;
+      const fd = o.roto || o.hecho ? Math.max(0, 1 - (o.ft || 0) / (o.roto ? 0.9 : 1.6)) : 1, fl = (o.flash || 0) / 0.14;
+      const sx = fl > 0 ? Math.sin(rt * 90) * 1.6 * fl : 0, sink = o.roto ? (o.ft || 0) * 10 : 0;
+      const dx = X - w / 2 + sx, dy = Y - h * NUC_Y + sink;
+      ctx.save(); ctx.imageSmoothingEnabled = true;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = fd * (o.hecho ? 0.9 : (op.activa ? 0.5 : 0.32) + 0.14 * Math.sin(rt * (op.activa ? 6 : 3)));
+      ctx.drawImage(bolaHalo(), X - w * 0.6, Y - h * 0.82, w * 1.2, h * 0.9);
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = fd;
+      ctx.drawImage(NUC, dx, dy, w, h);
+      if (fl > 0) { ctx.globalAlpha = 0.32 * fl * fd; ctx.drawImage(K.silOf(NUC, '#ffffff'), dx, dy, w, h); }
+      if (o.roto) { ctx.globalAlpha = 0.55 * fd; ctx.drawImage(K.silOf(NUC, '#1a1418'), dx, dy, w, h); }
+      if (o.hecho) { ctx.globalAlpha = 0.7 * Math.min(1, (o.ft || 0) * 2) * fd; ctx.drawImage(K.silOf(NUC, '#ffe8a8'), dx, dy, w, h); }
+      ctx.restore();
+      // (chispas que suben del cristal mientras aguanta)
+      if (!o.roto && !o.hecho) for (let i = 0; i < 3; i++) { const u = (rt * 0.8 + i / 3) % 1; glint(ctx, Math.round(X + Math.sin(i * 2.3 + rt * 1.3) * 12), Math.round(Y - h * 0.45 - u * 30), Math.sin(u * Math.PI) * (op.activa ? 1 : 0.6), 2); }
+      if (op.activa && !o.roto && !o.hecho) {
+        const bw = 44, bx = Math.round(X - bw / 2), by = Math.round(dy - 8), k = o.vida / E.vida;
+        ctx.fillStyle = '#120818'; ctx.fillRect(bx - 1, by - 1, bw + 2, 6);
+        ctx.fillStyle = '#3a2a30'; ctx.fillRect(bx, by, bw, 4);
+        ctx.fillStyle = k > 0.5 ? '#ffb02a' : k > 0.25 ? '#ff7a2a' : '#ff3a3a'; ctx.fillRect(bx, by, Math.round(bw * k), 4);
+        ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(bx, by, Math.round(bw * k), 1);
+      }
     } else if (o.tipo === 'altar') {
       // el altar: un pedestal de piedra con la bola que se juega flotando encima, cada vez más nítida
       const E = B.eventos.altar, k = clamp((o.op.prog || 0) / E.hold, 0, 1);
@@ -662,11 +750,11 @@
     const op = Q.act;
     for (const p of this.picks) if (p.type === 'bola' && !p.mag) this.drawArrow(ctx, p.x, p.y, B.color, cx, cy, null, true);
     if (!op || op.est !== 'on') return;
-    const left = Math.ceil((op.tipo === 'meteoritos' ? op.t1 : op.t0) + op.dur - this.time) + 's';
+    const left = Math.ceil(this.bqLeft(op)) + 's';
     for (const o of Q.objs) {
-      if (o.op !== op || o.gone || o.tipo === 'crater') continue;
+      if (o.op !== op || o.gone || o.tipo === 'crater' || o.tipo === 'grieta' || o.roto || o.hecho) continue; // (la de la grieta, en su núcleo)
       if (o.tipo === 'cofre' && Math.hypot(this.P.x - o.x, this.P.y - o.y) > B.cofre.ver) continue;
-      this.drawArrow(ctx, o.x, o.y - 16, o.tipo === 'grieta' ? '#ff4a6a' : o.tipo === 'cofreDim' ? B.guardian.color : B.color, cx, cy, left, false);
+      this.drawArrow(ctx, o.x, o.y - 16, o.tipo === 'nucleo' ? '#ff8a3a' : o.tipo === 'cofreDim' ? B.guardian.color : B.color, cx, cy, left, false);
     }
   };
   // una bola en el suelo (pick 'bola'): su halo (drawPicks ya suma luz) y su dibujo, que sube y baja, con su sombra
