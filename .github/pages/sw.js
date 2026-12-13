@@ -21,8 +21,8 @@ self.addEventListener('fetch', (e) => {
   try { ruta = decodeURIComponent(rel); } catch (_) { /* se queda tal cual */ }
   if (ruta === '' || ruta.endsWith('/')) ruta += 'index.html';
 
-  if (PROPIOS.has(ruta)) {
-    // del PR: se revalida siempre, para ver enseguida cada cambio que se sube al PR
+  if (PROPIOS.has(ruta) || ruta.startsWith('__')) {
+    // del PR (o de la vista previa, como __sin-sw.html): se revalida siempre, para ver enseguida cada cambio del PR
     e.respondWith(fetch(req, { cache: 'no-cache' }));
     return;
   }
