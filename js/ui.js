@@ -536,6 +536,7 @@
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
     { ic: 'i_skull', t: 'Los jefes de las grietas luchan en tres fases', p: 'Los jefes de las grietas dimensionales tienen ahora tres fases, con la barra de vida partida en tres. Al vaciar un tramo, el jefe vuelve al centro, se hace invulnerable 2 segundos mientras carga y lanza un ataque especial que cubre casi toda la arena: una explosión dimensional, un barrido de rayos o una lluvia de meteoritos. Solo el escenario te protege: escóndete detrás de una roca, un árbol o un muro, o de los pilares de piedra que salen del suelo. Cada jefe tiene sus propios ataques, todos del color de su tipo, y en cada fase ataca más a menudo.' },
+    { img: 'assets/pickups/bolas/bola-4.png', t: 'Nueva etapa: la búsqueda de las bolas de dragón', p: 'Al llegar al minuto 30, Shenron ya no acaba la partida: te ronda de lejos mientras buscas las siete bolas de dragón, y sus ataques pueden matarte, con cinco nuevos: la Onda del Dragón, el Rayo Celestial, Siete Esferas, el Relámpago Divino y el Torbellino del Dragón. Sale una oportunidad cada 3 minutos, y cada bola tiene una sola: tres guardianes dimensionales, el cofre del dragón escondido por el mapa, el altar de invocación, el cofre dimensional o la lluvia de meteoritos y, siempre la última, Protege el artilugio. Si fallas una, esa bola se pierde para siempre. Al acabar, vuelves al centro de un mapa pequeño y redondo: sin más enemigos, Shenron va a por todas y te debilita cada poco. En los Récords, las bolas cuentan antes que el tiempo.' },
     { ic: 'i_objeto', t: 'Los objetos que llevas dependen de la dificultad', p: 'Cuántos objetos puedes llevar a la vez en la partida depende ahora de la dificultad: 1 en Normal, hasta 2 en Difícil y hasta 3 en Pesadilla. El segundo y el tercer hueco siguen saliendo de las mejoras Segundo objeto y Tercer objeto del Entrenamiento: en Difícil necesitas el Segundo objeto, y en Pesadilla, los dos.' },
     { ic: 'i_objeto', t: 'Habilidades especiales en cofres y jefes', p: 'Los cofres, los cofres malditos y los jefes que salen en el mapa tienen ahora un 30 % de probabilidad de soltar una habilidad especial. Cae al suelo con un halo de su color y, si queda fuera de la pantalla, una flecha en el borde te indica dónde está. Al recogerla, se queda en un hueco libre o puedes cambiarla por una de las tuyas. Los jefes de las grietas te siguen dando una siempre.' },
     { ic: 'i_nexo', t: 'Nexo o técnicas de fuera, y teclas 1, 2, 3…', p: 'Ya no es obligatorio usar el Nexo: usas un Nexo entero o una técnica de fuera de tus Nexos, pero nunca juntos. Elige qué usar tocándolo en la barra de abajo o con las teclas 1, 2, 3… (cada cosa lleva su número). Puedes conseguir hasta 12 técnicas por partida. Arriba a la izquierda ya solo salen las técnicas pasivas. La Ayuda de Nero aleja la cámara un 50 % (antes, un 75 %).' },
@@ -2947,8 +2948,11 @@
   };
   const RK_COLS = [
     { k: 'kills', other: 'time', title: 'Enemigos derrotados', icon: 'i_skull', val: (r) => fmt(r.kills), sub: (r) => 'Nv. ' + r.lvl + ' · ' + clock(r.time), of: 'de enemigos derrotados' },
-    { k: 'time', other: 'kills', title: 'Tiempo aguantado', icon: 'i_clock', val: (r) => clock(r.time), sub: (r) => 'Nv. ' + r.lvl + ' · ' + fmt(r.kills) + ' derrotados', of: 'de tiempo aguantado' },
+    // (desde el 13-12-2026, primero las que más bolas de dragón consiguieron y, entre las que tienen las mismas, las de
+    // más tiempo: Sergio, «las bolas del dragón prevalecerán». Cada fila, con sus bolas si llegó a la búsqueda)
+    { k: 'time', other: 'kills', bolas: true, title: 'Tiempo aguantado', icon: 'i_clock', val: (r) => clock(r.time), sub: (r) => 'Nv. ' + r.lvl + ' · ' + fmt(r.kills) + ' derrotados', of: 'de tiempo aguantado' },
   ];
+  const rkBolas = (r) => (SS.runBolas ? SS.runBolas(r) : 0);
   // desde cuándo cuenta el periodo p (hora local)
   function rkSince(p) {
     const t = new Date(); t.setHours(0, 0, 0, 0);
@@ -2966,14 +2970,14 @@
     const pool = runs.filter((r) => r.at >= since && reto(r) && (rkF.who === 'all' || r.player === me) && (!q || norm(SS.CHARS[r.char].name).includes(q) || norm(SS.CHARS[r.char].short).includes(q)));
     const multi = new Set(pool.map((r) => r.player)).size > 1; // (resaltar las tuyas solo tiene sentido si hay de otros)
     return RK_COLS.map((C) => {
-      const list = pool.filter((r) => r[C.k] > 0).sort((a, b) => b[C.k] - a[C.k] || b[C.other] - a[C.other] || a.at - b.at);
+      const list = pool.filter((r) => r[C.k] > 0).sort((a, b) => (C.bolas ? rkBolas(b) - rkBolas(a) : 0) || b[C.k] - a[C.k] || b[C.other] - a[C.other] || a.at - b.at);
       const rows = list.slice(0, RK_TOP).map((r, i) => {
         const ch = SS.CHARS[r.char], pos = i + 1, mine = multi && r.player === me;
         const tip = `${r.player} · ${ch.name} · ${new Date(r.at).toLocaleDateString('es-ES')}${r.win ? ' · llegó al minuto 30' : ''}`;
         return `<li class="rk-row${pos <= 3 ? ' p' + pos : ''}${mine ? ' me' : ''}" title="${esc(tip)}">
           <span class="rk-pos">${pos <= 3 ? ic('i_trophy') : ''}<b>${pos}</b></span>
           <span class="rk-av rar${ch.rarity}">${hasPortrait(r.char) ? `<canvas class="rk-face" data-face="${r.char}"></canvas>` : noArt()}</span>
-          <span class="rk-who"><span class="rk-l1"><b class="rk-nm">${esc(r.player)}</b><span class="rk-ch">${ch.short}</span></span><small>${C.sub(r)}</small></span>
+          <span class="rk-who"><span class="rk-l1"><b class="rk-nm">${esc(r.player)}</b><span class="rk-ch">${ch.short}</span></span><small>${C.sub(r)}</small>${C.bolas && r.bo !== undefined ? UI.bolasFila({ ok: r.bo, lost: r.bl || 0 }, 'xs') : ''}</span>
           <span class="rk-val">${C.val(r)}</span></li>`;
       }).join('');
       const at = list.findIndex((r) => r.player === me);
@@ -3482,6 +3486,7 @@
     clearTimeout(nxNewT); nxNew = []; nxRes = null; nxTold = false; nxTold2 = false; nxHint(''); const np = $('#nexo-pop'); if (np) { np.classList.remove('show', 'gone'); np.innerHTML = ''; }
     if (SS.NEXO && SS.img) SS.img(SS.NEXO.fragmento.img);
     UI.bossBar(null); // por si la partida anterior terminó con un jefe en pantalla
+    UI.bolas(null); // (y el marcador de las bolas de dragón, hasta que empiece su búsqueda)
     if (game) game.destroy();
     // el objeto con el que empieza (Objeto inicial del Entrenamiento, 10-12-2026): si lleva uno elegido y le queda, se
     // gasta ya, al empezar (también al «Jugar otra vez»)
@@ -3627,7 +3632,9 @@
     }
     // (mientras no se puede volver a cambiar la suelta o de Nexo, las otras técnicas y los otros Nexos, más apagados: .nx-cd)
     if (nxRes && G.nexoWait) { const cd = G.nexoWait() > 0; if (nxRes._cd !== cd) { nxRes._cd = cd; nxRes.classList.toggle('nx-cd', cd); } }
-    if (G.boss && !G.finalBoss) hudSet('#bossbar .fill', 'width', Math.max(0, (G.boss.hp / G.boss.hpMax) * 100));
+    // (con el jefe final, la barra es la suya, sin vida que quitar; salvo si sale otro jefe: los guardianes de la búsqueda
+    // de las bolas de dragón, 13-12-2026, a petición: «que salga cómo les va bajando»)
+    if (G.boss && !G.boss.final) hudSet('#bossbar .fill', 'width', Math.max(0, (G.boss.hp / G.boss.hpMax) * 100));
     if (hudT > 0) return;
     hudT = 0.12;
     // (el jefe final no cae nunca: debajo de su barra, siempre llena, el daño que le llevas hecho)
@@ -3656,6 +3663,9 @@
     if (infoEl._bv !== bosses) { infoEl._bv = bosses; infoEl._b.textContent = bosses; }
     let sub = '';
     if (G.portal && !G.inRift) sub = '<span style="color:' + G.portal.def.color + '">Grieta ' + Math.ceil(G.portal.t) + 's</span>';
+    // (la búsqueda de las bolas de dragón: lo que está en marcha, una línea cada cosa, y en la etapa 3, la supervivencia
+    // infinita; ver bqHud en js/bolas.js)
+    else if (G.bq) sub = G.bqHud().map((l) => '<span class="bq-l" style="color:' + l.c + '">' + l.t + (l.s ? '<i class="bq-sen s' + l.s + '"><i></i><i></i><i></i></i>' : '') + '</span>').join('');
     else if (t >= FT) sub = '<span style="color:#ff8a8a">¡Esquiva a ' + FB + '!</span>';
     else if (t >= FT - 60) sub = FB + ' llega en ' + Math.ceil(FT - t) + 's';
     // (Desafío semanal: hasta dónde hay que aguantar y, al llegar, que está superado)
@@ -3788,11 +3798,12 @@
   UI.cine = (on) => { const h = $('#hud'); if (h) h.classList.toggle('cine', !!on); };
   // Al acabar la cinemática, el nombre del jefe final en grande (B: SS.FINAL_BOSS), como el de los jefes de las grietas
   // pero en carmesí, más lento y con «Jefe final» encima y «Sobrevive todo lo que puedas» debajo
-  UI.finalIntro = (B) => {
+  // (sub: otra línea en lugar de esa; con la búsqueda de las bolas de dragón, desde el 13-12-2026, la de la búsqueda)
+  UI.finalIntro = (B, sub) => {
     const p = $('#boss-pop'); if (!p || !B) return;
     $('small', p).textContent = 'Jefe final'; $('b', p).textContent = B.name;
     let em = $('em', p); if (!em) { em = document.createElement('em'); p.appendChild(em); }
-    em.textContent = 'Sobrevive todo lo que puedas';
+    em.textContent = sub || 'Sobrevive todo lo que puedas';
     p.style.setProperty('--bp', '#ff2a5a');
     const tp = $('#terrain-pop'); if (tp) tp.classList.remove('show');
     p.classList.remove('show', 'final'); void p.offsetWidth; p.classList.add('show', 'final');
@@ -3800,6 +3811,45 @@
     // quita también show, ya invisible: si no, al cambiar de animación volvía a salir con la de las grietas)
     clearTimeout(UI.finalIntro.t); UI.finalIntro.t = setTimeout(() => { p.classList.remove('show', 'final'); if (em.parentNode) em.remove(); }, 5200);
   };
+  // ---- La búsqueda de las bolas de dragón (13-12-2026; js/bolas.js) ----
+  // El marcador, arriba a la derecha debajo del botín, desde que empieza la búsqueda hasta el final de la partida: «Bolas
+  // de dragón» y cuántas lleva (k/7) y las siete, de la de 1 estrella a la de 7: las conseguidas, iluminadas (.ok); la
+  // que se está jugando ahora, apagada con un aro naranja que late (.juego); las que aún no se han intentado, oscuras; y
+  // las perdidas, un hueco vacío (.perdida), para toda la partida. got: la que se acaba de conseguir (da un salto).
+  // G null: se esconde
+  UI.bolas = (G, got) => {
+    const el = $('#hud-bolas'); if (!el) return;
+    const Q = G && G.bq; el.classList.toggle('hidden', !Q); $('#hud') && $('#hud').classList.toggle('con-bolas', !!Q);
+    if (!Q) { el.innerHTML = ''; return; }
+    const k = SS.bolasN(Q.ok), lost = SS.bolasN(Q.lost);
+    el.classList.toggle('todas', k === 7);
+    el.innerHTML = `<div class="hb-t"><span>Bolas de dragón</span><b>${k}/7</b></div><div class="hb-r">`
+      + [1, 2, 3, 4, 5, 6, 7].map((n) => { const st = Q.est[n]; return `<i class="hb-b ${st}${got === n ? ' got' : ''}" title="${SS.bolaName(n)}">${st === 'perdida' ? '' : `<img src="${SS.bolaImg(n)}" alt="" draggable="false">`}<em>${n}</em></i>`; }).join('')
+      + `</div>${lost ? `<div class="hb-x">${lost === 1 ? '1 perdida' : lost + ' perdidas'}</div>` : ''}`;
+  };
+  // El aviso al conseguir una bola (ok) o al perderla: la bola en grande, su nombre y cuántas lleva
+  UI.bolaPop = (n, ok, G) => {
+    const p = $('#bola-pop'); if (!p) return;
+    const k = G && G.bq ? SS.bolasN(G.bq.ok) : 0;
+    p.className = ok ? 'ok' : 'mal';
+    p.innerHTML = `<img src="${SS.bolaImg(n)}" alt="" draggable="false"><div><b>${ok ? '¡' + SS.bolaName(n) + '!' : SS.bolaName(n) + ' perdida'}</b><small>Bolas de dragón: ${k}/7</small></div>`;
+    void p.offsetWidth; p.classList.add('show');
+  };
+  // Al reunir las siete: el aviso grande, en dorado, como el del jefe final
+  UI.reunionPop = () => {
+    const p = $('#boss-pop'); if (!p) return;
+    $('small', p).textContent = 'Las siete bolas de dragón'; $('b', p).textContent = '¡Búsqueda completada!';
+    let em = $('em', p); if (!em) { em = document.createElement('em'); p.appendChild(em); }
+    em.textContent = 'Shenron despierta de verdad · Sobrevive todo lo que puedas';
+    p.style.setProperty('--bp', '#ffb02a');
+    const tp = $('#terrain-pop'); if (tp) tp.classList.remove('show');
+    p.classList.remove('show', 'final'); void p.offsetWidth; p.classList.add('show', 'final');
+    clearTimeout(UI.finalIntro.t); UI.finalIntro.t = setTimeout(() => { p.classList.remove('show', 'final'); if (em.parentNode) em.remove(); }, 5200);
+  };
+  // las bolas de una partida terminada (bq: result.bolas o la de un récord, { ok, lost }), en fila: las conseguidas
+  // iluminadas y el resto, apagadas (las perdidas, más). Para los resultados y los Récords
+  const bolasFila = (bq, cls) => bq ? `<span class="bolas-fila ${cls || ''}" title="Bolas de dragón: ${SS.bolasN(bq.ok)}/7">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<img class="${(bq.ok >> (n - 1)) & 1 ? 'ok' : (bq.lost >> (n - 1)) & 1 ? 'perdida' : ''}" src="${SS.bolaImg(n)}" alt="" draggable="false">`).join('')}</span>` : '';
+  UI.bolasFila = bolasFila;
   // Llave ganada en partida (la única, al llegar al minuto 30): su dibujo y «+1 Llave única» a la derecha, como salía
   // cada ticket hasta el 01-12-2026. El HUD lleva desde entonces la llave junto a los ShuriKoins (#hud-loot .lk)
   // (n: cuántas; varias, las del premio del Desafío semanal, 10-12-2026: «+10 Llaves legendarias»)
@@ -3997,6 +4047,7 @@
     const nm = (k) => (SS.JUTSU[k] ? SS.JUTSU[k].name : k === 'bomba' ? 'Sello explosivo gigante' : k === 'nero' ? 'Ayuda de Nero' : k === 'bunshin' ? 'Kage Bunshin' : k === 'amaterasu' ? 'Amaterasu' : k === 'godspeed' ? 'Godspeed' : k === 'potclean' ? 'Potclean' : k === 'rika' ? 'Rika' : k === 'sylph' ? 'Sylph' : k === 'zeus' ? 'Zeus' : k === 'enma' ? 'Enma' : k);
     const m = modal(`<div class="panel mbox"><h2 style="color:${res.win ? '#ffd84a' : '#ff8a8a'}">${res.win ? '¡Has aguantado hasta el final!' : 'Has caído en combate'}</h2><div class="muted">${SS.CHARS[res.charId].short} · Has sobrevivido ${clock(res.time)}${difTag}</div>${retoHtml}
       <div class="res-time ${rec.record ? 'rec' : ''}"><b>${clock(res.time)}</b><span>${rec.record ? '¡Nuevo récord de tiempo!' + (rec.prev ? ' Antes: ' + clock(rec.prev) : '') : 'Récord: ' + clock(rec.best)}</span></div>
+      ${res.bolas ? resBolasHtml(res.bolas) : ''}
       ${res.stats.finalDmg !== undefined ? `<div class="res-fin"><b>${fmt(res.stats.finalDmg)}</b>de daño a ${SS.FINAL_BOSS.name} mientras sobrevivías</div>` : ''}
       <div class="res-stats"><div><b>${fmt(res.kills)}</b>Enemigos</div><div><b>${res.lvl}</b>Nivel</div><div><b>${res.stats.bossKills.length}</b>Jefes</div><div><b>${res.stats.riftWins.length}</b>Grietas</div><div><b>${res.stats.ramen}</b>Ramen</div></div>
       <div class="row" style="justify-content:center;gap:24px"><div class="pill t24">${ic('ryo')} +${fmt(res.ryo)}</div>${Object.keys(res.keys || {}).filter((k) => res.keys[k] > 0 && SS.KEY[k]).map((k) => `<div class="pill t24 res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${res.keys[k]}</div>`).join('')}</div>
@@ -4011,6 +4062,12 @@
     prepNext(); // (el mundo de la siguiente, mientras se miran los resultados: ver prepNext)
   }
 
+  // Las bolas de dragón en los resultados (bq: res.bolas, de js/game.js; 13-12-2026): las siete en fila (las conseguidas,
+  // iluminadas) y cuántas; con las siete, «¡Las siete bolas de dragón!» en dorado
+  function resBolasHtml(bq) {
+    const k = SS.bolasN(bq.ok);
+    return `<div class="res-bolas${k === 7 ? ' todas' : ''}">${UI.bolasFila(bq, 'big')}<span>${k === 7 ? '¡Has reunido las siete bolas de dragón!' : '<span>Bolas de dragón</span> <b>' + k + '/7</b>'}</span></div>`;
+  }
   // La Prueba de Dominio en los resultados (DM: de Save.applyRun): los niveles que acaba de completar (y a qué rango ya
   // puede ascender) o, si no, el siguiente que le falta con su barra
   function resDomHtml(id, DM) {

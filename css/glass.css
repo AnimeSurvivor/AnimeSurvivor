@@ -1901,3 +1901,74 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .nxp-n { font-weight: 900; color: #e6caff; min-width: 54px; text-align: right; }
 #nxp-ok:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 @media (prefers-reduced-motion: reduce) { #nexo-pop .np-frag, .nxp-frag { animation: none; } }
+
+/* ======================================================================================================================
+   BOLAS DE DRAGÓN (13-12-2026; js/bolas.js, UI.bolas en js/ui.js): el marcador de la búsqueda, arriba a la derecha
+   debajo del botín (las conseguidas, iluminadas; la que se juega ahora, con un aro naranja que late; las que aún no se
+   han intentado, oscuras; las perdidas, un hueco), el aviso al conseguir o perder una (#bola-pop), lo que está en
+   marcha debajo del reloj (.bq-l, con la señal del cofre o del meteorito: .bq-sen) y las bolas en los resultados y en
+   los Récords (.bolas-fila)
+   ====================================================================================================================== */
+#hud-bolas { --bq: #ffa21a; position: absolute; right: 12px; top: 80px; padding: 6px 10px 7px; border-radius: 16px; pointer-events: none;
+  background: rgba(22,22,26,.62); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 6px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: opacity .3s; }
+#hud-bolas.hidden { display: none; }
+#hud.cine #hud-bolas { opacity: 0; }
+#hud-bolas .hb-t { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 2px 4px; font-size: 11px; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; color: #ffe2b0; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+#hud-bolas .hb-t b { font-size: 14px; color: var(--bq); letter-spacing: 0; }
+#hud-bolas.todas { border-color: rgba(255,200,90,.7); box-shadow: 0 0 0 1px rgba(255,190,70,.5), 0 0 18px rgba(255,160,30,.55), 0 6px 16px rgba(0,0,0,.35); }
+#hud-bolas .hb-r { display: flex; gap: 4px; }
+#hud-bolas .hb-b { position: relative; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; }
+#hud-bolas .hb-b img { width: 26px; height: 26px; filter: brightness(.28) saturate(.2); opacity: .8; }
+#hud-bolas .hb-b em { position: absolute; right: -3px; bottom: -3px; min-width: 12px; height: 12px; padding: 0 2px; border-radius: 6px; font-style: normal; font-size: 9px; line-height: 12px; font-weight: 900; text-align: center; color: #c9c2b8; background: rgba(10,10,12,.9); }
+#hud-bolas .hb-b.ok img { filter: drop-shadow(0 0 4px rgba(255,170,40,.9)); opacity: 1; }
+#hud-bolas .hb-b.ok em { color: #2a1400; background: var(--bq); }
+#hud-bolas .hb-b.juego::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--bq); animation: hbJuego 1s ease-in-out infinite; }
+#hud-bolas .hb-b.juego img { filter: brightness(.55) saturate(.6); opacity: 1; }
+#hud-bolas .hb-b.perdida { border: 1.5px dashed rgba(255,120,110,.55); background: rgba(0,0,0,.25); }
+#hud-bolas .hb-b.perdida em { color: #ff8a80; }
+#hud-bolas .hb-b.got img { animation: hbGot .9s var(--ease) both; }
+#hud-bolas .hb-x { margin: 4px 2px 0; font-size: 10px; font-weight: 850; color: #ff9a90; text-align: right; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+@keyframes hbJuego { 0%, 100% { opacity: .35; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes hbGot { 0% { transform: scale(.3); filter: brightness(3) drop-shadow(0 0 10px #ffd27a); } 45% { transform: scale(1.45); } 100% { transform: scale(1); } }
+/* (la llave del minuto 30 sale a la derecha a la misma altura: con el marcador, más abajo) */
+#hud.con-bolas #key-flash { top: 236px; }
+/* el aviso al conseguir una (o perderla): la bola en grande, que llega girando, con su nombre y cuántas lleva */
+#bola-pop { position: absolute; right: 12px; top: 168px; display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 10px; pointer-events: none; opacity: 0; white-space: nowrap; text-align: left; border-radius: 18px;
+  background: rgba(22,22,26,.7); border: 1px solid rgba(255,190,90,.45); box-shadow: 0 0 18px rgba(255,150,30,.35), 0 6px 16px rgba(0,0,0,.4); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+#bola-pop.mal { border-color: rgba(255,120,110,.4); box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+#bola-pop img { width: 54px; height: 54px; filter: drop-shadow(0 0 14px rgba(255,170,40,.95)); }
+#bola-pop b { display: block; font-size: 20px; font-weight: 900; color: #ffc04a; text-shadow: 0 0 18px rgba(255,150,30,.7), 0 2px 8px rgba(0,0,0,.9); }
+#bola-pop small { display: block; margin-top: 2px; font-size: 13px; font-weight: 850; color: #ffe8c4; text-shadow: 0 1px 4px rgba(0,0,0,.95); }
+#bola-pop.mal img { filter: grayscale(1) brightness(.45); }
+#bola-pop.mal b { color: #ff8a80; text-shadow: 0 2px 8px rgba(0,0,0,.9); }
+#bola-pop.show { animation: bolaPop 2.8s var(--ease) forwards; }
+#bola-pop.show img { animation: bolaGira 0.9s var(--ease) both; }
+@keyframes bolaPop { 0% { opacity: 0; transform: translateX(40px) scale(.7); } 10% { opacity: 1; transform: scale(1.06); } 18% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(-12px); } }
+@keyframes bolaGira { 0% { transform: rotate(-200deg) scale(.2); } 70% { transform: rotate(12deg) scale(1.15); } 100% { transform: rotate(0) scale(1); } }
+/* debajo del reloj: una línea por cada cosa en marcha (el guardián, el evento) y la señal (1 a 3 rayas) */
+#hud-timer small .bq-l { display: table; margin: 3px auto 0; padding: 2px 10px 3px; border-radius: 99px; background: rgba(14,12,20,.66); box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+#hud-timer small .bq-sen { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 10px; margin-left: 6px; vertical-align: -1px; }
+#hud-timer small .bq-sen i { width: 3px; background: rgba(255,255,255,.28); border-radius: 1px; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
+#hud-timer small .bq-sen i:nth-child(1) { height: 4px; } #hud-timer small .bq-sen i:nth-child(2) { height: 7px; } #hud-timer small .bq-sen i:nth-child(3) { height: 10px; }
+#hud-timer small .bq-sen.s1 i:nth-child(-n+1), #hud-timer small .bq-sen.s2 i:nth-child(-n+2), #hud-timer small .bq-sen.s3 i { background: currentColor; }
+#hud-timer small .bq-sen.s3 { animation: hbJuego .6s ease-in-out infinite; }
+/* las bolas de una partida en fila (resultados: big; Récords: xs) */
+.bolas-fila { display: inline-flex; gap: 3px; vertical-align: middle; }
+.bolas-fila img { width: 18px; height: 18px; filter: brightness(.3) saturate(.2); opacity: .7; }
+.bolas-fila img.ok { filter: drop-shadow(0 0 3px rgba(255,170,40,.8)); opacity: 1; }
+.bolas-fila img.perdida { opacity: .25; }
+.bolas-fila.big img { width: 30px; height: 30px; }
+.bolas-fila.xs { display: flex; margin-top: 2px; gap: 2px; }
+.bolas-fila.xs img { width: 12px; height: 12px; }
+.res-bolas { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 4px 0 8px; font-weight: 850; color: #ffe2b0; }
+.res-bolas b { color: #ffa21a; }
+.res-bolas.todas span { color: #ffc04a; text-shadow: 0 0 14px rgba(255,150,30,.6); }
+@media (orientation: landscape) and (max-height: 500px) {
+  #hud-bolas { top: 66px; right: 8px; padding: 4px 8px 5px; }
+  #hud-bolas .hb-t { font-size: 9.5px; margin-bottom: 3px; } #hud-bolas .hb-t b { font-size: 12px; }
+  #hud-bolas .hb-b, #hud-bolas .hb-b img { width: 20px; height: 20px; }
+  #hud-bolas .hb-b em { font-size: 8px; min-width: 10px; height: 10px; line-height: 10px; }
+  #bola-pop { top: 134px; right: 8px; padding: 5px 10px 5px 6px; } #bola-pop img { width: 38px; height: 38px; } #bola-pop b { font-size: 15px; } #bola-pop small { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { #hud-bolas .hb-b.juego::after, #hud-bolas .hb-b.got img, #bola-pop.show img, #hud-timer small .bq-sen.s3 { animation: none; } }
