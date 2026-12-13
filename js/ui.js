@@ -1078,13 +1078,24 @@
       for (const b of el._its || []) { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); }
       kick();
     }
-    // burbuja con el nombre y lo que hay, sobre el círculo (con ratón o teclado)
+    // burbuja con el nombre y lo que hay (con ratón o teclado): justo encima de la barra; encima del círculo (.orb) si
+    // el icono es el que lo tiene. Jugar no la lleva (13-12-2026, Sergio: «el botón de jugar no necesita tener esta
+    // burbuja»; ese día también, más pequeña y más cerca del dock, para no pisar «Tus récords»)
     function tip(b) {
       const t = el._tip;
-      if (!b) { t.classList.remove('show'); return; }
+      if (!b || b.dataset.k === 'play') { t.classList.remove('show'); return; }
       const it = items.find((i) => i[0] === b.dataset.k); if (!it) return;
       setHTML(t, `<b>${it[1]}</b><small>${it[2]}</small>`);
-      t.style.setProperty('--tx', (b.offsetLeft + b.offsetWidth / 2) + 'px');
+      let x = b.offsetLeft + b.offsetWidth / 2;
+      const onOrb = b.dataset.k === sel, ox = sel != null ? cx[sel] : undefined;
+      // (a la altura de la barra, si se cruzaría con el círculo de al lado, se aparta lo justo hacia su lado)
+      if (!onOrb && ox != null && G) {
+        const hw = t.offsetWidth / 2, gap = G.r + 6;
+        if (x < ox && x + hw > ox - gap) x = ox - gap - hw;
+        else if (x > ox && x - hw < ox + gap) x = ox + gap + hw;
+      }
+      t.style.setProperty('--tx', x + 'px');
+      t.classList.toggle('orb', onOrb);
       t.classList.add('show');
     }
     function build() {
