@@ -355,9 +355,10 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
    de antes, de 24 px, para que se vea su dibujo; ver dkIc en js/ui.js) */
 .dk-pic { display: block; width: 36px; height: 36px; flex: none; object-fit: contain; pointer-events: none; -webkit-user-drag: none; user-select: none;
   filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); transition: transform .45s var(--ease-pop), filter .3s; }
-/* (el de Jugar de la barra, 1 px más grande que los demás: 13-12-2026, Sergio, «haz el botón de play 1px más grande»;
-   también en táctil y en el móvil en horizontal. El del círculo, no: ese lo cubre justo) */
-.dk-ic .dk-pic-play { width: 37px; height: 37px; }
+/* (los de Jugar y Entrenamiento de la barra, 1 px más grandes que los demás: 13-12-2026, Sergio, «haz el botón de play
+   1px más grande» y luego «haz el botón de entrenamiento 1px más grande»; también en táctil y en el móvil en
+   horizontal. Los del círculo, no: el de Jugar lo cubre justo) */
+.dk-ic .dk-pic-play, .dk-ic .dk-pic-train { width: 37px; height: 37px; }
 /* (al pasar el ratón, un brillo del color de su opción, como el tinte de los de línea de antes: Jugar, naranja; las
    demás, verde azulado; y el nombre de la marcada, de ese color) */
 .dk-it:hover .dk-ic { color: var(--menu-ink); }
@@ -418,7 +419,7 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
   .dk-lb { display: block; }
   .dk-ic { width: 34px; height: 30px; }
   .dk-ic .dk-pic { width: 30px; height: 30px; }
-  .dk-ic .dk-pic-play { width: 31px; height: 31px; }
+  .dk-ic .dk-pic-play, .dk-ic .dk-pic-train { width: 31px; height: 31px; }
   .dk-home { display: none; }
   .dk-badge { top: -5px; left: 21px; }
 }
@@ -964,7 +965,7 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
   :root { --dock-h: 52px; --dock-orb: 40px; --dock-r: 22px; --dock-y: 6px; --dock-w: 500px; --dock-space: calc(var(--dock-y) + var(--dock-h) + var(--dock-orb) * .4 + 8px); }
   #mainnav.dock { --dock-px: 14px; width: min(var(--dock-w), calc(100vw - 16px)); }
   .dk-ic .dk-pic { width: 28px; height: 28px; }
-  .dk-ic .dk-pic-play { width: 29px; height: 29px; }
+  .dk-ic .dk-pic-play, .dk-ic .dk-pic-train { width: 29px; height: 29px; }
   .dk-tip { display: none; }
   #menu { --hero-h: clamp(96px, calc(100vh - var(--dock-space) - 84px), 260px);
     display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: max-content max-content max-content; grid-auto-rows: auto; align-content: start; gap: 10px;
