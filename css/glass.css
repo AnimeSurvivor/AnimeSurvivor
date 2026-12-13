@@ -312,7 +312,9 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
    --rec-lift: lo que se ha quitado de alto a la columna, que se le deja debajo como margen, para que el personaje se
    quede donde estaba y lo que sube sean los récords; fitHeroNow, en js/ui.js, lo descuenta del hueco) */
 @media (min-width: 721px) and (min-height: 501px) {
-  #side { --rec-k: 1; --rec-w: .94; --rec-lift: 30px; margin-bottom: var(--rec-lift); }
+  /* (y la columna entera, tarjeta y récords, 5 px más arriba: 13-12-2026, Sergio, «sube la tarjeta de personaje y la
+     tarjeta de tus record 5 pixeles hacia arriba»; con top, sin mover nada más) */
+  #side { --rec-k: 1; --rec-w: .94; --rec-lift: 30px; margin-bottom: var(--rec-lift); top: -5px; }
   #hero { gap: 6px; }
   #hero-stats { width: calc(var(--hero-h, 440px) * var(--hero-ar) * var(--rec-w)); align-self: center; padding: 9px 10px 10px; }
   #hero-stats .st-h { gap: 7px; margin: 1px 4px 7px; font-size: 12.5px; }
