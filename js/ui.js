@@ -952,8 +952,9 @@
           + `L${(W - rr).toFixed(2)} 0A${rr} ${rr} 0 0 1 ${W} ${rr}${rr < R2 ? `L${W} ${R2}` : ''}`;
       } else top += `L${W - R2} 0A${R2} ${R2} 0 0 1 ${W} ${R2}`;
       // (geo: lo que necesita la barra en píxeles, pxBar: la muesca, sus hombros y las esquinas)
+      // (en píxeles, la muesca sale a partir de 2 píxeles de hondo: menos, se vería como un mordisco suelto en el canto)
       const geo = { x, R2, s, cy, rn, notch: false };
-      if (dep > 0.6) {
+      if (dep > 0.6 && !(SS.PG && dep < 2 * SS.PG.U)) {
         const d = Math.sqrt(Math.max(0, (rn + s) ** 2 - (s - cy) ** 2));
         Object.assign(geo, { notch: true, fl: x - d, fr: x + d, ty: cy + (s - cy) * (rn / (rn + s)) });
       }

@@ -23,6 +23,7 @@
   const TAU = Math.PI * 2;
   let root = null, aura = null, ax = null, sparks = null, sx = null;
   let t = 0, W = 0, H = 0, dpr = 1, aw = 0, ah = 0;
+  let lo = null, lx = null, lw = 0, lh = 0, auraAcc = 0; const AW = () => aw, AH = () => ah; // (Pixel Glass: el lienzo pequeño de la aurora)
   const mouse = { x: 0.5, y: 0.45, tx: 0.5, ty: 0.45 }; // dónde está el ratón (0-1) y hacia dónde va, suavizado
   let heroCol = [224, 56, 62], heroAt = null, heroCheck = 0; // el color de la rareza del protagonista y dónde está
   // manchas de luz: color, tamaño (respecto al lado mayor), centro y cuánto se aleja de él en cada eje, con sus ritmos
@@ -97,6 +98,7 @@
     root = document.getElementById('menu-fondo'); if (!root) return false;
     aura = root.querySelector('.mf-aura'); sparks = root.querySelector('.mf-sparks');
     ax = aura.getContext('2d', PIX ? { willReadFrequently: true } : undefined); sx = sparks.getContext('2d');
+    if (PIX) { lo = document.createElement('canvas'); lx = lo.getContext('2d', { willReadFrequently: true }); }
     if (PIX) sx.imageSmoothingEnabled = false;
     makeSprites();
     parts = Array.from({ length: 70 }, () => newPart({}, false));
@@ -118,17 +120,25 @@
     // (con Pixel Glass, el lienzo mide un 4 % más que la ventana, como su caja: ver #menu-fondo .mf-aura)
     aw = Math.max(32, Math.ceil(PIX ? (W * 1.04) / PU : W / 6)); ah = Math.max(24, Math.ceil(PIX ? (H * 1.04) / PU : H / 6));
     aura.width = aw; aura.height = ah;
+    // (con Pixel Glass, el dibujo, en otro lienzo 3 veces más pequeño, que luego se estira y se trama: así cuesta poco)
+    if (PIX) { lw = Math.max(16, Math.ceil(aw / 3)); lh = Math.max(12, Math.ceil(ah / 3)); lo.width = lw; lo.height = lh; }
     sparks.width = Math.round(W * dpr); sparks.height = Math.round(H * dpr);
   }
-  // el tramado: cada canal, a escalones de DQ, con el umbral de la matriz de Bayer de su celda (8 x 8)
-  const DQ = 13, BAY = (() => { const m = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21]; return Float32Array.from(m, (v) => ((v + 0.5) / 64 - 0.5) * DQ); })();
+  // el tramado: cada canal, a escalones de DQ, con el umbral de la matriz de Bayer de su celda (8 x 8); en una tabla
+  // (LUT: para cada celda de la matriz y cada valor, el valor ya tramado), que sale mucho más barato que calcularlo
+  const DQ = 13, LUT = (() => {
+    const m = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21];
+    const L = new Uint8ClampedArray(64 * 256);
+    for (let c = 0; c < 64; c++) { const o = ((m[c] + 0.5) / 64 - 0.5) * DQ; for (let v = 0; v < 256; v++) L[(c << 8) | v] = Math.round((v + o) / DQ) * DQ; }
+    return L;
+  })();
   function dither() {
     const img = ax.getImageData(0, 0, aw, ah), d = img.data;
     for (let y = 0, i = 0; y < ah; y++) {
       const row = (y & 7) << 3;
       for (let x = 0; x < aw; x++, i += 4) {
-        const o = BAY[row | (x & 7)];
-        d[i] = Math.round((d[i] + o) / DQ) * DQ; d[i + 1] = Math.round((d[i + 1] + o) / DQ) * DQ; d[i + 2] = Math.round((d[i + 2] + o) / DQ) * DQ;
+        const c = (row | (x & 7)) << 8;
+        d[i] = LUT[c | d[i]]; d[i + 1] = LUT[c | d[i + 1]]; d[i + 2] = LUT[c | d[i + 2]];
       }
     }
     ax.putImageData(img, 0, 0);
@@ -143,7 +153,7 @@
     if (m) { const n = parseInt(m[1], 16); heroCol = [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
   }
   function drawAura() {
-    const g = ax, M = Math.max(aw, ah), px = (mouse.x - 0.5) * 0.04, py = (mouse.y - 0.5) * 0.03;
+    const g = PIX ? lx : ax, aw = PIX ? lw : AW(), ah = PIX ? lh : AH(), M = Math.max(aw, ah), px = (mouse.x - 0.5) * 0.04, py = (mouse.y - 0.5) * 0.03;
     g.globalCompositeOperation = 'source-over'; g.filter = 'none';
     const base = g.createRadialGradient(aw * 0.5, ah * 0.42, 0, aw * 0.5, ah * 0.5, M * 0.8);
     base.addColorStop(0, '#141b20'); base.addColorStop(0.55, '#0c1114'); base.addColorStop(1, '#06080a');
@@ -164,7 +174,7 @@
       g.fillStyle = gr; g.fillRect(0, 0, aw, ah);
     }
     // cortinas de aurora: una franja ondulada con su luz más fuerte en el borde de arriba, que se apaga hacia abajo
-    g.filter = 'blur(2px)';
+    g.filter = PIX ? 'blur(1.3px)' : 'blur(2px)';
     for (const rb of RIBBONS) {
       const top = [], N = 28;
       for (let i = 0; i <= N; i++) {
@@ -180,7 +190,7 @@
       g.closePath(); g.fill();
     }
     g.filter = 'none'; g.globalCompositeOperation = 'source-over';
-    if (PIX) dither();
+    if (PIX) { ax.imageSmoothingEnabled = true; ax.drawImage(lo, 0, 0, AW(), AH()); dither(); }
   }
   // (Pixel Glass) una chispa: una cruz de píxeles (las cercanas, con los brazos más largos) con el centro más claro
   function pxSpark(g, x, y, s, a, c) {
@@ -225,7 +235,10 @@
     t += dt;
     mouse.x += (mouse.tx - mouse.x) * Math.min(1, dt * 2.5); mouse.y += (mouse.ty - mouse.y) * Math.min(1, dt * 2.5);
     heroCheck -= dt; if (heroCheck <= 0 || force || resized) { heroCheck = 0.5; readHero(); }
-    drawAura(); drawSparks(dt);
+    // (con Pixel Glass, la aurora, a 30 fotogramas por segundo: se mueve despacio y el tramado cuesta algo más)
+    auraAcc += dt;
+    if (!PIX || still || force || resized || auraAcc >= 1 / 31) { auraAcc = 0; drawAura(); }
+    drawSparks(dt);
   }
   SS.Fondo = { frame, init };
 })();

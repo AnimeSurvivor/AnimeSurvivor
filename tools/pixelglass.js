@@ -29,7 +29,7 @@ const SIZES = {
   l: { k: 8, cut: [5, 3, 2, 1, 1] },
 };
 
-function build(name, { k, cut }, sunk) {
+function build(name, { k, cut }, sunk, rim) {
   const W = 2 * k + T, H = 2 * k + T; // una caja de muestra: las esquinas y un trozo de lado
   const inside = (x, y) => {
     if (x < 0 || y < 0 || x >= W || y >= H) return false;
@@ -48,6 +48,8 @@ function build(name, { k, cut }, sunk) {
   const normal = (x, y) => { let nx = 0, ny = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (!inside(x + a, y + b)) { nx += a; ny += b; } const l = Math.hypot(nx, ny) || 1; return [nx / l, ny / l]; };
   const cells = []; // [x, y, color]
   const white = (a) => `rgba(255,255,255,${(+a.toFixed(2))})`;
+  // (rim: el color del canto, para los de color: rarezas; sin él, blanco)
+  const tint = (a) => rim ? `rgba(${rim},${(+Math.min(1, a).toFixed(2))})` : white(a);
   const dark = (a) => `rgba(6,4,20,${(+a.toFixed(2))})`;
   const O = sunk ? 0 : 1; // celdas de fuera (contorno); abajo, una más (la sombra)
   for (let y = -O; y < H + (sunk ? 0 : 2); y++) for (let x = -O; x < W + O; x++) {
@@ -65,12 +67,12 @@ function build(name, { k, cut }, sunk) {
       continue;
     }
     if (d === 1) {
-      let a = 0.16 + 0.7 * Math.pow(Math.max(0, dl), 2.2) + 0.36 * Math.pow(Math.max(0, -dl), 2.2);
-      if (dl > 0.95) a = 0.92;
-      cells.push([x, y, white(q(a, 0.06))]);
+      let a = (rim ? 0.42 : 0.16) + 0.7 * Math.pow(Math.max(0, dl), 2.2) + 0.36 * Math.pow(Math.max(0, -dl), 2.2);
+      if (dl > 0.95) { cells.push([x, y, white(0.92)]); continue; }
+      cells.push([x, y, tint(q(a, 0.06))]);
     } else if (d === 2) {
-      const a = 0.05 + 0.24 * Math.pow(Math.max(0, -dl), 1.6) + 0.07 * Math.max(0, dl);
-      cells.push([x, y, white(q(a))]);
+      const a = (rim ? 0.12 : 0.05) + 0.24 * Math.pow(Math.max(0, -dl), 1.6) + 0.07 * Math.max(0, dl);
+      cells.push([x, y, tint(q(a))]);
     } else {
       // reflejos diagonales (solo en la esquina de arriba a la izquierda de los medianos y grandes)
       const s = x + y, s1 = k >= 8 ? 6 : 4;
@@ -131,6 +133,10 @@ for (const n of ['s', 'm']) {
   const g = build(n, SIZES[n], true);
   out += `  --pg-cut-sunk-${n}: ${g.sh};\n  --pg-bi-sunk-${n}: ${g.bi};\n`;
 }
+// los de color de cada rareza (el canto del color de la rareza: Común, Raro, Épico, Legendario y Único, con el rojo de
+// sus letras, más claro), para las tarjetas, las cajas, las llaves, los filtros y el marco del protagonista
+const RAR = ['62,207,90', '96,164,255', '178,112,255', '255,197,49', '232,64,70'];
+for (const n of ['s', 'm', 'l']) RAR.forEach((c, i) => { out += `  --pg-bi-${n}-r${i}: ${build(n, SIZES[n], false, c).bi};\n`; });
 out += '}\n';
 
 const file = path.join(__dirname, '..', 'css', 'pixelglass.css');
