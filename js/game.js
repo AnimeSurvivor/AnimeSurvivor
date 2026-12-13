@@ -949,8 +949,10 @@
       // (y el siguiente jefe le ofrece cambiarla, como siempre: grantSpecial)
       if (this.cfg.special && SS.SPECIALS && SS.SPECIALS[this.cfg.special]) this.P.special = this.cfg.special;
       // Segundo y Tercer objeto (Entrenamiento, 10-12-2026, a petición): un hueco más cada uno para las habilidades
-      // especiales. Empiezan vacíos: se llenan con las que gane durante la partida (grantSpecial; P.extras)
-      this.P.slots = 1 + (SS.extraObjs ? SS.extraObjs(tr) : 0);
+      // especiales. Empiezan vacíos: se llenan con las que gane durante la partida (grantSpecial; P.extras). Desde el
+      // 12-12-2026 (a petición), con el tope de la dificultad (dif.objetos: 1 en Normal, 2 en Difícil, 3 en Pesadilla;
+      // el Desafío semanal, en Normal, con 1)
+      this.P.slots = Math.max(1, Math.min(1 + (SS.extraObjs ? SS.extraObjs(tr) : 0), this.dif.objetos || 3));
       this.recalc(true);
       this.P.hp = this.P.hpMax;
       this.P.rerolls = 1 + (this.S.reroll || 0);

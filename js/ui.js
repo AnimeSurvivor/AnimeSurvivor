@@ -536,6 +536,7 @@
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
     { img: 'assets/pickups/bolas/bola-4.png', t: 'Nueva etapa: la búsqueda de las bolas de dragón', p: 'Al llegar al minuto 30, Shenron ya no acaba la partida: te ronda de lejos mientras buscas las siete bolas de dragón. Cada bola sale de una sola oportunidad: tres guardianes dimensionales, cofres del dragón escondidos por el mapa y cuatro eventos (cofre dimensional, lluvia de meteoritos, grieta dimensional y altar de invocación). Si fallas una, esa bola se pierde para siempre. Con las siete, Shenron despierta de verdad y empieza la supervivencia infinita. En los Récords, las bolas cuentan antes que el tiempo.' },
+    { ic: 'i_objeto', t: 'Los objetos que llevas dependen de la dificultad', p: 'Cuántos objetos puedes llevar a la vez en la partida depende ahora de la dificultad: 1 en Normal, hasta 2 en Difícil y hasta 3 en Pesadilla. El segundo y el tercer hueco siguen saliendo de las mejoras Segundo objeto y Tercer objeto del Entrenamiento: en Difícil necesitas el Segundo objeto, y en Pesadilla, los dos.' },
     { ic: 'i_objeto', t: 'Habilidades especiales en cofres y jefes', p: 'Los cofres, los cofres malditos y los jefes que salen en el mapa tienen ahora un 30 % de probabilidad de soltar una habilidad especial. Cae al suelo con un halo de su color y, si queda fuera de la pantalla, una flecha en el borde te indica dónde está. Al recogerla, se queda en un hueco libre o puedes cambiarla por una de las tuyas. Los jefes de las grietas te siguen dando una siempre.' },
     { ic: 'i_nexo', t: 'Nexo o técnicas de fuera, y teclas 1, 2, 3…', p: 'Ya no es obligatorio usar el Nexo: usas un Nexo entero o una técnica de fuera de tus Nexos, pero nunca juntos. Elige qué usar tocándolo en la barra de abajo o con las teclas 1, 2, 3… (cada cosa lleva su número). Puedes conseguir hasta 12 técnicas por partida. Arriba a la izquierda ya solo salen las técnicas pasivas. La Ayuda de Nero aleja la cámara un 50 % (antes, un 75 %).' },
     { ic: 'i_nexo', t: 'Más de un Nexo Dimensional', p: 'Cuando completas un Nexo con 4 técnicas, los siguientes Fragmentos de Nexo empiezan otro, con otras técnicas: hasta 3 Nexos por partida. En la barra de abajo salen todas tus técnicas, y cada Nexo es un cuadro partido en 4. Solo un Nexo está activo a la vez: cambia de Nexo tocándolo, y todas sus técnicas entran juntas. La técnica suelta sigue aparte: tócala por cualquier otra de las tuyas.' },
@@ -2264,10 +2265,11 @@
   }
   // Segundo y Tercer objeto (10-12-2026, a petición): debajo del Objeto inicial, sus dos tarjetas (como las demás mejoras,
   // con la mochila). No se elige nada: solo se desbloquean, y son huecos para los objetos que le toquen durante la
-  // partida (js/game.js → grantSpecial). El tercero necesita el segundo (`need`: hasta tenerlo, «Necesita …»)
+  // partida (js/game.js → grantSpecial). El tercero necesita el segundo (`need`: hasta tenerlo, «Necesita …»). Desde el
+  // 12-12-2026, la dificultad pone el tope (js/data/dificultad.js → objetos), y lo dice la segunda nota
   function trObjXHtml(id) {
     const list = SS.TRAINING.filter((t) => t.extra); if (!list.length) return '';
-    return `<section class="tr-start tr-objx">${list.map((t) => upCard(id, t)).join('')}<p class="muted t12 tr-objx-note">No se elige ningún objeto: son huecos para los que te tocan durante la partida al derrotar a los jefes de las grietas.</p></section>`;
+    return `<section class="tr-start tr-objx">${list.map((t) => upCard(id, t)).join('')}<p class="muted t12 tr-objx-note">No se elige ningún objeto: son huecos para los que te tocan durante la partida al derrotar a los jefes de las grietas.</p><p class="muted t12 tr-objx-note">La dificultad pone el límite: 1 objeto en Normal, hasta 2 en Difícil y hasta 3 en Pesadilla.</p></section>`;
   }
   function trBindObjX(id) { const box = $('.tr-objx'); if (box) trBindUp(id, box, () => trRenderObjX(id)); }
   function trRenderObjX(id) {
