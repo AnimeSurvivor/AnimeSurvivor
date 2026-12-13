@@ -260,3 +260,31 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
 .dk-it[data-k="shop"] .dk-badge { box-shadow: 0 3px 8px rgba(229,185,85,.45); }
 .cc-act.get { box-shadow: 0 10px 18px -8px rgba(0,0,0,.7); }
 #hud-bolas.todas { box-shadow: inset 0 0 16px rgba(255,170,40,.35), 0 0 18px -4px rgba(255,160,30,.55), 0 6px 16px rgba(0,0,0,.35); }
+
+/* ---------- La tarjeta del protagonista: aura, charco, ondas y chispas de píxeles ---------- */
+/* (13-12-2026, Sergio: «edita también las partículas, el pulso y el charco… hazla también pixel glass». Los dibuja
+   js/pixelglass.js, SS.PG.heroFx: cada cosa, una hoja de fotogramas que aquí se desliza a saltos. Los de antes (.hc-aura,
+   .hc-floor, .hc-ring), escondidos) */
+.hc-fx.pgx-on > .hc-aura, .hc-fx.pgx-on > .hc-floor, .hc-fx.pgx-on > .hc-ring { display: none; }
+.hc-fx > .pgx { position: absolute; left: 0; top: 0; pointer-events: none; }
+.pgx-l { position: absolute; inset: 0; overflow: hidden; }
+.pgx-l canvas { display: block; width: 100%; image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; }
+/* el aura respira: 6 fotogramas (crece y vuelve) y se apaga un poco en lo más grande */
+.pgx-aura { animation: pgxBreath 4s ease-in-out infinite; }
+.pgx-aura canvas { animation: pgxSprite 4s steps(6) infinite; }
+/* el pulso: 18 fotogramas, dos ondas a medio ciclo */
+.pgx-ring canvas { animation: pgxSprite 3.6s steps(18) infinite; }
+@keyframes pgxSprite { to { transform: translateY(-100%); } }
+@keyframes pgxBreath { 50% { opacity: .72; } }
+/* las chispas: una cruz de píxeles de cristal (el centro casi blanco, los brazos de su color; las grandes, con las
+   puntas más largas y suaves), que sube a saltos y titila (la cruz se queda un momento en un punto) */
+.hc-sp { border-radius: 0 !important; width: 3px; height: 3px; background: color-mix(in srgb, var(--fx) 30%, #fff);
+  box-shadow: 3px 0 0 color-mix(in srgb, var(--fx) 45%, transparent), -3px 0 0 color-mix(in srgb, var(--fx) 45%, transparent),
+    0 3px 0 color-mix(in srgb, var(--fx) 45%, transparent), 0 -3px 0 color-mix(in srgb, var(--fx) 45%, transparent);
+  animation: hcRise var(--d) steps(36) var(--dl) infinite, pgxTw 1.3s steps(1) var(--dl) infinite; }
+.hc-sp.b { width: 3px; height: 3px; background: color-mix(in srgb, var(--fx) 18%, #fff);
+  box-shadow: 3px 0 0 color-mix(in srgb, var(--fx) 80%, #fff), -3px 0 0 color-mix(in srgb, var(--fx) 80%, #fff),
+    0 3px 0 color-mix(in srgb, var(--fx) 80%, #fff), 0 -3px 0 color-mix(in srgb, var(--fx) 80%, #fff),
+    6px 0 0 color-mix(in srgb, var(--fx) 35%, transparent), -6px 0 0 color-mix(in srgb, var(--fx) 35%, transparent),
+    0 6px 0 color-mix(in srgb, var(--fx) 35%, transparent), 0 -6px 0 color-mix(in srgb, var(--fx) 35%, transparent); }
+@keyframes pgxTw { 70% { box-shadow: none; } }

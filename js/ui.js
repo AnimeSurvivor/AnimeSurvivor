@@ -848,6 +848,8 @@
       hc.innerHTML = ch
         ? `<div class="frame rar${ch.rarity}${maeCls(d.selected)}">${heroFx(mt >= 4 ? 5 : ch.rarity)}${showArt(d.selected, '', animCycle(d.selected), false, 'idle')}</div><div class="plate glass"><div class="nm" data-txt="${ch.short}">${ch.short}</div><div class="el"><span class="rtext rar${ch.rarity}">${RN(ch.rarity).name}</span>${tit}</div></div>`
         : '';
+      // (Pixel Glass: el aura, el charco y las ondas, de píxeles; js/pixelglass.js)
+      if (ch && SS.PG && SS.PG.heroFx) SS.PG.heroFx(hc.querySelector('.hc-fx'));
     }
     hc.onclick = () => goScreen('collection');
     // récords de la cuenta, bajo el protagonista: el mayor tiempo aguantado en una partida, los enemigos derrotados desde

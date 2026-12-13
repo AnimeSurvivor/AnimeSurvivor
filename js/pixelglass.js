@@ -139,5 +139,119 @@
   const glyph = (k, cls = '') => `<svg class="gi gi-px ${cls}" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path d="${glyphPath(k)}"/></svg>`;
   const hasGlyph = (k) => !!GLY[GALIAS[k] || k];
 
-  SS.PG = { U, frame, paint, circle, bay, glyph, glyphPath, hasGlyph };
+  // ---------- La tarjeta del protagonista: su fondo animado, en píxeles ----------
+  // (13-12-2026, Sergio: «En la tarjeta de personaje (hero) edita también las partículas, el pulso y el charco. Es
+  // decir, la animación. Y hazla también pixel glass»). Lo mismo que antes (css/style.css, «Fondo animado del
+  // protagonista»), del color de su rareza (--fx, con su fuerza --fa), pero de píxeles de 3 px, como los de la animación
+  // de una hoja de sprites: cada cosa, sus fotogramas uno debajo de otro en un lienzo pequeño (un píxel por celda,
+  // estirado sin suavizado) que el CSS desliza a saltos (steps), sin volver a pintar nada:
+  //  - el aura (.pgx-aura): un resplandor redondo tramado (Bayer, 5 tonos) que respira en 6 fotogramas;
+  //  - el charco (.pgx-floor): un óvalo de cristal a sus pies: la luz tramada, un canto de luz (fuerte arriba a la
+  //    izquierda, como los marcos), un canto suave por dentro y un reflejo;
+  //  - el pulso (.pgx-ring): las dos ondas que salen del charco, de un píxel de grueso, en 18 fotogramas;
+  //  - las chispas siguen siendo los .hc-sp (css/pixelglass.css: cruces de píxeles que suben a saltos y titilan).
+  // Se rehace si la tarjeta cambia de tamaño (ResizeObserver).
+  let cx0 = null;
+  const rgbOf = (v) => {
+    if (!cx0) cx0 = document.createElement('canvas').getContext('2d');
+    cx0.fillStyle = '#fff'; cx0.fillStyle = (v || '').trim() || '#fff';
+    const c = cx0.fillStyle; let m = /^#([0-9a-f]{6})$/i.exec(c);
+    if (m) { const n = parseInt(m[1], 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+    m = /rgba?\(([^)]+)\)/.exec(c); return m ? m[1].split(',').slice(0, 3).map(Number) : [255, 255, 255];
+  };
+  // pinta una celda encima de lo que ya hay (como source-over)
+  function cell(d, w, x, y, rgb, a) {
+    if (a <= 0.004 || x < 0 || y < 0 || x >= w) return;
+    const i = (y * w + x) * 4; if (i + 3 >= d.length) return;
+    const A = Math.min(1, a), B = d[i + 3] / 255, o = A + B * (1 - A);
+    for (let k = 0; k < 3; k++) d[i + k] = (rgb[k] * A + d[i + k] * B * (1 - A)) / o;
+    d[i + 3] = o * 255;
+  }
+  const WH = [255, 255, 255];
+  const mix = (c, t) => c.map((v) => Math.round(v + (255 - v) * t));
+  const AURA = [1, 1.04, 1.08, 1.12, 1.08, 1.04], NR = 18;
+  function heroBuild(fx) {
+    const W = fx.clientWidth, H = fx.clientHeight; if (W < 30 || H < 30) return;
+    const cw = Math.ceil(W / U), ch = Math.ceil(H / U), key = cw + 'x' + ch;
+    const cs = getComputedStyle(fx), col = rgbOf(cs.getPropertyValue('--fx')), fa = parseFloat(cs.getPropertyValue('--fa')) || 1;
+    if (fx._pgKey === key + col.join()) return; fx._pgKey = key + col.join();
+    const mk = (n) => { const c = document.createElement('canvas'); c.width = cw; c.height = ch * n; const g = c.getContext('2d'); return { c, g, img: g.createImageData(cw, ch * n) }; };
+    // el aura: radio y caída como el degradado de antes (.36 en el centro, .13 al 42 %, nada al 68 %), a 5 tonos tramados
+    const au = mk(AURA.length), acx = cw * 0.5, acy = ch * 0.58;
+    AURA.forEach((sc, f) => {
+      const R = ((0.96 * W) / 2 / U) * sc, lim = R * 0.68;
+      // (el lienzo está vacío: cada celda se escribe tal cual, con su tono de los 5)
+      const d = au.img.data, tone = [0, 1, 2, 3, 4, 5].map((k) => Math.round(Math.min(0.85, (k / 5) * 0.36 * fa) * 255)), iR = 1 / R;
+      for (let y = Math.max(0, Math.floor(acy - lim)); y < Math.min(ch, Math.ceil(acy + lim)); y++) {
+        const v = (y + 0.5 - acy) * iR, v2 = v * v, row = B8[y & 7];
+        for (let x = Math.max(0, Math.floor(acx - lim)); x < Math.min(cw, Math.ceil(acx + lim)); x++) {
+          const u = (x + 0.5 - acx) * iR, dn = Math.sqrt(u * u + v2); if (dn >= 0.68) continue;
+          const a = dn < 0.42 ? 1 + (0.13 / 0.36 - 1) * (dn / 0.42) : (0.13 / 0.36) * (1 - (dn - 0.42) / 0.26);
+          const k = Math.min(5, Math.floor(a * 5 + (row[x & 7] + 0.5) / 64)); if (k <= 0) continue;
+          const i = ((y + f * ch) * cw + x) * 4; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = tone[k];
+        }
+      }
+    });
+    au.g.putImageData(au.img, 0, 0);
+    // el charco y las ondas: el óvalo de antes (74 % x 13 %, al 88 % de alto)
+    const fcx = cw * 0.5, fcy = ch * 0.88, A0 = (0.37 * W) / U, B0 = (0.065 * H) / U;
+    const ell = (x, y, s) => Math.hypot((x + 0.5 - fcx) / (A0 * s), (y + 0.5 - fcy) / (B0 * s));
+    const nrm = (x, y, s) => { const nx = (x + 0.5 - fcx) / (A0 * s) ** 2, ny = (y + 0.5 - fcy) / (B0 * s) ** 2, l = Math.hypot(nx, ny) || 1; return (nx / l) * LX + (ny / l) * LY; };
+    const fl = mk(1), E = 0.82, inE = (x, y) => ell(x, y, 1) <= E;
+    const rimE = (x, y) => inE(x, y) && (!inE(x - 1, y) || !inE(x + 1, y) || !inE(x, y - 1) || !inE(x, y + 1));
+    const y0 = Math.max(0, Math.floor(fcy - B0 - 1)), y1 = Math.min(ch, Math.ceil(fcy + B0 + 1));
+    const hy = Math.round(fcy - B0 * E * 0.45);
+    for (let y = y0; y < y1; y++) for (let x = Math.max(0, Math.floor(fcx - A0 - 1)); x < Math.min(cw, Math.ceil(fcx + A0 + 1)); x++) {
+      const e = ell(x, y, 1);
+      // la luz: .62 en el centro, .22 al 55 %, nada en el borde
+      const a = e < 0.55 ? 0.62 + (0.22 - 0.62) * (e / 0.55) : e < 1 ? 0.22 * (1 - (e - 0.55) / 0.45) : 0;
+      const k = Math.min(5, Math.floor((a / 0.62) * 5 + bay(x, y)));
+      if (k > 0) cell(fl.img.data, cw, x, y, col, Math.min(0.9, (k / 5) * 0.62 * fa));
+      if (!inE(x, y)) continue;
+      const dl = nrm(x, y, 1);
+      if (rimE(x, y)) cell(fl.img.data, cw, x, y, WH, 0.14 + 0.55 * Math.pow(Math.max(0, dl), 1.5) + 0.2 * Math.pow(Math.max(0, -dl), 2));
+      else if (rimE(x - 1, y) || rimE(x + 1, y) || rimE(x, y - 1) || rimE(x, y + 1)) cell(fl.img.data, cw, x, y, mix(col, 0.6), 0.1 + 0.2 * Math.max(0, -dl));
+      else if (y === hy && x >= fcx - A0 * 0.52 && x < fcx - A0 * 0.2) cell(fl.img.data, cw, x, y, WH, 0.42);
+      else if (y === hy && x >= fcx - A0 * 0.14 && x < fcx - A0 * 0.06) cell(fl.img.data, cw, x, y, WH, 0.3);
+    }
+    fl.g.putImageData(fl.img, 0, 0);
+    // las ondas: como antes, de .35 a 1,45 veces el óvalo, frenando (ease-out), y apareciendo y apagándose; dos, a
+    // medio ciclo una de otra (en cada fotograma van las dos). De un píxel; arriba, con algo de brillo de cristal. (Cada
+    // óvalo, a una máscara primero: el canto sale de mirar sus vecinas en ella, sin volver a calcular)
+    const rg = mk(NR), light = mix(col, 0.45);
+    for (let f = 0; f < NR; f++) for (const p of [f / NR, ((f + NR / 2) % NR) / NR]) {
+      const s = 0.35 + 1.1 * (1 - (1 - p) ** 2), o = p < 0.18 ? (p / 0.18) * 0.9 : 0.9 * (1 - (p - 0.18) / 0.82);
+      const al = Math.min(0.95, o * 0.65 * fa); if (al < 0.02) continue;
+      const ia = 1 / (A0 * s), ib = 1 / (B0 * s);
+      const bx = Math.floor(fcx - A0 * s) - 1, by = Math.floor(fcy - B0 * s) - 1;
+      const mw = Math.ceil(fcx + A0 * s) + 2 - bx, mh = Math.ceil(fcy + B0 * s) + 2 - by;
+      if (mw <= 0 || mh <= 0) continue;
+      const m = new Uint8Array(mw * mh);
+      for (let y = 0; y < mh; y++) { const v = (y + by + 0.5 - fcy) * ib, v2 = v * v; for (let x = 0; x < mw; x++) { const u = (x + bx + 0.5 - fcx) * ia; m[y * mw + x] = u * u + v2 <= 1 ? 1 : 0; } }
+      // (la máscara deja una celda de margen alrededor: las vecinas de las de dentro siempre están en ella)
+      for (let y = 1; y < mh - 1; y++) for (let x = 1; x < mw - 1; x++) {
+        const i = y * mw + x;
+        if (!m[i] || (m[i - 1] && m[i + 1] && m[i - mw] && m[i + mw])) continue;
+        const X = x + bx, Y = y + by; if (Y < 0 || Y >= ch) continue; // (no se sale a otro fotograma)
+        cell(rg.img.data, cw, X, Y + f * ch, nrm(X, Y, s) > 0.4 ? light : col, al);
+      }
+    }
+    rg.g.putImageData(rg.img, 0, 0);
+    let box = fx.querySelector(':scope > .pgx');
+    if (!box) { box = document.createElement('div'); box.className = 'pgx'; fx.prepend(box); }
+    box.style.width = cw * U + 'px'; box.style.height = ch * U + 'px';
+    const layer = (cls, o) => { const l = document.createElement('div'); l.className = 'pgx-l ' + cls; o.c.style.height = (o.c.height / ch) * 100 + '%'; l.appendChild(o.c); return l; };
+    box.replaceChildren(layer('pgx-aura', au), layer('pgx-floor', fl), layer('pgx-ring', rg));
+    fx.classList.add('pgx-on');
+  }
+  function heroFx(fx) {
+    if (!fx || fx._pgRO) return;
+    if (typeof ResizeObserver === 'undefined') { requestAnimationFrame(() => heroBuild(fx)); return; }
+    // (la primera vez, enseguida; al cambiar de tamaño, cuando se queda quieto: no a cada paso de un redimensionado)
+    let t = 0;
+    fx._pgRO = new ResizeObserver(() => { clearTimeout(t); if (!fx._pgKey) heroBuild(fx); else t = setTimeout(() => heroBuild(fx), 150); });
+    fx._pgRO.observe(fx);
+  }
+
+  SS.PG = { U, frame, paint, circle, bay, glyph, glyphPath, hasGlyph, heroFx };
 })();
