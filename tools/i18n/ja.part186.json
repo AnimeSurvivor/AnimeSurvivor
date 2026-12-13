@@ -1,0 +1,12 @@
+{
+ "¡Fase 2!": "フェーズ2!",
+ "¡Fase 3!": "フェーズ3!",
+ "Cambiando de fase": "フェーズ移行中",
+ "Fase {} de {}": "フェーズ {}/{}",
+ "Inmune": "無効",
+ "Los jefes de las grietas dimensionales tienen ahora tres fases, con la barra de vida partida en tres. Al vaciar un tramo, el jefe vuelve al centro, se hace invulnerable 2 segundos mientras carga y lanza un ataque especial que cubre casi toda la arena: una explosión dimensional, un barrido de rayos o una lluvia de meteoritos. Solo el escenario te protege: escóndete detrás de una roca, un árbol o un muro, o de los pilares de piedra que salen del suelo. Cada jefe tiene sus propios ataques, todos del color de su tipo, y en cada fase ataca más a menudo.": "次元の裂け目のボスに3つのフェーズが追加されました。HPバーは3つに区切られています。区切りまで削ると、ボスは中央に戻り、2秒間無敵になって力をため、アリーナのほぼ全体を覆う必殺技を放ちます:次元爆発、光線の掃射、流星群のいずれかです。身を守れるのは地形だけ:岩、木、壁、または地面からせり上がる石柱の陰に隠れましょう。ボスごとに技が異なり、すべてそのタイプの色で、フェーズが進むごとに攻撃の頻度が上がります。",
+ "Los jefes de las grietas luchan en tres fases": "裂け目のボスは3フェーズで戦う",
+ "¡Explosión dimensional! ¡A cubierto!": "次元爆発!物陰へ!",
+ "¡Barrido dimensional! ¡A cubierto!": "次元掃射!物陰へ!",
+ "¡Lluvia de meteoritos! ¡A cubierto!": "流星群!物陰へ!"
+}

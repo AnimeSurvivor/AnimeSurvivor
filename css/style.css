@@ -782,6 +782,18 @@ table { border-collapse: collapse; }
 #bossbar .bdmg { display: none; margin-top: 4px; font-size: 12px; font-family: var(--galmuri11); font-weight: 700; color: var(--gold); text-shadow: 2px 2px 0 #000; }
 #bossbar.inv .bdmg { display: block; }
 @keyframes invBar { to { background-position: -40px 0; } }
+/* jefes de las grietas (13-12-2026, js/jefes-grieta.js): barra del color de su tipo (--bbc vivo, --bbl claro), partida
+   en tres tramos por dos marcas negras (.bb-segs), una por fase; bajo el nombre, la fase en la que va (.bb-fase). Mientras
+   cambia de fase es invulnerable (.escudo): la barra se cubre de un brillo blanco que avanza */
+#bossbar.fases .bbar { position: relative; }
+#bossbar.fases .fill { background: linear-gradient(var(--bbl), var(--bbc)); box-shadow: inset 0 3px 0 color-mix(in srgb, var(--bbl) 70%, #fff), inset 0 -3px 0 color-mix(in srgb, var(--bbc) 55%, #000); }
+#bossbar .bb-segs { position: absolute; inset: 0; pointer-events: none; }
+#bossbar .bb-segs i { position: absolute; top: -1px; bottom: -1px; width: 3px; margin-left: -1.5px; background: #000; box-shadow: 0 0 0 1px rgba(255,255,255,.55); }
+#bossbar .bb-fase { display: block; margin-top: 1px; font-size: 11px; font-family: var(--galmuri11); font-weight: 700; color: var(--bbl, #fff); text-shadow: 2px 2px 0 #000; }
+#bossbar.escudo .bbar { border-color: #ffffff; box-shadow: 0 0 0 2px #000, 0 0 12px rgba(255,255,255,.6); }
+#bossbar.escudo .fill { background: repeating-linear-gradient(115deg, #ffffff 0 6px, var(--bbl) 6px 16px); background-size: 200% 100%; animation: invBar 0.8s linear infinite; }
+#bossbar.escudo .bb-fase { color: #ffffff; animation: bbFase .5s steps(2) infinite; }
+@keyframes bbFase { 50% { opacity: .45; } }
 #banner { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: max(12px, round(clamp(24px, 4vw, 48px), 12px)); font-family: var(--galmuri11); font-weight: 700; opacity: 0; text-shadow: 3px 0 0 #000, -3px 0 0 #000, 0 3px 0 #000, 0 -3px 0 #000, 0 6px 0 rgba(0,0,0,.5); pointer-events: none; }
 #banner.show { animation: bannerIn var(--dur, 1.6s) ease-out forwards; }
 #banner.big { font-size: max(12px, round(clamp(24px, 6vw, 60px), 12px)); font-family: var(--galmuri11); }

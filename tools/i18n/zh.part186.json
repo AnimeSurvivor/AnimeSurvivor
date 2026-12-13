@@ -1,0 +1,12 @@
+{
+ "¡Fase 2!": "第2阶段!",
+ "¡Fase 3!": "第3阶段!",
+ "Cambiando de fase": "阶段转换中",
+ "Fase {} de {}": "第{}阶段/共{}阶段",
+ "Inmune": "免疫",
+ "Los jefes de las grietas dimensionales tienen ahora tres fases, con la barra de vida partida en tres. Al vaciar un tramo, el jefe vuelve al centro, se hace invulnerable 2 segundos mientras carga y lanza un ataque especial que cubre casi toda la arena: una explosión dimensional, un barrido de rayos o una lluvia de meteoritos. Solo el escenario te protege: escóndete detrás de una roca, un árbol o un muro, o de los pilares de piedra que salen del suelo. Cada jefe tiene sus propios ataques, todos del color de su tipo, y en cada fase ataca más a menudo.": "次元裂隙的首领现在有三个阶段,血条也分成三段。打空一段后,首领会回到中央,无敌2秒并蓄力,然后释放几乎覆盖整个竞技场的特殊攻击:次元爆炸、光束横扫或流星雨。只有地形能保护你:躲到岩石、树木、墙壁,或从地面升起的石柱后面。每个首领都有自己的攻击,全部是其属性的颜色,并且每进入一个阶段,攻击都会更频繁。",
+ "Los jefes de las grietas luchan en tres fases": "裂隙首领分三个阶段战斗",
+ "¡Explosión dimensional! ¡A cubierto!": "次元爆炸!快找掩护!",
+ "¡Barrido dimensional! ¡A cubierto!": "次元横扫!快找掩护!",
+ "¡Lluvia de meteoritos! ¡A cubierto!": "流星雨!快找掩护!"
+}

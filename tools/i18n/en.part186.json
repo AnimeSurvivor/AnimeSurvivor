@@ -1,0 +1,12 @@
+{
+ "¡Fase 2!": "Phase 2!",
+ "¡Fase 3!": "Phase 3!",
+ "Cambiando de fase": "Changing phase",
+ "Fase {} de {}": "Phase {} of {}",
+ "Inmune": "Immune",
+ "Los jefes de las grietas dimensionales tienen ahora tres fases, con la barra de vida partida en tres. Al vaciar un tramo, el jefe vuelve al centro, se hace invulnerable 2 segundos mientras carga y lanza un ataque especial que cubre casi toda la arena: una explosión dimensional, un barrido de rayos o una lluvia de meteoritos. Solo el escenario te protege: escóndete detrás de una roca, un árbol o un muro, o de los pilares de piedra que salen del suelo. Cada jefe tiene sus propios ataques, todos del color de su tipo, y en cada fase ataca más a menudo.": "Dimensional rift bosses now have three phases, with their health bar split into three. When you empty a section, the boss returns to the center, becomes invulnerable for 2 seconds while it charges up and unleashes a special attack that covers almost the whole arena: a dimensional blast, a sweep of beams or a meteor shower. Only the terrain can protect you: hide behind a rock, a tree or a wall, or behind the stone pillars that rise from the ground. Each boss has its own attacks, all in the color of its type, and it attacks more often in each phase.",
+ "Los jefes de las grietas luchan en tres fases": "Rift bosses fight in three phases",
+ "¡Explosión dimensional! ¡A cubierto!": "Dimensional Blast! Take cover!",
+ "¡Barrido dimensional! ¡A cubierto!": "Dimensional Sweep! Take cover!",
+ "¡Lluvia de meteoritos! ¡A cubierto!": "Meteor Shower! Take cover!"
+}
