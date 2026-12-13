@@ -126,6 +126,23 @@
   }
 
   // ---- El bioma de un mapa con el diseño de antes (desde el 12-12-2026, solo la Arena Final: ver MAPS) ----
+  // El borde de una arena cerrada (world.bound) en el lienzo g de un sector que empieza en (x0, y0): fuera, oscuro; en su
+  // borde, una línea. La cuadrada (las grietas y la Arena Final), el cuadrado de lado 2 × bound; la redonda (world.round:
+  // la etapa 3 de la búsqueda de las bolas de dragón, 13-12-2026), el círculo de radio bound, con un filo rojo por dentro
+  function arenaEdge(g, world, x0, y0) {
+    const o = world.origin, b = world.bound;
+    g.fillStyle = 'rgba(8,4,16,0.74)';
+    if (world.round) {
+      const X = o.x - x0, Y = o.y - y0;
+      g.beginPath(); g.rect(0, 0, CP, CP); g.arc(X, Y, b, 0, Math.PI * 2); g.fill('evenodd');
+      g.strokeStyle = 'rgba(0,0,0,0.65)'; g.lineWidth = 4; g.beginPath(); g.arc(X, Y, b + 2, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = 'rgba(255,70,90,0.55)'; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, b - 1, 0, Math.PI * 2); g.stroke();
+      return;
+    }
+    const ax = o.x - b - x0, ay = o.y - b - y0, bx = o.x + b - x0, by = o.y + b - y0;
+    g.beginPath(); g.rect(0, 0, CP, CP); g.rect(ax, ay, bx - ax, by - ay); g.fill('evenodd');
+    g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 3; g.strokeRect(ax - 1.5, ay - 1.5, bx - ax + 3, by - ay + 3);
+  }
   function scene(id, M) {
     const list = (bySc[id] = []);
     const use = (path) => { const im = img(path); if (!list.includes(im)) list.push(im); return im; };
@@ -162,7 +179,7 @@
     const free = (world, x, y, w) => {
       const o = world.origin;
       if (Math.abs(x - o.x) < CLEAR && Math.abs(y - o.y) < CLEAR) return false;
-      if (world.bound && Math.max(Math.abs(x - o.x), Math.abs(y - o.y)) > world.bound - 30) return false;
+      if (world.bound && (world.round ? Math.hypot(x - o.x, y - o.y) : Math.max(Math.abs(x - o.x), Math.abs(y - o.y))) > world.bound - 30) return false;
       return !zonesIn(world, M, x - w / 2 - 6, y - 14, x + w / 2 + 6, y + 6).length;
     };
     // obstáculo de la celda (gx, gy): { k: 'arbol' | 'roca', x, y } o null
@@ -222,13 +239,7 @@
       }
       g.setTransform(1, 0, 0, 1, 0, 0);
       if (P.partial) cv.temp = true;
-      if (world.bound) {
-        // la arena: fuera del cuadrado de lado 2 * bound, oscuro; en su borde, una línea
-        const o = world.origin, b = world.bound, ax = o.x - b - x0, ay = o.y - b - y0, bx = o.x + b - x0, by = o.y + b - y0;
-        g.fillStyle = 'rgba(8,4,16,0.74)';
-        g.beginPath(); g.rect(0, 0, CP, CP); g.rect(ax, ay, bx - ax, by - ay); g.fill('evenodd');
-        g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 3; g.strokeRect(ax - 1.5, ay - 1.5, bx - ax + 3, by - ay + 3);
-      }
+      if (world.bound) arenaEdge(g, world, x0, y0); // (la arena: fuera de ella, oscuro; en su borde, una línea)
       return cv;
     }
     return {
@@ -467,6 +478,7 @@
     const fuera = (world, tx, ty) => {
       if (!world.bound) return false;
       const o = world.origin, b = world.bound - KT;
+      if (world.round) { const dx = Math.max(Math.abs(tx * KT - o.x), Math.abs((tx + 1) * KT - o.x)), dy = Math.max(Math.abs(ty * KT - o.y), Math.abs((ty + 1) * KT - o.y)); return Math.hypot(dx, dy) > b; }
       return tx * KT < o.x - b || (tx + 1) * KT > o.x + b || ty * KT < o.y - b || (ty + 1) * KT > o.y + b;
     };
     const liq = { [ZN.water]: use('liquidos/agua.png'), [ZN.lava]: use('liquidos/lava.png'), [ZN.elec]: use('liquidos/electricidad.png') };
@@ -989,13 +1001,7 @@
       for (const q of Q) if (q.cat === 'muro') drawMuro(g, q, P);
       if (cura && done(cura)) for (const z of healsIn(world, x0, y0, x0 + CP, y0 + CP)) g.drawImage(cura, z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0);
       g.setTransform(1, 0, 0, 1, 0, 0);
-      if (world.bound) {
-        // (las arenas cerradas, como antes: fuera del cuadrado de lado 2 * bound, oscuro; en su borde, una línea)
-        const o = world.origin, b = world.bound, ax = o.x - b - x0, ay = o.y - b - y0, bx = o.x + b - x0, by = o.y + b - y0;
-        g.fillStyle = 'rgba(8,4,16,0.74)';
-        g.beginPath(); g.rect(0, 0, CP, CP); g.rect(ax, ay, bx - ax, by - ay); g.fill('evenodd');
-        g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 3; g.strokeRect(ax - 1.5, ay - 1.5, bx - ax + 3, by - ay + 3);
-      }
+      if (world.bound) arenaEdge(g, world, x0, y0); // (las arenas cerradas, como antes)
       return cv;
     }
     return {

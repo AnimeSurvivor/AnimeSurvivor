@@ -91,11 +91,17 @@
   // una partida tal como se guarda: cuándo, con quién, cuánto aguantó (s), a cuántos derrotó, su nivel y si llegó al minuto 30
   // (des: la semana del Desafío semanal, si fue una partida del desafío, 10-12-2026: esas solo salen en su ranking)
   // (y dif: la dificultad, si no fue Normal, 10-12-2026)
-  const runOf = (h) => Object.assign({ at: h.at || 0, char: h.char, time: Math.floor(h.time || 0), kills: h.kills || 0, lvl: h.lvl || 1, win: !!h.win }, h.des ? { des: String(h.des) } : null, h.dif && h.dif !== 'normal' && SS.DIFICULTADES && SS.DIFICULTADES[h.dif] ? { dif: h.dif } : null);
+  // (y bo, bl: las bolas de dragón conseguidas y perdidas, en máscaras, si llegó a su búsqueda tras el minuto 30,
+  // 13-12-2026: en el ranking de tiempo cuentan antes que el tiempo, ver rkColsHtml en js/ui.js)
+  const runOf = (h) => Object.assign({ at: h.at || 0, char: h.char, time: Math.floor(h.time || 0), kills: h.kills || 0, lvl: h.lvl || 1, win: !!h.win }, h.des ? { des: String(h.des) } : null, h.dif && h.dif !== 'normal' && SS.DIFICULTADES && SS.DIFICULTADES[h.dif] ? { dif: h.dif } : null,
+    h.bo !== undefined && h.bo !== null ? { bo: (h.bo | 0) & 127, bl: (h.bl | 0) & 127 } : null);
+  // (las bolas de dragón de una partida guardada: cuántas consiguió; 0 si no llegó a su búsqueda)
+  const bolasDe = (r) => (r.bo && SS.bolasN ? SS.bolasN(r.bo) : 0);
+  SS.runBolas = bolasDe;
   function pruneRuns(runs) {
     if (runs.length <= RUNS_MAX) return runs;
     const keep = new Set();
-    for (const k of ['kills', 'time']) runs.slice().sort((a, b) => b[k] - a[k]).slice(0, RUNS_TOP).forEach((r) => keep.add(r));
+    for (const k of ['kills', 'time']) runs.slice().sort((a, b) => (k === 'time' ? bolasDe(b) - bolasDe(a) : 0) || b[k] - a[k]).slice(0, RUNS_TOP).forEach((r) => keep.add(r));
     let room = RUNS_MAX - keep.size;
     return runs.filter((r) => keep.has(r) || room-- > 0);
   }
@@ -689,7 +695,7 @@
       // semana, para su ranking)
       const des = res.desafio && res.desafio.semana;
       if (des && d.desafio && d.desafio.semana === des) d.desafio.res = { time: secs, kills: s.kills, lvl: res.lvl };
-      d.runs.unshift(runOf({ at: Date.now(), char: res.charId, kills: s.kills, lvl: res.lvl, win: res.win, time: secs, des, dif: res.dif }));
+      d.runs.unshift(runOf({ at: Date.now(), char: res.charId, kills: s.kills, lvl: res.lvl, win: res.win, time: secs, des, dif: res.dif, bo: res.bolas ? res.bolas.ok : undefined, bl: res.bolas ? res.bolas.lost : undefined }));
       d.runs = pruneRuns(d.runs);
       // maestría del personaje (10-12-2026; ver js/data/maestria.js): sus puntos, con el premio de la dificultad, y lo
       // demás (sin el Desafío semanal: el personaje va prestado)
