@@ -5,8 +5,10 @@
 //     ni los originales de las carpetas src/ de assets/ (salvo assets/fotos/src, que sí se usa): así cabe de sobra en
 //     el GB de Pages (es lo mismo que se sube a Cloudflare, más tools/, dev/ y README.md);
 //   · pr/<número>/ es la vista previa de cada PR abierto. Solo lleva los archivos que el PR cambia respecto a main, más su
-//     index.html con un arranque que registra __vista-previa-sw.js: ese service worker sirve los archivos del PR desde la
-//     carpeta y todo lo demás desde la raíz (main), así que una vista previa ocupa kilobytes y no 260 MB;
+//     index.html con un arranque (.github/pages/arranque.html) que registra __vista-previa-sw.js: ese service worker
+//     sirve los archivos del PR desde la carpeta y todo lo demás desde la raíz (main), así que una vista previa ocupa
+//     kilobytes y no 260 MB. Donde no hay service worker, el arranque pasa a __sin-sw.html, la misma página preparada
+//     para ir sin él (con <base> en la raíz);
 //   · pr/index.html, la lista de las vistas previas.
 //
 // Uso: node .github/pages/construir.mjs <salida> <prs.json>
@@ -59,6 +61,52 @@ console.log(`main ${MAIN.slice(0, 7)}: ${deMain.length} archivos, ${mb(total)}`)
 // ---------- una vista previa por PR ----------
 const arranque = fs.readFileSync(path.join(AQUI, 'arranque.html'), 'utf8');
 const swBase = fs.readFileSync(path.join(AQUI, 'sw.js'), 'utf8');
+const sinSwJs = fs.readFileSync(path.join(AQUI, 'sin-sw.js'), 'utf8');
+const SIN_SW = '__sin-sw.html';
+
+// pone `trozo` lo primero del <head> (tras el <meta charset>, si lo hay)
+function alPrincipio(html, trozo) {
+  const tras = html.match(/<meta\s+charset[^>]*>/i) || html.match(/<head(\s[^>]*)?>/i);
+  if (!tras) return trozo + html;
+  const i = tras.index + tras[0].length;
+  return html.slice(0, i) + '\n' + trozo + html.slice(i);
+}
+const conArranque = (html) => alPrincipio(html, arranque);
+
+// ruta desde la raíz de `u` (relativa a `desde`, otra ruta desde la raíz), o null si va fuera de la web
+function enRaiz(u, desde) {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(u) || u.startsWith('//') || u.startsWith('#')) return null;
+  const a = new URL(u, 'http://raiz.invalid/' + desde);
+  if (a.origin !== 'http://raiz.invalid') return null;
+  let rel = a.pathname.slice(1);
+  try { rel = decodeURIComponent(rel); } catch (e) { /* tal cual */ }
+  return { rel, resto: a.search + a.hash };
+}
+
+// __sin-sw.html: el index.html del PR para los navegadores sin service worker. Con <base> en la raíz (main), lo que el
+// HTML pide del PR apuntando a su carpeta, sus CSS en línea (con las url() ya resueltas) y sin-sw.js para lo que el
+// juego pide por su cuenta
+function paginaSinSw(html, n, propios, sha) {
+  const pref = `pr/${n}/`;
+  const del = (rel) => propios.has(rel) && rel !== 'index.html';
+  const css = (rel) => {
+    const t = git('cat-file', 'blob', `${sha}:${rel}`).toString('utf8');
+    return t.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (m, q, u) => {
+      const x = enRaiz(u, rel);
+      return x ? `url(${q}${del(x.rel) ? pref : ''}${encodeURI(x.rel)}${x.resto}${q})` : m;
+    }).replace(/<\/style/gi, '<\\/style');
+  };
+  let out = html.replace(/<link\b[^>]*>/gi, (tag) => {
+    const h = /\bhref=(["'])([^"']+)\1/i.exec(tag);
+    const x = h && enRaiz(h[2], '');
+    return x && del(x.rel) && /\.css$/i.test(x.rel) && /\bstylesheet\b/i.test(tag) ? `<style>${css(x.rel)}</style>` : tag;
+  }).replace(/(\s(?:src|href)=)(["'])([^"']+)\2/gi, (m, a, q, v) => {
+    const x = enRaiz(v, '');
+    return x && del(x.rel) ? a + q + pref + encodeURI(x.rel) + x.resto + q : m;
+  });
+  const datos = (JSON.stringify(pref) + ', ' + JSON.stringify([...propios].sort())).replace(/</g, '\\u003c');
+  return alPrincipio(out, `<base href="../../">\n<script>${sinSwJs.replace(/^\/\/.*\n/gm, "").trim()}(${datos});</script>`);
+}
 const prs = JSON.parse(fs.readFileSync(prsJson, 'utf8')).sort((a, b) => b.number - a.number);
 const publicados = [];
 
@@ -90,12 +138,11 @@ for (const pr of prs) {
   for (const p of propios) {
     let datos = git('cat-file', 'blob', `${sha}:${p}`);
     if (p === 'index.html') {
-      // el arranque va lo primero del <head> (tras el <meta charset>, si lo hay)
       const html = datos.toString('utf8');
-      const tras = html.match(/<meta\s+charset[^>]*>/i) || html.match(/<head(\s[^>]*)?>/i);
-      datos = tras
-        ? html.slice(0, tras.index + tras[0].length) + '\n' + arranque + html.slice(tras.index + tras[0].length)
-        : arranque + html;
+      datos = conArranque(html);
+      const sinSw = paginaSinSw(html, n, propios, sha);
+      escribe(path.join(dir, SIN_SW), sinSw);
+      peso += Buffer.byteLength(sinSw);
     }
     escribe(path.join(dir, p), datos);
     peso += Buffer.byteLength(datos);

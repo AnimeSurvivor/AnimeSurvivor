@@ -8,12 +8,13 @@ name: GitHub Pages
 on:
   push:
     branches: [main]
-  # pull_request_target y no pull_request: corre con este archivo tal como está en main y desde main, que es la única
-  # rama que puede publicar en github-pages. No se ejecuta nada del PR: solo se copian sus archivos a la web. Solo los PR
-  # contra main lo lanzan (los que van contra otra rama también salen, en la siguiente publicación)
-  pull_request_target:
-    branches: [main]
-    types: [opened, reopened, synchronize, closed]
+  # cada cambio de un PR contra main: lo avisa .github/workflows/vista-previa.yml y esto corre al terminar, con este
+  # archivo tal como está en main y desde main, que es la única rama que puede publicar en github-pages (no se usa
+  # pull_request_target, que GitHub bloquea por defecto en los repositorios públicos desde el 2-12-2026). No se ejecuta
+  # nada de ningún PR: solo se copian sus archivos a la web. Los PR que van contra otra rama también salen, al publicar
+  workflow_run:
+    workflows: [Vista previa de PR]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -29,8 +30,7 @@ concurrency:
 
 jobs:
   publicar:
-    # los PR que vienen de forks no se publican
-    if: github.event_name != 'pull_request_target' || github.event.pull_request.head.repo.full_name == github.repository
+    # (los PR que vienen de forks no se publican: los quita el paso «Traer los PR abiertos»)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
@@ -71,13 +71,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           WEB: ${{ steps.despliegue.outputs.page_url }}
-          CERRADO: ${{ github.event.action == 'closed' && github.event.pull_request.number || '' }}
         run: |
           MARCA='<!-- vista-previa-pages -->'
           comentario() { # $1 = número del PR → id del comentario de la vista previa, si ya está
             gh api "repos/$GITHUB_REPOSITORY/issues/$1/comments?per_page=100" \
               --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"$MARCA\")))][0].id // empty"
           }
+          cuerpo() { gh api "repos/$GITHUB_REPOSITORY/issues/comments/$1" --jq .body; }
           jq -c '.[]' "$RUNNER_TEMP/web/publicados.json" | while read -r pr; do
             n=$(jq -r .number <<<"$pr"); sha=$(jq -r .sha <<<"$pr")
             texto="$MARCA
@@ -87,15 +87,16 @@ jobs:
             id=$(comentario "$n")
             if [ -z "$id" ]; then
               gh api "repos/$GITHUB_REPOSITORY/issues/$n/comments" -f body="$texto" > /dev/null
-            elif ! gh api "repos/$GITHUB_REPOSITORY/issues/comments/$id" --jq .body | grep -q "${sha:0:7}"; then
+            elif ! cuerpo "$id" | grep -q "${sha:0:7}"; then
               gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$texto" > /dev/null
             fi
           done
-          if [ -n "$CERRADO" ]; then
-            id=$(comentario "$CERRADO")
-            if [ -n "$id" ]; then
+          # los PR cerrados hace poco: su vista previa ya no está
+          for n in $(gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&sort=updated&direction=desc&per_page=10" --jq '.[].number'); do
+            id=$(comentario "$n")
+            if [ -n "$id" ] && ! cuerpo "$id" | grep -q 'retirada'; then
               gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" \
                 -f body="$MARCA
           Vista previa en GitHub Pages retirada: el PR está cerrado." > /dev/null
             fi
-          fi
+          done

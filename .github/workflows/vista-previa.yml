@@ -1,0 +1,24 @@
+# AVISO DE CAMBIOS EN LOS PR PARA GITHUB PAGES (13-12-2026)
+# No hace nada más que terminar: al acabar, lanza .github/workflows/pages.yml (por workflow_run), que corre desde main y
+# vuelve a publicar la web con las vistas previas al día. Así no hace falta pull_request_target, que GitHub bloquea por
+# defecto en los repositorios públicos desde el 2-12-2026. Un PR con conflictos no lo lanza (no tiene commit de mezcla):
+# su vista previa se pone al día con la siguiente publicación.
+name: Vista previa de PR
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, closed]
+
+permissions: {}
+
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Avisar a GitHub Pages
+        env:
+          NUMERO: ${{ github.event.pull_request.number }}
+          ACCION: ${{ github.event.action }}
+        run: |
+          echo "PR #$NUMERO ($ACCION): GitHub Pages se vuelve a publicar con las vistas previas al día"
