@@ -1,0 +1,12 @@
+{
+ "¡Fase 2!": "페이즈 2!",
+ "¡Fase 3!": "페이즈 3!",
+ "Cambiando de fase": "페이즈 전환 중",
+ "Fase {} de {}": "페이즈 {}/{}",
+ "Inmune": "면역",
+ "Los jefes de las grietas dimensionales tienen ahora tres fases, con la barra de vida partida en tres. Al vaciar un tramo, el jefe vuelve al centro, se hace invulnerable 2 segundos mientras carga y lanza un ataque especial que cubre casi toda la arena: una explosión dimensional, un barrido de rayos o una lluvia de meteoritos. Solo el escenario te protege: escóndete detrás de una roca, un árbol o un muro, o de los pilares de piedra que salen del suelo. Cada jefe tiene sus propios ataques, todos del color de su tipo, y en cada fase ataca más a menudo.": "차원 균열의 보스가 이제 3개의 페이즈로 싸우며, 체력 바도 세 구간으로 나뉩니다. 한 구간을 다 깎으면 보스는 중앙으로 돌아가 2초 동안 무적 상태로 힘을 모은 뒤, 경기장 거의 전체를 덮는 특수 공격을 펼칩니다: 차원 폭발, 광선 소탕, 유성우 중 하나입니다. 당신을 지켜 주는 것은 지형뿐: 바위, 나무, 벽, 또는 땅에서 솟아오르는 돌기둥 뒤에 숨으세요. 보스마다 고유한 공격이 있고, 모두 그 타입의 색이며, 페이즈가 오를수록 더 자주 공격합니다.",
+ "Los jefes de las grietas luchan en tres fases": "균열의 보스는 3페이즈로 싸운다",
+ "¡Explosión dimensional! ¡A cubierto!": "차원 폭발! 엄폐하라!",
+ "¡Barrido dimensional! ¡A cubierto!": "차원 소탕! 엄폐하라!",
+ "¡Lluvia de meteoritos! ¡A cubierto!": "유성우! 엄폐하라!"
+}

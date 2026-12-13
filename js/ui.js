@@ -535,6 +535,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { ic: 'i_skull', t: 'Los jefes de las grietas luchan en tres fases', p: 'Los jefes de las grietas dimensionales tienen ahora tres fases, con la barra de vida partida en tres. Al vaciar un tramo, el jefe vuelve al centro, se hace invulnerable 2 segundos mientras carga y lanza un ataque especial que cubre casi toda la arena: una explosión dimensional, un barrido de rayos o una lluvia de meteoritos. Solo el escenario te protege: escóndete detrás de una roca, un árbol o un muro, o de los pilares de piedra que salen del suelo. Cada jefe tiene sus propios ataques, todos del color de su tipo, y en cada fase ataca más a menudo.' },
     { img: 'assets/pickups/bolas/bola-4.png', t: 'Nueva etapa: la búsqueda de las bolas de dragón', p: 'Al llegar al minuto 30, Shenron ya no acaba la partida: te ronda de lejos mientras buscas las siete bolas de dragón, y sus ataques pueden matarte, con cinco nuevos: la Onda del Dragón, el Rayo Celestial, Siete Esferas, el Relámpago Divino y el Torbellino del Dragón. Sale una oportunidad cada 3 minutos, y cada bola tiene una sola: tres guardianes dimensionales, el cofre del dragón escondido por el mapa, el altar de invocación, el cofre dimensional o la lluvia de meteoritos y, siempre la última, Protege el artilugio. Si fallas una, esa bola se pierde para siempre. Al acabar, vuelves al centro de un mapa pequeño y redondo: sin más enemigos, Shenron va a por todas y te debilita cada poco. En los Récords, las bolas cuentan antes que el tiempo.' },
     { ic: 'i_objeto', t: 'Los objetos que llevas dependen de la dificultad', p: 'Cuántos objetos puedes llevar a la vez en la partida depende ahora de la dificultad: 1 en Normal, hasta 2 en Difícil y hasta 3 en Pesadilla. El segundo y el tercer hueco siguen saliendo de las mejoras Segundo objeto y Tercer objeto del Entrenamiento: en Difícil necesitas el Segundo objeto, y en Pesadilla, los dos.' },
     { ic: 'i_objeto', t: 'Habilidades especiales en cofres y jefes', p: 'Los cofres, los cofres malditos y los jefes que salen en el mapa tienen ahora un 30 % de probabilidad de soltar una habilidad especial. Cae al suelo con un halo de su color y, si queda fuera de la pantalla, una flecha en el borde te indica dónde está. Al recogerla, se queda en un hueco libre o puedes cambiarla por una de las tuyas. Los jefes de las grietas te siguen dando una siempre.' },
@@ -3758,6 +3759,23 @@
     // (junto al nombre, sus tipos: tabla de tipos; el jefe final no tiene)
     $('.bname', bb).innerHTML = e.B.name + (e.tipos && e.tipos.length ? '<span class="bb-tp">' + tiposHtml(e.tipos, 'xs') + '</span>' : '') + '<small>' + (e.rift || e.final ? e.B.title : String(e.B.title || '').split(' · ')[0]) + '</small>';
     if (e.final) { const f = $('.fill', bb); f.style.width = '100%'; f._width = '100%'; } // (_width: lo último escrito, ver hudSet)
+    // Los jefes de las grietas (13-12-2026, js/jefes-grieta.js): la barra partida en tres tramos, uno por fase (.fases),
+    // del color de su tipo, con la fase en la que va bajo el nombre; mientras cambia de fase, invulnerable (.escudo). Se
+    // vuelve a llamar al empezar y al acabar cada transición
+    const J = e.gj, bar = $('.bbar', bb);
+    bb.classList.toggle('fases', !!J); bb.classList.toggle('escudo', !!(J && e.inv));
+    let segs = $('.bb-segs', bar);
+    if (J && !segs) { segs = document.createElement('div'); segs.className = 'bb-segs'; bar.appendChild(segs); }
+    if (segs) {
+      segs.textContent = ''; const F = SS.JEFES_GRIETA.fases;
+      if (J) for (let i = 1; i < F; i++) { const m = document.createElement('i'); m.style.left = ((i * 100) / F).toFixed(3) + '%'; segs.appendChild(m); }
+    }
+    if (J) {
+      bb.style.setProperty('--bbc', J.pal.vivo); bb.style.setProperty('--bbl', J.pal.claro);
+      const f = document.createElement('span'); f.className = 'bb-fase';
+      f.textContent = e.inv ? 'Cambiando de fase' : `Fase ${J.fase} de ${SS.JEFES_GRIETA.fases}`;
+      $('.bname', bb).insertBefore(f, $('.bname small', bb));
+    }
   };
   // Aviso con el nombre del terreno al llegar a él (al empezar, cada 5 minutos, al minuto 30 y en las grietas)
   UI.terrainPop = (name, sub, color) => {

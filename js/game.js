@@ -2298,6 +2298,7 @@
       if (!e || e.dead || e.hp <= 0) return 0;
       if (e.chest) return this.hitChest(e);
       if (e.prop) return this.breakProp(e);
+      if (e.gj && this.gjInmune(e)) return 0; // (un jefe de grieta cambiando de fase: no le hace nada)
       const S = this.S;
       // tabla de tipos (js/data/tipos.js): el tipo del golpe contra los del enemigo o el jefe (con dos, la media); lo que
       // no tiene tipo (el Sello explosivo, Nero), ×1
@@ -2326,6 +2327,7 @@
       // se rompe. (Lo que se lleva el escudo cuenta como daño hecho, en los resultados y en las Pruebas de Dominio)
       let sh = 0;
       if (e.shield > 0) { if (e.shieldT > this.time) { sh = Math.min(e.shield, dmg); e.shield -= sh; if (e.shield < 0.5) this.shieldBreak(e); } else e.shield = 0; }
+      if (e.gj) dmg = this.gjTope(e, dmg, sh); // (y no se salta el final de su tramo de vida)
       const dealt = Math.min(dmg - sh, e.hp) + sh;
       e.hp -= dmg - sh; e.flash = 0.08;
       // Mangekyō Sharingan: un crítico (no de un daño continuo) a veces prende Amaterasu en el que sigue en pie. Godspeed
@@ -2740,6 +2742,7 @@
       };
       if (this.dif.hp !== 1) e.hp = e.hpMax = e.hp * this.dif.hp; // (la dificultad: más vida)
       e.t0 = this.time; e.low = this.P.hp / this.P.hpMax; // (Pruebas de Dominio: cuándo empezó la pelea y su vida más baja en ella)
+      if (riftBoss && this.gjInit) this.gjInit(e); // (los de las grietas: tres fases y sus ataques, js/jefes-grieta.js)
       this.boss = e;
       this.addFx({ type: 'smoke', x, y: y - 20, life: 0.7, size: 2 });
       this.cam.shake = 6;
@@ -2827,10 +2830,11 @@
     updateBoss(dt) {
       const e = this.boss, P = this.P;
       e.at += dt; e.flash = Math.max(0, e.flash - dt);
+      if (e.gj && this.gjBoss(e, dt)) return; // (los de las grietas: sus fases y transiciones, js/jefes-grieta.js)
       if (e.push) { const [px, py] = this.pushStep(e, dt); this.world.move(e, px, py); } // (la Arena Protectora de Gaara)
       // aturdido por la explosión de Potclean (potBoom): quieto, sin atacar (lo que estaba haciendo se corta)
       if (e.stunT > this.time) { e.act = null; e.dashT = 0; e.pat = null; if (e.an !== 'idle') { e.an = 'idle'; e.wt = 0; } this.world.collide(e); return; }
-      if (e.phase === 1 && e.hp < e.hpMax * 0.5) { e.phase = 2; this.banner(e.B.name + ' se enfurece', '#ff5a5a', 1.4); this.addFx({ type: 'ring', x: e.x, y: e.y - e.body, r0: 10, r1: 90, c: '#ff3a3a', life: 0.5 }); }
+      if (e.phase === 1 && !e.gj && e.hp < e.hpMax * 0.5) { e.phase = 2; this.banner(e.B.name + ' se enfurece', '#ff5a5a', 1.4); this.addFx({ type: 'ring', x: e.x, y: e.y - e.body, r0: 10, r1: 90, c: '#ff3a3a', life: 0.5 }); }
       const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
       e.face = dx > 0 ? 1 : -1;
       let an = 'idle';
@@ -2866,6 +2870,7 @@
       if (d < e.r + P.r + 4) this.hurtPlayer(e.dmg, e);
     }
     bossPattern(e) {
+      if (e.gj) { this.gjAtaque(e); return; } // (los de las grietas: sus ataques, js/jefes-grieta.js)
       const P = this.P, B = e.B, list = B.pats, pat = list[Math.floor(Math.random() * list.length)];
       // (todo lo suyo, de su tipo principal: tabla de tipos)
       const a = Math.atan2(P.y - e.y, P.x - e.x), ph2 = e.phase === 2, dm = e.dmg, tp = e.tipos[0];
@@ -3227,6 +3232,7 @@
     }
     riftWon(e) {
       const R = this.inRift;
+      if (this.gjFin) this.gjFin(); // (lo de su combate, fuera: js/jefes-grieta.js)
       R.state = 'won';
       this.stats.riftWins.push(R.boss);
       for (const p of this.picks) p.mag = true;
@@ -3253,6 +3259,7 @@
     // lost: expulsado (riftLost). Lo que quedaba por recoger en la arena (el botín del jefe) se recoge al salir
     leaveRift(lost) {
       const s = this.saved, P = this.P;
+      if (this.gjFin) this.gjFin();
       for (const p of this.picks.splice(0)) this.collect(p);
       this.world = s.world; this.enemies = s.enemies; this.picks = s.picks; this.eproj = []; this.tele = []; this.chests = s.chests || []; this.vaults = s.vaults || []; this.openChests = []; this.breakables = []; this.propScan = 0;
       for (const e of this.enemies) e.act = null;
@@ -4062,6 +4069,7 @@
       ctx.globalAlpha = na;
       for (const p of props) if (p.def.flat) this.world.drawProp(ctx, p, cx, cy);
       this.world.drawShadows(ctx, props, cx, cy, na);
+      if (this.gjFx) this.gjSuelo(ctx, cx, cy); // (lo del suelo del combate de los jefes de las grietas: js/jefes-grieta.js)
       this.drawHealGlow(ctx, cx, cy, vw, vh, na);
       // avisos en el suelo de los ataques del jefe
       for (const t of this.tele) this.drawTele(ctx, t, cx, cy);
@@ -4146,6 +4154,7 @@
       if (this.reunion) this.bqDrawReunion(ctx, cx, cy); // (las siete bolas, juntándose)
       this.world.drawClouds(ctx, cx, cy, vw, vh, this.realTime);
       this.drawPlayerLight(ctx, cx, cy, vw, vh);
+      if (this.gjFx) this.gjAire(ctx, cx, cy); // (y lo de encima, también de la penumbra: js/jefes-grieta.js)
       // capas de pantalla completa (la viñeta): no tiemblan
       ctx.setTransform(rs, 0, 0, rs, 0, 0);
       if (this.Q.fx) { const vg = this.vignette(); if (vg.width && vg.height) ctx.drawImage(vg, 0, 0); } // (en calidad baja, sin viñeta)
@@ -5002,6 +5011,7 @@
     // Proyectil de un enemigo: el de una técnica lo dibuja su perfil (js/attacks.js); el del jefe, una esfera de energía
     // de su color, con estela
     drawEProj(ctx, q, cx, cy) {
+      if (q.draw) { q.draw(this, ctx, q, cx, cy); return; } // (los que traen su dibujo: los de los jefes de las grietas)
       const A = q.prof && SS.ATTACKS && SS.ATTACKS[q.prof]; if (A) { A.draw(this, ctx, q, cx, cy); return; }
       const col = q.col || (this.boss && this.boss.col) || '#ff8a4a', x = q.x - cx, y = q.y - cy, sp = Math.hypot(q.vx, q.vy) || 1; // (q.col: los orbes de Shenron)
       ctx.globalAlpha = 0.35; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x - (q.vx / sp) * 4, y - (q.vy / sp) * 4, 3.2, 0, TAU); ctx.fill();
@@ -5176,6 +5186,7 @@
       ctx.globalAlpha = Math.min(1, al * 1.25); ctx.fillRect(-1, -R / 2, L + 2, R);
     }
     drawFx(ctx, f, cx, cy) {
+      if (f.draw) { f.draw(this, ctx, f, cx, cy); return; } // (los que traen su dibujo: los Pilares de refugio de las grietas)
       const k = f.t / f.life;
       switch (f.type) {
         case 'smoke': { const fr = FX.smoke(f.tint || '#f2f0ea', f.size || 1); const s = fr[Math.min(fr.length - 1, Math.floor(k * fr.length))]; ctx.drawImage(s, Math.round(f.x - s.width / 2 - cx), Math.round(f.y - s.height / 2 - cy)); break; }

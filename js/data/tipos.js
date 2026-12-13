@@ -43,6 +43,18 @@
   const lum = (hex) => { const v = (i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * v(1) + 0.7152 * v(3) + 0.0722 * v(5); };
   const lighten = (hex, k) => '#' + [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16); return Math.round(c + (255 - c) * k).toString(16).padStart(2, '0'); }).join('');
   for (const id of SS.TIPO_ORDER) { const T = SS.TIPOS[id], L = lum(T.color); T.id = id; T.ink = L > 0.35 ? '#1c0a24' : '#ffffff'; T.dot = L < 0.08 ? lighten(T.color, 0.3) : T.color; }
+  // Paleta de un tipo para dibujar sus efectos (13-12-2026, el combate de los jefes de las grietas: «todos los ataques de
+  // un jefe deben adoptar automáticamente el color de su tipo»; js/jefes-grieta.js): todo sale de su color oficial, sin
+  // escribir colores a mano. color: el del tipo; vivo: el mismo, o algo más claro si es muy oscuro (Oscuro), para lo que
+  // tiene que verse sobre cualquier suelo (como T.dot); claro: más claro, para los brillos; nucleo: casi blanco, para el
+  // centro de los rayos, las esferas y las explosiones; oscuro y borde: más oscuros, para los bordes y los contornos.
+  // Sin tipo (o uno que no existe), la de Normal
+  const darken = (hex, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
+  const PALETAS = {};
+  SS.tipoPaleta = (id) => {
+    const T = SS.TIPOS[id] || SS.TIPOS.fisico;
+    return PALETAS[T.id] || (PALETAS[T.id] = { tipo: T.id, color: T.color, vivo: T.dot, claro: lighten(T.dot, 0.45), nucleo: lighten(T.dot, 0.82), oscuro: darken(T.color, 0.4), borde: darken(T.color, 0.72) });
+  };
 
   // ---------- Multiplicadores ----------
   // MUL[ataque][defensor], hecho una vez: la resistencia extrema del defensor manda; si no, lo eficaz o poco eficaz del

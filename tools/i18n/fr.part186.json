@@ -1,0 +1,12 @@
+{
+ "¡Fase 2!": "Phase 2 !",
+ "¡Fase 3!": "Phase 3 !",
+ "Cambiando de fase": "Changement de phase",
+ "Fase {} de {}": "Phase {} sur {}",
+ "Inmune": "Immunisé",
+ "Los jefes de las grietas dimensionales tienen ahora tres fases, con la barra de vida partida en tres. Al vaciar un tramo, el jefe vuelve al centro, se hace invulnerable 2 segundos mientras carga y lanza un ataque especial que cubre casi toda la arena: una explosión dimensional, un barrido de rayos o una lluvia de meteoritos. Solo el escenario te protege: escóndete detrás de una roca, un árbol o un muro, o de los pilares de piedra que salen del suelo. Cada jefe tiene sus propios ataques, todos del color de su tipo, y en cada fase ataca más a menudo.": "Les boss des failles dimensionnelles ont désormais trois phases, avec leur barre de vie divisée en trois. Quand tu vides une section, le boss revient au centre, devient invulnérable pendant 2 secondes le temps de se charger, puis lance une attaque spéciale qui couvre presque toute l'arène : une explosion dimensionnelle, un balayage de rayons ou une pluie de météores. Seul le décor te protège : cache-toi derrière un rocher, un arbre ou un mur, ou derrière les piliers de pierre qui sortent du sol. Chaque boss a ses propres attaques, toutes de la couleur de son type, et il attaque plus souvent à chaque phase.",
+ "Los jefes de las grietas luchan en tres fases": "Les boss des failles combattent en trois phases",
+ "¡Explosión dimensional! ¡A cubierto!": "Explosion dimensionnelle ! À couvert !",
+ "¡Barrido dimensional! ¡A cubierto!": "Balayage dimensionnel ! À couvert !",
+ "¡Lluvia de meteoritos! ¡A cubierto!": "Pluie de météores ! À couvert !"
+}
