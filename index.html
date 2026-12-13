@@ -15,6 +15,10 @@
   <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/nunito@5.1.0/files/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/glass.css">
+  <!-- ESTILO PIXEL GLASS (13-12-2026): el cristal de glass.css con forma y letra de pixel art (esquinas en escalera, marcos
+       de píxeles, letra Jersey 10). Encima de las dos -->
+  <link rel="preload" href="assets/fonts/jersey10-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/pixelglass.css">
   <!-- el logo sale ya en la pantalla de carga: se pide lo primero -->
   <link rel="preload" href="assets/ui/logo.png" as="image" fetchpriority="high">
 </head>
@@ -40,16 +44,16 @@
       <button class="pill btn dif" id="tb-dif" aria-haspopup="listbox" aria-expanded="false" title="Dificultad"></button>
       <div id="dif-drop" class="glass hidden" role="listbox" aria-label="Dificultad"></div>
       <button class="pill btn mae" id="tb-mae" title="Maestría"><img class="mic px" id="tb-mae-ic" alt="" draggable="false"><span class="tb-t">Maestría</span></button>
-      <button class="pill btn icon" id="tb-save" title="Guardar partida (próximamente)" aria-label="Guardar partida (próximamente)"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 4h10.2L19 7.3v11.2a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4z"/><path d="M8 4v4h7V4M7.5 20v-5.5h9V20"/></svg></button>
+      <button class="pill btn icon" id="tb-save" title="Guardar partida (próximamente)" aria-label="Guardar partida (próximamente)"><svg class="gi gi-px" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h8v1h-8zM0 1h1v1h-1zM2 1h5v1h-5zM8 1h1v1h-1zM0 2h1v1h-1zM2 2h5v1h-5zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM2 5h5v1h-5zM8 5h1v1h-1zM0 6h1v1h-1zM2 6h5v1h-5zM8 6h1v1h-1zM0 7h1v1h-1zM2 7h5v1h-5zM8 7h1v1h-1zM0 8h9v1h-9z"/></svg></button>
       <div class="tb-drop">
-        <button class="pill btn" id="tb-news" aria-haspopup="true" aria-expanded="false" title="Novedades"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14l1.5-2z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span class="tb-t">Novedades</span><svg class="caret gi" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button>
+        <button class="pill btn" id="tb-news" aria-haspopup="true" aria-expanded="false" title="Novedades"><svg class="gi gi-px" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 0h1v1h-1zM2 1h5v1h-5zM1 2h7v1h-7zM1 3h7v1h-7zM1 4h7v1h-7zM1 5h7v1h-7zM0 6h9v1h-9zM3 8h3v1h-3z"/></svg><span class="tb-t">Novedades</span><svg class="gi gi-px caret" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 2h1v1h-1zM7 2h1v1h-1zM1 3h2v1h-2zM6 3h2v1h-2zM2 4h2v1h-2zM5 4h2v1h-2zM3 5h3v1h-3zM4 6h1v1h-1z"/></svg></button>
         <div id="news-drop" class="glass hidden" role="dialog" aria-label="Novedades"></div>
       </div>
       <button class="pill btn gold" id="tb-donate" title="Apoya el proyecto">Donaciones</button>
       <button class="pill btn icon" id="tb-sound" title="Sonido" aria-label="Sonido"></button>
       <button class="pill btn icon" id="tb-bg" title="Pausar el fondo animado" aria-pressed="false"></button>
-      <button class="pill btn icon" id="tb-full" title="Pantalla completa" aria-label="Pantalla completa"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></svg></button>
-      <button class="pill btn" id="tb-exit" title="Salir"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 8l-4 4 4 4M6 12h9"/></svg><span class="tb-t">Salir</span></button>
+      <button class="pill btn icon" id="tb-full" title="Pantalla completa" aria-label="Pantalla completa"><svg class="gi gi-px" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h3v1h-3zM6 0h3v1h-3zM0 1h1v1h-1zM8 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h1v1h-1zM8 7h1v1h-1zM0 8h3v1h-3zM6 8h3v1h-3z"/></svg></button>
+      <button class="pill btn" id="tb-exit" title="Salir"><svg class="gi gi-px" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 0h5v1h-5zM4 1h1v1h-1zM8 1h1v1h-1zM2 2h1v1h-1zM8 2h1v1h-1zM1 3h2v1h-2zM8 3h1v1h-1zM0 4h7v1h-7zM8 4h1v1h-1zM1 5h2v1h-2zM8 5h1v1h-1zM2 6h1v1h-1zM8 6h1v1h-1zM4 7h1v1h-1zM8 7h1v1h-1zM4 8h5v1h-5z"/></svg><span class="tb-t">Salir</span></button>
     </header>
     <div id="side">
       <!-- (sin logotipo desde el 08-12-2026, a petición: solo el título, para los lectores de pantalla; el de antes, en
@@ -66,7 +70,7 @@
 
   <!-- ===== PANTALLAS ===== -->
   <div id="screen" class="hidden">
-    <div class="screen-head"><button class="btn back" id="scr-back" title="Volver"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg><span class="lbl">Volver</span></button><h2 id="scr-title"></h2><div class="screen-cur"></div></div>
+    <div class="screen-head"><button class="btn back" id="scr-back" title="Volver"><svg class="gi gi-px" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 1h1v1h-1zM5 2h2v1h-2zM4 3h2v1h-2zM3 4h2v1h-2zM4 5h2v1h-2zM5 6h2v1h-2zM6 7h1v1h-1z"/></svg><span class="lbl">Volver</span></button><h2 id="scr-title"></h2><div class="screen-cur"></div></div>
     <div id="scr-body"></div>
   </div>
 
@@ -82,7 +86,7 @@
           <div id="hud-timer"><div class="info"></div><b>00:00</b><small></small></div>
           <div id="hud-loot"></div>
           <div id="hud-bolas" class="hidden"></div>
-          <button class="btn icon" id="hud-pause" title="Pausa (Esc)" aria-label="Pausa (Esc)"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5v11M15 6.5v11"/></svg></button>
+          <button class="btn icon" id="hud-pause" title="Pausa (Esc)" aria-label="Pausa (Esc)"><svg class="gi gi-px" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 1h2v1h-2zM6 1h2v1h-2zM1 2h2v1h-2zM6 2h2v1h-2zM1 3h2v1h-2zM6 3h2v1h-2zM1 4h2v1h-2zM6 4h2v1h-2zM1 5h2v1h-2zM6 5h2v1h-2zM1 6h2v1h-2zM6 6h2v1h-2zM1 7h2v1h-2zM6 7h2v1h-2z"/></svg></button>
         </div>
       </div>
       <div id="hud-build"></div>
@@ -185,6 +189,7 @@
   <script src="js/data/photos.js"></script>
   <script src="js/sprites/anim.js"></script>
   <script src="js/sprites/icons.js"></script>
+  <script src="js/pixelglass.js"></script>
   <script src="js/sprites/fx.js"></script>
   <script src="js/world.js"></script>
   <!-- los mapas (09-12-2026): suelo, elementos, charcos y baldosas de curación de cada uno -->

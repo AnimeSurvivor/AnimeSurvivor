@@ -96,7 +96,8 @@
   function init() {
     root = document.getElementById('menu-fondo'); if (!root) return false;
     aura = root.querySelector('.mf-aura'); sparks = root.querySelector('.mf-sparks');
-    ax = aura.getContext('2d'); sx = sparks.getContext('2d');
+    ax = aura.getContext('2d', PIX ? { willReadFrequently: true } : undefined); sx = sparks.getContext('2d');
+    if (PIX) sx.imageSmoothingEnabled = false;
     makeSprites();
     parts = Array.from({ length: 70 }, () => newPart({}, false));
     bokeh = Array.from({ length: 16 }, () => newBokeh({}));
@@ -104,13 +105,33 @@
     window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mouse.tx = e.clientX / Math.max(1, window.innerWidth); mouse.ty = e.clientY / Math.max(1, window.innerHeight); } }, { passive: true });
     return true;
   }
+  // Pixel Glass (13-12-2026, a petición: «aplica este estilo Pixel Glass a toda la web»; js/pixelglass.js): el fondo,
+  // en píxeles de 3 px. La aurora, a un tercio del tamaño de la ventana (antes, un sexto con suavizado) y estirada sin
+  // suavizar (css/pixelglass.css), con un tramado ordenado (Bayer) que la deja en pocos tonos, como un cielo de pixel
+  // art; y las chispas y las luces, en otro lienzo de un tercio: cruces de píxeles y discos pixelados
+  const PIX = !!(SS.PG);
+  const PU = PIX ? SS.PG.U : 1;
   function size() {
-    const w = window.innerWidth, h = window.innerHeight, d = Math.min(1.5, window.devicePixelRatio || 1);
+    const w = window.innerWidth, h = window.innerHeight, d = PIX ? 1 / PU : Math.min(1.5, window.devicePixelRatio || 1);
     if (w === W && h === H && d === dpr) return;
     W = w; H = h; dpr = d;
-    aw = Math.max(32, Math.ceil(W / 6)); ah = Math.max(24, Math.ceil(H / 6));
+    // (con Pixel Glass, el lienzo mide un 4 % más que la ventana, como su caja: ver #menu-fondo .mf-aura)
+    aw = Math.max(32, Math.ceil(PIX ? (W * 1.04) / PU : W / 6)); ah = Math.max(24, Math.ceil(PIX ? (H * 1.04) / PU : H / 6));
     aura.width = aw; aura.height = ah;
     sparks.width = Math.round(W * dpr); sparks.height = Math.round(H * dpr);
+  }
+  // el tramado: cada canal, a escalones de DQ, con el umbral de la matriz de Bayer de su celda (8 x 8)
+  const DQ = 13, BAY = (() => { const m = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21]; return Float32Array.from(m, (v) => ((v + 0.5) / 64 - 0.5) * DQ); })();
+  function dither() {
+    const img = ax.getImageData(0, 0, aw, ah), d = img.data;
+    for (let y = 0, i = 0; y < ah; y++) {
+      const row = (y & 7) << 3;
+      for (let x = 0; x < aw; x++, i += 4) {
+        const o = BAY[row | (x & 7)];
+        d[i] = Math.round((d[i] + o) / DQ) * DQ; d[i + 1] = Math.round((d[i + 1] + o) / DQ) * DQ; d[i + 2] = Math.round((d[i + 2] + o) / DQ) * DQ;
+      }
+    }
+    ax.putImageData(img, 0, 0);
   }
   // el color y el sitio del protagonista (cada medio segundo: su rareza puede cambiar al elegir otro, y la columna se
   // desliza al abrir una pantalla)
@@ -159,6 +180,15 @@
       g.closePath(); g.fill();
     }
     g.filter = 'none'; g.globalCompositeOperation = 'source-over';
+    if (PIX) dither();
+  }
+  // (Pixel Glass) una chispa: una cruz de píxeles (las cercanas, con los brazos más largos) con el centro más claro
+  function pxSpark(g, x, y, s, a, c) {
+    x = Math.round(x); y = Math.round(y);
+    g.fillStyle = `rgb(${c})`;
+    g.globalAlpha = a; g.fillRect(x, y, 1, 1);
+    g.globalAlpha = a * 0.5; g.fillRect(x - 1, y, 1, 1); g.fillRect(x + 1, y, 1, 1); g.fillRect(x, y - 1, 1, 1); g.fillRect(x, y + 1, 1, 1);
+    if (s > 2.4) { g.globalAlpha = a * 0.22; g.fillRect(x - 2, y, 1, 1); g.fillRect(x + 2, y, 1, 1); g.fillRect(x, y - 2, 1, 1); g.fillRect(x, y + 2, 1, 1); }
   }
   function drawSparks(dt) {
     const g = sx, w = sparks.width, h = sparks.height, k = dpr;
@@ -177,7 +207,9 @@
       const x = (p.x + Math.sin(p.ph) * p.sw - mx * 0.03 * p.z) * w, y = (p.y - my * 0.025 * p.z) * h, s = p.s * k;
       // (aparecen al subir desde abajo y se apagan al acercarse arriba; y parpadean)
       const life = Math.min(1, (1.05 - p.y) * 4) * Math.min(1, p.y * 3);
-      g.globalAlpha = Math.max(0, p.a * life * (0.6 + 0.4 * Math.sin(t * p.tw + p.ph * 2)));
+      const al = Math.max(0, p.a * life * (0.6 + 0.4 * Math.sin(t * p.tw + p.ph * 2)));
+      if (PIX) { pxSpark(g, x, y, s, al, p.c); continue; }
+      g.globalAlpha = al;
       g.drawImage(sparkT[p.c], x - s, y - s, s * 2, s * 2);
     }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
