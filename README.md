@@ -1193,7 +1193,10 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     además, según cuántas grietas llevas en la partida (`RIFT_BOSS_DMG`, 14-12-2026, Sergio: «sube el daño un x2 en la
     primera, un x4 en la segunda y un x6 en la tercera de los bosses en grieta»): la 1.ª × 2, la 2.ª × 4 y desde la 3.ª
     × 6 (un rato antes esa noche, × 1,5 en todas; los del mapa y los de la búsqueda de las bolas de dragón, igual que antes). Y la vida de los de las grietas, además, según cuántas grietas llevas en
-    la partida (`RIFT_BOSS_VIDA`, 14-12-2026, Sergio): la 1.ª × 5, la 2.ª × 6, la 3.ª × 8 y desde la 4.ª × 10. Experiencia de los de las grietas: 60 + 14 × minuto.
+    la partida (`RIFT_BOSS_VIDA`, 14-12-2026, Sergio): la 1.ª × 5, la 2.ª × 6, la 3.ª × 8 y desde la 4.ª × 10. Los del mapa, igual, según el que es en la partida (`MAP_BOSS.vida` y
+    `MAP_BOSS.dano`, 14-12-2026, Sergio: «los jefes del mapa que vayan aumentando gradualmente al igual que los
+    enemigos», y eligió «igual que las grietas»): vida × 5, × 6, × 8 y × 10 desde el 4.º, y daño × 2, × 4 y × 6 desde
+    el 3.º, además de la escala del minuto (los de la búsqueda de las bolas de dragón no cuentan ni cambian). Experiencia de los de las grietas: 60 + 14 × minuto.
   - **Jefes más grandes y más duros** (28-11-2026, a petición): todos los jefes (los de las grietas, que son también
     los del mapa) se dibujan **la mitad más grandes** (`BOSS_SIZE` = 1,5, en `js/game.js`): Kurama, de 97 px del juego
     de alto a ~145, casi 3 veces el jugador; los demás, de ~100 (Laboon) a ~160 (Kokuō). Se escala al dibujar
