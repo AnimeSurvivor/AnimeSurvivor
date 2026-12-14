@@ -24,6 +24,14 @@
   // lo a menudo que sale cada técnica pasiva nueva (Impulso, Robustez…; 11-12-2026) frente a una técnica de su tipo que no
   // es de sus favoritas (1,3) o que sí (2,6): ver choices. Elegido por Claude: algo menos, para que no tapen los ataques
   const TEC_PASIVA_W = 1;
+  // Bolsa de ShuriKoins (14-12-2026, a petición de Sergio: «una categoría nueva de objeto para conseguir, una bolsa de
+  // shurikoins que va a dar +100 […] no se recoge por el suelo sino que se consigue al subir de nivel, en una de las
+  // opciones lo puedes elegir»): una carta más al subir de nivel (choices) que, si se elige, suma v ShuriKoins al botín
+  // de la partida (los que se cobran al acabar, stats.ryo). w: lo a menudo que sale, frente a una técnica nueva de su tipo
+  // (1,3, o 2,6 si es de sus favoritas) o a mejorar una pasiva (2,2): elegido por Claude. En partidas simuladas sale en
+  // una de cada 7 u 8 subidas (en 14-19 de 113-120 en 30 minutos), y siempre cuando ya no queda ninguna mejora. Hasta
+  // ese día, una «Bolsa de ShuriKoins» de +50 (la carta `ryo`) solo salía, con el ramen, cuando ya no quedaba ninguna
+  const BOLSA = { v: 100, w: 1 };
   // Nexo Dimensional (11-12-2026): con SS.MAX_SLOTS técnicas adquiridas o más, lo a menudo que salen las nuevas (la
   // mitad: sin límite de adquiridas, si no, taparían las mejoras de las que ya lleva; elegido por Claude). Ver choices
   const NEXO_NEW_W = 0.5;
@@ -82,8 +90,13 @@
   // en el suelo): su icono (s_<id>), de d px del juego, con un halo de su color que late, un destello y, mientras no se
   // recoge, una flecha de su color en el borde de la pantalla. Se recoge como las llaves (desde reach × el radio del
   // imán) y se gana como la de una grieta (grantSpecial: a un hueco libre o la ventana para cambiar una por ella). Los
-  // jefes de las grietas siguen dando la suya siempre (riftWon); en el Desafío semanal con la regla Sin objetos, no cae
-  const SPECIAL_DROP = { chest: 0.3, vault: 0.3, mapBoss: 0.3, d: 22, reach: 1.6 };
+  // jefes de las grietas siguen dando la suya siempre (riftWon); en el Desafío semanal con la regla Sin objetos, no cae.
+  // Desde el 14-12-2026 (a petición: «las habilidades especiales solo te las pueden dar los bosses, los baúles y las
+  // grietas; en las grietas la probabilidad es del 100 %, pero los bosses y baúles que salen por el mapa, de un 5 % en los
+  // bosses y 10 % en los baúles»): los cofres normales ya no sueltan ninguna (chest 0), los baúles (los cofres malditos,
+  // vault) un 10 % y los jefes del mapa un 5 % (los de la búsqueda de las bolas de dragón también lo son). Hasta
+  // entonces, un 30 % los tres
+  const SPECIAL_DROP = { chest: 0, vault: 0.1, mapBoss: 0.05, d: 22, reach: 1.6 };
   // halos de lo que brilla en el suelo (ShuriKoins, orbes de experiencia): un círculo difuminado de su color, que se pinta
   // una vez (rgb: el centro, el medio y el borde) y se dibuja sumando luz
   // El borde de un aura de llama (el Manto del Kyubi y la Unión Diabólica; A: su configuración, con n, wob y flame):
@@ -578,8 +591,13 @@
   // (Tickets de invocación en partida: del 21-11 al 01-12-2026, cuando la Invocación pasó a ser la Tienda de cajas. Los
   // soltaban los jefes, los élites, algún enemigo, los cofres y el cofre maldito, ~80-100 por partida, y 2 al ganar.
   // Ahora la partida solo da una llave: la única, al llegar al minuto 30, ver summonFinal y endRun)
-  // Experiencia de cada nivel (ver xpNeed)
-  const XP_CURVE = [10, 10, 0.08];
+  // Experiencia de cada nivel (ver xpNeed): 5 + 2 × nivel + nivel² / 4 desde el 14-12-2026, a petición de Sergio («que
+  // sea más fácil subir de experiencia en niveles más bajos y se vaya complicando conforme subes de nivel; ahora mismo
+  // es muy complicado subir de nivel»). Cada nivel cuesta: el 1, 7 (antes, 20); el 5, 21 (62); el 10, 50 (118); el 20,
+  // 145 (242); el 30, 290 (382); el 40, 485 (538); el 50, 730 (710); el 60, 1.025 (898); el 80, 1.765 (1.322); el 100,
+  // 2.705 (1.810). Hasta el nivel ~50 cada nivel cuesta menos que antes (al principio, un tercio) y desde ahí, más; en
+  // total, llegar a un nivel es más barato que antes hasta el ~70. (Del 21-11 al 14-12-2026, [10, 10, 0.08])
+  const XP_CURVE = [5, 2, 0.25];
   // Cambio de terreno: el terreno anterior se desvanece y se difumina durante FADE_T segundos mientras aparece el nuevo
   // (al entrar o salir de una grieta, la imagen de antes durante RIFT_FADE_T)
   const FADE_T = 1.6, RIFT_FADE_T = 0.9;
@@ -860,7 +878,7 @@
       // que mira a this.boss: se mueven y atacan (updateBoss), se les apunta y se les golpea (query, nearest,
       // visibleEnemies) y se dibujan
       this.jefesX = []; this.muertosX = [];
-      this.stats = { kills: 0, elites: 0, bossKills: [], riftsEntered: 0, riftWins: [], ryo: 0, ramen: 0, keys: { normal: 0, rara: 0, legendaria: 0, unica: 0 }, dmgBy: {}, maxLvl: 1, cleared: false, frags: 0 };
+      this.stats = { kills: 0, elites: 0, bossKills: [], riftsEntered: 0, riftWins: [], ryo: 0, ramen: 0, keys: { normal: 0, rara: 0, legendaria: 0, unica: 0 }, dmgBy: {}, maxLvl: 1, cleared: false, frags: 0, mejoras: {} };
       // Pruebas de Dominio (11-12-2026; ver js/data/dominio.js): lo que cuenta para la prueba del personaje en esta
       // partida (no en el Desafío semanal, que va con un personaje prestado, ni en la partida de prueba del jefe final).
       // k, d, c y b: enemigos derrotados, daño, críticos y daño a jefes, por «técnica|tipo» del golpe (domKey) · cura: la
@@ -948,8 +966,11 @@
       // las teclas 1 a 9 y 0 (encima de las letras o en el teclado numérico): usar lo que está en ese sitio de la barra de
       // abajo, un Nexo o una técnica (11-12-2026, a petición: «un sistema para que puedas elegir la habilidad que tú
       // quieras pulsando los números 1, 2, 3, 4, 5, 6…»; nexoPick_). No si esa tecla es de otra acción (Ajustes → Controles)
+      // ni si ya la ha usado una ventana (defaultPrevented: elegir una carta al subir de nivel con su número, que al
+      // cerrarse quita la pausa antes de que la pulsación llegue aquí; 14-12-2026, a petición: «cuando seleccionas uno de
+      // los objetos que salen al subir de nivel con los números del teclado, también se te selecciona la habilidad»)
       const m = /^(?:Digit|Numpad)([0-9])$/.exec(e.code || '');
-      if (m && !this.paused && !this.over && !I.ACTIONS.some(([a]) => I.has(s, a, k))) {
+      if (m && !e.defaultPrevented && !this.paused && !this.over && !I.ACTIONS.some(([a]) => I.has(s, a, k))) {
         const r = this.nexoPick_((+m[1] + 9) % 10);
         if (this.cfg.ui.nexoResult) this.cfg.ui.nexoResult(this, r);
       }
@@ -1073,8 +1094,9 @@
       this.P.hp = this.P.hpMax;
       this.P.rerolls = 1 + (this.S.reroll || 0);
     }
-    // experiencia para pasar del nivel l al siguiente (XP_CURVE: a + b × l + c × l²; desde el 21-11-2026, más llana: con
-    // los enemigos soltando más experiencia cada minuto, hacia el minuto 25 se llega a ~nivel 80)
+    // experiencia para pasar del nivel l al siguiente (XP_CURVE: a + b × l + c × l²; del 21-11 al 14-12-2026, más llana,
+    // 10 + 10 × l + 0,08 × l²; desde el 14-12-2026, barata al principio y cada vez más cara: en partidas simuladas con
+    // Naruto entrenado, nivel ~7 al minuto 1, ~21 al 5, ~42 al 10, ~83 al 20; antes, 2, 12, 30 y 95)
     xpNeed(l) { return Math.round(XP_CURVE[0] + XP_CURVE[1] * l + XP_CURVE[2] * l * l); }
     // Recalcula todas las estadísticas (personaje + rango + su entrenamiento + equipo + pasivas + habilidad especial). El
     // entrenamiento es el de este personaje (el de su ficha en la cuenta: cada uno tiene el suyo)
@@ -4005,6 +4027,8 @@
       const np = Object.keys(P.passives).length;
       for (const pid in P.passives) if (P.passives[pid] < SS.PASSIVES[pid].max) opts.push({ kind: 'pup', id: pid, w: 2.2 }); // hasta su nivel máximo (su tope: ver SS.PASSIVES)
       if (np < (SS.MAX_PASSIVES || SS.MAX_SLOTS)) for (const pid in SS.PASSIVES) if (!P.passives[pid]) opts.push({ kind: 'pnew', id: pid, w: 1.4 });
+      // la Bolsa de ShuriKoins (BOLSA), siempre entre las que pueden salir
+      opts.push({ kind: 'bolsa', w: BOLSA.w });
       // LEVEL_CHOICES opciones (4 desde el 20-11-2026; antes, 3), al azar según su peso
       const out = [];
       while (out.length < LEVEL_CHOICES && opts.length) {
@@ -4013,12 +4037,32 @@
         for (let i = 0; i < opts.length; i++) { if ((x -= opts[i].w) <= 0) { idx = i; break; } }
         out.push(opts.splice(idx, 1)[0]);
       }
-      if (!out.length) out.push({ kind: 'ramen' }, { kind: 'ryo' });
+      // (sin ninguna mejora que dar, solo queda la bolsa: con ella, el ramen)
+      if (!out.some((o) => o.kind !== 'bolsa')) out.unshift({ kind: 'ramen' });
       return out;
     }
+    // (Mejoras de la partida, 14-12-2026, a petición: «en las estadísticas finales aparezcan así todas las mejoras que
+    // hayas cogido al subir de nivel y que cuando le des pausa a la partida también aparezca»: cada carta elegida se
+    // apunta en stats.mejoras, con cuántas veces; una técnica o una pasiva, nueva o mejorada, en la misma: j:<id> y p:<id>;
+    // el ramen y la bolsa, aparte. En el orden en que se cogieron. Las enseñan la pausa y los resultados: UI.mejorasHtml)
+    // Lo conseguido en la partida al subir de nivel, para la pausa y los resultados («Habilidades pasivas»): las cartas
+    // elegidas (stats.mejoras), con cuántas veces. En orden (a petición, «ponlo ordenado»): técnicas, pasivas y, al
+    // final, el ramen y la bolsa; en cada grupo, de más a menos (y si no, por nombre). [{ k: su clave (SS.mejoraInfo), n }].
+    // (Unas horas del 14-12-2026, con lo comprado en el Entrenamiento también; esa noche, a petición, «que no salga nada
+    // que se tenga de antes de la partida, solo lo que consigas en la misma»)
+    mejorasPartida() {
+      const M = this.stats.mejoras || {}, out = [];
+      const nm = (k) => (SS.mejoraInfo(k) || { name: k }).name;
+      const grupo = (L) => { L.filter((x) => x.n > 0 && SS.mejoraInfo(x.k)).sort((a, b) => b.n - a.n || nm(a.k).localeCompare(nm(b.k), 'es')).forEach((x) => out.push(x)); };
+      for (const t of ['j:', 'p:']) grupo(Object.keys(M).filter((k) => k.startsWith(t)).map((k) => ({ k, n: M[k] })));
+      for (const k of ['ramen', 'bolsa']) if (M[k]) out.push({ k, n: M[k] });
+      return out;
+    }
+    static mejoraKey(c) { return c.kind === 'new' || c.kind === 'up' ? 'j:' + c.id : c.kind === 'pnew' || c.kind === 'pup' ? 'p:' + c.id : c.kind; }
     applyChoice(c) {
       const P = this.P;
       if (!c) return;
+      const mk = Game.mejoraKey(c), M = this.stats.mejoras || (this.stats.mejoras = {}); M[mk] = (M[mk] || 0) + 1;
       // (una técnica nueva, con el Nexo Dimensional: activa si le queda un hueco libre en el Nexo activo o, sin Nexo
       // activo, si aún no usa ninguna de fuera (si usa un Nexo, pasa a ser la de fuera que usará, pero apagada), y si no, a la reserva, sin haber estado activa nunca: t null, ver nexoIn. Si acaba de ganar un Fragmento de
       // Nexo y aún no ha elegido, P.nxPend, a la reserva: así también se puede elegir)
@@ -4034,7 +4078,10 @@
       else if (c.kind === 'pnew') P.passives[c.id] = 1;
       else if (c.kind === 'pup') P.passives[c.id]++;
       else if (c.kind === 'ramen') this.heal(P.hpMax * 0.4, true, true);
-      else if (c.kind === 'ryo') this.stats.ryo += 50;
+      else if (c.kind === 'bolsa') {
+        this.stats.ryo += BOLSA.v; this.stats.bolsas = (this.stats.bolsas || 0) + 1;
+        this.num(P.x, P.y - 52, '+' + BOLSA.v + ' ShuriKoins', '#ffd84a', true);
+      }
       this.recalc();
     }
 
@@ -4149,6 +4196,8 @@
         win, charId: this.cfg.charId, kills: this.stats.kills, time: this.time, lvl: P.lvl,
         ryo: total, ryoParts: { botin: Math.round(this.stats.ryo), tiempo: timeRyo, victoria: clearRyo, bajas: killRyo, fortuna, pasiva, pasivaName: pasiva ? this.pasName : '', dificultad },
         dif: this.difId, // (la dificultad de la partida: para los Récords y los puntos de maestría, js/save.js)
+        prueba: !!(this.prueba || this.pruebaBolas), // (las de prueba no desbloquean dificultades: js/save.js → applyRun)
+        mejoras: this.mejorasPartida(), // (lo conseguido al subir de nivel, para los resultados: «Habilidades pasivas»)
         keys, stats: this.stats, attacks: P.owned.map((a) => ({ id: a.id, lvl: a.lvl, on: P.attacks.includes(a) })), nexo: P.nexo, passives: Object.assign({}, P.passives), special: P.special,
         dom: this.domEnd(win), // (Pruebas de Dominio: lo de esta partida, para js/data/dominio.js; null si no cuenta)
         // (Desafío semanal: su semana, si llegó a la meta y si con eso ganó el premio, que ya está en la cuenta)
@@ -5660,6 +5709,14 @@
   }
   SS.segDist = segDist;
   SS.FINAL_T = FINAL_T; SS.FINAL_BOSS = FINAL_BOSS;
+  SS.BOLSA = BOLSA;
+  // Una carta de las conseguidas en la partida (Game.mejorasPartida), por su clave: { icon, name }. j:<id> una técnica,
+  // p:<id> una pasiva, ramen y bolsa (y t:<id>, una mejora del Entrenamiento que no es pasiva; ya no se usa). null si ya
+  // no existe
+  SS.mejoraInfo = (k) => {
+    const [t, id] = k.split(':'), J = t === 'j' && SS.JUTSU[id], Pa = t === 'p' && SS.PASSIVES[id], T = t === 't' && SS.TRAINING.find((x) => x.id === id);
+    return J ? { icon: 'j_' + id, name: J.name } : Pa ? { icon: 'p_' + id, name: Pa.name } : T ? { icon: T.icon, name: T.name } : k === 'ramen' ? { icon: 'ramen', name: 'Ramen Ichiraku' } : k === 'bolsa' ? { icon: 'i_bolsa', name: 'Bolsa de ShuriKoins' } : null;
+  }; // (la carta de la Bolsa de ShuriKoins, en js/ui.js)
   // (lo que usa la búsqueda de las bolas de dragón, js/bolas.js)
   SS.GAME_KIT = { CHEST, VAULT, MAP_BOSS, FINAL_FIGHT, FINAL_BOSS, halo, glint, silOf, rimImg, hexA, look8, rand, clamp, ease, TAU };
   // ---------- El mundo de la próxima partida, preparado de antemano (04-12-2026) ----------

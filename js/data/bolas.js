@@ -8,7 +8,8 @@
         la vida ×10 (×8 desde las 21:35 UTC), más defensa y un daño que crece de forma exponencial (jefes). Desde esa noche (a petición, con un
         vídeo de referencia), muchos a la vez: sale uno cada 6-8 s por fuera de la pantalla y los anteriores se quedan,
         cada uno con sus ataques y su ritmo, hasta un máximo que crece con la búsqueda. Cada bola sale de
-        una oportunidad, una cada 3 minutos (a petición: «unos 3 min por bola»): guardianes dimensionales (el jefe que
+        una oportunidad, la primera a los 35 s y cada una de las demás 35 s después de la anterior (desde el 14-12-2026;
+        antes, una cada 3 minutos): guardianes dimensionales (el jefe que
         lucha guarda la bola) y cofres o eventos, uno y uno, y «Protege el artilugio» para la última. Qué bola da cada
         oportunidad, al azar. Cada oportunidad dura 45 s, hasta recoger su bola: si se acaba el tiempo, su bola vuelve a
         esconderse y saldrá en otra (hasta esa tarde, se perdía para siempre).
@@ -37,8 +38,10 @@
     // la Arena Final, mientras dura la búsqueda: un cuadrado de 2 × arena px de lado (antes de la búsqueda, el de su
     // bioma, 496: solo para Shenron). Hay sitio para buscar cofres
     arena: 1900,
-    // Las oportunidades: una cada `cada` minutos (Sergio: «unos 3 min por bola»; la primera, a los `cada` de empezar), de
-    // una en una: si la anterior aún dura (o su bola sigue en el suelo), la siguiente espera a que acabe, más `hueco` s.
+    // Las oportunidades: la primera, a los `primera` s de empezar la búsqueda, y cada una de las demás, `hueco` s después
+    // de que acabe la anterior (al recoger su bola o al perderla), de una en una. (14-12-2026, a petición: «la primera bola
+    // del dragón aparece a los 35 segundos, las demás a los 35 segundos también»; leído así: 35 s de espera entre una y
+    // la siguiente. Hasta entonces, una cada 3 minutos, «unos 3 min por bola», y 15 s de hueco como mínimo.)
     // Desde el 13-12-2026 por la tarde (a petición, «Actualización de la fase 2»), cada una dura como mucho `tiempo` s
     // (también en la partida de prueba), contando desde que aparece hasta que recoges su bola: si no, desaparece y su
     // bola vuelve a esconderse (sigue pendiente y saldrá en otra oportunidad; ya no se pierde para siempre). A
@@ -46,8 +49,8 @@
     // salen hasta tener las siete: guardián y evento, uno y uno (la primera, al azar); los eventos, de la bolsa `otros`
     // (cuando se vacía, se rellena; en orden al azar), y cuando solo queda una bola por conseguir, `ultimo` (Sergio:
     // «esta siempre será la última fase»)
-    cada: 3,
-    hueco: 15,
+    primera: 35,
+    hueco: 35,
     tiempo: 45,
     aviso: 15,
     urge: 10,
@@ -126,7 +129,8 @@
       artilugio: { name: 'Protege el artilugio', jefes: 1, dist: [220, 320], hold: 30, vida: 100, golpe: 9, cadaGolpe: 1.2, empuje: 0.025, retro: 110, aturde: 0.7, escala: 0.5, r: 22 },
       // Altar de invocación: aparece a dist px. Subido a él (dentro de su plataforma) se carga: hold s en total (Sergio:
       // «el jugador deberá permanecer en la zona durante 30 segundos»; desde las 21:35 UTC del 13-12-2026, «baja el tiempo
-      // del altar a 15 segundos»); fuera, se descarga `baja` veces más despacio.
+      // del altar a 15 segundos»; desde el 14-12-2026, «el tiempo de estar en el altar 10 segundos»); fuera, se descarga
+      // `baja` veces más despacio.
       // Mientras, el jefe que está luchando te sigue atacando. Con la imagen de Sergio (assets/pickups/bolas/altar.png;
       // «intenta que sea un objeto físico, es decir que puedas subir y bajar por sus cuatro lados; también dale animación
       // a los cuatro fuegos que tiene alrededor»). img: su dibujo, medido en px de la imagen original
@@ -136,7 +140,7 @@
       // partes: lo alto (columnas y braseros), que tapa lo que pasa por detrás: y, su base; cajas, lo que ocupa; fuego,
       // dónde arde su fuego [x, y, tamaño]. Todo lo demás es suelo: se sube por cualquier lado
       altar: {
-        name: 'Altar de invocación', dist: [280, 420], hold: 15, baja: 0.5,
+        name: 'Altar de invocación', dist: [280, 420], hold: 10, baja: 0.5,
         img: { origen: [219, 43], paso: 4.8, k: 0.18, centro: [770, 462] },
         zona: [225, 145],
         solidos: [[552, 330, 72], [988, 330, 72], [393, 505, 58], [1142, 505, 58], [436, 838, 72], [1098, 838, 72]],

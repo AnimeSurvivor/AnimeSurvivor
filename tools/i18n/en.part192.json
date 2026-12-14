@@ -1,0 +1,9 @@
+{
+ "¡Has desbloqueado la dificultad {}!": "You unlocked the {} difficulty!",
+ "Bloqueada: llega al minuto {} en una partida en {} para desbloquearla.": "Locked: reach minute {} in a run on {} to unlock it.",
+ "Bolas de dragón más seguidas": "Dragon Balls come faster",
+ "Candado en Difícil y Pesadilla": "Hard and Nightmare are locked",
+ "Difícil y Pesadilla llevan ahora candado. Para desbloquear Difícil, llega al minuto 30 en una partida en Normal; para Pesadilla, llega al minuto 30 en una partida en Difícil. Si ya lo habías conseguido en una partida que sigue en Récords, ya la tienes abierta.": "Hard and Nightmare now come locked. To unlock Hard, reach minute 30 in a run on Normal; for Nightmare, reach minute 30 in a run on Hard. If you already did it in a run that is still in Records, it is already unlocked.",
+ "En la búsqueda de las bolas de dragón, la primera sale a los 35 segundos y cada una de las demás, 35 segundos después de conseguir o perder la anterior (antes, una cada 3 minutos). Y en el Altar de invocación basta con quedarse 10 segundos.": "In the Dragon Ball quest, the first one shows up at 35 seconds and each of the others 35 seconds after you get or lose the previous one (before, one every 3 minutes). And on the Summoning Altar you only need to stay 10 seconds.",
+ "Una cada 35 s · 45 s para conseguir cada una": "One every 35 s · 45 s to get each one"
+}

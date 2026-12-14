@@ -339,6 +339,14 @@ Desde el 10-12-2026 (a petición del usuario, con capturas de otro juego como ej
   (`premio`: ShuriKoins al final, con su línea en el resumen, y puntos de maestría). Multiplica sobre los valores base
   de `js/data/` sin cambiarlos. El Desafío semanal se juega siempre en Normal. La partida lleva la dificultad en el
   HUD, en los resultados y en el historial (`dif` en cada partida que no es Normal).
+- **Candado** (14-12-2026, a petición: «para conseguir el nivel difícil tendrás que llegar al minuto 30 en una partida
+  normal; para conseguir el modo pesadilla deberás llegar al minuto 30 en una partida difícil»): `abre` en
+  `SS.DIFICULTADES` (la dificultad y el minuto que piden). Lo desbloqueado, en la cuenta (`d.difOk`; `Save.difOk`). Se
+  abre en `Save.applyRun` al acabar una partida que llegó a ese minuto en la anterior (no el Desafío semanal ni las
+  partidas de prueba, `res.prueba`: `?bolas` y la del jefe final), con la línea «¡Has desbloqueado la dificultad …!» en
+  los resultados. Cerrada, en el desplegable sale apagada con el candado y su texto dice cómo se abre; no se puede
+  elegir. Las cuentas de antes tienen abiertas las que ya ganaron en partidas que siguen en Récords (`difOkDe`; una en
+  una dificultad más alta abre también las de debajo), y si tenían elegida una cerrada, pasan a la más alta abierta.
 - **Maestría** (`js/data/maestria.js`, `SS.MAESTRIA`, `SS.maePts`): cada personaje sube la suya al jugar con él, un
   punto por cada 6 enemigos derrotados y 25 por cada minuto aguantado, por la dificultad. El Desafío semanal no cuenta.
   Se guarda en `d.maestria[id]` (puntos, partidas, tiempo, derrotados y llegadas al jefe final); al cargar una cuenta
@@ -447,7 +455,11 @@ Desde el 11-12-2026 (a petición: «Nueva mecánica: Nexo Dimensional», con sus
   apagadas, se tocan para usarlas. Cada cosa de la barra lleva su **tecla**, 1 a 9 y 0, en el orden de la barra (los
   Nexos primero; `G.nexoItems`, `G.nexoPick_`, en `G.onKey`; desde el 11-12-2026, a petición: «elegir la habilidad que tú
   quieras pulsando los números 1, 2, 3…»): una teclita clara arriba a la izquierda de cada técnica y abajo a la izquierda
-  de cada Nexo (`.nx-key`; no en pantallas táctiles). La barra va 24 px por encima del borde de abajo (antes, 10 px; «sube
+  de cada Nexo (`.nx-key`; no en pantallas táctiles). Una tecla que ya ha usado una ventana (elegir una carta al subir
+  de nivel, una habilidad especial o las técnicas del Nexo con su número) no cuenta (`e.defaultPrevented`): hasta el
+  14-12-2026, al elegir una carta con su número, la ventana se cerraba y quitaba la pausa antes de que la pulsación
+  llegara a la partida, y también cambiaba a lo que hubiera en ese sitio de la barra (a petición de Sergio, arreglado).
+  La barra va 24 px por encima del borde de abajo (antes, 10 px; «sube
   un poco los cuadros»). En los textos ya no se dice «reserva» (las cartas: «Sin usar», «Quedará sin usar», «En otro Nexo»). Al ganar un fragmento, su dibujo (el del usuario, `assets/ui/nexo/fragmento.png`; icono `i_nexo`) sale en
   grande con el nivel nuevo (`UI.nexoFrag`), y las que entran se abren con un destello (`UI.nexoJoined`). La pausa
   ya no enseña nada del Nexo (hasta el 11-12-2026, un bloque «Nexo Dimensional» con su nivel, los fragmentos, cada Nexo
@@ -620,6 +632,30 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
 - **Subida de nivel** (`choices` en `js/game.js`): solo se ofrecen las técnicas de su tipo (sus favoritas, `pool`, siguen
   saliendo más a menudo, si son de su tipo). Al empezar la partida (`initPlayer`), la técnica inicial también tiene que
   ser de su tipo; si no, la gratis de su ficha.
+- **Bolsa de ShuriKoins** (14-12-2026, a petición: «una categoría nueva de objeto para conseguir, una bolsa de
+  shurikoins que va a dar +100 […] no se recoge por el suelo sino que se consigue al subir de nivel, en una de las
+  opciones lo puedes elegir»): una carta más al subir de nivel (`kind: 'bolsa'`; todo en `BOLSA`, al principio de
+  `js/game.js`). Si se elige, **+100 ShuriKoins** al botín de la partida (los que se cobran al acabar, `stats.ryo`; se
+  cuentan en `stats.bolsas`), con «+100 ShuriKoins» en dorado sobre el personaje. Sale siempre entre las opciones
+  posibles con peso 1 (una técnica nueva de su tipo, 1,3, o 2,6 si es de sus favoritas; mejorar una pasiva, 2,2):
+  en partidas simuladas, en una de cada 7 u 8 subidas (14-19 de 113-120 en 30 minutos), y siempre, con el ramen, cuando
+  ya no queda ninguna.
+  Su carta lleva el dibujo del usuario (`i_bolsa`: un saco marrón con cordón rojo lleno de shurikens dorados; ver
+  **Entrenamiento**). Hasta ese día, una «Bolsa de ShuriKoins» de +50 (la carta `ryo`) solo salía, con el ramen, cuando
+  ya no quedaba ninguna mejora. El peso, elección de Claude.
+- **Lo conseguido en la partida, «Habilidades pasivas»** (14-12-2026, a petición: «en las estadísticas finales aparezcan
+  así todas las mejoras que hayas cogido al subir de nivel y que cuando le des pausa a la partida también aparezca»;
+  «ponlo ordenado y más pequeño y en recuadritos»; y esa noche, «este apartado [el de las pasivas de la pausa] quítalo y
+  el de mejoras de la partida cámbiale el nombre por habilidades pasivas, y que no salga nada que se tenga de antes de
+  la partida, solo lo que consigas en la misma»): cada carta elegida al subir de nivel se apunta en `stats.mejoras`
+  (`applyChoice` en `js/game.js`; `{ clave: veces }`: `j:<id>` una técnica, nueva o mejorada; `p:<id>` una pasiva;
+  `ramen` y `bolsa`). `Game.mejorasPartida()` las ordena: técnicas, pasivas, y el ramen y la bolsa, cada grupo de más a
+  menos. `mejorasHtml` (`js/ui.js`) pone cada una en un recuadro pequeño, «icono Nombre ×N» (`.jchip.mj`, como los del
+  daño de los resultados), en filas centradas, con el título «Habilidades pasivas»: en la **pausa**, pestaña Partida,
+  bajo las estadísticas (sin ninguna, «Sube de nivel para elegir tu primera mejora»; el apartado de antes con ese
+  nombre, con el nivel de cada pasiva contando el Entrenamiento, se quitó); en los **resultados** (`res.mejoras`), bajo
+  los números (hasta cuatro filas; si son más, se desplaza; sin ninguna, no sale). Lo comprado en el Entrenamiento no
+  sale (unas horas de ese día, sí).
 - **Técnica gratis** (`Save.freeStart` en `js/save.js`): siempre de su tipo. La de su ficha (`start`: Naruto, el Rasen
   Shuriken) o, si no tiene, la primera de sus favoritas que sea de su tipo o, si tampoco, **la primera de su tipo
   principal** en el orden de `SS.GENERIC_JUTSU` (Goku, la Ráfaga de Ki; Luffy, el Kunai Gigante; Sasuke, el Chidori;
@@ -757,9 +793,15 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     idea del «Repertorio»: empieza con otra habilidad suya al azar, `initPlayer`) y **Fūinjutsu** (idea del «Veto»:
     cada nivel sella una habilidad, que ya no sale en las cartas, `choices`). El Fūinjutsu va aparte, debajo del
     Movimiento Inicial y como él, con los iconos de las habilidades que le pueden salir (`SS.charPool`): tocar una la
-    sella o le quita el sello; se guardan en `d.chars[id].veto` (`Save.sealed`, `SS.sealedOf`). Sus iconos son
+    sella o le quita el sello; se guardan en `d.chars[id].veto` (`Save.sealed`, `SS.sealedOf`). Sus iconos eran
     provisionales, dibujados en el código (`i_destello`, `i_instinto`, `i_fortuna`, `i_miltecnicas`, `i_fuin` en
-    `js/sprites/icons.js`).
+    `js/sprites/icons.js`). Desde el 14-12-2026, cuatro tienen el diseño del usuario, en pixel art (originales en
+    `assets/ui/src/icons/`, empaquetados a 128 px con `tools/pack-icons.py`, la versión en Python de
+    `tools/pack-icons.ps1`, que da lo mismo): **Destello Negro**, un rayo negro con el borde rojo (`i_destello`);
+    **Ultra Instinto**, una llama blanca (`i_instinto`); **Mil Técnicas**, dos pergaminos con el kanji 千 entre
+    remolinos dorados (`i_miltecnicas`); y **Codicia de Nami**, la misma imagen que la Bolsa de ShuriKoins de la subida
+    de nivel, un saco marrón con cordón rojo lleno de shurikens dorados (`i_bolsa`; `ART.i_fortuna = ART.i_bolsa`).
+    Los del código solo se ven en un lienzo hasta que carga la ilustración. El Fūinjutsu sigue con el suyo.
 
     **Selector de personaje (09-12-2026, a petición)**: arriba del Entrenamiento, un desplegable con los personajes que
     tienes para elegir cuál mejorar, ordenados de más a menos niveles de Entrenamiento comprados (`Save.trainTotal`).
@@ -1096,10 +1138,21 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       minuto 3 y el 10 (antes, a veces llegaba al final); el que esquiva llega, pero bajando al 40-50 % desde el minuto
       6; y el entrenado que no esquiva baja al 60 % en el último tercio. Al entrenado al máximo le sigue costando poco:
       su regeneración cura más de lo que le llega, porque casi todos los enemigos caen antes de tocarle.
-  - **Niveles** (`xpNeed`, `XP_CURVE`): 10 + 10 × nivel + 0,08 × nivel² de experiencia por nivel (antes, 4 + 3,6 ×
-    nivel + nivel^1,65, que con tantos enemigos se quedaba corta al final): en las partidas simuladas, nivel ~10 al
-    minuto 5, ~25-30 al 10, ~70-100 al 25. Con las técnicas de la build (4 desde el 28-11-2026; antes, 5) al máximo hacia el minuto 10-12, desde ahí todo lo que
-    se sube son pasivas.
+  - **Niveles** (`xpNeed`, `XP_CURVE`): **5 + 2 × nivel + nivel² / 4** de experiencia por nivel desde el 14-12-2026
+    (a petición: «que sea más fácil subir de experiencia en niveles más bajos y se vaya complicando conforme subes de
+    nivel; ahora mismo es muy complicado subir de nivel»). Del 21-11 al 14-12-2026, 10 + 10 × nivel + 0,08 × nivel²
+    (y antes, 4 + 3,6 × nivel + nivel^1,65, que con tantos enemigos se quedaba corta al final).
+
+    | Nivel | 1 | 5 | 10 | 20 | 30 | 40 | 50 | 60 | 80 | 100 |
+    |---|---|---|---|---|---|---|---|---|---|---|
+    | Experiencia para pasar al siguiente | 7 | 21 | 50 | 145 | 290 | 485 | 730 | 1.025 | 1.765 | 2.705 |
+    | Hasta el 14-12-2026 | 20 | 62 | 118 | 242 | 382 | 538 | 710 | 898 | 1.322 | 1.810 |
+
+    Hasta el nivel ~50 cada nivel cuesta menos que antes (al principio, un tercio) y desde ahí, más; en total, llegar a
+    un nivel es más barato que antes hasta el ~70. En partidas simuladas con Naruto entrenado al máximo (un bot que
+    esquiva), nivel ~7 al minuto 1, ~10 al 2, ~21 al 5, ~42 al 10, ~83 al 20 y 100-140 al 30 (antes: 2, 5, 12, 30, 95 y
+    ~155); recién conseguido, ~5 al minuto 1 y ~10 al 5 (antes, 2 y 5). Con las técnicas de la build (4 desde el
+    28-11-2026; antes, 5) al máximo hacia el minuto 10-12, desde ahí todo lo que se sube son pasivas.
   - **Oleadas** (`WAVES`, `startWave`, `startHorde`): una cada **2 minutos** desde el 11-12-2026 (a petición: «añadir
     oleadas»; antes, solo las grandes), del minuto 2 al 28 (al 30 llega el jefe final). Ninguna cuenta para el máximo de
     enemigos. Si los enemigos aún se están preparando, en cuanto estén.
@@ -1206,6 +1259,10 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
   la izquierda de las habilidades activas** (en `#hud-build`, del tamaño de sus huecos y algo apartada, con el borde y un
   brillo de su color: `.hs.spec`; hasta el 21-11-2026, arriba, delante de las pasivas), y en la pausa («Habilidad
   especial»). Se guarda en el resultado de la partida (`special`).
+  Fuera de las grietas (`SPECIAL_DROP` en `js/game.js`; 14-12-2026, a petición: «las habilidades especiales solo te las
+  pueden dar los bosses, los baúles y las grietas; en las grietas la probabilidad es del 100 %, pero … un 5 % en los
+  bosses y 10 % en los baúles»): los jefes del mapa sueltan una un 5 % de las veces, los cofres malditos un 10 % y los
+  cofres normales ninguna (del 12 al 14-12-2026, un 30 % los tres). Las grietas, siempre.
   - **Manto del Kyubi** (`mantoKyubi`): **+50 % de potencia** (el daño de las técnicas, `dmg`, que se suma como el de la
     pasiva Potencia) y **+10 % de velocidad de casteo** (`cast`, que divide las recargas como Manos ágiles). Icono: el
     manto de chakra de llamas naranjas con las comas y el sello en el pecho (pixel art de ChatGPT, original en

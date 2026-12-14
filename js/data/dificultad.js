@@ -15,7 +15,13 @@
      (habilidades especiales) puede llevar a la vez en la partida, como mucho. Es un tope: los huecos de más siguen
      saliendo del Segundo y el Tercer objeto del Entrenamiento (js/data/progression.js → SS.extraObjs), así que en
      Difícil hacen falta el Segundo para llevar 2, y en Pesadilla los dos para llevar 3 (js/game.js → initPlayer,
-     P.slots). (Que sea un tope y no un regalo: elección de Claude) */
+     P.slots). (Que sea un tope y no un regalo: elección de Claude)
+   - abre (14-12-2026, a petición: «un candado en la modalidad de difícil y pesadilla … para conseguir el nivel difícil
+     tendrás que llegar al minuto 30 en una partida normal; para conseguir el modo pesadilla deberás llegar al minuto 30
+     en una partida difícil»): la dificultad (dif) en la que hay que llegar al minuto `min` para desbloquearla. Hasta
+     entonces sale con candado en el desplegable y no se puede elegir. Lo desbloqueado se guarda en la cuenta (d.difOk,
+     js/save.js → applyRun); las partidas de antes que ya llegaron cuentan (ver difOkDe). No cuentan el Desafío semanal
+     ni las partidas de prueba (?bolas, la del jefe final) */
 (function () {
   'use strict';
   const SS = window.SS;
@@ -27,14 +33,20 @@
   // cual, apenas se lee sobre el cristal oscuro, así que el texto lleva el mismo rojo algo más claro
   SS.DIFICULTADES = {
     normal: { name: 'Normal', mul: 1, hp: 1, dmg: 1, premio: 1, color: '#3fca5e', objetos: 1, desc: 'La partida de siempre. Solo puedes llevar 1 objeto a la vez.' },
-    dificil: { name: 'Difícil', mul: 1.5, hp: 1.5, dmg: 1.5, premio: 1.5, objetos: 2, color: '#ffae3a', desc: 'Los enemigos y los jefes tienen un 50 % más de vida y hacen un 50 % más de daño. Ganas un 50 % más de ShuriKoins y de puntos de maestría. Puedes llevar hasta 2 objetos a la vez, con el Segundo objeto del Entrenamiento.' },
-    pesadilla: { name: 'Pesadilla', mul: 2, hp: 2, dmg: 2, premio: 2, objetos: 3, color: '#8a1520', txt: '#cf3a40', desc: 'Los enemigos y los jefes tienen el doble de vida y hacen el doble de daño. Ganas el doble de ShuriKoins y de puntos de maestría. Puedes llevar hasta 3 objetos a la vez, con el Segundo y el Tercer objeto del Entrenamiento.' },
+    dificil: { name: 'Difícil', mul: 1.5, hp: 1.5, dmg: 1.5, premio: 1.5, objetos: 2, abre: { dif: 'normal', min: 30 }, color: '#ffae3a', desc: 'Los enemigos y los jefes tienen un 50 % más de vida y hacen un 50 % más de daño. Ganas un 50 % más de ShuriKoins y de puntos de maestría. Puedes llevar hasta 2 objetos a la vez, con el Segundo objeto del Entrenamiento.' },
+    pesadilla: { name: 'Pesadilla', mul: 2, hp: 2, dmg: 2, premio: 2, objetos: 3, abre: { dif: 'dificil', min: 30 }, color: '#8a1520', txt: '#cf3a40', desc: 'Los enemigos y los jefes tienen el doble de vida y hacen el doble de daño. Ganas el doble de ShuriKoins y de puntos de maestría. Puedes llevar hasta 3 objetos a la vez, con el Segundo y el Tercer objeto del Entrenamiento.' },
   };
   SS.DIF_ORDER = ['normal', 'dificil', 'pesadilla'];
   // la dificultad id (la normal, si no existe)
   SS.difOf = (id) => SS.DIFICULTADES[id] || SS.DIFICULTADES.normal;
   // el color de su nombre escrito (ver txt)
   SS.difTxt = (D) => D.txt || D.color;
+  // las dificultades que desbloquea haber llegado al minuto `secs` en una partida en la dificultad id (las que piden
+  // llegar a ese minuto en ella; también, en las partidas de antes del candado, las que pedían una más fácil)
+  SS.difAbreCon = (id, secs) => {
+    const i = SS.DIF_ORDER.indexOf(SS.DIFICULTADES[id] ? id : 'normal');
+    return SS.DIF_ORDER.filter((k) => { const A = SS.DIFICULTADES[k].abre; return A && secs >= A.min * 60 && SS.DIF_ORDER.indexOf(A.dif) <= i; });
+  };
   // su multiplicador escrito como en la captura: «×1,5», «×2» (la normal, nada)
   SS.difMulTxt = (D) => (D.mul === 1 ? '' : '×' + String(D.mul).replace('.', ','));
 })();

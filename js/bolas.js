@@ -5,7 +5,7 @@
      cada 6-8 s por fuera de la pantalla, y se quedan, varios a la vez (en this.jefesX de js/game.js), cada uno con sus
      ataques (los de js/jefes-grieta.js) y su ritmo; con la vida ×8 (SS.BUSQUEDA.jefes.vida), defensa y un daño que crece de forma exponencial,
      bqJefeEscala), abre la siguiente oportunidad
-     cuando le toca (una cada SS.BUSQUEDA.cada minutos, de una en una: guardián y evento, uno y uno, y «Protege el
+     cuando le toca (la primera a los SS.BUSQUEDA.primera s y las demás SS.BUSQUEDA.hueco s después de la anterior, de una en una: guardián y evento, uno y uno, y «Protege el
      artilugio» para la última bola; bqNuevaOp) y lleva la que está en marcha. Cada una, al abrirse, se queda con una
      bola al azar de las que siguen escondidas (est: 'juego') y dura B.tiempo s (45) hasta recoger su bola: si se
      supera, la bola cae al suelo (pick 'bola': collect → bqGot); si se acaba el tiempo (o se rompe el artilugio), lo
@@ -116,14 +116,14 @@
     // salieron los últimos; llegan, las flechas de los que acaban de salir; min0, el minuto de la partida en el que
     // empezó (el daño de sus jefes parte del de ese minuto)
     this.bq = {
-      fase: 2, t0, k, ops: [], nextAt: t0 + B.cada * 60 * k, sig: Math.random() < 0.5 ? 'jefe' : 'evento', bolsa: [],
+      fase: 2, t0, k, ops: [], nextAt: t0 + B.primera * k, sig: Math.random() < 0.5 ? 'jefe' : 'evento', bolsa: [],
       est: [null, 'pend', 'pend', 'pend', 'pend', 'pend', 'pend', 'pend'], ok: 0, lost: 0, act: null, jefe: null, suelo: null, hueco: 0,
       jefeNext: t0 + B.jefes.primero, jefeVa: null, jefeT: 0, angs: [], llegan: [], focoT: 0, min0: this.escMin(),
       objs: [], aire: [], fin: false, t3: 0, debil: null,
     };
     this.stats.bolas = 0;
     // (y el aviso, al irse el nombre de Shenron)
-    this.tele.push({ type: 'timer', t: 4.6, tMax: 0, onEnd: () => { if (this.cfg.ui.terrainPop) this.cfg.ui.terrainPop('Reúne las siete bolas de dragón', 'Una cada 3 minutos · 45 s para conseguir cada una', B.color); } });
+    this.tele.push({ type: 'timer', t: 4.6, tMax: 0, onEnd: () => { if (this.cfg.ui.terrainPop) this.cfg.ui.terrainPop('Reúne las siete bolas de dragón', 'Una cada 35 s · 45 s para conseguir cada una', B.color); } });
     if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
   };
   // la bola que se juega una oportunidad que se abre: una al azar de las que aún están escondidas
@@ -174,11 +174,11 @@
     if (Q.fase !== 2 || Q.fin) return;
     // los jefes, uno detrás de otro
     this.bqJefesTick(dt);
-    // abrir la siguiente oportunidad cuando le toca, de una en una: si la anterior aún dura (o su bola sigue en el
-    // suelo), espera a que acabe, más B.hueco s
+    // abrir la siguiente oportunidad cuando le toca, de una en una: la primera a los B.primera s; las demás, B.hueco s
+    // después de que acabe la anterior (Q.hueco: al recoger su bola o al perderla)
     if (this.time >= Q.nextAt && !Q.act && !Q.jefe && !Q.suelo && this.time >= Q.hueco) {
       const op = this.bqNuevaOp();
-      Q.nextAt = this.time + B.cada * 60 * Q.k;
+      Q.nextAt = 0; // (desde el 14-12-2026, solo cuenta el hueco tras la anterior: antes, además, una cada 3 minutos)
       if (op.k === 'jefe') this.bqGuard(op); else this.bqOpen(op);
     }
     if (Q.jefe) this.bqGuardTick(Q.jefe, dt);

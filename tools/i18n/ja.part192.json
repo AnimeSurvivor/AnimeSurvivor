@@ -1,0 +1,9 @@
+{
+ "¡Has desbloqueado la dificultad {}!": "難易度「{}」を解放しました！",
+ "Bloqueada: llega al minuto {} en una partida en {} para desbloquearla.": "ロック中：{1}で{0}分まで生き残ると解放されます。",
+ "Bolas de dragón más seguidas": "ドラゴンボールが早く出るように",
+ "Candado en Difícil y Pesadilla": "ハードとナイトメアにロック",
+ "Difícil y Pesadilla llevan ahora candado. Para desbloquear Difícil, llega al minuto 30 en una partida en Normal; para Pesadilla, llega al minuto 30 en una partida en Difícil. Si ya lo habías conseguido en una partida que sigue en Récords, ya la tienes abierta.": "ハードとナイトメアはロックされるようになりました。ハードはノーマルで30分まで、ナイトメアはハードで30分まで生き残ると解放されます。記録に残っているプレイですでに達成していれば、すでに解放されています。",
+ "En la búsqueda de las bolas de dragón, la primera sale a los 35 segundos y cada una de las demás, 35 segundos después de conseguir o perder la anterior (antes, una cada 3 minutos). Y en el Altar de invocación basta con quedarse 10 segundos.": "ドラゴンボール探しで、最初のボールは35秒後に、ほかのボールは前のボールを手に入れるか失ってから35秒後に出るようになりました（以前は3分ごと）。召喚の祭壇は10秒乗っているだけでOKです。",
+ "Una cada 35 s · 45 s para conseguir cada una": "35秒ごとに1つ · 1つにつき45秒"
+}

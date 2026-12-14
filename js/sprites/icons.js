@@ -120,6 +120,8 @@
       for (const d of [-6, 0, 6]) { P.line(9 + d, 25, 21 + d, 6, '#ffffff', 2); P.line(10 + d, 25, 21 + d, 8, '#ffd0c8', 1); }
     }, 32, 32),
     // ---------- Mejoras nuevas del Entrenamiento (09-12-2026; provisionales, de Claude, hasta que tengan diseño) ----------
+    // (Desde el 14-12-2026, las cuatro tienen el diseño del usuario: ver ART, abajo. Estas solo se ven en un lienzo hasta
+    // que carga la ilustración)
     // Destello Negro (daño de los críticos): rayos negros sobre un estallido rojo, como el Kokusen
     i_destello: I((P) => {
       star(P, 16, 16, 15, 6, 8, '#d8203a', Math.PI / 8); star(P, 16, 16, 11, 4.5, 8, '#ff6a6a', 0); P.circle(16, 16, 5, '#ffd0d0');
@@ -315,7 +317,13 @@
   // (original en assets/ui/src/icons/i_nexo.png; con su resplandor, para la animación al ganarlo, assets/ui/nexo/fragmento.png)
   const ART ={ ryo: 'assets/ui/icons/shurikoin.png', heart: 'assets/ui/icons/heart.png', ramen: 'assets/pickups/ramen-icono.png' };
   for (const k of ['normal', 'rara', 'legendaria', 'unica']) ART['k_' + k] = 'assets/tienda/llaves/' + k + '-icono.png';
-  for (const k of ['i_trophy', 'i_clock', 'i_skull', 'i_star', 'i_kurama', 'i_tipos', 'i_lock', 'i_sound', 'i_screen', 'i_pad', 'i_access', 'i_info', 'i_scroll', 'i_album', 'i_mission', 'i_ninja', 'i_vital', 'i_dice', 'i_bolt', 'i_gear', 'i_habilidades', 'i_pasivas', 'i_segundo', 'i_objeto', 'i_objsellos', 'i_reto', 'i_tecnicas', 'i_dominio', 'i_nexo']) ART[k] = 'assets/ui/icons/' + k + '.png';
+  // i_destello (un rayo negro con el borde rojo: Destello Negro), i_instinto (una llama blanca: Ultra Instinto),
+  // i_miltecnicas (dos pergaminos con el kanji 千 entre remolinos dorados: Mil Técnicas) e i_bolsa (un saco marrón con
+  // cordón rojo, lleno de shurikens dorados: la carta de la Bolsa de ShuriKoins al subir de nivel y, la misma, Codicia de
+  // Nami, i_fortuna): 14-12-2026, diseños del usuario en pixel art (originales en assets/ui/src/icons/; tools/pack-icons.py,
+  // la versión en Python de tools/pack-icons.ps1). Sustituyen a los provisionales de Claude de arriba
+  for (const k of ['i_trophy', 'i_clock', 'i_skull', 'i_star', 'i_kurama', 'i_tipos', 'i_lock', 'i_sound', 'i_screen', 'i_pad', 'i_access', 'i_info', 'i_scroll', 'i_album', 'i_mission', 'i_ninja', 'i_vital', 'i_dice', 'i_bolt', 'i_gear', 'i_habilidades', 'i_pasivas', 'i_segundo', 'i_objeto', 'i_objsellos', 'i_reto', 'i_tecnicas', 'i_dominio', 'i_nexo', 'i_destello', 'i_instinto', 'i_miltecnicas', 'i_bolsa']) ART[k] = 'assets/ui/icons/' + k + '.png';
+  ART.i_fortuna = ART.i_bolsa;
   for (const k of ['a_naruto', 'a_onepiece', 'a_dragonball', 'a_jjk', 'a_blackclover', 'a_hxh']) ART[k] = 'assets/ui/anime/' + k + '.png';
   // v_voluntad (el pergamino con el sello del ojo: el emblema de las voluntades), v_sello (el Sello de Voluntad, el
   // medallón morado) y v_pack (el pack de tres, el pergamino abierto): diseños del usuario (09-12-2026, ver

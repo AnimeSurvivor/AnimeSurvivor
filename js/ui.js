@@ -613,6 +613,13 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { ic: 'i_objeto', t: 'Habilidades especiales: de las grietas', p: 'Las habilidades especiales salen ahora sobre todo de las grietas: al ganar una, siempre te llevas la de su jefe. Los jefes del mapa la sueltan solo un 5 % de las veces y los cofres malditos un 10 % (antes, un 30 %), y los cofres normales ya no sueltan ninguna.' },
+    { ic: 'i_lock', t: 'Candado en Difícil y Pesadilla', p: 'Difícil y Pesadilla llevan ahora candado. Para desbloquear Difícil, llega al minuto 30 en una partida en Normal; para Pesadilla, llega al minuto 30 en una partida en Difícil. Si ya lo habías conseguido en una partida que sigue en Récords, ya la tienes abierta.' },
+    { img: 'assets/pickups/bolas/bola-1.png', t: 'Bolas de dragón más seguidas', p: 'En la búsqueda de las bolas de dragón, la primera sale a los 35 segundos y cada una de las demás, 35 segundos después de conseguir o perder la anterior (antes, una cada 3 minutos). Y en el Altar de invocación basta con quedarse 10 segundos.' },
+    { ic: 'i_scroll', t: 'Lo que consigues en la partida, a la vista', p: 'Las cartas que eliges al subir de nivel salen ahora, cada una en su recuadro con cuántas veces la has cogido, en «Habilidades pasivas»: en la pausa (pestaña Partida, bajo las estadísticas) y en los resultados al acabar la partida. Solo lo que consigues en la partida, sin lo que ya tenías de antes.' },
+    { img: 'assets/ui/icons/i_bolsa.png', t: 'Nueva carta: la Bolsa de ShuriKoins', p: 'Al subir de nivel, una de las cartas puede ser ahora una Bolsa de ShuriKoins: si la eliges, +100 ShuriKoins para el botín de la partida. Y cuando ya no te queda nada por mejorar, siempre sale.' },
+    { ic: 'i_bolt', t: 'Subes de nivel mucho antes', p: 'Los primeros niveles de la partida cuestan mucho menos experiencia: el primero pide 7 en vez de 20, el décimo 50 en vez de 118, y hasta el nivel 50 cada uno pide menos que antes. Desde ahí, cada nivel cuesta un poco más que antes, para que la subida se vaya haciendo más difícil.' },
+    { img: 'assets/ui/icons/i_destello.png', t: 'Nuevos iconos del Entrenamiento', p: 'Destello Negro, Ultra Instinto, Codicia de Nami y Mil Técnicas estrenan dibujo en el Entrenamiento: un rayo negro, una llama blanca, una bolsa de ShuriKoins y dos pergaminos de técnicas.' },
     { ic: 'i_user', t: '¡Llega tu Perfil!', p: 'Toca el nuevo icono Perfil del menú de abajo, o la píldora con tu nombre, encima de la tarjeta del personaje, para abrir tu Perfil. (Ajustes sigue en la barra de arriba.) Elige tu foto (la cara de cualquiera de tus personajes, o su foto dorada de maestría), el marco de la foto, el banner de la píldora, tu título, el fondo del perfil y tu personaje favorito, y mira cuántas horas llevas jugadas. Muchos marcos, títulos y fondos se consiguen con logros y hazañas: reunir las 7 bolas de dragón, aguantar en Pesadilla, derrotar a los jefes de las grietas o subir la maestría de tus personajes.' },
     { img: 'assets/pickups/bolas/bola-1.png', t: 'La búsqueda de las bolas, ahora contra jefes', p: 'Durante la búsqueda de las bolas de dragón ya no salen enemigos normales: solo Shenron y jefes, que llegan uno cada pocos segundos y se quedan, cada vez más a la vez, cada uno con sus ataques, con ocho veces más vida, más defensa y un daño que crece cada vez más deprisa. Cada oportunidad dura 45 segundos, hasta recoger su bola: al guardián hay que derrotarlo a tiempo, y en el altar hay que aguantar 15 segundos encima. Si se acaba el tiempo, la bola vuelve a esconderse y saldrá en otra oportunidad.' },
     { ic: 'i_skull', t: 'Los jefes de las grietas luchan en tres fases', p: 'Los jefes de las grietas dimensionales tienen ahora tres fases, con la barra de vida partida en tres. Al vaciar un tramo, el jefe vuelve al centro, se hace invulnerable 2 segundos mientras carga y lanza un ataque especial que cubre casi toda la arena: una explosión dimensional, un barrido de rayos o una lluvia de meteoritos. Solo el escenario te protege: escóndete detrás de una roca, un árbol o un muro, o de los pilares de piedra que salen del suelo. Cada jefe tiene sus propios ataques, todos del color de su tipo, y en cada fase ataca más a menudo.' },
@@ -860,15 +867,19 @@
   // ---------- Dificultad (10-12-2026, a petición, con la captura de otro juego; datos en js/data/dificultad.js) ----------
   // Desplegable de la barra superior, como el de la captura: una fila por dificultad, con su punto de color, su nombre y
   // su multiplicador a la derecha; la elegida, con el borde dorado. Debajo, lo que hace la que tiene el ratón encima (o
-  // la elegida). Al tocar una, se elige (para todas las partidas, hasta que se cambie) y se cierra
+  // la elegida). Al tocar una, se elige (para todas las partidas, hasta que se cambie) y se cierra.
+  // Con candado (14-12-2026, a petición; ver abre en js/data/dificultad.js): Difícil y Pesadilla, hasta llegar al minuto
+  // 30 en la anterior. Cerrada, sale apagada con el candado en vez de su multiplicador; su texto dice cómo se abre, y al
+  // tocarla, solo el aviso
+  const difLockTxt = (DF) => 'Bloqueada: llega al minuto ' + DF.abre.min + ' en una partida en ' + SS.difOf(DF.abre.dif).name + ' para desbloquearla.';
   function toggleDif(open) {
     const dd = $('#dif-drop'), b = $('#tb-dif'); if (!dd || !b) return;
     if (open === undefined) open = dd.classList.contains('hidden');
     if (open) {
       toggleNews(false);
       const cur = Save.dif();
-      const desc = (id) => `<b style="color:${SS.difTxt(SS.difOf(id))}">${SS.difOf(id).name}</b>${SS.difOf(id).desc}`;
-      dd.innerHTML = `<div class="dd-head">Dificultad</div><div class="dif-list">${SS.DIF_ORDER.map((id) => { const DF = SS.difOf(id); return `<button class="dif-it${id === cur ? ' on' : ''}" type="button" role="option" aria-selected="${id === cur}" data-dif="${id}"><i class="dif-dot" style="--dc:${DF.color}"></i><span>${DF.name}</span><small>${SS.difMulTxt(DF)}</small></button>`; }).join('')}</div><p class="dif-desc">${desc(cur)}</p>`;
+      const desc = (id) => { const DF = SS.difOf(id), ok = Save.difOk(id); return `<b style="color:${SS.difTxt(DF)}">${DF.name}</b>${ok ? '' : `<span class="dif-lock">${ic('i_lock')}<span>${difLockTxt(DF)}</span></span>`}${DF.desc}`; };
+      dd.innerHTML = `<div class="dd-head">Dificultad</div><div class="dif-list">${SS.DIF_ORDER.map((id) => { const DF = SS.difOf(id), ok = Save.difOk(id); return `<button class="dif-it${id === cur ? ' on' : ''}${ok ? '' : ' lock'}" type="button" role="option" aria-selected="${id === cur}" aria-disabled="${!ok}" data-dif="${id}"><i class="dif-dot" style="--dc:${DF.color}"></i><span>${DF.name}</span>${ok ? `<small>${SS.difMulTxt(DF)}</small>` : ic('i_lock', 'dif-lk')}</button>`; }).join('')}</div><p class="dif-desc">${desc(cur)}</p>`;
       const r = b.getBoundingClientRect(), w = Math.min(300, window.innerWidth - 20);
       dd.style.width = w + 'px'; dd.style.top = Math.round(r.bottom + 8) + 'px';
       dd.style.left = Math.round(Math.max(10, Math.min(window.innerWidth - w - 10, r.left))) + 'px';
@@ -878,6 +889,7 @@
         it.onpointerenter = () => setHTML(ds, desc(it.dataset.dif));
         it.onfocus = () => setHTML(ds, desc(it.dataset.dif));
         it.onclick = () => {
+          if (!Save.difOk(it.dataset.dif)) { setHTML(ds, desc(it.dataset.dif)); SS.Audio && SS.Audio.sfx('warn'); toast(difLockTxt(SS.difOf(it.dataset.dif)), 2600); return; }
           click(); Save.setDif(it.dataset.dif); toggleDif(false); topbar();
           const DF = SS.difOf(it.dataset.dif); toast('Dificultad: ' + DF.name + (DF.mul !== 1 ? ' (' + SS.difMulTxt(DF) + ')' : ''), 1800);
         };
@@ -4116,7 +4128,8 @@
       click(); draw();
     };
     const done = () => { if (sel.length !== n) return; document.removeEventListener('keydown', key); closeModal(); G.paused = false; click(); cb(sel.slice()); };
-    const key = (e) => { const k = +e.key; if (k >= 1 && k <= ids.length) tog(k - 1); else if (e.key === 'Enter') done(); };
+    // (las teclas que usa quedan usadas, preventDefault, para que no lleguen después a la partida: ver UI.levelUp)
+    const key = (e) => { const k = +e.key; if (k >= 1 && k <= ids.length) { e.preventDefault(); tog(k - 1); } else if (e.key === 'Enter') { e.preventDefault(); done(); } };
     document.addEventListener('keydown', key);
     cards.forEach((c, i) => (c.onclick = () => tog(i)));
     ok.onclick = done;
@@ -4454,7 +4467,9 @@
   const lvPips = (n, on) => `<div class="pips">${Array.from({ length: n }, (_, k) => `<i class="${k < on ? 'on' : ''}"></i>`).join('')}</div>`;
   function cardHtml(c, G, i) {
     if (c.kind === 'ramen') return lvOpt(i, ic('ramen'), 'Ramen Ichiraku', lvTag('', 'Cura 40%'), 'Un cuenco de ramen de cerdo. ¡Dattebayo!');
-    if (c.kind === 'ryo') return lvOpt(i, ic('ryo'), 'Bolsa de ShuriKoins', lvTag('', '+50 ShuriKoins'), 'Para gastar en la aldea.');
+    // la Bolsa de ShuriKoins (SS.BOLSA, 14-12-2026: una carta más, con el dibujo del usuario; hasta entonces, la carta
+    // `ryo`, +50, solo cuando ya no quedaba ninguna mejora)
+    if (c.kind === 'bolsa') return lvOpt(i, ic('i_bolsa'), 'Bolsa de ShuriKoins', lvTag('', '+' + SS.BOLSA.v + ' ShuriKoins'), 'Una bolsa llena de ShuriKoins: se suman a los que ganas en la partida, para gastar en la aldea.');
     if (c.kind === 'pnew' || c.kind === 'pup') {
       const p = SS.PASSIVES[c.id], l = G.P.passives[c.id] || 0, mx = p.max || 5, top = l + 1 >= mx;
       // su nivel: rayitas si sube hasta 10 veces; barra con «13/40» si son más
@@ -4481,7 +4496,10 @@
     const render = (ch) => {
       const m = modal(`<div class="panel mbox lvbox"><h2>¡Subes al nivel ${G.P.lvl}!</h2><div class="muted">Elige una mejora</div><div class="lvcards lvup">${ch.map((c, i) => cardHtml(c, G, i)).join('')}</div>${G.P.rerolls > 0 ? `<button class="btn ghost small" id="lv-rr">Rebarajar (${G.P.rerolls})</button>` : ''}</div>`);
       const pick = (i) => { document.removeEventListener('keydown', key); closeModal(); cb(ch[i]); };
-      const key = (e) => { const n = +e.key; if (n >= 1 && n <= ch.length) pick(n - 1); };
+      // (la tecla que elige una carta queda usada, preventDefault: si no, al cerrarse la ventana la misma pulsación llegaba
+      // después a la partida, Game.onKey, y también cambiaba al Nexo o la técnica de ese número de la barra de abajo;
+      // arreglado el 14-12-2026, a petición de Sergio)
+      const key = (e) => { const n = +e.key; if (n >= 1 && n <= ch.length) { e.preventDefault(); pick(n - 1); } };
       document.addEventListener('keydown', key);
       $$('.lvc', m).forEach((c) => (c.onclick = () => { click(); pick(+c.dataset.i); }));
       const rr = $('#lv-rr', m); if (rr) rr.onclick = () => { G.P.rerolls--; document.removeEventListener('keydown', key); render(G.choices()); };
@@ -4510,11 +4528,12 @@
         : `<div class="panel mbox"><h2 style="color:${S.color}">¡Habilidad especial!</h2><div class="muted">${slots > 1 ? `Su poder se queda contigo durante esta partida. Llevas ${have} de ${slots}: con todos los huecos llenos, cuando consigas otra podrás cambiar una por ella.` : 'Su poder se queda contigo durante esta partida. Solo puedes llevar una: cuando consigas otra, podrás cambiarla por ella.'}</div><div class="lvcards">${card(id, 'Habilidad especial')}</div><div class="row" style="justify-content:center"><button class="btn big" id="sp-ok">¡Genial!</button></div></div>`);
     SS.Audio.sfx('epic');
     const done = (i) => { document.removeEventListener('keydown', key); closeModal(); G.paused = false; click(); cb(i); };
+    // (las teclas que usa quedan usadas, preventDefault, para que no lleguen después a la partida: ver UI.levelUp)
     const key = (e) => {
       const n = +e.key;
-      if (cur.length && n === 1) done(-1);
-      else if (cur.length && n >= 2 && n <= cur.length + 1) done(n - 2);
-      else if (e.key === 'Enter') done(-1);
+      if (cur.length && n === 1) { e.preventDefault(); done(-1); }
+      else if (cur.length && n >= 2 && n <= cur.length + 1) { e.preventDefault(); done(n - 2); }
+      else if (e.key === 'Enter') { e.preventDefault(); done(-1); }
     };
     document.addEventListener('keydown', key);
     if (cur.length > 1) { $('#sp-keep', m).onclick = () => done(-1); for (const c of $$('.sp-mine .lvc', m)) c.onclick = () => done(+c.dataset.i); }
@@ -4537,6 +4556,15 @@
     $('#p-go', m).onclick = () => { closeModal(); G.paused = false; };
     $('#p-quit', m).onclick = () => { closeModal(); G.paused = false; G.P.hp = 0; G.endRun(); };
   };
+  // Lo conseguido en la partida al subir de nivel (14-12-2026, a petición: «en las estadísticas finales aparezcan así todas
+  // las mejoras que hayas cogido al subir de nivel y que cuando le des pausa a la partida también aparezca»; luego,
+  // «ponlo ordenado y más pequeño y en recuadritos», como los del daño de cada técnica de los resultados; y esa noche,
+  // con el título «Habilidades pasivas» y solo lo de la partida, sin lo de antes): L, la lista de G.mejorasPartida
+  // (js/game.js, ya ordenada), cada una en su recuadro (.jchip.mj) con su icono, su nombre y cuántas veces, «×N». Igual
+  // en la pausa y en los resultados
+  function mejorasHtml(L) {
+    return (L || []).map((x) => { const I = SS.mejoraInfo(x.k); return I ? `<div class="jchip mj">${ic(I.icon)}<span>${I.name}</span><b class="mj-n">×${x.n}</b></div>` : ''; }).join('');
+  }
   // la pestaña «Partida» de la pausa: tus habilidades activas, pasivas y la especial (y desde el 09-12-2026, al final, la
   // habilidad pasiva del personaje: SS.PASIVAS)
   function pauseGameHtml(G) {
@@ -4545,10 +4573,14 @@
     // (con el tipo de cada técnica: tabla de tipos; la tabla entera, en su pestaña. Y su categoría, Física o Mágica,
     // desde el 11-12-2026; las técnicas pasivas, aparte, debajo, aunque ocupen un hueco de la build como ellas)
     const act = P.attacks.filter((a) => !SS.JUTSU[a.id].pasiva), tpas = P.attacks.filter((a) => SS.JUTSU[a.id].pasiva);
-    return `<div class="pz-sum">${pauseStatsHtml(G)}<div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${act.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}${tiposHtml(jTipos(SS.JUTSU[a.id]), 'xs')}${catHtml(jCat(SS.JUTSU[a.id]), 'xs')}</div>`).join('') || '<span class="muted">Ninguna</span>'}</div>
+    // (y debajo de las estadísticas, lo conseguido en la partida al subir de nivel: mejorasHtml, 14-12-2026. Desde esa
+    // noche, a petición, con el título «Habilidades pasivas», y el apartado de antes con ese nombre, que enseñaba el nivel
+    // de cada pasiva con lo del Entrenamiento, quitado: «este apartado quítalo y el de mejoras de la partida cámbiale el
+    // nombre por habilidades pasivas, y que no salga nada que se tenga de antes de la partida»)
+    const mej = mejorasHtml(G.mejorasPartida());
+    return `<div class="pz-sum">${pauseStatsHtml(G)}<div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${mej || '<span class="muted">Sube de nivel para elegir tu primera mejora</span>'}</div><div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${act.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}${tiposHtml(jTipos(SS.JUTSU[a.id]), 'xs')}${catHtml(jCat(SS.JUTSU[a.id]), 'xs')}</div>`).join('') || '<span class="muted">Ninguna</span>'}</div>
       ${tpas.length ? `<div class="pz-kind k-tpas">Técnicas pasivas</div><div class="jlist">${tpas.map((a) => { const J = SS.JUTSU[a.id], T = J.pasiva; return `<div class="jchip pz-tpas" style="--cat:${J.color}">${ic('j_' + a.id)}<span>${J.name + ' Nv ' + a.lvl}</span><small>${T.fmt(T.at(a.lvl))} · x${a.stk || 0}</small></div>`; }).join('')}</div>` : ''}
-      <div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${Object.keys(P.passives).map((p) => `<div class="jchip">${ic('p_' + p)}${SS.PASSIVES[p].name} ${P.passives[p]}</div>`).join('') || '<span class="muted">Ninguna todavía</span>'}</div>
-      <div class="pz-kind k-spec">${sps.length > 1 ? 'Habilidades especiales' : 'Habilidad especial'}</div><div class="jlist">${sps.map((k) => `<div class="jchip pz-spec" data-tobj="${k}" tabindex="0">${ic('s_' + k)}${SS.SPECIALS[k].name}</div>`).join('') || '<span class="muted">Derrota a un jefe o rompe cofres para conseguir una</span>'}</div>
+      <div class="pz-kind k-spec">${sps.length > 1 ? 'Habilidades especiales' : 'Habilidad especial'}</div><div class="jlist">${sps.map((k) => `<div class="jchip pz-spec" data-tobj="${k}" tabindex="0">${ic('s_' + k)}${SS.SPECIALS[k].name}</div>`).join('') || '<span class="muted">Gana una grieta para conseguir una (a veces también la sueltan los jefes del mapa y los cofres malditos)</span>'}</div>
       ${pv ? `<div class="pz-kind k-own">Pasiva del personaje</div><div class="jlist"><div class="jchip pz-pas"><b>${pv.name}</b><span>${pasDesc(pv.desc)}</span></div></div>` : ''}
       ${wv ? `<div class="pz-kind k-own">Voluntad</div><div class="jlist"><div class="jchip pz-pas pz-will"><div class="cw-name"><b>${wv.name}</b></div><div class="cw-mods">${willModsHtml(wv)}</div></div></div>` : ''}</div>`;
   }
@@ -4579,14 +4611,19 @@
     const MA = rec.mae, maeHtml = MA ? `<div class="res-mae${MA.nuevas.length ? ' new' : ''}">${ic('i_maestria')}<div class="rm-t"><span>Maestría de ${SS.CHARS[res.charId].short}: <b>+${fmt(MA.add)}</b> (${fmt(MA.pts)} puntos)</span><div class="mae-bar"><i style="width:${maeBar(MA.pts).toFixed(1)}%"></i></div>${MA.nuevas.map((T) => `<span class="rm-new">${ic(T.icon)}¡${T.name} conseguida!</span>`).join('')}</div></div>` : '';
     // (y su Prueba de Dominio, 11-12-2026: el siguiente nivel que le falta, con lo que lleva, o los que acaba de completar)
     const DM = rec.dom, domHtml = DM ? resDomHtml(res.charId, DM) : '';
+    // (y la dificultad que acaba de desbloquear, 14-12-2026: rec.difNueva, ver Save.applyRun)
+    const DN = rec.difNueva && SS.difOf(rec.difNueva), difNHtml = DN ? `<div class="res-reto ok res-difok">${ic('i_lock')}<span>¡Has desbloqueado la dificultad ${DN.name}!</span></div>` : '';
     const RD = res.desafio, retoHtml = RD ? `<div class="res-reto${RD.meta ? ' ok' : ''}">${ic('i_reto')}<span>${RD.premio ? '¡Desafío semanal superado!' : RD.meta ? 'Desafío semanal superado (el premio de esta semana ya era tuyo)' : 'Desafío semanal: no has llegado a la meta (' + clock(SS.DESAFIO.meta) + ')'}</span>${RD.premio ? Object.keys(SS.DESAFIO.premio).map((k) => `<b class="pill res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${SS.DESAFIO.premio[k]}</b>`).join('') : ''}</div>` : '';
     const best = Object.entries(res.stats.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    // (lo conseguido en la partida al subir de nivel, «Habilidades pasivas», bajo los números: mejorasHtml, 14-12-2026)
+    const resMej = mejorasHtml(res.mejoras);
     const nm = (k) => (SS.JUTSU[k] ? SS.JUTSU[k].name : k === 'bomba' ? 'Sello explosivo gigante' : k === 'nero' ? 'Ayuda de Nero' : k === 'bunshin' ? 'Kage Bunshin' : k === 'amaterasu' ? 'Amaterasu' : k === 'godspeed' ? 'Godspeed' : k === 'potclean' ? 'Potclean' : k === 'rika' ? 'Rika' : k === 'sylph' ? 'Sylph' : k === 'zeus' ? 'Zeus' : k === 'enma' ? 'Enma' : k);
-    const m = modal(`<div class="panel mbox"><h2 style="color:${res.win ? '#ffd84a' : '#ff8a8a'}">${res.win ? '¡Has aguantado hasta el final!' : 'Has caído en combate'}</h2><div class="muted">${SS.CHARS[res.charId].short} · Has sobrevivido ${clock(res.time)}${difTag}</div>${retoHtml}
+    const m = modal(`<div class="panel mbox"><h2 style="color:${res.win ? '#ffd84a' : '#ff8a8a'}">${res.win ? '¡Has aguantado hasta el final!' : 'Has caído en combate'}</h2><div class="muted">${SS.CHARS[res.charId].short} · Has sobrevivido ${clock(res.time)}${difTag}</div>${retoHtml}${difNHtml}
       <div class="res-time ${rec.record ? 'rec' : ''}"><b>${clock(res.time)}</b><span>${rec.record ? '¡Nuevo récord de tiempo!' + (rec.prev ? ' Antes: ' + clock(rec.prev) : '') : 'Récord: ' + clock(rec.best)}</span></div>
       ${res.bolas ? resBolasHtml(res.bolas) : ''}
       ${res.stats.finalDmg !== undefined ? `<div class="res-fin"><b>${fmt(res.stats.finalDmg)}</b>de daño a ${SS.FINAL_BOSS.name} mientras sobrevivías</div>` : ''}
       <div class="res-stats"><div><b>${fmt(res.kills)}</b>Enemigos</div><div><b>${res.lvl}</b>Nivel</div><div><b>${res.stats.bossKills.length}</b>Jefes</div><div><b>${res.stats.riftWins.length}</b>Grietas</div><div><b>${res.stats.ramen}</b>Ramen</div></div>
+      ${resMej ? `<div class="res-mej"><div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${resMej}</div></div>` : ''}
       <div class="row" style="justify-content:center;gap:24px"><div class="pill t24">${ic('ryo')} +${fmt(res.ryo)}</div>${Object.keys(res.keys || {}).filter((k) => res.keys[k] > 0 && SS.KEY[k]).map((k) => `<div class="pill t24 res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${res.keys[k]}</div>`).join('')}</div>
       <div class="muted t12" style="margin-top:6px">Botín ${fmt(res.ryoParts.botin)} · Tiempo ${fmt(res.ryoParts.tiempo)} · Bajas ${fmt(res.ryoParts.bajas)}${res.ryoParts.victoria ? '<span> · Llegar al final ' + fmt(res.ryoParts.victoria) + '</span>' : ''}${res.ryoParts.fortuna ? '<span> · Codicia de Nami ' + fmt(res.ryoParts.fortuna) + '</span>' : ''}${res.ryoParts.pasiva ? '<span> · <span>' + res.ryoParts.pasivaName + '</span> ' + fmt(res.ryoParts.pasiva) + '</span>' : ''}${res.ryoParts.dificultad ? '<span> · <span>' + RF.name + '</span> ' + fmt(res.ryoParts.dificultad) + '</span>' : ''}</div>
       ${maeHtml}${domHtml}
