@@ -1,0 +1,98 @@
+/* Anime Survivor — el Perfil del jugador (14-12-2026, a petición: «vamos a crear la sección de perfil»: cambiar la foto
+   de perfil, elegir el marco de la foto, el banner de la píldora (aún no hay diseños), el título, el fondo del perfil y
+   el personaje favorito, y un pequeño texto con las horas jugadas).
+   Se abre tocando la píldora del perfil, encima de la tarjeta del personaje (js/ui.js, SCREENS.perfil). Lo elegido se
+   guarda en la cuenta (d.perfil, js/save.js) y se ve en la tarjeta del perfil y, la foto, su marco y el banner, en la
+   píldora del inicio. Los marcos, los banners y los fondos se dibujan en pixel art con código (js/perfil.js): no hay
+   imágenes nuevas.
+   Qué hay y cómo se consigue (elección de Claude; Sergio no lo pidió):
+   - Fotos: la del personaje escogido (la de siempre, y cambia con él), el icono de una persona o la cara de cualquier
+     personaje que tengas. Con la Foto de maestría de un personaje (10.000 puntos de su maestría), su foto dorada.
+   - Marcos: Sencillo y Cristal, para todos; uno por rareza, al tener un personaje de esa rareza; y cuatro por hazañas
+     (derrotar a un jefe de grieta, reunir las 7 bolas de dragón, aguantar 30 minutos en Pesadilla y el Marco de
+     maestría de un personaje, 50.000 puntos).
+   - Banners de la píldora: Cristal (el de siempre) y unos provisionales para todos, hasta que lleguen los diseños.
+   - Títulos: el nombre de cada logro completado (Misiones → Logros), «Maestro de …» por cada personaje con el Título de
+     maestro (25.000 puntos) y cuatro por hazañas.
+   - Fondos: cuatro para todos y cuatro por hazañas (entrar en una grieta, llegar a Shenron, aguantar 10 minutos en
+     Pesadilla y el Aura de maestro de un personaje, 100.000 puntos).
+   - Personaje favorito: cualquiera de los que tienes (o ninguno). */
+(function () {
+  'use strict';
+  const SS = window.SS;
+
+  // Lo que se sabe de la cuenta d para ver qué tiene desbloqueado (se calcula una vez cada vez que se dibuja el perfil)
+  SS.perfilCtx = (d) => {
+    const owned = Object.keys(d.chars || {}).filter((id) => SS.CHARS[id] && d.chars[id].owned);
+    const rar = [0, 0, 0, 0, 0]; for (const id of owned) rar[SS.CHARS[id].rarity] = 1;
+    const runs = Array.isArray(d.runs) ? d.runs : [], st = d.stats || {};
+    const maeIds = (t) => owned.filter((id) => d.maestria && d.maestria[id] && SS.maeHas(d.maestria[id].pts, t));
+    return {
+      owned, rar, st,
+      mae: { foto: maeIds('foto'), titulo: maeIds('titulo'), marco: maeIds('marco'), aura: maeIds('aura') },
+      pesWin: runs.some((r) => r.dif === 'pesadilla' && r.win),
+      pes10: runs.some((r) => r.dif === 'pesadilla' && (r.time || 0) >= 600),
+      bolas7: runs.some((r) => SS.bolasN && SS.bolasN(r.bo || 0) >= 7),
+      desafio: runs.some((r) => r.des && (r.time || 0) >= (SS.DESAFIO ? SS.DESAFIO.meta : 600)),
+      ach: (id) => { const a = SS.ACHIEVEMENTS.find((x) => x.id === id); return !!a && (st[a.stat] || 0) >= a.n; },
+    };
+  };
+
+  // Marcos de la foto de perfil. c: sus colores [oscuro, medio, claro, brillo]; orn: sus adornos (js/perfil.js); ok: si
+  // está desbloqueado (sin ok, para todos); how: cómo se consigue
+  const RC = SS.RARITY.map((R) => R.color);
+  SS.PF_MARCOS = [
+    { id: 'sencillo', name: 'Sencillo', c: ['#6d6680', '#b9b2c8', '#e8e2f2', '#ffffff'] },
+    { id: 'cristal', name: 'Cristal', c: ['#4f6c8a', '#9fc4e6', '#d8ecff', '#ffffff'], glass: true },
+    { id: 'comun', name: 'Común', c: ['#1d6b2e', RC[0], '#9bf2a8', '#e8ffe8'], orn: 'r0', ok: (x) => !!x.rar[0], how: 'Consigue un personaje común' },
+    { id: 'raro', name: 'Raro', c: ['#173f8a', RC[1], '#9cc8ff', '#eaf4ff'], orn: 'r1', ok: (x) => !!x.rar[1], how: 'Consigue un personaje raro' },
+    { id: 'epico', name: 'Épico', c: ['#4a1784', RC[2], '#d2a6ff', '#f6ecff'], orn: 'r2', ok: (x) => !!x.rar[2], how: 'Consigue un personaje épico' },
+    { id: 'legendario', name: 'Legendario', c: ['#8a5a08', RC[3], '#ffe48a', '#fffbe0'], orn: 'r3', ok: (x) => !!x.rar[3], how: 'Consigue un personaje legendario' },
+    { id: 'unico', name: 'Único', c: ['#3a0408', RC[4], '#e0383e', '#ffb0a8'], orn: 'r4', ok: (x) => !!x.rar[4], how: 'Consigue un personaje único' },
+    { id: 'dimensional', name: 'Dimensional', c: ['#2a0b52', '#7a2fd0', '#c98cff', '#ffe0ff'], orn: 'grieta', ok: (x) => (x.st.riftWins || 0) >= 1, how: 'Derrota a un jefe de grieta' },
+    { id: 'dragon', name: 'Dragón', c: ['#7a3204', '#f08a1a', '#ffc95a', '#fff3c0'], orn: 'bolas', ok: (x) => x.bolas7, how: 'Reúne las 7 bolas de dragón en una partida' },
+    { id: 'pesadilla', name: 'Pesadilla', c: ['#1a0204', '#8a1520', '#cf3a40', '#ff9a8a'], orn: 'pinchos', ok: (x) => x.pesWin, how: 'Aguanta 30 minutos en Pesadilla' },
+    { id: 'maestria', name: 'Maestría', c: ['#7a4c06', '#e0a826', '#ffe07a', '#fffbe8'], orn: 'laurel', ok: (x) => x.mae.marco.length > 0, how: 'Consigue el Marco de maestría de un personaje (50.000 puntos)' },
+  ];
+
+  // Banners de la píldora del perfil (14-12-2026: «aún no hay diseños»: provisionales, dibujados con código, hasta que
+  // lleguen los de verdad; para uno con imagen: img, la ruta de su png). g: el degradado de izquierda a derecha;
+  // fx: su dibujo encima (js/perfil.js). Cristal, el de siempre: sin nada
+  SS.PF_BANNERS = [
+    { id: 'cristal', name: 'Cristal' },
+    { id: 'aurora', name: 'Aurora', g: ['#122a3a', '#14524a', '#2a2f6a', '#3a1d5a'], fx: 'estrellas' },
+    { id: 'atardecer', name: 'Atardecer', g: ['#3a1440', '#6a2050', '#9a3a40', '#b0602a'], fx: 'bandas' },
+    { id: 'noche', name: 'Noche', g: ['#0a0f2a', '#152050', '#1d2c66', '#101a40'], fx: 'luna' },
+    { id: 'sakura', name: 'Sakura', g: ['#3a1a3a', '#6a2a56', '#8a3a6a', '#5a2450'], fx: 'petalos' },
+    { id: 'llamas', name: 'Llamas', g: ['#2a0806', '#5a1408', '#8a2a0a', '#3a0c06'], fx: 'llamas' },
+    { id: 'oceano', name: 'Océano', g: ['#06223a', '#0a3a5e', '#0f5070', '#082c4a'], fx: 'olas' },
+  ];
+
+  // Fondos del perfil (js/perfil.js los dibuja: escenas de pixel art)
+  SS.PF_FONDOS = [
+    { id: 'aurora', name: 'Aurora' },
+    { id: 'atardecer', name: 'Atardecer' },
+    { id: 'noche', name: 'Noche estrellada' },
+    { id: 'bosque', name: 'Bosque' },
+    { id: 'grieta', name: 'Grieta dimensional', ok: (x) => (x.st.riftsEntered || 0) >= 1, how: 'Entra en una grieta dimensional' },
+    { id: 'shenron', name: 'Cielo de Shenron', ok: (x) => (x.st.cleared || 0) >= 1, how: 'Aguanta 30 minutos en una partida' },
+    { id: 'pesadilla', name: 'Pesadilla', ok: (x) => x.pes10, how: 'Aguanta 10 minutos en Pesadilla' },
+    { id: 'maestro', name: 'Aura de maestro', ok: (x) => x.mae.aura.length > 0, how: 'Consigue el Aura de maestro de un personaje (100.000 puntos)' },
+  ];
+
+  // Títulos: de los logros (su nombre, al completarlo), de la Maestría («Maestro de …») y de hazañas. g: su grupo
+  SS.pfTitulos = (x) => {
+    const out = [{ id: 'aspirante', name: 'Aspirante', g: 'base' }, { id: 'superviviente-novato', name: 'Superviviente novato', g: 'base' }];
+    for (const a of SS.ACHIEVEMENTS) out.push({ id: 'logro:' + a.id, name: a.name, g: 'logro', ok: (c) => c.ach(a.id), how: a.desc });
+    out.push(
+      { id: 'elegido', name: 'Elegido por Shenron', g: 'hazana', ok: (c) => c.bolas7, how: 'Reúne las 7 bolas de dragón en una partida' },
+      { id: 'pesadilla', name: 'Pesadilla viviente', g: 'hazana', ok: (c) => c.pesWin, how: 'Aguanta 30 minutos en Pesadilla' },
+      { id: 'retador', name: 'Retador semanal', g: 'hazana', ok: (c) => c.desafio, how: 'Aguanta 10 minutos en el Desafío semanal' },
+      { id: 'cazagrietas', name: 'Cazagrietas', g: 'hazana', ok: (c) => (c.st.riftWins || 0) >= 1, how: 'Derrota a un jefe de grieta' },
+    );
+    // (los de maestría: solo los de los personajes que ya lo tienen, así la lista no se llena de cien bloqueados)
+    for (const id of x.mae.titulo) out.push({ id: 'maestro:' + id, name: `Maestro de ${SS.CHARS[id].short}`, g: 'maestro' });
+    return out;
+  };
+  SS.PF_TIT_GROUPS = { base: 'Para todos', logro: 'Logros', hazana: 'Hazañas', maestro: 'Maestría' };
+})();

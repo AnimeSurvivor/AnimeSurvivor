@@ -559,6 +559,8 @@
       }
       nm.style.marginRight = -nm._ink + 'px';
       snap(pf, nm);
+      // (y su banner, del Perfil, al ancho que le queda: 14-12-2026)
+      if (D() && D().perfil) pfBanner(pf, pfCur(null, true).banner);
     };
   })();
   UI._profInk = () => { const pf = $('#hero-prof'); if (pf) profInk(pf); };
@@ -577,10 +579,15 @@
     // la foto de perfil sea el personaje que tenemos escogido»); sin retrato, el icono de una persona. (Hasta entonces,
     // la cara del personaje cuya Foto de maestría se eligió como foto de la cuenta, d.foto, con un aro dorado: se sigue
     // guardando, para cuando llegue esa sección)
-    const foto = d.selected && hasPortrait(d.selected) ? d.selected : null, pf = $('#hero-prof');
+    // Desde el 14-12-2026, con el Perfil (SCREENS.perfil): la foto elegida en él (de siempre, la del personaje escogido;
+    // la dorada, de una Foto de maestría, con su fondo dorado), con su marco (un aro por dentro del círculo: el Sencillo,
+    // el aro claro de siempre) y, de fondo, su banner (pfBanner, en profInk: después de ajustar su ancho)
+    const pf = $('#hero-prof');
     if (pf) {
-      setHTML(pf, `<span class="hp-av${foto ? ' on' : ''}">${foto ? `<canvas class="hp-face" data-face="${foto}"></canvas>` : ic('i_user')}</span><span class="hp-nm">${d.name}</span>`);
-      const pfc = foto && $('canvas.hp-face', pf); if (pfc && !pfc._drawn) { pfc._drawn = true; drawFace(pfc, foto); }
+      const F = pfFoto(), mk = pfCur(null, true).marco;
+      setHTML(pf, `<span class="hp-av${F.id ? ' on' : ''}${F.gold ? ' gold' : ''}${mk !== 'sencillo' ? ' mk' : ''}">${F.id ? `<canvas class="hp-face" data-face="${F.id}"></canvas>` : ic('i_user')}${mk !== 'sencillo' ? `<canvas class="hp-mc" data-marco="${mk}"></canvas>` : ''}</span><span class="hp-nm">${d.name}</span>`);
+      const pfc = F.id && $('canvas.hp-face', pf); if (pfc && !pfc._drawn) { pfc._drawn = true; drawFace(pfc, F.id); }
+      const mc = $('canvas.hp-mc', pf); if (mc && SS.Perfil) SS.Perfil.marco(mc, mk, mc.parentElement.offsetWidth, true, 2);
       profInk(pf);
     }
     // la dificultad elegida (10-12-2026; ver toggleDif): su punto de color, su nombre y la flecha del desplegable
@@ -606,6 +613,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { ic: 'i_user', t: '¡Llega tu Perfil!', p: 'Toca el nuevo icono Perfil del menú de abajo, o la píldora con tu nombre, encima de la tarjeta del personaje, para abrir tu Perfil. (Ajustes sigue en la barra de arriba.) Elige tu foto (la cara de cualquiera de tus personajes, o su foto dorada de maestría), el marco de la foto, el banner de la píldora, tu título, el fondo del perfil y tu personaje favorito, y mira cuántas horas llevas jugadas. Muchos marcos, títulos y fondos se consiguen con logros y hazañas: reunir las 7 bolas de dragón, aguantar en Pesadilla, derrotar a los jefes de las grietas o subir la maestría de tus personajes.' },
     { img: 'assets/pickups/bolas/bola-1.png', t: 'La búsqueda de las bolas, ahora contra jefes', p: 'Durante la búsqueda de las bolas de dragón ya no salen enemigos normales: solo Shenron y jefes, que llegan uno cada pocos segundos y se quedan, cada vez más a la vez, cada uno con sus ataques, con ocho veces más vida, más defensa y un daño que crece cada vez más deprisa. Cada oportunidad dura 45 segundos, hasta recoger su bola: al guardián hay que derrotarlo a tiempo, y en el altar hay que aguantar 15 segundos encima. Si se acaba el tiempo, la bola vuelve a esconderse y saldrá en otra oportunidad.' },
     { ic: 'i_skull', t: 'Los jefes de las grietas luchan en tres fases', p: 'Los jefes de las grietas dimensionales tienen ahora tres fases, con la barra de vida partida en tres. Al vaciar un tramo, el jefe vuelve al centro, se hace invulnerable 2 segundos mientras carga y lanza un ataque especial que cubre casi toda la arena: una explosión dimensional, un barrido de rayos o una lluvia de meteoritos. Solo el escenario te protege: escóndete detrás de una roca, un árbol o un muro, o de los pilares de piedra que salen del suelo. Cada jefe tiene sus propios ataques, todos del color de su tipo, y en cada fase ataca más a menudo.' },
     { img: 'assets/pickups/bolas/bola-4.png', t: 'Nueva etapa: la búsqueda de las bolas de dragón', p: 'Al llegar al minuto 30, Shenron ya no acaba la partida: te ronda de lejos mientras buscas las siete bolas de dragón, y sus ataques pueden matarte, con cinco nuevos: la Onda del Dragón, el Rayo Celestial, Siete Esferas, el Relámpago Divino y el Torbellino del Dragón. Sale una oportunidad cada 3 minutos: guardianes dimensionales, el cofre del dragón escondido por el mapa, el altar de invocación, el cofre dimensional, la lluvia de meteoritos y, para la última bola, Protege el artilugio. Al reunirlas, vuelves al centro de un mapa pequeño y redondo: sin más enemigos, Shenron va a por todas y te debilita cada poco. En los Récords, las bolas cuentan antes que el tiempo.' },
@@ -961,7 +969,10 @@
       ['play', 'Jugar', ch ? 'Entra en combate' : 'Necesitas un personaje para jugar'],
       ['missions', 'Misiones', 'Mesa de misiones y logros', pm],
       ['records', 'Récords', 'Rankings de partidas'],
-      ['settings', 'Ajustes', 'Sonido, gráficos, controles y cuenta'],
+      // (el último, Perfil desde el 14-12-2026, a petición: «el último icono que aparece es el de ajustes. Este dejará de
+      // aparecer y aparecerá en su lugar este nuevo icono. Este icono abrirá la página de perfil». Ajustes se abre desde
+      // su píldora de la barra superior, #tb-set)
+      ['perfil', 'Perfil', 'Foto, marco, título, fondo y favorito'],
     ];
     // con una pantalla abierta en el panel (o a pantalla completa), su opción queda marcada (la de la primera, si se abrió
     // otra desde ella; al volver a tocarla, se cierra: goScreen); sin ninguna, Jugar
@@ -3550,6 +3561,143 @@
     maeFotoBind(box, maeFill);
   }
 
+  // ===== Perfil del jugador (14-12-2026, a petición: «vamos a crear la sección de perfil») =====
+  // Se abre tocando la píldora del perfil, encima de la tarjeta del personaje. A la izquierda, la tarjeta del perfil, tal
+  // como queda: el fondo, la foto con su marco, el nombre de la cuenta en su píldora (con el banner), el título, el
+  // personaje favorito y las horas jugadas (las de todas las partidas, d.stats.playTime). A la derecha, en pestañas, lo
+  // que se puede elegir: foto, marco, banner, título, fondo y favorito; lo bloqueado, apagado y con un candado, y al
+  // tocarlo, cómo se consigue. Lo elegido se guarda al momento (Save.setPerfil) y se ve ya en la tarjeta y en la
+  // píldora. Qué hay y cómo se consigue: js/data/perfil.js; los dibujos: js/perfil.js.
+  let pfTab = 'foto';
+  // (sin iconos: solo el nombre, a petición de Sergio, 14-12-2026)
+  const PF_TABS = [['foto', 'Foto'], ['marco', 'Marco'], ['banner', 'Banner'], ['titulo', 'Título'], ['fondo', 'Fondo'], ['fav', 'Favorito']];
+  const pfItem = (L, id) => L.find((x) => x.id === id);
+  const pfOwned = (id) => { const c = D().chars[id]; return !!(c && c.owned && SS.CHARS[id]); };
+  // la foto elegida, ya resuelta: { id (el personaje cuya cara se ve; null: el icono de una persona), gold (la dorada, de
+  // su Foto de maestría) }. Una que ya no vale (un personaje que no tiene, una dorada sin su Foto de maestría), la de
+  // siempre: la del personaje escogido
+  function pfFoto(f) {
+    const d = D(); if (f === undefined) f = (d.perfil && d.perfil.foto) || 'auto';
+    const auto = { id: d.selected && hasPortrait(d.selected) ? d.selected : null, gold: false };
+    if (f === 'icono') return { id: null, gold: false };
+    if (f === 'auto' || typeof f !== 'string') return auto;
+    const gold = f.startsWith('mae:'), id = gold ? f.slice(4) : f;
+    if (!pfOwned(id) || !hasPortrait(id) || (gold && !Save.maeHas(id, 'foto'))) return auto;
+    return { id, gold };
+  }
+  // lo demás elegido que se puede usar (lo que ya no, lo de siempre). x: SS.perfilCtx, solo si hace falta (lo que es
+  // para todos no la necesita: así la píldora no la calcula cada vez). pill: solo lo de la píldora (marco y banner)
+  function pfCur(x, pill) {
+    const p = D().perfil, ctx = () => x || (x = SS.perfilCtx(D()));
+    const ok = (it) => !!it && (!it.ok || it.ok(ctx()));
+    const m = pfItem(SS.PF_MARCOS, p.marco), b = pfItem(SS.PF_BANNERS, p.banner), f = pfItem(SS.PF_FONDOS, p.fondo);
+    const t = p.titulo && !pill ? pfItem(SS.pfTitulos(ctx()), p.titulo) : null;
+    return { marco: ok(m) ? m.id : 'sencillo', banner: ok(b) ? b.id : 'cristal', fondo: ok(f) ? f.id : 'aurora', titulo: t && ok(t) ? t : null, fav: p.fav && pfOwned(p.fav) ? p.fav : null };
+  }
+  // la foto dentro de su círculo (cls: el tamaño)
+  const pfPhHtml = (f, cls = '') => `<span class="pf-ph ${cls}${f.gold ? ' gold' : ''}${f.id ? ' on' : ''}">${f.id ? `<canvas class="pf-face" data-face="${f.id}"></canvas>` : ic('i_user')}</span>`;
+  // horas jugadas: «12 h 05 min» (siempre con las horas: «0 h 36 min»)
+  const pfHoras = (s) => { const m = Math.floor((s || 0) / 60); return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; };
+  // el banner en una píldora: su imagen de fondo, del tamaño de la píldora, en píxeles de 3 px (Cristal: el de siempre)
+  function pfBanner(el, id) {
+    if (el.offsetWidth < 6 || el.offsetHeight < 6) return; // (escondida: ya se pondrá al verse)
+    const u = id && id !== 'cristal' && SS.Perfil ? SS.Perfil.banner(id, el.offsetWidth, el.offsetHeight) : null;
+    el.classList.toggle('bn-on', !!u);
+    if (!u) { el.style.removeProperty('--bn'); return; }
+    const U = SS.Perfil.U;
+    el.style.setProperty('--bn', `url("${u}") 0 0 / ${Math.ceil(el.offsetWidth / U) * U}px ${Math.ceil(el.offsetHeight / U) * U}px no-repeat`);
+  }
+  // dibuja lo que haya en root: caras, marcos y fondos
+  function pfDraw(root) {
+    $$('canvas[data-face]', root).forEach((cv) => { if (!cv._drawn) { cv._drawn = true; drawFace(cv, cv.dataset.face); } });
+    $$('canvas[data-marco]', root).forEach((cv) => { const ph = cv.previousElementSibling; SS.Perfil.marco(cv, cv.dataset.marco, ph ? ph.offsetWidth : 66); });
+    $$('canvas[data-fondo]', root).forEach((cv) => SS.Perfil.fondo(cv, cv.dataset.fondo));
+  }
+  // la tarjeta del perfil
+  function pfCardFill() {
+    const box = $('#pf-card'); if (!box) return;
+    const d = D(), cur = pfCur(), f = pfFoto(), c = cur.fav && SS.CHARS[cur.fav];
+    box.innerHTML = `<div class="pf-bgw"><canvas class="pf-bg" data-fondo="${cur.fondo}"></canvas></div>
+      <div class="pf-top">
+        <div class="pf-av">${pfPhHtml(f, 'big')}<canvas class="pf-mc" data-marco="${cur.marco}"></canvas></div>
+        <div class="pf-name"><span>${d.name}</span></div>
+        ${cur.titulo ? `<div class="pf-tit${cur.titulo.g === 'maestro' ? ' mae' : ''}">${cur.titulo.name}</div>` : ''}
+      </div>
+      <div class="pf-fav">${c
+        ? `<small class="pf-fav-l">${gi('star')}<span>Personaje favorito</span></small><div class="pf-fav-art">${showArt(cur.fav, '', 'idle')}</div><b class="pf-fav-nm" style="color:${SS.rarityText(c.rarity)}">${c.short}</b>`
+        : `<button class="pf-fav-none" type="button" id="pf-fav-go">${gi('star')}<span>Elige tu personaje favorito</span></button>`}</div>
+      <div class="pf-hrs">${gi('clock')}<span>Horas jugadas</span><b>${pfHoras(d.stats.playTime)}</b></div>`;
+    pfDraw(box);
+    pfBanner($('.pf-name', box), cur.banner);
+    const go = $('#pf-fav-go', box); if (go) go.onclick = () => { click(); pfTab = 'fav'; for (const x of $$('#pf-tabs .atab')) x.classList.toggle('on', x.dataset.tab === 'fav'); pfFill(); };
+  }
+  // una opción: k (lo que elige: foto, marco…), v (su valor), on (la elegida), lock (cómo se consigue, si está
+  // bloqueada), prev (su dibujo) y su nombre
+  const pfOpt = (k, v, on, lock, prev, name, cls = '') => `<button type="button" class="pf-opt ${cls}${on ? ' on' : ''}${lock ? ' lock' : ''}" data-k="${k}" data-v="${v}" title="${lock || name}" aria-pressed="${on}">${prev}<span class="pf-nm">${name}</span>${lock ? `<small class="pf-how">${ic('i_lock')}<span>${lock}</span></small>` : ''}</button>`;
+  // (el título de un grupo y, si hace falta, cuántas tiene: «4/11», como en la Tienda)
+  const pfOf = (n, of) => n + '/' + of;
+  const pfHead = (t, n, of) => `<div class="pf-h"><b>${t}</b>${of !== undefined ? `<small>${pfOf(n, of)}</small>` : ''}</div>`;
+  // los personajes que tiene, en el orden de la Colección
+  const pfChars = () => (SS.CHAR_ORDER || Object.keys(SS.CHARS)).filter((id) => pfOwned(id));
+  // lo de la pestaña abierta
+  function pfFill() {
+    const box = $('#pf-body'); if (!box) return;
+    const d = D(), p = d.perfil, x = SS.perfilCtx(d), cur = pfCur(x), me = pfFoto();
+    const lockOf = (it) => (it.ok && !it.ok(x) ? it.how : '');
+    const face = (id, cls = '') => `<span class="pf-ph ${cls}${id ? ' on' : ''}">${id && hasPortrait(id) ? `<canvas class="pf-face" data-face="${id}"></canvas>` : ic('i_user')}</span>`;
+    let h = '';
+    if (pfTab === 'foto') {
+      const sel = d.selected && hasPortrait(d.selected) ? d.selected : null, gold = x.mae.foto.filter(hasPortrait);
+      h += pfHead('Básicas') + `<div class="pf-grid g-face">`
+        + pfOpt('foto', 'auto', p.foto === 'auto', '', face(sel), 'Personaje escogido')
+        + pfOpt('foto', 'icono', p.foto === 'icono', '', face(null), 'Sin foto') + '</div>';
+      h += pfHead('Fotos de maestría', gold.length, x.owned.length) + (gold.length
+        ? `<div class="pf-grid g-face">${gold.map((id) => pfOpt('foto', 'mae:' + id, p.foto === 'mae:' + id, '', face(id, 'gold'), SS.CHARS[id].short)).join('')}</div>`
+        : `<p class="pf-note">${ic('m_foto')}<span>Sube la maestría de un personaje a 10.000 puntos para conseguir su foto dorada.</span></p>`);
+      const own = pfChars().filter(hasPortrait);
+      h += pfHead('Tus personajes', own.length, (SS.CHAR_ORDER || []).length || own.length) + `<div class="pf-grid g-face">${own.map((id) => pfOpt('foto', id, p.foto === id, '', face(id), SS.CHARS[id].short)).join('')}</div>`;
+    } else if (pfTab === 'marco') {
+      const L = SS.PF_MARCOS, n = L.filter((m) => !lockOf(m)).length;
+      h += pfHead('Marcos', n, L.length) + `<div class="pf-grid g-marco">${L.map((m) => pfOpt('marco', m.id, cur.marco === m.id, lockOf(m), `<span class="pf-av sm">${pfPhHtml(me, 'sm')}<canvas class="pf-mc" data-marco="${m.id}"></canvas></span>`, m.name)).join('')}</div>`;
+    } else if (pfTab === 'banner') {
+      h += pfHead('Banners de la píldora') + `<div class="pf-grid g-banner">${SS.PF_BANNERS.map((b) => pfOpt('banner', b.id, cur.banner === b.id, lockOf(b), `<span class="pf-name sm" data-bn="${b.id}"><span>${d.name}</span></span>`, b.name)).join('')}</div>`;
+    } else if (pfTab === 'titulo') {
+      const T = SS.pfTitulos(x), n = T.filter((t) => !lockOf(t)).length;
+      h += pfHead('Títulos', n, T.length) + `<div class="pf-grid g-tit">${pfOpt('titulo', '', !cur.titulo, '', '', 'Sin título', 'none')}</div>`;
+      for (const g of Object.keys(SS.PF_TIT_GROUPS)) {
+        const L = T.filter((t) => t.g === g);
+        if (g === 'maestro' && !L.length) { h += pfHead(SS.PF_TIT_GROUPS[g]) + `<p class="pf-note">${ic('m_titulo')}<span>Sube la maestría de un personaje a 25.000 puntos para conseguir el título «Maestro de…» con su nombre.</span></p>`; continue; }
+        if (!L.length) continue;
+        h += pfHead(SS.PF_TIT_GROUPS[g]) + `<div class="pf-grid g-tit">${L.map((t) => pfOpt('titulo', t.id, cur.titulo && cur.titulo.id === t.id, lockOf(t), '', t.name, t.g === 'maestro' ? 'mae' : '')).join('')}</div>`;
+      }
+    } else if (pfTab === 'fondo') {
+      const L = SS.PF_FONDOS, n = L.filter((f) => !lockOf(f)).length;
+      h += pfHead('Fondos', n, L.length) + `<div class="pf-grid g-fondo">${L.map((f) => pfOpt('fondo', f.id, cur.fondo === f.id, lockOf(f), `<span class="pf-fthumb"><canvas data-fondo="${f.id}"></canvas></span>`, f.name)).join('')}</div>`;
+    } else {
+      const own = pfChars();
+      h += pfHead('Personaje favorito') + `<div class="pf-grid g-face">${pfOpt('fav', '', !cur.fav, '', face(null), 'Ninguno')}${own.map((id) => pfOpt('fav', id, cur.fav === id, '', face(id), SS.CHARS[id].short)).join('')}</div>`;
+    }
+    box.innerHTML = h;
+    pfDraw(box);
+    $$('.pf-name[data-bn]', box).forEach((el) => pfBanner(el, el.dataset.bn));
+    $$('.pf-opt', box).forEach((b) => (b.onclick = () => {
+      if (b.classList.contains('lock')) { click(); toast(ic('i_lock') + ' ' + ($('.pf-how span', b) || b).textContent, 2600); return; }
+      if (b.classList.contains('on')) return;
+      click();
+      const k = b.dataset.k, v = b.dataset.v;
+      Save.setPerfil(k, k === 'titulo' || k === 'fav' ? v || null : v);
+      for (const o of $$(`.pf-opt[data-k="${k}"]`, box)) { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', String(o === b)); }
+      pfCardFill(); topbar();
+    }));
+  }
+  SCREENS.perfil = () => {
+    setScreen('Perfil', `<div class="pf-scr"><section class="pf-card" id="pf-card"></section>
+      <section class="pf-edit"><div class="set-tabs pf-tabs" id="pf-tabs">${PF_TABS.map(([k, t]) => `<button class="atab ${k === pfTab ? 'on' : ''}" data-tab="${k}"><span class="an">${t}</span></button>`).join('')}</div>
+      <div class="panel box pf-body" id="pf-body"></div></section></div>`);
+    for (const b of $$('#pf-tabs .atab')) b.onclick = () => { if (pfTab === b.dataset.tab) return; click(); pfTab = b.dataset.tab; for (const x of $$('#pf-tabs .atab')) x.classList.toggle('on', x === b); pfFill(); $('#pf-body').scrollTop = 0; };
+    pfCardFill(); pfFill();
+  };
+
   // pone las columnas y dibuja la cara de cada fila (recortada de su retrato, como la del HUD: drawFace)
   function rkFill(runs) {
     const box = $('#rk-cols'); if (!box) return;
@@ -4951,9 +5099,9 @@
     if (SS.Terrain) { if (bg.terrain) await SS.Terrain.load([bg.terrain.biome]); SS.Terrain.load(); }
     $('#scr-back').onclick = closeScreen;
     // Ajustes (14-12-2026, a petición: la primera píldora de la barra; antes se llegaba con la de la cuenta) y la píldora
-    // del perfil, que abrirá la ventana del perfil del jugador (aún no existe: de momento, un aviso)
+    // del perfil, que abre el Perfil del jugador (desde el 14-12-2026; hasta entonces, un aviso: «llegará muy pronto»)
     $('#tb-set').onclick = (e) => { click(); if (e.detail) $('#tb-set').blur(); goScreen('settings'); };
-    $('#hero-prof').onclick = () => { click(); toast('El perfil del jugador llegará muy pronto.', 2600); };
+    $('#hero-prof').onclick = () => { click(); goScreen('perfil'); };
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => UI._profInk()); // (con su letra ya cargada)
     $('#tb-keys').onclick = () => { click(); goScreen('shop', 'cajas'); }; // (las llaves: a las cajas)
     $('#tb-reto').onclick = () => { click(); retoDialog(); }; // (el Desafío semanal, 10-12-2026)

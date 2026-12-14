@@ -27,7 +27,6 @@
  "Dificultad": "难度",
  "Dificultad:": "难度：",
  "Dificultad: {}{}": "难度：{}{}",
- "El título «Maestro» bajo su nombre, en el inicio y en su ficha de la Colección.": "主页和图鉴详情中，名字下方显示「大师」称号。",
  "Elige la dificultad en la barra de arriba: Normal, Difícil (×1,5) o Pesadilla (×2). En Difícil, los enemigos y los jefes tienen un 50 % más de vida y hacen un 50 % más de daño, y ganas un 50 % más de ShuriKoins; en Pesadilla, el doble de todo. Y llega la Maestría, con su botón al lado: cada personaje sube la suya al jugar con él, un punto por cada 6 enemigos derrotados y 25 por cada minuto aguantado (también ×1,5 y ×2). A los 10.000 puntos gana la Foto de maestría (su cara como foto de tu cuenta), a los 25.000 el Título de maestro, a los 50.000 el Marco de maestría, dorado, y a los 100.000 el Aura de maestro, que le acompaña en la partida. Tus partidas de antes ya cuentan.": "在顶部栏选择难度：普通、困难（×1.5）或噩梦（×2）。困难模式下，敌人和首领的生命和伤害增加50%，获得的手里剑币也增加50%；噩梦模式下全部翻倍。精通也来了，按钮就在旁边：每个角色在你用它游玩时提升精通度，每击败6个敌人得1分，每存活1分钟得25分（同样×1.5和×2）。10,000分获得精通头像（它的脸作为你的账号头像），25,000分获得大师称号，50,000分获得金色的精通边框，100,000分获得在对局中伴随左右的大师灵气。你之前的对局也已计入。",
  "Foto de maestría": "精通头像",
  "Has quitado la foto de tu cuenta": "已取消账号头像",
@@ -51,8 +50,6 @@
  "Tiempo": "时间",
  "Título de maestro": "大师称号",
  "Tres dificultades y la Maestría": "三种难度与精通",
- "Un aura dorada a su alrededor en la partida y en el inicio.": "对局中和主页上，身边环绕金色灵气。",
- "Un marco dorado en su tarjeta de la Colección, en su ficha y en el inicio.": "图鉴卡片、详情和主页上的金色边框。",
  "Ver": "查看",
  "Ver la ficha de {}": "查看{}的详情",
  "Ver su ficha": "查看详情"
