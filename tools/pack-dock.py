@@ -1,5 +1,5 @@
 """Los iconos del dock, el menú principal de abajo (Colección, Entrenamiento, Tienda, Jugar, Misiones, Récords y
-Ajustes), de las imágenes de Sergio (13-12-2026: «cambia iconos de la barra del menú principal por esos nuevos
+Perfil; hasta el 14-12-2026, Ajustes en vez de Perfil), de las imágenes de Sergio (13-12-2026: «cambia iconos de la barra del menú principal por esos nuevos
 iconos»; antes, iconos de línea de SVG, GI_PATHS en js/ui.js). Los originales, de 1254 x 1254 con fondo transparente,
 en assets/ui/src/dock/<clave>.png.
 
@@ -21,7 +21,10 @@ from PIL import Image
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 UI = os.path.join(AQUI, '..', 'assets', 'ui')
-CLAVES = ['collection', 'train', 'shop', 'play', 'missions', 'records', 'settings']
+# (el último, Perfil desde el 14-12-2026, a petición: «el último icono que aparece es el de ajustes. Este dejará de
+# aparecer y aparecerá en su lugar este nuevo icono. Este icono abrirá la página de perfil». El de Ajustes, settings.png,
+# ya no se genera: su original sigue en src/dock/; Ajustes se abre desde su píldora de la barra superior)
+CLAVES = ['collection', 'train', 'shop', 'play', 'missions', 'records', 'perfil']
 LADO = 128
 MARGEN = 0.02  # del lado, a cada lado
 
