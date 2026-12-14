@@ -2688,6 +2688,8 @@
     // de su rareza. Diseño en pixel art de PixelLab, animado en las 8 direcciones (assets/characters/src/<id>: la
     // exportación tal cual; empaquetada con tools/pack-pixellab.py): reposo, correr (Perona: caminar, flota), ataque, golpe
     // recibido y derrota, como todos, a la escala de Naruto (PL_K). Sin arreglos de direcciones.
+    // Como enemigos, los Épicos o más lanzan el Tirador con un proyectil fijo en su ficha (foeShot), así no cambia el de
+    // ningún personaje de antes (los que no lo tienen se los reparten por turnos en el orden de la Colección).
     // ---- Naruto ----
     guy: {
       anime: 'naruto', name: 'Might Guy', short: 'Guy', rarity: 3, role: 'Cuerpo a cuerpo',
@@ -2695,6 +2697,7 @@
       // reparto 130 % / 70 % (tabla del usuario) sobre un Daño de 1.22
       stats: { hp: 165, spd: 1.15, atk: 1.586, matk: 0.854, armor: 2, regen: 0.6, crit: 0.12 },
       pool: [], start: ['diablejambe'],
+      foeSkill: 'tirador', foeShot: 'fuego',
       sheet: {
         k: PL_K,
         anims: {},
@@ -2713,6 +2716,7 @@
       // reparto 80 % / 120 % (tabla del usuario) sobre un Daño de 1.27
       stats: { hp: 160, spd: 1.02, atk: 1.016, matk: 1.524, armor: 2, regen: 0.8, crit: 0.12 },
       pool: [], start: ['ondaexplosiva'],
+      foeSkill: 'tirador', foeShot: 'relampago',
       sheet: {
         k: PL_K,
         anims: {},
@@ -2731,6 +2735,7 @@
       // reparto 70 % / 130 % (tabla del usuario) sobre un Daño de 1.3
       stats: { hp: 155, spd: 1.05, atk: 0.91, matk: 1.69, armor: 2, regen: 0.6, crit: 0.12 },
       pool: [], start: ['ataduradelarbol'],
+      foeSkill: 'tirador', foeShot: 'sombra',
       sheet: {
         k: PL_K,
         anims: {},
@@ -2749,6 +2754,7 @@
       // reparto 100 % / 100 % (tabla del usuario) sobre un Daño de 1.2
       stats: { hp: 140, spd: 1.12, atk: 1.2, matk: 1.2, armor: 2, regen: 0.5, crit: 0.14 },
       pool: [], start: ['chidori'],
+      foeSkill: 'tirador', foeShot: 'relampago',
       sheet: {
         k: PL_K,
         anims: {},
@@ -2767,6 +2773,7 @@
       // reparto 80 % / 120 % (tabla del usuario) sobre un Daño de 1.15
       stats: { hp: 125, spd: 1.05, atk: 0.92, matk: 1.38, armor: 1, regen: 0.9, crit: 0.1 },
       pool: [], start: ['spiritstorm'],
+      foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
         k: PL_K,
         anims: {},
@@ -2785,6 +2792,7 @@
       // reparto 120 % / 80 % (tabla del usuario) sobre un Daño de 1.15
       stats: { hp: 130, spd: 1.08, atk: 1.38, matk: 0.92, armor: 2, regen: 0.5, crit: 0.15 },
       pool: [], start: ['kiai'],
+      foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
         k: PL_K,
         anims: {},
@@ -2803,6 +2811,7 @@
       // reparto 90 % / 110 % (tabla del usuario) sobre un Daño de 1.2
       stats: { hp: 145, spd: 1.08, atk: 1.08, matk: 1.32, armor: 1, regen: 0.9, crit: 0.12 },
       pool: [], start: ['blackhole'],
+      foeSkill: 'tirador', foeShot: 'sombra',
       sheet: {
         k: PL_K,
         anims: {},
@@ -2839,6 +2848,7 @@
       // reparto 130 % / 70 % (tabla del usuario) sobre un Daño de 1.15
       stats: { hp: 140, spd: 1.12, atk: 1.495, matk: 0.805, armor: 2, regen: 0.5, crit: 0.12 },
       pool: [], start: ['gomugomunogatling'],
+      foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
         k: PL_K,
         anims: {},
@@ -2876,6 +2886,7 @@
       // reparto 90 % / 110 % (tabla del usuario) sobre un Daño de 1.22
       stats: { hp: 145, spd: 1.18, atk: 1.098, matk: 1.342, armor: 2, regen: 0.5, crit: 0.14 },
       pool: [], start: ['magatama'],
+      foeSkill: 'tirador', foeShot: 'relampago',
       sheet: {
         k: PL_K,
         anims: {},
@@ -2894,6 +2905,7 @@
       // reparto 110 % / 90 % (tabla del usuario) sobre un Daño de 1.15
       stats: { hp: 140, spd: 1.02, atk: 1.265, matk: 1.035, armor: 3, regen: 0.5, crit: 0.1 },
       pool: [], start: ['tatsumaki'],
+      foeSkill: 'tirador', foeShot: 'roca',
       sheet: {
         k: PL_K,
         anims: {},
@@ -2912,6 +2924,7 @@
       // reparto 90 % / 110 % (tabla del usuario) sobre un Daño de 1.22
       stats: { hp: 150, spd: 1.1, atk: 1.098, matk: 1.342, armor: 2, regen: 0.5, crit: 0.12 },
       pool: [], start: ['atadurapsiquica'],
+      foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
         k: PL_K,
         anims: {},
@@ -2948,6 +2961,7 @@
       // reparto 100 % / 100 % (tabla del usuario) sobre un Daño de 1.2
       stats: { hp: 175, spd: 0.92, atk: 1.2, matk: 1.2, armor: 3, regen: 0.8, crit: 0.08 },
       pool: [], start: ['poundho'],
+      foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
         k: PL_K,
         anims: {},
@@ -2966,6 +2980,7 @@
       // reparto 80 % / 120 % (tabla del usuario) sobre un Daño de 1.22
       stats: { hp: 150, spd: 1, atk: 0.976, matk: 1.464, armor: 2, regen: 0.6, crit: 0.12 },
       pool: [], start: ['iceage'],
+      foeSkill: 'tirador', foeShot: 'agua',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3003,6 +3018,7 @@
       // reparto 110 % / 90 % (tabla del usuario) sobre un Daño de 1.15
       stats: { hp: 170, spd: 0.92, atk: 1.265, matk: 1.035, armor: 3, regen: 0.5, crit: 0.08 },
       pool: [], start: ['punoderoca'],
+      foeSkill: 'tirador', foeShot: 'roca',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3021,6 +3037,7 @@
       // reparto 90 % / 110 % (tabla del usuario) sobre un Daño de 1.3
       stats: { hp: 170, spd: 1.02, atk: 1.17, matk: 1.43, armor: 3, regen: 0.5, crit: 0.12 },
       pool: [], start: ['supernova'],
+      foeSkill: 'tirador', foeShot: 'fuego',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3039,6 +3056,7 @@
       // reparto 70 % / 130 % (tabla del usuario) sobre un Daño de 1.15
       stats: { hp: 130, spd: 0.92, atk: 0.805, matk: 1.495, armor: 1, regen: 0.5, crit: 0.12 },
       pool: [], start: ['brotesmalditos'],
+      foeSkill: 'tirador', foeShot: 'agua',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3076,6 +3094,7 @@
       // reparto 110 % / 90 % (tabla del usuario) sobre un Daño de 1.2
       stats: { hp: 145, spd: 1.12, atk: 1.32, matk: 1.08, armor: 1, regen: 0.5, crit: 0.12 },
       pool: [], start: ['barreraandroide'],
+      foeSkill: 'tirador', foeShot: 'relampago',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3094,6 +3113,7 @@
       // reparto 110 % / 90 % (tabla del usuario) sobre un Daño de 1.12
       stats: { hp: 130, spd: 1.1, atk: 1.232, matk: 1.008, armor: 1, regen: 0.5, crit: 0.13 },
       pool: [], start: ['punosrelampago'],
+      foeSkill: 'tirador', foeShot: 'relampago',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3112,6 +3132,7 @@
       // reparto 120 % / 80 % (tabla del usuario) sobre un Daño de 1.15
       stats: { hp: 145, spd: 1.05, atk: 1.38, matk: 0.92, armor: 2, regen: 0.5, crit: 0.12 },
       pool: [], start: ['hiken'],
+      foeSkill: 'tirador', foeShot: 'fuego',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3130,6 +3151,7 @@
       // reparto 100 % / 100 % (tabla del usuario) sobre un Daño de 1.28
       stats: { hp: 170, spd: 1.08, atk: 1.28, matk: 1.28, armor: 2, regen: 0.9, crit: 0.12 },
       pool: [], start: ['rayodeira'],
+      foeSkill: 'tirador', foeShot: 'agua',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3148,6 +3170,7 @@
       // reparto 90 % / 110 % (tabla del usuario) sobre un Daño de 1.15
       stats: { hp: 140, spd: 1, atk: 1.035, matk: 1.265, armor: 1, regen: 0.5, crit: 0.12 },
       pool: [], start: ['borobreath'],
+      foeSkill: 'tirador', foeShot: 'fuego',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3166,6 +3189,7 @@
       // reparto 90 % / 110 % (tabla del usuario) sobre un Daño de 1.28
       stats: { hp: 150, spd: 1.12, atk: 1.152, matk: 1.408, armor: 2, regen: 0.5, crit: 0.15 },
       pool: [], start: ['bijudama'],
+      foeSkill: 'tirador', foeShot: 'sombra',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3184,6 +3208,7 @@
       // reparto 90 % / 110 % (tabla del usuario) sobre un Daño de 1.18
       stats: { hp: 170, spd: 0.95, atk: 1.062, matk: 1.298, armor: 2, regen: 1, crit: 0.08 },
       pool: [], start: ['maximouzumaki'],
+      foeSkill: 'tirador', foeShot: 'sombra',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3202,6 +3227,7 @@
       // reparto 100 % / 100 % (tabla del usuario) sobre un Daño de 1.22
       stats: { hp: 155, spd: 1.08, atk: 1.22, matk: 1.22, armor: 1, regen: 0.8, crit: 0.12 },
       pool: [], start: ['jardindesombras'],
+      foeSkill: 'tirador', foeShot: 'sombra',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3239,6 +3265,7 @@
       // reparto 110 % / 90 % (tabla del usuario) sobre un Daño de 1.22
       stats: { hp: 140, spd: 1.15, atk: 1.342, matk: 1.098, armor: 1, regen: 0.5, crit: 0.14 },
       pool: [], start: ['kanmuru'],
+      foeSkill: 'tirador', foeShot: 'relampago',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3257,6 +3284,7 @@
       // reparto 70 % / 130 % (tabla del usuario) sobre un Daño de 1.2
       stats: { hp: 130, spd: 1, atk: 0.84, matk: 1.56, armor: 1, regen: 0.5, crit: 0.12 },
       pool: [], start: ['spiritualmessage'],
+      foeSkill: 'tirador', foeShot: 'relampago',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3329,6 +3357,7 @@
       // reparto 120 % / 80 % (tabla del usuario) sobre un Daño de 1.15
       stats: { hp: 135, spd: 1.05, atk: 1.38, matk: 0.92, armor: 1, regen: 0.5, crit: 0.14 },
       pool: [], start: ['enjambredeinsectos'],
+      foeSkill: 'tirador', foeShot: 'sombra',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3347,6 +3376,7 @@
       // reparto 120 % / 80 % (tabla del usuario) sobre un Daño de 1.15
       stats: { hp: 125, spd: 1.18, atk: 1.38, matk: 0.92, armor: 1, regen: 0.5, crit: 0.12 },
       pool: [], start: ['spiritofzephyr'],
+      foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3383,6 +3413,7 @@
       // reparto 70 % / 130 % (tabla del usuario) sobre un Daño de 1.2
       stats: { hp: 135, spd: 1.02, atk: 0.84, matk: 1.56, armor: 1, regen: 0.7, crit: 0.12 },
       pool: [], start: ['lluviadehielo'],
+      foeSkill: 'tirador', foeShot: 'agua',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3401,6 +3432,7 @@
       // reparto 80 % / 120 % (tabla del usuario) sobre un Daño de 1.15
       stats: { hp: 130, spd: 0.92, atk: 0.92, matk: 1.38, armor: 2, regen: 0.6, crit: 0.1 },
       pool: [], start: ['thunderbolt'],
+      foeSkill: 'tirador', foeShot: 'relampago',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3420,6 +3452,7 @@
       // reparto 70 % / 130 % (tabla del usuario) sobre un Daño de 1.15
       stats: { hp: 140, spd: 1, atk: 0.805, matk: 1.495, armor: 2, regen: 0.6, crit: 0.1 },
       pool: [], start: ['brotesmalditos'],
+      foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3438,6 +3471,7 @@
       // reparto 70 % / 130 % (tabla del usuario) sobre un Daño de 1.2
       stats: { hp: 130, spd: 0.95, atk: 0.84, matk: 1.56, armor: 1, regen: 0.7, crit: 0.1 },
       pool: [], start: ['tsukuyomi'],
+      foeSkill: 'tirador', foeShot: 'sombra',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3456,6 +3490,7 @@
       // reparto 130 % / 70 % (tabla del usuario) sobre un Daño de 1.15
       stats: { hp: 135, spd: 1.1, atk: 1.495, matk: 0.805, armor: 1, regen: 0.5, crit: 0.15 },
       pool: [], start: ['shishisonson'],
+      foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3510,6 +3545,7 @@
       // reparto 80 % / 120 % (tabla del usuario) sobre un Daño de 1.27
       stats: { hp: 150, spd: 1.12, atk: 1.016, matk: 1.524, armor: 2, regen: 0.6, crit: 0.14 },
       pool: [], start: ['espadasdeluz'],
+      foeSkill: 'tirador', foeShot: 'relampago',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3546,6 +3582,7 @@
       // reparto 80 % / 120 % (tabla del usuario) sobre un Daño de 1.15
       stats: { hp: 145, spd: 1, atk: 0.92, matk: 1.38, armor: 3, regen: 0.5, crit: 0.1 },
       pool: [], start: ['jupiter'],
+      foeSkill: 'tirador', foeShot: 'agua',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3582,6 +3619,7 @@
       // reparto 130 % / 70 % (tabla del usuario) sobre un Daño de 1.2
       stats: { hp: 165, spd: 0.95, atk: 1.56, matk: 0.84, armor: 1, regen: 0.6, crit: 0.1 },
       pool: [], start: ['punodeldragon'],
+      foeSkill: 'tirador', foeShot: 'sombra',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3601,6 +3639,7 @@
       // reparto 70 % / 130 % (tabla del usuario) sobre un Daño de 1.12
       stats: { hp: 120, spd: 1.05, atk: 0.784, matk: 1.456, armor: 1, regen: 0.5, crit: 0.14 },
       pool: [], start: ['atadurapsiquica'],
+      foeSkill: 'tirador', foeShot: 'sombra',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3637,6 +3676,7 @@
       // reparto 90 % / 110 % (tabla del usuario) sobre un Daño de 1.12
       stats: { hp: 125, spd: 1.08, atk: 1.008, matk: 1.232, armor: 1, regen: 0.6, crit: 0.14 },
       pool: [], start: ['lazosdeldestino'],
+      foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3655,6 +3695,7 @@
       // reparto 80 % / 120 % (tabla del usuario) sobre un Daño de 1.15
       stats: { hp: 150, spd: 0.98, atk: 0.92, matk: 1.38, armor: 2, regen: 0.6, crit: 0.1 },
       pool: [], start: ['grantornado'],
+      foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3673,6 +3714,7 @@
       // reparto 130 % / 70 % (tabla del usuario) sobre un Daño de 1.15
       stats: { hp: 135, spd: 1.08, atk: 1.495, matk: 0.805, armor: 1, regen: 0.5, crit: 0.16 },
       pool: [], start: ['onigiri'],
+      foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3691,6 +3733,7 @@
       // reparto 120 % / 80 % (tabla del usuario) sobre un Daño de 1.2
       stats: { hp: 160, spd: 1.02, atk: 1.44, matk: 0.96, armor: 2, regen: 0.6, crit: 0.1 },
       pool: [], start: ['kunaigigante'],
+      foeSkill: 'tirador', foeShot: 'fuego',
       sheet: {
         k: PL_K,
         anims: {},
@@ -3763,6 +3806,7 @@
       // reparto 130 % / 70 % (tabla del usuario) sobre un Daño de 1.22
       stats: { hp: 170, spd: 1, atk: 1.586, matk: 0.854, armor: 1, regen: 0.6, crit: 0.1 },
       pool: [], start: ['flordecerezo'],
+      foeSkill: 'tirador', foeShot: 'roca',
       sheet: {
         k: PL_K,
         anims: {},
