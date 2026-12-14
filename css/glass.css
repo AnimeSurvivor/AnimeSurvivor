@@ -2196,6 +2196,8 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 /* las pestañas y lo que se elige */
 .pf-edit { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .pf-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+/* (sin iconos: el nombre centrado, con el mismo aire a los dos lados y la altura de las de Ajustes) */
+.pf-tabs .atab { justify-content: center; min-height: 36px; padding: 0 14px; }
 .pf-body { padding: 14px 16px 18px; }
 .pf-h { display: flex; align-items: baseline; gap: 10px; margin: 18px 0 9px; }
 .pf-h:first-child { margin-top: 2px; }
@@ -2270,6 +2272,8 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   .pf-body { padding: 10px 10px 14px; }
   .g-face { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
   .g-face .pf-ph { --pf-ph: 48px; }
+  /* (casillas estrechas: letra algo menor, para que «Personaje escogido» quepa entero) */
+  .pf-opt { padding: 10px 5px 9px; font-size: 12.5px; }
   .g-marco { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
   .pf-av.sm { --pf-ph: 54px; margin: 14px 0 12px; }
   .g-fondo { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }

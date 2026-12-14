@@ -3566,7 +3566,8 @@
   // tocarlo, cómo se consigue. Lo elegido se guarda al momento (Save.setPerfil) y se ve ya en la tarjeta y en la
   // píldora. Qué hay y cómo se consigue: js/data/perfil.js; los dibujos: js/perfil.js.
   let pfTab = 'foto';
-  const PF_TABS = [['foto', 'Foto', 'm_foto'], ['marco', 'Marco', 'm_marco'], ['banner', 'Banner', 'i_scroll'], ['titulo', 'Título', 'm_titulo'], ['fondo', 'Fondo', 'm_aura'], ['fav', 'Favorito', 'i_star']];
+  // (sin iconos: solo el nombre, a petición de Sergio, 14-12-2026)
+  const PF_TABS = [['foto', 'Foto'], ['marco', 'Marco'], ['banner', 'Banner'], ['titulo', 'Título'], ['fondo', 'Fondo'], ['fav', 'Favorito']];
   const pfItem = (L, id) => L.find((x) => x.id === id);
   const pfOwned = (id) => { const c = D().chars[id]; return !!(c && c.owned && SS.CHARS[id]); };
   // la foto elegida, ya resuelta: { id (el personaje cuya cara se ve; null: el icono de una persona), gold (la dorada, de
@@ -3688,7 +3689,7 @@
   }
   SCREENS.perfil = () => {
     setScreen('Perfil', `<div class="pf-scr"><section class="pf-card" id="pf-card"></section>
-      <section class="pf-edit"><div class="set-tabs pf-tabs" id="pf-tabs">${PF_TABS.map(([k, t, i]) => `<button class="atab ${k === pfTab ? 'on' : ''}" data-tab="${k}">${ic(i)}<span class="an">${t}</span></button>`).join('')}</div>
+      <section class="pf-edit"><div class="set-tabs pf-tabs" id="pf-tabs">${PF_TABS.map(([k, t]) => `<button class="atab ${k === pfTab ? 'on' : ''}" data-tab="${k}"><span class="an">${t}</span></button>`).join('')}</div>
       <div class="panel box pf-body" id="pf-body"></div></section></div>`);
     for (const b of $$('#pf-tabs .atab')) b.onclick = () => { if (pfTab === b.dataset.tab) return; click(); pfTab = b.dataset.tab; for (const x of $$('#pf-tabs .atab')) x.classList.toggle('on', x === b); pfFill(); $('#pf-body').scrollTop = 0; };
     pfCardFill(); pfFill();
