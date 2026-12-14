@@ -153,6 +153,25 @@
     zora: 'ejecucion', henry: 'guardian', nero: 'resguardo', fuegoleon: 'trance', mereoleona: 'destruccion',
     asta: 'disciplina', yuno: 'despertar', luck: 'relampago', noelle: 'despertar', finral: 'despertar',
     vanessa: 'audacia', yami: 'dominacion', magna: 'sobrecarga', julius: 'iluminacion', william: 'resiliencia',
+    // ---------- Los 60 nuevos (14-12-2026): la tabla del usuario ----------
+    // Naruto
+    guy: 'destruccion', hagoromo: 'equilibrio', kaguya: 'devastacion', kakashi: 'precision', konan: 'serenidad',
+    neji: 'ejecucion', obito: 'renacimiento', rin: 'armonia', rocklee: 'supervivencia', tenten: 'libertad',
+    // One Piece
+    kizaru: 'relampago', diamante: 'inquebrantable', doflamingo: 'devastacion', rosinante: 'armonia', kuma: 'renacimiento',
+    aokiji: 'serenidad', perona: 'precision', pica: 'titan', akainu: 'destruccion', trebol: 'letalidad',
+    // Dragon Ball
+    androide16: 'inquebrantable', androide17: 'relampago', androide18: 'dominacion', bardock: 'supervivencia', cell: 'devastacion',
+    dabura: 'letalidad', freezer: 'ejecucion', majinbuu: 'renacimiento', superbuu: 'destruccion', shin: 'armonia',
+    // Jujutsu Kaisen
+    kashimo: 'relampago', higuruma: 'equilibrio', miwa: 'inquebrantable', mechamaru: 'precision', mai: 'ejecucion',
+    meimei: 'letalidad', naobito: 'relampago', kamo: 'bastion', uraume: 'serenidad', gakuganji: 'bastion',
+    // Black Clover
+    charlotte: 'inquebrantable', dorothy: 'armonia', jack: 'dominacion', langris: 'precision', leopold: 'destruccion',
+    licht: 'serenidad', mimosa: 'serenidad', nozel: 'bastion', rill: 'libertad', vetto: 'titan',
+    // Hunter x Hunter
+    knov: 'precision', knuckle: 'supervivencia', machi: 'letalidad', morel: 'bastion', nobunaga: 'dominacion',
+    razor: 'destruccion', shalnark: 'libertad', shizuku: 'armonia', shoot: 'inquebrantable', uvogin: 'titan',
   };
   SS.willInnate = (id) => (SS.VOL[SS.WILL_INNATE[id]] ? SS.WILL_INNATE[id] : 'equilibrio');
   // Voluntades 2.0 (11-12-2026): cada personaje tiene tres. La innata (SS.willInnate, no se pierde nunca), la adquirida
