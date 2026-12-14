@@ -2077,8 +2077,8 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
      Y el botón Jugar del dock, del color de la elegida: el dibujo lo cambia js/ui.js (Dock.dif); aquí, el círculo que
      lo lleva, su brillo y la luz al pasar el ratón (#mainnav[data-dif]; Difícil, el naranja de siempre).
    - La píldora del perfil (#hero-prof; hasta entonces, la de la cuenta, en la barra: #tb-profile): 10 px encima de la
-     tarjeta del personaje y de su mismo ancho, con la foto de perfil a la izquierda (.hp-av: la cara del personaje de
-     la Foto de maestría elegida, con su aro dorado, o el icono de una persona) y el nombre de la cuenta a su lado. Del
+     tarjeta del personaje y de su mismo ancho, con la foto de perfil a la izquierda (.hp-av: la cara del personaje
+     escogido, con un aro claro, o el icono de una persona) y el nombre de la cuenta a su lado. Del
      alto de las píldoras de la barra (40 px; 34 en el móvil en horizontal). Abrirá la ventana del perfil del jugador.
    ====================================================================================================================== */
 #mainnav[data-dif="normal"] { --play-ink: #5edc72; --play-glow: rgba(63,202,94,.75); }
@@ -2100,9 +2100,10 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 #hero-prof:active { transform: scale(.98); transition-duration: .08s; }
 #hero-prof .hp-av { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: rgba(0,0,0,.32); box-shadow: inset 0 0 0 1.5px rgba(255,244,232,.18); }
 #hero-prof .hp-av img { width: 18px; height: 18px; margin: 0; }
-/* (con la Foto de maestría, su aro dorado por dentro del círculo, encima de la cara: así no pisa los 4 px de al lado) */
+/* (con la cara del personaje escogido, su aro por dentro del círculo, encima de la cara: así no pisa los 4 px de al
+   lado. Claro: el dorado era el de la Foto de maestría, que la foto ya no sigue hasta que llegue la personalización) */
 #hero-prof .hp-av.on { position: relative; box-shadow: none; }
-#hero-prof .hp-av.on::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 2px #ffc531, inset 0 0 6px rgba(255,197,49,.5); pointer-events: none; }
+#hero-prof .hp-av.on::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255,244,232,.42), inset 0 0 5px rgba(0,0,0,.35); pointer-events: none; }
 #hero-prof .hp-face { display: block; width: 100%; height: 100%; }
 #hero-prof .hp-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* (y luego, ese mismo día, a petición: «sube la píldora de perfil 5 px más arriba»: --prof-dy, lo que sube (solo se ve:

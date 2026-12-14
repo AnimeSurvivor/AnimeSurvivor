@@ -572,9 +572,12 @@
     setHTML($('#tb-keys'), keysPill(d));
     // la píldora del perfil (14-12-2026, a petición: «la pildora cuenta ahora será la píldora del perfil», encima de la
     // tarjeta del personaje; hasta entonces, en la barra superior, #tb-profile, con un punto verde detrás del nombre):
-    // a la izquierda, la foto de perfil, y a su lado, el nombre de la cuenta. La foto, la cara del personaje cuya Foto de
-    // maestría se eligió como foto de la cuenta (10-12-2026); sin ninguna, el icono de una persona
-    const foto = d.foto && Save.maeHas(d.foto, 'foto') && hasPortrait(d.foto) ? d.foto : null, pf = $('#hero-prof');
+    // a la izquierda, la foto de perfil, y a su lado, el nombre de la cuenta. La foto, la cara del personaje escogido, y
+    // cambia con él (14-12-2026, a petición: «hasta que la sección de personalización del perfil esté preparada, haz que
+    // la foto de perfil sea el personaje que tenemos escogido»); sin retrato, el icono de una persona. (Hasta entonces,
+    // la cara del personaje cuya Foto de maestría se eligió como foto de la cuenta, d.foto, con un aro dorado: se sigue
+    // guardando, para cuando llegue esa sección)
+    const foto = d.selected && hasPortrait(d.selected) ? d.selected : null, pf = $('#hero-prof');
     if (pf) {
       setHTML(pf, `<span class="hp-av${foto ? ' on' : ''}">${foto ? `<canvas class="hp-face" data-face="${foto}"></canvas>` : ic('i_user')}</span><span class="hp-nm">${d.name}</span>`);
       const pfc = foto && $('canvas.hp-face', pf); if (pfc && !pfc._drawn) { pfc._drawn = true; drawFace(pfc, foto); }
