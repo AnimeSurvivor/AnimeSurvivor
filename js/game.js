@@ -90,8 +90,13 @@
   // en el suelo): su icono (s_<id>), de d px del juego, con un halo de su color que late, un destello y, mientras no se
   // recoge, una flecha de su color en el borde de la pantalla. Se recoge como las llaves (desde reach × el radio del
   // imán) y se gana como la de una grieta (grantSpecial: a un hueco libre o la ventana para cambiar una por ella). Los
-  // jefes de las grietas siguen dando la suya siempre (riftWon); en el Desafío semanal con la regla Sin objetos, no cae
-  const SPECIAL_DROP = { chest: 0.3, vault: 0.3, mapBoss: 0.3, d: 22, reach: 1.6 };
+  // jefes de las grietas siguen dando la suya siempre (riftWon); en el Desafío semanal con la regla Sin objetos, no cae.
+  // Desde el 14-12-2026 (a petición: «las habilidades especiales solo te las pueden dar los bosses, los baúles y las
+  // grietas; en las grietas la probabilidad es del 100 %, pero los bosses y baúles que salen por el mapa, de un 5 % en los
+  // bosses y 10 % en los baúles»): los cofres normales ya no sueltan ninguna (chest 0), los baúles (los cofres malditos,
+  // vault) un 10 % y los jefes del mapa un 5 % (los de la búsqueda de las bolas de dragón también lo son). Hasta
+  // entonces, un 30 % los tres
+  const SPECIAL_DROP = { chest: 0, vault: 0.1, mapBoss: 0.05, d: 22, reach: 1.6 };
   // halos de lo que brilla en el suelo (ShuriKoins, orbes de experiencia): un círculo difuminado de su color, que se pinta
   // una vez (rgb: el centro, el medio y el borde) y se dibuja sumando luz
   // El borde de un aura de llama (el Manto del Kyubi y la Unión Diabólica; A: su configuración, con n, wob y flame):
@@ -4040,6 +4045,24 @@
     // hayas cogido al subir de nivel y que cuando le des pausa a la partida también aparezca»: cada carta elegida se
     // apunta en stats.mejoras, con cuántas veces; una técnica o una pasiva, nueva o mejorada, en la misma: j:<id> y p:<id>;
     // el ramen y la bolsa, aparte. En el orden en que se cogieron. Las enseñan la pausa y los resultados: UI.mejorasHtml)
+    // Todas las mejoras, para la pausa y los resultados (14-12-2026, a petición: «al final de la partida, si tú ya tenías
+    // de cualquier mejora algo debido al entrenamiento que te las has comprado, aparecerán también, no solo las que cojas
+    // en partida: aparecerá todo en conjunto»; y «ponlo ordenado»): las cartas elegidas (stats.mejoras) más lo comprado
+    // en su Entrenamiento. Las pasivas, con su nivel de ahora (P.passives ya empieza con el del Entrenamiento: lo comprado
+    // más las cartas); las demás mejoras de la rejilla del Entrenamiento (Puntos Vitales, Destello Negro, Ultra Instinto…;
+    // no las que van aparte, como el Movimiento Inicial o los objetos), con su nivel. En orden: técnicas, pasivas,
+    // Entrenamiento y, al final, el ramen y la bolsa; en cada grupo, de más a menos (y si no, por nombre).
+    // [{ k: su clave (SS.mejoraInfo), n }]
+    mejorasTodas() {
+      const P = this.P, M = this.stats.mejoras || {}, tr = (this.cs && this.cs.training) || {}, out = [];
+      const nm = (k) => (SS.mejoraInfo(k) || { name: k }).name;
+      const grupo = (L) => { L.filter((x) => x.n > 0 && SS.mejoraInfo(x.k)).sort((a, b) => b.n - a.n || nm(a.k).localeCompare(nm(b.k), 'es')).forEach((x) => out.push(x)); };
+      grupo(Object.keys(M).filter((k) => k.startsWith('j:')).map((k) => ({ k, n: M[k] })));
+      grupo(Object.keys(P.passives).map((id) => ({ k: 'p:' + id, n: P.passives[id] })));
+      grupo(SS.TRAINING.filter((t) => !t.passive && !SS.trainApart(t)).map((t) => ({ k: 't:' + t.id, n: tr[t.id] || 0 })));
+      for (const k of ['ramen', 'bolsa']) if (M[k]) out.push({ k, n: M[k] });
+      return out;
+    }
     static mejoraKey(c) { return c.kind === 'new' || c.kind === 'up' ? 'j:' + c.id : c.kind === 'pnew' || c.kind === 'pup' ? 'p:' + c.id : c.kind; }
     applyChoice(c) {
       const P = this.P;
@@ -4179,6 +4202,7 @@
         ryo: total, ryoParts: { botin: Math.round(this.stats.ryo), tiempo: timeRyo, victoria: clearRyo, bajas: killRyo, fortuna, pasiva, pasivaName: pasiva ? this.pasName : '', dificultad },
         dif: this.difId, // (la dificultad de la partida: para los Récords y los puntos de maestría, js/save.js)
         prueba: !!(this.prueba || this.pruebaBolas), // (las de prueba no desbloquean dificultades: js/save.js → applyRun)
+        mejoras: this.mejorasTodas(), // (Mejoras de la partida, con lo del Entrenamiento: para los resultados)
         keys, stats: this.stats, attacks: P.owned.map((a) => ({ id: a.id, lvl: a.lvl, on: P.attacks.includes(a) })), nexo: P.nexo, passives: Object.assign({}, P.passives), special: P.special,
         dom: this.domEnd(win), // (Pruebas de Dominio: lo de esta partida, para js/data/dominio.js; null si no cuenta)
         // (Desafío semanal: su semana, si llegó a la meta y si con eso ganó el premio, que ya está en la cuenta)
@@ -5690,7 +5714,13 @@
   }
   SS.segDist = segDist;
   SS.FINAL_T = FINAL_T; SS.FINAL_BOSS = FINAL_BOSS;
-  SS.BOLSA = BOLSA; // (la carta de la Bolsa de ShuriKoins, en js/ui.js)
+  SS.BOLSA = BOLSA;
+  // Una mejora de la lista de Mejoras de la partida (Game.mejorasTodas), por su clave: { icon, name }. j:<id> una
+  // técnica, p:<id> una pasiva, t:<id> una mejora del Entrenamiento que no es pasiva, ramen y bolsa (null si ya no existe)
+  SS.mejoraInfo = (k) => {
+    const [t, id] = k.split(':'), J = t === 'j' && SS.JUTSU[id], Pa = t === 'p' && SS.PASSIVES[id], T = t === 't' && SS.TRAINING.find((x) => x.id === id);
+    return J ? { icon: 'j_' + id, name: J.name } : Pa ? { icon: 'p_' + id, name: Pa.name } : T ? { icon: T.icon, name: T.name } : k === 'ramen' ? { icon: 'ramen', name: 'Ramen Ichiraku' } : k === 'bolsa' ? { icon: 'i_bolsa', name: 'Bolsa de ShuriKoins' } : null;
+  }; // (la carta de la Bolsa de ShuriKoins, en js/ui.js)
   // (lo que usa la búsqueda de las bolas de dragón, js/bolas.js)
   SS.GAME_KIT = { CHEST, VAULT, MAP_BOSS, FINAL_FIGHT, FINAL_BOSS, halo, glint, silOf, rimImg, hexA, look8, rand, clamp, ease, TAU };
   // ---------- El mundo de la próxima partida, preparado de antemano (04-12-2026) ----------

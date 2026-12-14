@@ -1,5 +1,8 @@
 {
  "Mejoras de la partida": "今回の強化",
  "Sube de nivel para elegir tu primera mejora": "レベルアップして最初の強化を選ぼう",
- "Todas las cartas que eliges al subir de nivel, con cuántas veces has cogido cada una, salen ahora en la pausa (pestaña Partida, bajo las estadísticas) y en los resultados al acabar la partida.": "レベルアップで選んだカードとそれぞれを取った回数が、ポーズ画面（「このプレイ」タブのステータスの下）とプレイ終了時の結果画面に表示されるようになりました。"
+ "Todas tus mejoras salen ahora en la pausa (pestaña Partida, bajo las estadísticas) y en los resultados al acabar la partida, cada una en su recuadro con cuántas llevas: las cartas que eliges al subir de nivel y también lo que has comprado en el Entrenamiento.": "すべての強化が、ポーズ画面（「このプレイ」タブのステータスの下）とプレイ終了時の結果画面に、それぞれの枠で数と一緒に表示されるようになりました。レベルアップで選んだカードに加えて、修行で買った強化も表示されます。",
+ "Gana una grieta para conseguir una (a veces también la sueltan los jefes del mapa y los cofres malditos)": "裂け目に勝つと手に入る（マップのボスや呪いの宝箱が落とすこともある）",
+ "Habilidades especiales: de las grietas": "特殊能力は裂け目から",
+ "Las habilidades especiales salen ahora sobre todo de las grietas: al ganar una, siempre te llevas la de su jefe. Los jefes del mapa la sueltan solo un 5 % de las veces y los cofres malditos un 10 % (antes, un 30 %), y los cofres normales ya no sueltan ninguna.": "特殊能力は主に裂け目から手に入るようになりました。裂け目に勝てば、そのボスの能力が必ずもらえます。マップのボスが落とす確率は5％、呪いの宝箱は10％（以前は30％）で、普通の宝箱からは出なくなりました。"
 }

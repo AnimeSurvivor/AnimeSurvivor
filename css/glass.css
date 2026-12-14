@@ -1761,18 +1761,17 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .res-mae .rm-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; font-weight: 750; color: var(--cream); }
 .res-mae .rm-t b { color: #ffd24a; font-weight: 900; }
 .res-mae.new { border-color: rgba(255,207,74,.7); background: linear-gradient(90deg, rgba(255,197,49,.18), rgba(255,197,49,.05)); box-shadow: 0 0 22px -8px rgba(255,197,49,.8); }
-/* Mejoras de la partida (14-12-2026; js/ui.js → mejorasHtml): las cartas elegidas al subir de nivel, «icono Nombre ×N».
-   En los resultados, en su caja, bajo los números y tan ancha como ellos (título dorado; las cartas en fila, sin borde;
-   hasta cuatro filas y, si son más, se desplaza); en la pausa (pestaña Partida, bajo las estadísticas), en píldoras, con el «×N» dorado */
-.res-mej { margin: -2px 0 12px; padding: 8px 14px 10px; border-radius: 14px; text-align: left; background: rgba(0,0,0,.25); border: 1px solid var(--gl-line-2); }
-.rmj-t { font-size: 13px; font-weight: 900; color: #ffd24a; margin-bottom: 6px; }
-.rmj-l { display: flex; flex-wrap: wrap; gap: 4px 18px; max-height: 104px; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: rgba(255,244,232,.22) transparent; }
-.rmj { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 750; color: var(--cream); white-space: nowrap; }
-.rmj img { width: 20px; height: 20px; flex: none; image-rendering: pixelated; }
-.mj-n { color: #ffd24a; font-weight: 900; }
+/* Mejoras de la partida (14-12-2026; js/ui.js → mejorasHtml): las cartas elegidas al subir de nivel y lo comprado en el
+   Entrenamiento, «icono Nombre ×N», cada una en su recuadro pequeño (.jchip.mj, como los del daño de los resultados),
+   en filas centradas, con el «×N» dorado. En la pausa (pestaña Partida, bajo las estadísticas) y en los resultados, bajo
+   los números (.res-mej: hasta cuatro filas; si son más, se desplaza) */
 .k-mej { color: #ffd24a; }
-.jchip.pz-mej { gap: 5px; padding: 3px 12px 3px 5px; }
-.jchip.pz-mej img { width: 22px; height: 22px; }
+.jchip.mj { gap: 5px; padding: 2px 10px 2px 4px; font-size: 12px; }
+.jchip.mj img { width: 20px; height: 20px; flex: none; }
+.mj-n { color: #ffd24a; font-weight: 900; }
+.res-mej { margin: -4px 0 12px; }
+.res-mej .pz-kind { margin: 0 0 6px; }
+.res-mej .jlist { justify-content: center; gap: 6px; max-height: 136px; overflow-y: auto; overscroll-behavior: contain; padding: 2px 0; scrollbar-color: rgba(255,244,232,.22) transparent; }
 .rm-new { display: inline-flex; align-items: center; gap: 6px; font-weight: 900; color: #ffe27a; }
 .rm-new img { width: 20px; height: 20px; image-rendering: pixelated; }
 /* en la partida, encima del reloj */

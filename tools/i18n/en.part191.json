@@ -1,5 +1,8 @@
 {
  "Mejoras de la partida": "Run upgrades",
  "Sube de nivel para elegir tu primera mejora": "Level up to pick your first upgrade",
- "Todas las cartas que eliges al subir de nivel, con cuántas veces has cogido cada una, salen ahora en la pausa (pestaña Partida, bajo las estadísticas) y en los resultados al acabar la partida.": "Every card you pick when you level up, with how many times you took each one, now shows in the pause menu (Run tab, under the stats) and in the results when the run ends."
+ "Todas tus mejoras salen ahora en la pausa (pestaña Partida, bajo las estadísticas) y en los resultados al acabar la partida, cada una en su recuadro con cuántas llevas: las cartas que eliges al subir de nivel y también lo que has comprado en el Entrenamiento.": "All your upgrades now show in the pause menu (Run tab, under the stats) and in the results when the run ends, each in its own box with how many you have: the cards you pick when you level up and also what you bought in Training.",
+ "Gana una grieta para conseguir una (a veces también la sueltan los jefes del mapa y los cofres malditos)": "Win a rift to get one (map bosses and cursed chests sometimes drop one too)",
+ "Habilidades especiales: de las grietas": "Special abilities: from rifts",
+ "Las habilidades especiales salen ahora sobre todo de las grietas: al ganar una, siempre te llevas la de su jefe. Los jefes del mapa la sueltan solo un 5 % de las veces y los cofres malditos un 10 % (antes, un 30 %), y los cofres normales ya no sueltan ninguna.": "Special abilities now come mostly from rifts: win one and you always get its boss's ability. Map bosses drop one only 5 % of the time and cursed chests 10 % (before, 30 %), and normal chests no longer drop any."
 }

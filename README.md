@@ -644,12 +644,18 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
   **Entrenamiento**). Hasta ese día, una «Bolsa de ShuriKoins» de +50 (la carta `ryo`) solo salía, con el ramen, cuando
   ya no quedaba ninguna mejora. El peso, elección de Claude.
 - **Mejoras de la partida** (14-12-2026, a petición: «en las estadísticas finales aparezcan así todas las mejoras que
-  hayas cogido al subir de nivel y que cuando le des pausa a la partida también aparezca»): cada carta elegida al subir
-  de nivel se apunta en `stats.mejoras` (`applyChoice` en `js/game.js`; `{ clave: veces }`, en el orden en que se
-  cogieron: `j:<id>` una técnica, nueva o mejorada; `p:<id>` una pasiva; `ramen` y `bolsa`). `mejorasHtml` (`js/ui.js`)
-  las pone como «icono Nombre ×N»: en la **pausa**, pestaña Partida, bajo las estadísticas, en píldoras (sin ninguna,
-  «Sube de nivel para elegir tu primera mejora»); en los **resultados**, en su caja bajo los números, tan ancha como
-  ellos (hasta cuatro filas; si son más, se desplaza; sin ninguna, no sale).
+  hayas cogido al subir de nivel y que cuando le des pausa a la partida también aparezca»; y luego, «ponlo ordenado y
+  más pequeño y en recuadritos» y «si ya tenías de cualquier mejora algo debido al entrenamiento … aparecerá todo en
+  conjunto»): cada carta elegida al subir de nivel se apunta en `stats.mejoras` (`applyChoice` en `js/game.js`;
+  `{ clave: veces }`: `j:<id>` una técnica, nueva o mejorada; `p:<id>` una pasiva; `ramen` y `bolsa`).
+  `Game.mejorasTodas()` junta eso con lo comprado en el Entrenamiento: las pasivas con su nivel de ahora (`P.passives`
+  ya empieza con el del Entrenamiento) y las demás mejoras de la rejilla del Entrenamiento (`t:<id>`: Puntos Vitales,
+  Destello Negro, Ultra Instinto, Codicia de Nami, Estrategia Nara, Mil Técnicas; no las que van aparte, como el
+  Movimiento Inicial o los objetos), en orden: técnicas, pasivas, Entrenamiento y el ramen y la bolsa, cada grupo de más
+  a menos. `mejorasHtml` (`js/ui.js`) pone cada una en un recuadro pequeño, «icono Nombre ×N» (`.jchip.mj`, como los del
+  daño de los resultados), en filas centradas: en la **pausa**, pestaña Partida, bajo las estadísticas (sin ninguna,
+  «Sube de nivel para elegir tu primera mejora»); en los **resultados** (`res.mejoras`), bajo los números (hasta cuatro
+  filas; si son más, se desplaza; sin ninguna, no sale).
 - **Técnica gratis** (`Save.freeStart` en `js/save.js`): siempre de su tipo. La de su ficha (`start`: Naruto, el Rasen
   Shuriken) o, si no tiene, la primera de sus favoritas que sea de su tipo o, si tampoco, **la primera de su tipo
   principal** en el orden de `SS.GENERIC_JUTSU` (Goku, la Ráfaga de Ki; Luffy, el Kunai Gigante; Sasuke, el Chidori;
@@ -1253,6 +1259,10 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
   la izquierda de las habilidades activas** (en `#hud-build`, del tamaño de sus huecos y algo apartada, con el borde y un
   brillo de su color: `.hs.spec`; hasta el 21-11-2026, arriba, delante de las pasivas), y en la pausa («Habilidad
   especial»). Se guarda en el resultado de la partida (`special`).
+  Fuera de las grietas (`SPECIAL_DROP` en `js/game.js`; 14-12-2026, a petición: «las habilidades especiales solo te las
+  pueden dar los bosses, los baúles y las grietas; en las grietas la probabilidad es del 100 %, pero … un 5 % en los
+  bosses y 10 % en los baúles»): los jefes del mapa sueltan una un 5 % de las veces, los cofres malditos un 10 % y los
+  cofres normales ninguna (del 12 al 14-12-2026, un 30 % los tres). Las grietas, siempre.
   - **Manto del Kyubi** (`mantoKyubi`): **+50 % de potencia** (el daño de las técnicas, `dmg`, que se suma como el de la
     pasiva Potencia) y **+10 % de velocidad de casteo** (`cast`, que divide las recargas como Manos ágiles). Icono: el
     manto de chakra de llamas naranjas con las comas y el sello en el pecho (pixel art de ChatGPT, original en
