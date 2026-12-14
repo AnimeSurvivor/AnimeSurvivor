@@ -502,6 +502,65 @@
     const own = SS.KEYS.filter((K) => Save.keyCount(K.id) > 0);
     return (own.length ? own : [SS.KEYS[0]]).map((K) => `<span class="kp">${ic('k_' + K.id)}${fmt(Save.keyCount(K.id))}</span>`).join('');
   };
+  // La píldora del perfil, con 4 px de cristal a cada lado entre su marco y lo de dentro (14-12-2026, a petición: «la
+  // información que aparece dentro de la píldora (foto de perfil y nombre de usuario) siempre mantendrá 4 px de
+  // espaciado en izquierda y derecha»; el relleno, en css/glass.css). A la izquierda empieza la foto, justo en su sitio;
+  // a la derecha, la última letra del nombre no pinta hasta el final de su hueco (le sobra 1 o 2 px, según la letra):
+  // eso se mide (dibujándola en un lienzo, a su tamaño en pantalla) y se le quita al nombre con un margen negativo, así
+  // los 4 px se cuentan hasta lo que se ve. Si el nombre no cabe y sale cortado, la última es la de «…»
+  const profInk = (() => {
+    let cv = null, key = '';
+    const gap = (ch, cs, k) => {
+      if (!cv) cv = document.createElement('canvas');
+      const fs = parseFloat(cs.fontSize) * k, font = `${cs.fontStyle} ${cs.fontWeight} ${fs.toFixed(2)}px ${cs.fontFamily}`;
+      let g = cv.getContext('2d'); g.font = font;
+      const adv = g.measureText(ch).width, w = Math.ceil(adv) + 8, h = Math.ceil(fs * 1.8);
+      cv.width = w; cv.height = h; g = cv.getContext('2d'); g.font = font; g.textBaseline = 'middle'; g.fillStyle = '#000';
+      g.fillText(ch, 4, h / 2);
+      const px = g.getImageData(0, 0, w, h).data;
+      for (let x = w - 1; x >= 0; x--) for (let y = 0; y < h; y++) if (px[(y * w + x) * 4 + 3] > 96) return Math.max(0, 4 + adv - (x + 1));
+      return 0;
+    };
+    // (y la píldora, de un ancho que la deja a un número entero de píxeles de los lados de la tarjeta, que está centrada
+    // encima: así su marco y lo de dentro caen en píxeles enteros, sin uno a medias que se coma parte de los 4 px. Lo
+    // que sobra para eso, menos de 2 px, va entre la foto y el nombre)
+    const snap = (pf, nm) => {
+      nm.style.marginLeft = '';
+      const card = $('#hero-card'); if (!card) return;
+      const cw = card.getBoundingClientRect().width, w0 = pf.getBoundingClientRect().width;
+      if (!(cw > w0 + 0.01)) return;
+      const dpr = Math.min(3, window.devicePixelRatio || 1), k = Math.floor(((cw - w0) / 2) * dpr + 1e-6) / dpr, extra = cw - 2 * k - w0;
+      if (extra > 0.01) nm.style.marginLeft = extra.toFixed(3) + 'px';
+    };
+    return (pf) => {
+      const nm = $('.hp-nm', pf); if (!nm) return;
+      const full = nm.dataset.full || (nm.dataset.full = nm.textContent); if (!full) return;
+      const cs = getComputedStyle(nm);
+      nm.style.marginRight = ''; nm.style.marginLeft = '';
+      // (si el nombre no cabe, más ancho que la tarjeta, se corta aquí con «…», letra a letra, hasta que quepa: con el
+      // «…» del navegador, text-overflow, el hueco de la letra que ya no entraba se quedaba vacío a su derecha, hasta
+      // 14 px en vez de 4)
+      if (nm.textContent !== full) nm.textContent = full;
+      const rg = document.createRange();
+      const fits = () => { rg.selectNodeContents(nm); return rg.getBoundingClientRect().width <= nm.getBoundingClientRect().width + 0.25; };
+      const cut = !fits();
+      if (cut) { const ch = [...full]; for (let n = ch.length - 1; n > 0; n--) { nm.textContent = ch.slice(0, n).join('') + '\u2026'; if (fits()) break; } }
+      const last = [...nm.textContent].pop();
+      const k0 = key; key = [nm.textContent, cs.fontSize, cs.fontFamily, document.fonts ? document.fonts.status : ''].join('|');
+      if (!(key === k0 && nm._ink != null)) {
+        // (la escala del ajuste de tamaño de la letra, font-size-adjust, que el lienzo no tiene: lo que mide el nombre
+        // en la página contra lo que mide en el lienzo a su tamaño de letra)
+        rg.selectNodeContents(nm);
+        const g = (cv || (cv = document.createElement('canvas'))).getContext('2d');
+        g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const k = rg.getBoundingClientRect().width / Math.max(1, g.measureText(nm.textContent).width) || 1;
+        nm._ink = Math.round(gap(last, cs, k) * 4) / 4;
+      }
+      nm.style.marginRight = -nm._ink + 'px';
+      snap(pf, nm);
+    };
+  })();
+  UI._profInk = () => { const pf = $('#hero-prof'); if (pf) profInk(pf); };
   function topbar() {
     const d = D();
     if (!d) { setHTML($('.screen-cur'), ''); return; }
@@ -518,6 +577,7 @@
     if (pf) {
       setHTML(pf, `<span class="hp-av${foto ? ' on' : ''}">${foto ? `<canvas class="hp-face" data-face="${foto}"></canvas>` : ic('i_user')}</span><span class="hp-nm">${d.name}</span>`);
       const pfc = foto && $('canvas.hp-face', pf); if (pfc && !pfc._drawn) { pfc._drawn = true; drawFace(pfc, foto); }
+      profInk(pf);
     }
     // la dificultad elegida (10-12-2026; ver toggleDif): su punto de color, su nombre y la flecha del desplegable
     const DF = SS.difOf(Save.dif());
@@ -1395,6 +1455,7 @@
     put(Math.max(Math.min(HERO_H_MIN, h), Math.ceil(H1 - 0.001) / dpr + 2 * bw));
     fitStats(stats); // (con el ancho definitivo, los nombres de los récords, a lo que quepa)
     placeSide(side, stats); // (y la columna, abajo, junto al botón Jugar)
+    if (prof) profInk(prof); // (la píldora del perfil: si el nombre ahora cabe o no, su última letra)
     // 4) el panel de las pantallas, junto a la columna (fitDock)
     const left = fitDock();
     fitCol(); // la Colección, si está abierta, al alto nuevo del panel
@@ -4723,6 +4784,7 @@
     // del perfil, que abrirá la ventana del perfil del jugador (aún no existe: de momento, un aviso)
     $('#tb-set').onclick = (e) => { click(); if (e.detail) $('#tb-set').blur(); goScreen('settings'); };
     $('#hero-prof').onclick = () => { click(); toast('El perfil del jugador llegará muy pronto.', 2600); };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => UI._profInk()); // (con su letra ya cargada)
     $('#tb-keys').onclick = () => { click(); goScreen('shop', 'cajas'); }; // (las llaves: a las cajas)
     $('#tb-reto').onclick = () => { click(); retoDialog(); }; // (el Desafío semanal, 10-12-2026)
     // (la dificultad y la Maestría, 10-12-2026: su desplegable, que también sale de #menu para verse encima del panel, y

@@ -2096,17 +2096,22 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 #hero-prof:active { transform: scale(.98); transition-duration: .08s; }
 #hero-prof .hp-av { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: rgba(0,0,0,.32); box-shadow: inset 0 0 0 1.5px rgba(255,244,232,.18); }
 #hero-prof .hp-av img { width: 18px; height: 18px; margin: 0; }
-#hero-prof .hp-av.on { box-shadow: 0 0 0 1.5px #ffc531, 0 0 8px rgba(255,197,49,.45); }
+/* (con la Foto de maestría, su aro dorado por dentro del círculo, encima de la cara: así no pisa los 4 px de al lado) */
+#hero-prof .hp-av.on { position: relative; box-shadow: none; }
+#hero-prof .hp-av.on::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 2px #ffc531, inset 0 0 6px rgba(255,197,49,.5); pointer-events: none; }
 #hero-prof .hp-face { display: block; width: 100%; height: 100%; }
 #hero-prof .hp-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* (y luego, ese mismo día, a petición: «sube la píldora de perfil 5 px más arriba»: --prof-dy, lo que sube (solo se ve:
    no cambia nada más de sitio ni de tamaño; así, a 15 px de la tarjeta). Y «el tamaño de la píldora de perfil se
    reajustará al tamaño del nombre de la cuenta y se mantendrá siempre centrada encima de la tarjeta» con «4 px por
-   izquierda y derecha de margen dentro de la píldora»: mide lo que su foto y su nombre (fit-content), con 4 px de su
-   borde a cada lado (el borde de 1 px y 3 de relleno), centrada, y como mucho del ancho de la tarjeta (un nombre más
-   largo, cortado con «…»). (Entre medias, 30 px menos que la tarjeta: --prof-dw, ya sin uso) */
+   izquierda y derecha de margen dentro de la píldora»: mide lo que su foto y su nombre (fit-content), centrada, y como
+   mucho del ancho de la tarjeta (un nombre más largo, cortado con «…»). (Entre medias, 30 px menos que la tarjeta:
+   --prof-dw, ya sin uso)
+   Los 4 px, de cristal liso, entre el marco y lo de dentro: el marco de Pixel Glass pinta 6 px por dentro de la caja
+   (su canto claro, 3, y la franja de la lente, 3), así que 6 + 4 = 10: el borde de 1 px y 9 de relleno. Lo que le
+   sobra a la última letra del nombre lo quita js/ui.js (profInk) */
 #hero { --prof-dy: -5px; }
-#hero-prof { position: relative; top: var(--prof-dy); align-self: center; width: fit-content; max-width: 100%; padding: 0 3px; }
+#hero-prof { position: relative; top: var(--prof-dy); align-self: center; width: fit-content; max-width: 100%; padding: 0 9px; }
 /* escritorio: en la columna, encima de la tarjeta (10 px: el hueco de #hero, 6, y 4 más; y los 5 que sube), centrada y
    subida con ella (--hero-dy); el sello de detrás, otra vez a la altura de la tarjeta */
 @media (min-width: 721px) and (min-height: 501px) {
@@ -2126,7 +2131,7 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   #menu { --hero-h: clamp(96px, calc(100vh - var(--dock-space) - 128px), 260px); }
   @supports (height: 100dvh) { #menu { --hero-h: clamp(96px, calc(100dvh - var(--dock-space) - 128px), 260px); } }
   #hero { display: grid; grid-template-columns: var(--hero-h) auto; grid-template-rows: auto auto; gap: 10px 16px; align-items: center; justify-content: center; }
-  #hero-prof { grid-column: 1; grid-row: 1; justify-self: center; width: fit-content; max-width: var(--hero-h); height: 34px; margin: 0; padding: 0 3px; gap: 8px; font-size: 14px; }
+  #hero-prof { grid-column: 1; grid-row: 1; justify-self: center; width: fit-content; max-width: var(--hero-h); height: 34px; margin: 0; padding: 0 9px; gap: 8px; font-size: 14px; }
   #hero-prof .hp-av { width: 26px; height: 26px; }
   #hero-card { grid-column: 1; grid-row: 2; }
   #hero-stats { grid-column: 2; grid-row: 2; }
