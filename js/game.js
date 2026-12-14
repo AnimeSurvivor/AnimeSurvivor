@@ -873,7 +873,7 @@
       // que mira a this.boss: se mueven y atacan (updateBoss), se les apunta y se les golpea (query, nearest,
       // visibleEnemies) y se dibujan
       this.jefesX = []; this.muertosX = [];
-      this.stats = { kills: 0, elites: 0, bossKills: [], riftsEntered: 0, riftWins: [], ryo: 0, ramen: 0, keys: { normal: 0, rara: 0, legendaria: 0, unica: 0 }, dmgBy: {}, maxLvl: 1, cleared: false, frags: 0 };
+      this.stats = { kills: 0, elites: 0, bossKills: [], riftsEntered: 0, riftWins: [], ryo: 0, ramen: 0, keys: { normal: 0, rara: 0, legendaria: 0, unica: 0 }, dmgBy: {}, maxLvl: 1, cleared: false, frags: 0, mejoras: {} };
       // Pruebas de Dominio (11-12-2026; ver js/data/dominio.js): lo que cuenta para la prueba del personaje en esta
       // partida (no en el Desafío semanal, que va con un personaje prestado, ni en la partida de prueba del jefe final).
       // k, d, c y b: enemigos derrotados, daño, críticos y daño a jefes, por «técnica|tipo» del golpe (domKey) · cura: la
@@ -4036,9 +4036,15 @@
       if (!out.some((o) => o.kind !== 'bolsa')) out.unshift({ kind: 'ramen' });
       return out;
     }
+    // (Mejoras de la partida, 14-12-2026, a petición: «en las estadísticas finales aparezcan así todas las mejoras que
+    // hayas cogido al subir de nivel y que cuando le des pausa a la partida también aparezca»: cada carta elegida se
+    // apunta en stats.mejoras, con cuántas veces; una técnica o una pasiva, nueva o mejorada, en la misma: j:<id> y p:<id>;
+    // el ramen y la bolsa, aparte. En el orden en que se cogieron. Las enseñan la pausa y los resultados: UI.mejorasHtml)
+    static mejoraKey(c) { return c.kind === 'new' || c.kind === 'up' ? 'j:' + c.id : c.kind === 'pnew' || c.kind === 'pup' ? 'p:' + c.id : c.kind; }
     applyChoice(c) {
       const P = this.P;
       if (!c) return;
+      const mk = Game.mejoraKey(c), M = this.stats.mejoras || (this.stats.mejoras = {}); M[mk] = (M[mk] || 0) + 1;
       // (una técnica nueva, con el Nexo Dimensional: activa si le queda un hueco libre en el Nexo activo o, sin Nexo
       // activo, si aún no usa ninguna de fuera (si usa un Nexo, pasa a ser la de fuera que usará, pero apagada), y si no, a la reserva, sin haber estado activa nunca: t null, ver nexoIn. Si acaba de ganar un Fragmento de
       // Nexo y aún no ha elegido, P.nxPend, a la reserva: así también se puede elegir)

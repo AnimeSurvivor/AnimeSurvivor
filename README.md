@@ -635,6 +635,13 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
   Su carta lleva el dibujo del usuario (`i_bolsa`: un saco marrón con cordón rojo lleno de shurikens dorados; ver
   **Entrenamiento**). Hasta ese día, una «Bolsa de ShuriKoins» de +50 (la carta `ryo`) solo salía, con el ramen, cuando
   ya no quedaba ninguna mejora. El peso, elección de Claude.
+- **Mejoras de la partida** (14-12-2026, a petición: «en las estadísticas finales aparezcan así todas las mejoras que
+  hayas cogido al subir de nivel y que cuando le des pausa a la partida también aparezca»): cada carta elegida al subir
+  de nivel se apunta en `stats.mejoras` (`applyChoice` en `js/game.js`; `{ clave: veces }`, en el orden en que se
+  cogieron: `j:<id>` una técnica, nueva o mejorada; `p:<id>` una pasiva; `ramen` y `bolsa`). `mejorasHtml` (`js/ui.js`)
+  las pone como «icono Nombre ×N»: en la **pausa**, pestaña Partida, bajo las estadísticas, en píldoras (sin ninguna,
+  «Sube de nivel para elegir tu primera mejora»); en los **resultados**, en su caja bajo los números, tan ancha como
+  ellos (hasta cuatro filas; si son más, se desplaza; sin ninguna, no sale).
 - **Técnica gratis** (`Save.freeStart` en `js/save.js`): siempre de su tipo. La de su ficha (`start`: Naruto, el Rasen
   Shuriken) o, si no tiene, la primera de sus favoritas que sea de su tipo o, si tampoco, **la primera de su tipo
   principal** en el orden de `SS.GENERIC_JUTSU` (Goku, la Ráfaga de Ki; Luffy, el Kunai Gigante; Sasuke, el Chidori;

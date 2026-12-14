@@ -206,8 +206,8 @@ input[type=range]::-moz-range-thumb { border-radius: 0; width: 15px; height: 18p
 /* pausa: el recuadro de dentro, hundido; las estadísticas, casillas hundidas */
 .pz-body { border: 3px solid transparent; background-clip: padding-box; border-image: var(--pg-bi-sunk-m); box-shadow: none; }
 .pz-stats > div, .res-stats div { border: 0; clip-path: var(--pg-cut-sunk-s); border-image: var(--pg-bi-sunk-s); }
-/* resultados: las líneas del reto, la maestría y el dominio */
-.res-reto, .res-mae { clip-path: var(--pg-cut-m); border-image: var(--pg-bi-m); }
+/* resultados: las líneas del reto, la maestría y el dominio (y la caja de las Mejoras de la partida, 14-12-2026) */
+.res-reto, .res-mae, .res-mej { clip-path: var(--pg-cut-m); border-image: var(--pg-bi-m); }
 .res-reto.ok, .res-mae.new { border-image: var(--pg-bi-m-r3); }
 .res-dom.new { border-image: var(--pg-bi-m-r2); }
 /* los Nexos de la barra de abajo: el grupo, sus casillas, su pestaña y el aviso de encima */
