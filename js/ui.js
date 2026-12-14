@@ -853,21 +853,26 @@
       if (ch && SS.PG && SS.PG.heroFx) SS.PG.heroFx(hc.querySelector('.hc-fx'));
     }
     hc.onclick = () => goScreen('collection');
-    // récords de la cuenta, bajo el protagonista: el mayor tiempo aguantado en una partida, los enemigos derrotados desde
-    // que empezó a jugar (los normales, los jefes y los jefes de las grietas) y el nivel más alto alcanzado en una
-    // partida. Salen de d.stats, que suma cada partida al terminar (también al abandonarla). Al tocarlo, abre Récords
+    // récords de la cuenta, bajo el protagonista: las partidas jugadas, el mayor tiempo aguantado en una partida, el
+    // nivel más alto alcanzado en una y los enemigos derrotados desde que empezó a jugar (los normales, los jefes y los
+    // jefes de las grietas). Salen de d.stats, que suma cada partida al terminar (también al abandonarla). Al tocarlo,
+    // abre Récords
     const st = d.stats, played = st.runs > 0 || d.runs.length > 0;
+    const runs = Math.max(st.runs || 0, d.runs.length);
     const bestTime = st.bestTime || 0;
     const bestLvl = Math.max(st.bestLevel || 0, ...d.runs.map((r) => r.lvl || 0));
     const kills = (st.kills || 0) + (st.bossKills || 0) + (st.riftWins || 0);
-    // (estilo glass, 08-12-2026: el título arriba con una flecha y los tres récords en tres casillas, cada una con su icono
-    // de línea, la cifra y su nombre debajo; antes, una fila por récord con los iconos pixel art)
-    setHTML($('#hero-stats'), `<div class="st-h">${gi('trophy')}<span class="lg" data-txt="Tus récords">Tus récords</span><span class="sh" data-txt="Récords">Récords</span>${gi('chevron', 'st-go')}</div><div class="st-grid">` + [
-      ['clock', 'Mayor tiempo', played ? clock(bestTime) : '—'],
-      // (el nombre largo y, en recuadros estrechos, el corto: .s-short)
-      ['skull', '<span class="opt-l">Enemigos derrotados</span><span class="opt-s">Enemigos</span>', fmt(kills), 'Enemigos derrotados'],
-      ['star', 'Mejor nivel', played && bestLvl ? bestLvl : '—'],
-    ].map(([i, t, v, tip]) => `<div class="st" title="${tip || t}">${gi(i)}<b data-txt="${v}">${v}</b><span>${t}</span></div>`).join('') + '</div>');
+    // (desde el 14-12-2026, a petición, «en una línea», con una imagen de referencia solo para cómo se ordena: sin
+    // título, cuatro casillas en fila (Partidas, Mejor tiempo, Mejor nivel y Derrotados), cada una con su nombre arriba,
+    // con su icono, y la cifra debajo. Del 08 al 13-12-2026 (estilo glass), el título «Tus récords» con una flecha y
+    // tres casillas: el icono, la cifra y el nombre debajo; antes, una fila por récord con los iconos pixel art)
+    // [icono, nombre, cifra, nombre corto (en casillas estrechas: .s-short), lo que dice al pasar el ratón]
+    setHTML($('#hero-stats'), '<div class="st-grid">' + [
+      ['play', 'Partidas', fmt(runs)],
+      ['clock', 'Mejor tiempo', played ? clock(bestTime) : '—', 'Tiempo'],
+      ['star', 'Mejor nivel', played && bestLvl ? bestLvl : '—', 'Nivel'],
+      ['skull', 'Derrotados', fmt(kills), '', 'Enemigos derrotados'],
+    ].map(([i, t, v, sh, tip]) => `<div class="st" title="${tip || t}"><span class="st-l">${gi(i)}<span class="st-t">${sh ? `<span class="opt-l">${t}</span><span class="opt-s">${sh}</span>` : t}</span></span><b data-txt="${v}">${v}</b></div>`).join('') + '</div>');
     $('#hero-stats').onclick = () => { click(); goScreen('records'); };
     const col = Save.collection();
     const pm = Save.pendingMissions() + Save.pendingAch();
@@ -1212,17 +1217,20 @@
     for (const s of $$('#hero-stats .st-h .lg, #hero-stats .st-h .sh')) LT.put(s, s.dataset.txt || s.textContent, 'gold', statScale, refit);
     for (const b of $$('#hero-stats .st b')) LT.put(b, b.dataset.txt || b.textContent, 'lav', 1, refit);
   }
-  // los récords, en su recuadro: si el título no cabe, «Récords» en vez de «Tus récords» (.s-head); y si el nombre de
-  // algún récord no cabe en su casilla, «Enemigos» sin «derrotados» (.s-short) y, si ni así, solo el icono y la cifra
-  // (.s-nolbl: el nombre, al pasar el ratón)
+  // los récords, en su fila: si el nombre de algún récord no cabe en su casilla, con su icono, el nombre corto
+  // («Tiempo» y «Nivel»: .s-short); si ni así, el nombre sin el icono (.s-noic) y, si tampoco, solo el icono y la cifra
+  // (.s-nolbl: el nombre, al pasar el ratón). (Hasta el 14-12-2026 también tenía título, «Tus récords», que pasaba a
+  // «Récords» si no cabía: .s-head)
   function fitStats(stats) {
-    const one = (el) => el.scrollWidth <= el.clientWidth + 1;
-    const headFits = () => [...stats.querySelectorAll('.st-h')].every(one);
-    const rowsFit = () => [...stats.querySelectorAll('.st > span')].every((sp) => getComputedStyle(sp).fontSize === '0px' || one(sp));
-    stats.classList.remove('s-head', 's-short', 's-nolbl');
-    if (!headFits()) stats.classList.add('s-head');
+    // (lo que mide el texto, con decimales, contra lo que mide su hueco: con scrollWidth, que redondea, un nombre que se
+    // pasaba menos de un píxel salía cortado con «…»)
+    const rng = document.createRange();
+    const one = (el) => { rng.selectNodeContents(el); return rng.getBoundingClientRect().width <= el.getBoundingClientRect().width + 0.25; };
+    const rowsFit = () => [...stats.querySelectorAll('.st-t')].every(one);
+    stats.classList.remove('s-head', 's-short', 's-noic', 's-nolbl');
     if (!rowsFit()) stats.classList.add('s-short');
-    if (!rowsFit()) stats.classList.add('s-nolbl');
+    if (!rowsFit()) stats.classList.add('s-noic');
+    if (!rowsFit()) { stats.classList.remove('s-noic'); stats.classList.add('s-nolbl'); }
   }
   function fitName(fr) {
     const nm = $('#hero-card .nm'); if (!nm || !LT) return;
