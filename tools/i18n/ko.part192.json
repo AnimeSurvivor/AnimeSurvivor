@@ -1,0 +1,9 @@
+{
+ "¡Has desbloqueado la dificultad {}!": "{} 난이도를 해제했습니다!",
+ "Bloqueada: llega al minuto {} en una partida en {} para desbloquearla.": "잠김: {1} 난이도에서 {0}분까지 버티면 해제됩니다.",
+ "Bolas de dragón más seguidas": "드래곤볼이 더 빨리 나와요",
+ "Candado en Difícil y Pesadilla": "어려움과 악몽에 잠금",
+ "Difícil y Pesadilla llevan ahora candado. Para desbloquear Difícil, llega al minuto 30 en una partida en Normal; para Pesadilla, llega al minuto 30 en una partida en Difícil. Si ya lo habías conseguido en una partida que sigue en Récords, ya la tienes abierta.": "이제 어려움과 악몽은 잠겨 있습니다. 어려움은 보통에서 30분까지, 악몽은 어려움에서 30분까지 버티면 해제됩니다. 기록에 남아 있는 판에서 이미 달성했다면 이미 해제되어 있습니다.",
+ "En la búsqueda de las bolas de dragón, la primera sale a los 35 segundos y cada una de las demás, 35 segundos después de conseguir o perder la anterior (antes, una cada 3 minutos). Y en el Altar de invocación basta con quedarse 10 segundos.": "드래곤볼 찾기에서 첫 번째 볼은 35초 뒤에, 나머지는 이전 볼을 얻거나 놓친 뒤 35초 뒤에 나옵니다(이전에는 3분마다). 소환의 제단에서는 10초만 버티면 됩니다.",
+ "Una cada 35 s · 45 s para conseguir cada una": "35초마다 하나 · 하나에 45초"
+}

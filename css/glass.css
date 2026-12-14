@@ -1607,6 +1607,14 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
 .dif-it.on small { color: #ffd46a; }
 .dif-desc { margin: 8px 12px 8px; padding: 9px 12px; border-radius: 12px; background: rgba(0,0,0,.25); font-size: 12.5px; font-weight: 650; line-height: 1.45; color: var(--cream); text-wrap: pretty; }
 .dif-desc b { display: block; margin-bottom: 2px; font-size: 13px; font-weight: 900; }
+/* (el candado, 14-12-2026: la cerrada, apagada y con el candado a la derecha; en su texto, cómo se abre; en los resultados,
+   la que acaba de abrirse, .res-difok) */
+.dif-it.lock { color: rgba(255,244,232,.5); cursor: not-allowed; }
+.dif-it.lock .dif-dot { opacity: .45; }
+.dif-it img.dif-lk { width: 20px; height: 20px; image-rendering: pixelated; opacity: .9; }
+.dif-lock { display: flex; align-items: center; gap: 6px; margin: 2px 0 6px; color: #ffd46a; font-weight: 850; }
+.dif-lock img { width: 18px; height: 18px; flex: none; image-rendering: pixelated; }
+.res-difok > img { width: 24px; height: 24px; margin: -4px 0; image-rendering: pixelated; }
 /* el botón de la Maestría */
 #topbar .pill.btn.mae { color: #fff2cf; border-color: rgba(242,207,106,.4);
   background: linear-gradient(180deg, rgba(120,92,40,.5), rgba(80,60,28,.48)); box-shadow: var(--gl-drop-s), 0 0 16px -7px rgba(242,207,106,.5), inset 0 1px 0 rgba(255,236,190,.28); }

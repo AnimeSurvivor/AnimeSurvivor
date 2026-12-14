@@ -613,6 +613,8 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { ic: 'i_lock', t: 'Candado en Difícil y Pesadilla', p: 'Difícil y Pesadilla llevan ahora candado. Para desbloquear Difícil, llega al minuto 30 en una partida en Normal; para Pesadilla, llega al minuto 30 en una partida en Difícil. Si ya lo habías conseguido en una partida que sigue en Récords, ya la tienes abierta.' },
+    { img: 'assets/pickups/bolas/bola-1.png', t: 'Bolas de dragón más seguidas', p: 'En la búsqueda de las bolas de dragón, la primera sale a los 35 segundos y cada una de las demás, 35 segundos después de conseguir o perder la anterior (antes, una cada 3 minutos). Y en el Altar de invocación basta con quedarse 10 segundos.' },
     { ic: 'i_scroll', t: 'Mejoras de la partida', p: 'Todas las cartas que eliges al subir de nivel, con cuántas veces has cogido cada una, salen ahora en la pausa (pestaña Partida, bajo las estadísticas) y en los resultados al acabar la partida.' },
     { img: 'assets/ui/icons/i_bolsa.png', t: 'Nueva carta: la Bolsa de ShuriKoins', p: 'Al subir de nivel, una de las cartas puede ser ahora una Bolsa de ShuriKoins: si la eliges, +100 ShuriKoins para el botín de la partida. Y cuando ya no te queda nada por mejorar, siempre sale.' },
     { ic: 'i_bolt', t: 'Subes de nivel mucho antes', p: 'Los primeros niveles de la partida cuestan mucho menos experiencia: el primero pide 7 en vez de 20, el décimo 50 en vez de 118, y hasta el nivel 50 cada uno pide menos que antes. Desde ahí, cada nivel cuesta un poco más que antes, para que la subida se vaya haciendo más difícil.' },
@@ -864,15 +866,19 @@
   // ---------- Dificultad (10-12-2026, a petición, con la captura de otro juego; datos en js/data/dificultad.js) ----------
   // Desplegable de la barra superior, como el de la captura: una fila por dificultad, con su punto de color, su nombre y
   // su multiplicador a la derecha; la elegida, con el borde dorado. Debajo, lo que hace la que tiene el ratón encima (o
-  // la elegida). Al tocar una, se elige (para todas las partidas, hasta que se cambie) y se cierra
+  // la elegida). Al tocar una, se elige (para todas las partidas, hasta que se cambie) y se cierra.
+  // Con candado (14-12-2026, a petición; ver abre en js/data/dificultad.js): Difícil y Pesadilla, hasta llegar al minuto
+  // 30 en la anterior. Cerrada, sale apagada con el candado en vez de su multiplicador; su texto dice cómo se abre, y al
+  // tocarla, solo el aviso
+  const difLockTxt = (DF) => 'Bloqueada: llega al minuto ' + DF.abre.min + ' en una partida en ' + SS.difOf(DF.abre.dif).name + ' para desbloquearla.';
   function toggleDif(open) {
     const dd = $('#dif-drop'), b = $('#tb-dif'); if (!dd || !b) return;
     if (open === undefined) open = dd.classList.contains('hidden');
     if (open) {
       toggleNews(false);
       const cur = Save.dif();
-      const desc = (id) => `<b style="color:${SS.difTxt(SS.difOf(id))}">${SS.difOf(id).name}</b>${SS.difOf(id).desc}`;
-      dd.innerHTML = `<div class="dd-head">Dificultad</div><div class="dif-list">${SS.DIF_ORDER.map((id) => { const DF = SS.difOf(id); return `<button class="dif-it${id === cur ? ' on' : ''}" type="button" role="option" aria-selected="${id === cur}" data-dif="${id}"><i class="dif-dot" style="--dc:${DF.color}"></i><span>${DF.name}</span><small>${SS.difMulTxt(DF)}</small></button>`; }).join('')}</div><p class="dif-desc">${desc(cur)}</p>`;
+      const desc = (id) => { const DF = SS.difOf(id), ok = Save.difOk(id); return `<b style="color:${SS.difTxt(DF)}">${DF.name}</b>${ok ? '' : `<span class="dif-lock">${ic('i_lock')}<span>${difLockTxt(DF)}</span></span>`}${DF.desc}`; };
+      dd.innerHTML = `<div class="dd-head">Dificultad</div><div class="dif-list">${SS.DIF_ORDER.map((id) => { const DF = SS.difOf(id), ok = Save.difOk(id); return `<button class="dif-it${id === cur ? ' on' : ''}${ok ? '' : ' lock'}" type="button" role="option" aria-selected="${id === cur}" aria-disabled="${!ok}" data-dif="${id}"><i class="dif-dot" style="--dc:${DF.color}"></i><span>${DF.name}</span>${ok ? `<small>${SS.difMulTxt(DF)}</small>` : ic('i_lock', 'dif-lk')}</button>`; }).join('')}</div><p class="dif-desc">${desc(cur)}</p>`;
       const r = b.getBoundingClientRect(), w = Math.min(300, window.innerWidth - 20);
       dd.style.width = w + 'px'; dd.style.top = Math.round(r.bottom + 8) + 'px';
       dd.style.left = Math.round(Math.max(10, Math.min(window.innerWidth - w - 10, r.left))) + 'px';
@@ -882,6 +888,7 @@
         it.onpointerenter = () => setHTML(ds, desc(it.dataset.dif));
         it.onfocus = () => setHTML(ds, desc(it.dataset.dif));
         it.onclick = () => {
+          if (!Save.difOk(it.dataset.dif)) { setHTML(ds, desc(it.dataset.dif)); SS.Audio && SS.Audio.sfx('warn'); toast(difLockTxt(SS.difOf(it.dataset.dif)), 2600); return; }
           click(); Save.setDif(it.dataset.dif); toggleDif(false); topbar();
           const DF = SS.difOf(it.dataset.dif); toast('Dificultad: ' + DF.name + (DF.mul !== 1 ? ' (' + SS.difMulTxt(DF) + ')' : ''), 1800);
         };
@@ -4604,12 +4611,14 @@
     const MA = rec.mae, maeHtml = MA ? `<div class="res-mae${MA.nuevas.length ? ' new' : ''}">${ic('i_maestria')}<div class="rm-t"><span>Maestría de ${SS.CHARS[res.charId].short}: <b>+${fmt(MA.add)}</b> (${fmt(MA.pts)} puntos)</span><div class="mae-bar"><i style="width:${maeBar(MA.pts).toFixed(1)}%"></i></div>${MA.nuevas.map((T) => `<span class="rm-new">${ic(T.icon)}¡${T.name} conseguida!</span>`).join('')}</div></div>` : '';
     // (y su Prueba de Dominio, 11-12-2026: el siguiente nivel que le falta, con lo que lleva, o los que acaba de completar)
     const DM = rec.dom, domHtml = DM ? resDomHtml(res.charId, DM) : '';
+    // (y la dificultad que acaba de desbloquear, 14-12-2026: rec.difNueva, ver Save.applyRun)
+    const DN = rec.difNueva && SS.difOf(rec.difNueva), difNHtml = DN ? `<div class="res-reto ok res-difok">${ic('i_lock')}<span>¡Has desbloqueado la dificultad ${DN.name}!</span></div>` : '';
     const RD = res.desafio, retoHtml = RD ? `<div class="res-reto${RD.meta ? ' ok' : ''}">${ic('i_reto')}<span>${RD.premio ? '¡Desafío semanal superado!' : RD.meta ? 'Desafío semanal superado (el premio de esta semana ya era tuyo)' : 'Desafío semanal: no has llegado a la meta (' + clock(SS.DESAFIO.meta) + ')'}</span>${RD.premio ? Object.keys(SS.DESAFIO.premio).map((k) => `<b class="pill res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${SS.DESAFIO.premio[k]}</b>`).join('') : ''}</div>` : '';
     const best = Object.entries(res.stats.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 4);
     // (las Mejoras de la partida, bajo los números: mejorasHtml, 14-12-2026)
     const resMej = mejorasHtml(res.stats.mejoras, false);
     const nm = (k) => (SS.JUTSU[k] ? SS.JUTSU[k].name : k === 'bomba' ? 'Sello explosivo gigante' : k === 'nero' ? 'Ayuda de Nero' : k === 'bunshin' ? 'Kage Bunshin' : k === 'amaterasu' ? 'Amaterasu' : k === 'godspeed' ? 'Godspeed' : k === 'potclean' ? 'Potclean' : k === 'rika' ? 'Rika' : k === 'sylph' ? 'Sylph' : k === 'zeus' ? 'Zeus' : k === 'enma' ? 'Enma' : k);
-    const m = modal(`<div class="panel mbox"><h2 style="color:${res.win ? '#ffd84a' : '#ff8a8a'}">${res.win ? '¡Has aguantado hasta el final!' : 'Has caído en combate'}</h2><div class="muted">${SS.CHARS[res.charId].short} · Has sobrevivido ${clock(res.time)}${difTag}</div>${retoHtml}
+    const m = modal(`<div class="panel mbox"><h2 style="color:${res.win ? '#ffd84a' : '#ff8a8a'}">${res.win ? '¡Has aguantado hasta el final!' : 'Has caído en combate'}</h2><div class="muted">${SS.CHARS[res.charId].short} · Has sobrevivido ${clock(res.time)}${difTag}</div>${retoHtml}${difNHtml}
       <div class="res-time ${rec.record ? 'rec' : ''}"><b>${clock(res.time)}</b><span>${rec.record ? '¡Nuevo récord de tiempo!' + (rec.prev ? ' Antes: ' + clock(rec.prev) : '') : 'Récord: ' + clock(rec.best)}</span></div>
       ${res.bolas ? resBolasHtml(res.bolas) : ''}
       ${res.stats.finalDmg !== undefined ? `<div class="res-fin"><b>${fmt(res.stats.finalDmg)}</b>de daño a ${SS.FINAL_BOSS.name} mientras sobrevivías</div>` : ''}

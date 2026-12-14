@@ -33,6 +33,9 @@
       // dif: la dificultad elegida para las partidas (10-12-2026; 'normal', 'dificil' o 'pesadilla': ver
       // js/data/dificultad.js). Se cambia en el desplegable de la barra superior
       dif: 'normal',
+      // difOk: las dificultades desbloqueadas (14-12-2026; { id: true }: Difícil y Pesadilla, con candado hasta llegar al
+      // minuto 30 en la anterior, ver abre en js/data/dificultad.js)
+      difOk: {},
       // maestria: la maestría de cada personaje (10-12-2026; ver js/data/maestria.js): { id: { pts (sus puntos), runs (sus
       // partidas), time (los segundos aguantados entre todas), kills (los enemigos derrotados), fin (las veces que ha
       // llegado al jefe final) } }. Solo los que ya han jugado alguna partida. foto: el personaje cuya Foto de maestría
@@ -103,6 +106,14 @@
   // (las bolas de dragón de una partida guardada: cuántas consiguió; 0 si no llegó a su búsqueda)
   const bolasDe = (r) => (r.bo && SS.bolasN ? SS.bolasN(r.bo) : 0);
   SS.runBolas = bolasDe;
+  // Las dificultades desbloqueadas (14-12-2026; ver abre en js/data/dificultad.js): d.difOk { id: true }. De las partidas
+  // guardadas, las que llegaron al minuto 30 (sin las del Desafío semanal); Normal siempre está abierta
+  function difOkDe(runs) {
+    const ok = {};
+    if (SS.difAbreCon) for (const r of runs || []) if (r && !r.des) for (const k of SS.difAbreCon(r.dif || 'normal', Math.floor(r.time || 0))) ok[k] = true;
+    return ok;
+  }
+  const difAbierta = (d, id) => !(SS.DIFICULTADES && SS.DIFICULTADES[id] && SS.DIFICULTADES[id].abre) || !!(d.difOk && d.difOk[id]);
   function pruneRuns(runs) {
     if (runs.length <= RUNS_MAX) return runs;
     const keep = new Set();
@@ -171,6 +182,10 @@
     // (Dificultades y Maestría, 10-12-2026: las cuentas de antes juegan en Normal y empiezan con la maestría de las
     // partidas que siguen en Récords, en Normal, sin las del Desafío semanal: ver maeFromRuns)
     if (!SS.DIFICULTADES || !SS.DIFICULTADES[d.dif]) d.dif = 'normal';
+    // (el candado de Difícil y Pesadilla, 14-12-2026: las cuentas de antes tienen desbloqueadas las que ya se ganaron en
+    // las partidas que siguen en Récords, difOkDe; si la elegida sigue cerrada, la más difícil de las abiertas)
+    if (!d.difOk || typeof d.difOk !== 'object') d.difOk = difOkDe(Array.isArray(d.runs) ? d.runs : Array.isArray(d.history) ? d.history : []);
+    if (SS.DIF_ORDER && !difAbierta(d, d.dif)) d.dif = SS.DIF_ORDER.filter((k) => difAbierta(d, k)).pop() || 'normal';
     if (!d.maestria || typeof d.maestria !== 'object') d.maestria = maeFromRuns(Array.isArray(d.runs) ? d.runs : Array.isArray(d.history) ? d.history : []);
     for (const id in d.maestria) { const m = d.maestria[id]; if (!SS.CHARS[id] || !m || typeof m !== 'object') { delete d.maestria[id]; continue; } for (const k of ['pts', 'runs', 'time', 'kills', 'fin']) m[k] = Math.max(0, Math.floor(+m[k] || 0)); }
     if (d.foto !== null && !(d.foto && d.maestria[d.foto] && SS.maeHas(d.maestria[d.foto].pts, 'foto'))) d.foto = null;
@@ -713,6 +728,11 @@
       if (des && d.desafio && d.desafio.semana === des) d.desafio.res = { time: secs, kills: s.kills, lvl: res.lvl };
       d.runs.unshift(runOf({ at: Date.now(), char: res.charId, kills: s.kills, lvl: res.lvl, win: res.win, time: secs, des, dif: res.dif, bo: res.bolas ? res.bolas.ok : undefined, bl: res.bolas ? res.bolas.lost : undefined }));
       d.runs = pruneRuns(d.runs);
+      // (el candado de las dificultades, 14-12-2026: llegar al minuto 30 en Normal abre Difícil, y en Difícil, Pesadilla;
+      // no en el Desafío semanal ni en las partidas de prueba, res.prueba. difNueva: la que acaba de abrir, para los
+      // resultados)
+      let difNueva = null;
+      if (!des && !res.prueba && SS.difAbreCon) for (const k of SS.difAbreCon(res.dif, secs)) if (!d.difOk[k]) { d.difOk[k] = true; difNueva = k; }
       // maestría del personaje (10-12-2026; ver js/data/maestria.js): sus puntos, con el premio de la dificultad, y lo
       // demás (sin el Desafío semanal: el personaje va prestado)
       let mae = null;
@@ -735,12 +755,15 @@
         dom = { P: PD, before: before.have, after, nuevas: after.tiers.filter((T, i) => T.done && !before.tiers[i].done) };
       }
       this.persist();
-      return { record, prev, best: st.bestTime, mae, dom };
+      return { record, prev, best: st.bestTime, mae, dom, difNueva };
     },
     // ---- Dificultad y Maestría (10-12-2026; ver js/data/dificultad.js y js/data/maestria.js) ----
     // la dificultad elegida ('normal', 'dificil' o 'pesadilla') y elegir otra
-    dif() { return (this.data && SS.DIFICULTADES[this.data.dif]) ? this.data.dif : 'normal'; },
-    setDif(id) { if (!this.data || !SS.DIFICULTADES[id]) return false; this.data.dif = id; this.persist(); return true; },
+    // (con el candado, 14-12-2026: solo una abierta, difOk)
+    dif() { return (this.data && SS.DIFICULTADES[this.data.dif] && difAbierta(this.data, this.data.dif)) ? this.data.dif : 'normal'; },
+    setDif(id) { if (!this.data || !SS.DIFICULTADES[id] || !difAbierta(this.data, id)) return false; this.data.dif = id; this.persist(); return true; },
+    // si la dificultad id está desbloqueada (Normal, siempre)
+    difOk(id) { return !!this.data && difAbierta(this.data, id); },
     // la maestría del personaje id: { pts, runs, time, kills, fin } (todo a 0 si no ha jugado con él)
     maestria(id) { const m = this.data && this.data.maestria && this.data.maestria[id]; return m ? m : { pts: 0, runs: 0, time: 0, kills: 0, fin: 0 }; },
     // si el personaje id tiene la recompensa de maestría t ('foto', 'titulo', 'marco' o 'aura')

@@ -1,0 +1,9 @@
+{
+ "¡Has desbloqueado la dificultad {}!": "你解锁了{}难度！",
+ "Bloqueada: llega al minuto {} en una partida en {} para desbloquearla.": "未解锁：在{1}难度下坚持到第{0}分钟即可解锁。",
+ "Bolas de dragón más seguidas": "龙珠出现得更快",
+ "Candado en Difícil y Pesadilla": "困难和噩梦需要解锁",
+ "Difícil y Pesadilla llevan ahora candado. Para desbloquear Difícil, llega al minuto 30 en una partida en Normal; para Pesadilla, llega al minuto 30 en una partida en Difícil. Si ya lo habías conseguido en una partida que sigue en Récords, ya la tienes abierta.": "困难和噩梦现在需要解锁。在普通难度下坚持到第30分钟可解锁困难；在困难难度下坚持到第30分钟可解锁噩梦。如果你在仍保留于记录中的对局里已经做到，就已经解锁了。",
+ "En la búsqueda de las bolas de dragón, la primera sale a los 35 segundos y cada una de las demás, 35 segundos después de conseguir o perder la anterior (antes, una cada 3 minutos). Y en el Altar de invocación basta con quedarse 10 segundos.": "在龙珠搜寻中，第一颗在35秒后出现，其余每颗在获得或失去上一颗后35秒出现（以前是每3分钟一颗）。在召唤祭坛上只需停留10秒。",
+ "Una cada 35 s · 45 s para conseguir cada una": "每35秒一颗 · 每颗45秒"
+}

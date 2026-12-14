@@ -339,6 +339,14 @@ Desde el 10-12-2026 (a petición del usuario, con capturas de otro juego como ej
   (`premio`: ShuriKoins al final, con su línea en el resumen, y puntos de maestría). Multiplica sobre los valores base
   de `js/data/` sin cambiarlos. El Desafío semanal se juega siempre en Normal. La partida lleva la dificultad en el
   HUD, en los resultados y en el historial (`dif` en cada partida que no es Normal).
+- **Candado** (14-12-2026, a petición: «para conseguir el nivel difícil tendrás que llegar al minuto 30 en una partida
+  normal; para conseguir el modo pesadilla deberás llegar al minuto 30 en una partida difícil»): `abre` en
+  `SS.DIFICULTADES` (la dificultad y el minuto que piden). Lo desbloqueado, en la cuenta (`d.difOk`; `Save.difOk`). Se
+  abre en `Save.applyRun` al acabar una partida que llegó a ese minuto en la anterior (no el Desafío semanal ni las
+  partidas de prueba, `res.prueba`: `?bolas` y la del jefe final), con la línea «¡Has desbloqueado la dificultad …!» en
+  los resultados. Cerrada, en el desplegable sale apagada con el candado y su texto dice cómo se abre; no se puede
+  elegir. Las cuentas de antes tienen abiertas las que ya ganaron en partidas que siguen en Récords (`difOkDe`; una en
+  una dificultad más alta abre también las de debajo), y si tenían elegida una cerrada, pasan a la más alta abierta.
 - **Maestría** (`js/data/maestria.js`, `SS.MAESTRIA`, `SS.maePts`): cada personaje sube la suya al jugar con él, un
   punto por cada 6 enemigos derrotados y 25 por cada minuto aguantado, por la dificultad. El Desafío semanal no cuenta.
   Se guarda en `d.maestria[id]` (puntos, partidas, tiempo, derrotados y llegadas al jefe final); al cargar una cuenta
