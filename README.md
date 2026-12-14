@@ -1190,8 +1190,9 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     ~4.000 al 10, ~13.100 al 20). Crece como el daño del personaje: la primera grieta, con la técnica inicial sola, dura ~25-30 s,
     y las de mitad de partida 10-35 s según se pelee; hacia el final caen enseguida. Su daño, × 0,8 (`BOSS_DMG`) y con
     la escala de los enemigos (más alta desde el 10-12-2026: ver **Más daño de los enemigos**); los de las grietas,
-    además, × 1,5 (`RIFT_BOSS_DMG`, desde el 14-12-2026, Sergio: «los enemigos de grieta harán más daño»; los del mapa
-    y los de la búsqueda de las bolas de dragón, igual que antes). Y la vida de los de las grietas, además, según cuántas grietas llevas en
+    además, según cuántas grietas llevas en la partida (`RIFT_BOSS_DMG`, 14-12-2026, Sergio: «sube el daño un x2 en la
+    primera, un x4 en la segunda y un x6 en la tercera de los bosses en grieta»): la 1.ª × 2, la 2.ª × 4 y desde la 3.ª
+    × 6 (un rato antes esa noche, × 1,5 en todas; los del mapa y los de la búsqueda de las bolas de dragón, igual que antes). Y la vida de los de las grietas, además, según cuántas grietas llevas en
     la partida (`RIFT_BOSS_VIDA`, 14-12-2026, Sergio): la 1.ª × 5, la 2.ª × 6, la 3.ª × 8 y desde la 4.ª × 10. Experiencia de los de las grietas: 60 + 14 × minuto.
   - **Jefes más grandes y más duros** (28-11-2026, a petición): todos los jefes (los de las grietas, que son también
     los del mapa) se dibujan **la mitad más grandes** (`BOSS_SIZE` = 1,5, en `js/game.js`): Kurama, de 97 px del juego
