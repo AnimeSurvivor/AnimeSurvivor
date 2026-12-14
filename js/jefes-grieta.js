@@ -18,7 +18,8 @@
    - Ataques normales (proyectil, impacto, rayo, onda, descargas, pinchos, remolino, anillos): cada uno con su aviso,
      su duración, su alcance, su daño y su recarga (js/data/jefes-grieta.js). Uno cada vez: mientras lo lanza, el jefe
      se queda quieto (e.pat), y el siguiente espera a que el anterior acabe del todo (gjBoss); solo los remolinos siguen
-     solos un rato. Enlace de prueba: ?grieta o ?grieta=<jefe> (al final del archivo).
+     solos un rato. Enlace de prueba: ?grieta, ?grieta=<jefe> o ?grieta=<jefe>,<jefe>,... (?grieta=blackclover: los siete
+     diablos de Black Clover, uno en cada grieta), al final del archivo.
    - Colores: todo lo del jefe sale del color de su tipo principal (SS.tipoPaleta, js/data/tipos.js): el tono del tipo,
      uno claro y uno casi blanco para el núcleo, y dos oscuros para los bordes. Los avisos del suelo son los de siempre
      (drawTele, con el color del tipo, su borde claro parpadeante y su contorno oscuro), para que se vean sobre cualquier
@@ -629,12 +630,12 @@
     const pal = e.gj.pal, gs = [];
     for (let i = 0; i < n; i++) gs.push({ at: A.aviso + i * A.cada, s: i % 2 ? 1 : -1 });
     return {
-      e, pal, t: 0,
+      e, pal, t: 0, gs, // (gs: cada anillo, con su hueco; las pruebas los leen)
       upd(G, f) {
         const P = G.P; let q = false;
         for (const g of gs) {
           if (f.t < g.at) { q = true; continue; }
-          if (!g.on) { g.on = true; g.x = e.x; g.y = e.y; g.r0 = e.r * 0.8; g.rp = g.r0; g.dir = Math.atan2(P.y - e.y, P.x - e.x); g.gap = g.dir + g.s * rand(0.35, 0.8); }
+          if (!g.on) { g.on = true; g.x = e.x; g.y = e.y; g.r0 = e.r * 0.8; g.rp = g.r0; g.dir = Math.atan2(P.y - e.y, P.x - e.x); g.gap = g.dir + g.s * rand(A.lado[0], A.lado[1]); }
           const r = g.r0 + A.vel * (f.t - g.at); g.r = r;
           if (r > A.alcance) continue;
           q = true;
@@ -960,17 +961,33 @@
   // ================= PRUEBA =================
   // Partida de prueba (13-12-2026): con ?grieta (o #grieta) en la dirección, a los 1,5 s de empezar se entra en una
   // grieta; con ?grieta=<jefe> (su id de SS.BOSSES, p. ej. ?grieta=kurama), con ese jefe. Al salir, la siguiente grieta
-  // se abre a los pocos segundos (el portal, junto al personaje). Por lo demás, una partida normal
-  const PRUEBA = (() => {
-    try { const m = /[?#&]grieta(?:=([a-z]+))?/i.exec((location.search || '') + (location.hash || '')); return m ? (m[1] || '*').toLowerCase() : null; } catch (err) { return null; }
+  // se abre a los pocos segundos (el portal, junto al personaje). Por lo demás, una partida normal.
+  // Desde el 14-12-2026 también una lista, ?grieta=<jefe>,<jefe>,...: cada grieta, con el siguiente de la lista (en ese
+  // orden; cuando han salido todos, vuelve a empezar), y nombres para listas enteras (LISTAS): ?grieta=blackclover, los
+  // siete diablos de Black Clover (Sergio: «dame una prueba en la que estén los siete personajes nuevos»)
+  const LISTAS = { blackclover: ['adramelech', 'gemelos', 'lilith', 'lucifero', 'megicula', 'naamah', 'zagred'] };
+  const PRUEBA = (() => { // los ids pedidos ([] con ?grieta solo: jefes al azar), o null: sin prueba
+    try {
+      const m = /[?#&]grieta(?:=([a-z,]+))?/i.exec(decodeURIComponent((location.search || '') + (location.hash || '')));
+      return m ? (m[1] || '').toLowerCase().split(',').flatMap((id) => LISTAS[id] || [id]) : null;
+    } catch (err) { return null; }
   })();
   if (PRUEBA) {
+    const lista = () => PRUEBA.filter((id) => SS.BOSSES[id] && SS.BOSSES[id].rift);
+    // Con dos o más, el jefe de cada grieta es el primero de la lista que aún no ha salido (si se cerró un portal sin
+    // entrar, sale en el siguiente) y, cuando ya han salido todos, el que va después del último
+    const pick = G.pickRiftBoss;
+    G.pickRiftBoss = function () {
+      const L = lista(); if (L.length < 2) return pick.call(this);
+      const nuevo = L.find((id) => !this.riftBossesSeen.includes(id)); if (nuevo) return nuevo;
+      return L[(L.indexOf(this.riftBossesSeen[this.riftBossesSeen.length - 1]) + 1) % L.length];
+    };
     const up = G.updateTime;
     G.updateTime = function (dt) {
       if (!this.inRift && !this.over && !this.reto && this.time > 1.5) {
         if (!this.gjPrueba) {
           this.gjPrueba = true;
-          const id = SS.BOSSES[PRUEBA] && SS.BOSSES[PRUEBA].rift ? PRUEBA : this.pickRiftBoss();
+          const id = lista()[0] || this.pickRiftBoss();
           if (id) { SS.Anim.need('boss:' + id); this.enterRift(SS.RIFTS[0], id); return; }
         } else if (!this.portal && this.riftT > 4) this.riftT = 4;
       }

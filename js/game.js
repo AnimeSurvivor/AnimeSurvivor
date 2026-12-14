@@ -573,8 +573,10 @@
   // (vida de los del mapa: 0,8 desde el 28-11-2026; antes, 0,7)
   const MAP_BOSS = { every: 180, hp: 0.8 };
   // Vida de los jefes de las grietas: hp × la de su ficha × la escala de los jefes (BOSS_CURVE) en el minuto en que se entra
-  // (2,1 desde el 28-11-2026, algo más difíciles; antes, 1,8)
-  const RIFT_BOSS_HP = 2.1;
+  // (2,1 desde el 28-11-2026, algo más difíciles; antes, 1,8). Su daño, RIFT_BOSS_DMG veces el de los del mapa (1,5 desde
+  // el 14-12-2026, Sergio: «los enemigos de grieta harán más daño»; antes, el mismo). Solo los de las grietas: los del
+  // mapa y los de la búsqueda de las bolas de dragón pegan lo de siempre
+  const RIFT_BOSS_HP = 2.1, RIFT_BOSS_DMG = 1.5;
   // Escala de vida de los jefes (los de las grietas y los del mapa) con el minuto: a × minuto + b × minuto² (al menos 0,1):
   // ×0,16 al minuto 2, ×0,55 al 5, ×1,6 al 10, ×5,2 al 20 (Kurama, 1200, en una grieta: 400, 1390, 4030 y 13.100 de
   // vida). Crece como el daño del personaje: la primera grieta (con la técnica inicial sola) dura ~30 s, y las de mitad
@@ -2877,12 +2879,12 @@
     // (extra: uno de los jefes de más, jefesX, que no ocupa this.boss ni su barra: los de la búsqueda de las bolas)
     spawnBoss(id, x, y, riftBoss, extra) {
       // vida con la escala de los jefes (BOSS_CURVE) y daño con la de los enemigos (foeDmgMul): los de las grietas,
-      // RIFT_BOSS_HP de su vida; los del mapa, MAP_BOSS.hp
+      // RIFT_BOSS_HP de su vida y RIFT_BOSS_DMG de su daño; los del mapa, MAP_BOSS.hp
       const B = SS.BOSSES[id], min = this.escMin();
       const hp = B.hp * (riftBoss ? RIFT_BOSS_HP : MAP_BOSS.hp) * Math.max(0.1, BOSS_CURVE[0] * min + BOSS_CURVE[1] * min * min);
       const Z = BOSS_SIZE, e = {
         boss: true, id, B, x, y, r: (B.r || 18) * Z, body: (B.body || 28) * Z, top: (B.top || 76) * Z, mouth: (B.mouth || 28) * Z,
-        hp, hpMax: hp, spd: B.spd, dmg: B.dmg * BOSS_DMG * this.foeDmgMul(min), face: -1, look: 4, an: 'idle', at: 0, act: null, flash: 0,
+        hp, hpMax: hp, spd: B.spd, dmg: B.dmg * BOSS_DMG * (riftBoss ? RIFT_BOSS_DMG : 1) * this.foeDmgMul(min), face: -1, look: 4, an: 'idle', at: 0, act: null, flash: 0,
         set: SS.Anim.get('boss:' + id), pt: 2.2, phase: 1, pat: null, patT: 0, dead: false, deadT: 0, deadDur: 0, hitCd: new Map(), rift: riftBoss,
         tipos: B.tipos || [], // sus tipos (tabla de tipos; SS.BOSS_TIPOS): sus golpes y patrones son del principal
         col: B.color || (this.inRift ? this.inRift.def.color : '#ffb04a'), // su color: aura y proyectiles

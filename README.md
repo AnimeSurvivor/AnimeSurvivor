@@ -1189,7 +1189,9 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     minuto²) × 2,1 en las grietas y × 0,8 en el mapa (Kurama, 1.200, en una grieta: ~400 al minuto 2, ~1.400 al 5,
     ~4.000 al 10, ~13.100 al 20). Crece como el daño del personaje: la primera grieta, con la técnica inicial sola, dura ~25-30 s,
     y las de mitad de partida 10-35 s según se pelee; hacia el final caen enseguida. Su daño, × 0,8 (`BOSS_DMG`) y con
-    la escala de los enemigos (más alta desde el 10-12-2026: ver **Más daño de los enemigos**). Experiencia de los de las grietas: 60 + 14 × minuto.
+    la escala de los enemigos (más alta desde el 10-12-2026: ver **Más daño de los enemigos**); los de las grietas,
+    además, × 1,5 (`RIFT_BOSS_DMG`, desde el 14-12-2026, Sergio: «los enemigos de grieta harán más daño»; los del mapa
+    y los de la búsqueda de las bolas de dragón, igual que antes). Experiencia de los de las grietas: 60 + 14 × minuto.
   - **Jefes más grandes y más duros** (28-11-2026, a petición): todos los jefes (los de las grietas, que son también
     los del mapa) se dibujan **la mitad más grandes** (`BOSS_SIZE` = 1,5, en `js/game.js`): Kurama, de 97 px del juego
     de alto a ~145, casi 3 veces el jugador; los demás, de ~100 (Laboon) a ~160 (Kokuō). Se escala al dibujar
@@ -1487,6 +1489,11 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       a la izquierda salen también de las de la derecha reflejadas. Se dejaron como vienen: el ataque de Lucifero y de
       Zagred en las diagonales de arriba se pone de lado al golpear (hacia su lado, que es adonde ataca).
     - Su novedad en el menú lleva `assets/bosses/lucifero-icono.png` (Lucifero quieto de frente).
+    - **Prueba**: `?grieta=blackclover` en la dirección (14-12-2026, Sergio: «dame una prueba en la que estén los siete
+      personajes nuevos»): una partida normal en la que cada grieta trae al siguiente de los siete, en el orden en que
+      los mandó (Adramelech, Demonios Gemelos, Lilith, Lucifero, Megicula, Naamah y Zagred); la primera se abre sola al
+      empezar y cada una a los pocos segundos de salir de la anterior. Vale cualquier lista de ids,
+      `?grieta=lilith,naamah,gemelos` (ver el final de `js/jefes-grieta.js`).
   - El jefe provisional, el **Campeón del Coliseo** (un gladiador espectral dibujado por código con el color de su
     grieta), se quitó al llegar Kurama.
   - Misiones: «Derrota a <jefe> en una grieta dimensional» (`riftBoss`); las de antes, «Vence a <jefe> en <grieta>»

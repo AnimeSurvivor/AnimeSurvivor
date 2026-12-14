@@ -54,9 +54,17 @@
       //    dura s; hace daño al tocarlo (radio r). Como mucho max a la vez
       remolino: { aviso: 0.55, dura: 5, r: 22, vel: 48, giro: 1.4, max: 2, dmg: 0.7, cd: 8 },
       // 8. Anillos de energía: n anillos que salen del jefe, uno cada `cada` s, y crecen hasta alcance (grosor). Cada uno
-      //    con un hueco de `hueco` rad por donde pasar (0: sin hueco); con arco > 0, en vez de anillos enteros, arcos de
-      //    ese ancho dirigidos hacia ti
-      anillos: { aviso: 0.45, n: 2, cada: 0.45, vel: 125, alcance: 330, grosor: 9, hueco: 0.75, arco: 0, dmg: 0.9, cd: 5 },
+      //    con un hueco de `hueco` rad por donde pasar (0: sin hueco), a un lado de donde estás, `lado` rad (entre uno y
+      //    otro, al azar), un anillo a la izquierda y el siguiente a la derecha; con arco > 0, en vez de anillos enteros,
+      //    arcos de ese ancho dirigidos hacia ti.
+      //    Desde el 14-12-2026 (Sergio: «el ataque en círculo que va avanzando y tiene huecos para esquivar es
+      //    prácticamente imposible esquivarlo: hazlo o más lento o pon una zona más grande para esquivar»), las dos cosas:
+      //    más lentos (vel 80; antes, 125), más separados (cada 1; antes, 0,45) y con el hueco casi el doble de grande
+      //    (1,4, unos 80°; antes, 0,75), con su borde justo al lado de donde estás (lado 0,72-0,82; antes, 0,35-0,8).
+      //    Antes, como cada hueco sale al otro lado que el anterior, había que cruzar de uno al siguiente en menos de
+      //    medio segundo: ni moviéndose perfecto se esquivaban (de 4 anillos, 3 golpes). Ahora, quieto te dan todos y,
+      //    moviéndote hacia cada hueco, ninguno (si estás muy lejos del jefe, de 4, a veces uno)
+      anillos: { aviso: 0.45, n: 2, cada: 1, vel: 80, alcance: 330, grosor: 9, hueco: 1.4, lado: [0.72, 0.82], arco: 0, dmg: 0.9, cd: 5 },
       // --- (13-12-2026) Solo los usan, de momento, los jefes de la búsqueda de las bolas de dragón (ver
       //     SS.BUSQUEDA.jefes.deSusPatrones, en js/data/bolas.js): los jefes de las grietas siguen con los suyos ---
       // 9. Abanico de rayos: n rayos que salen de él, repartidos en abre rad hacia ti (con su línea de aviso); los corta un muro
