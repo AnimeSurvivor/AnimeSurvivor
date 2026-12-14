@@ -5448,10 +5448,10 @@
         const pu = 0.5 + 0.5 * Math.sin(p.t * 4 + p.x * 0.1), R = W * (0.95 + 0.25 * pu);
         ctx.globalAlpha = 0.3 + 0.3 * pu; ctx.drawImage(coinHalo(), X - R, Y - R, R * 2, R * 2);
       } else if (p.type === 'bolsa') {
-        // (la Bolsa de ShuriKoins: el halo dorado de las monedas, algo más grande)
+        // (la Bolsa de ShuriKoins: el halo dorado de las monedas, más grande que ella para que asome alrededor del saco)
         const bob = Math.round(Math.sin(p.t * 5 + p.x) * 1.5), X = p.x - cx, Y = p.y - cy - 4 + bob;
-        const pu = 0.5 + 0.5 * Math.sin(p.t * 4 + p.x * 0.1), R = ITEM_ART.bolsa.d * (0.95 + 0.25 * pu);
-        ctx.globalAlpha = 0.35 + 0.3 * pu; ctx.drawImage(coinHalo(), X - R, Y - R, R * 2, R * 2);
+        const pu = 0.5 + 0.5 * Math.sin(p.t * 4 + p.x * 0.1), R = ITEM_ART.bolsa.d * (1.5 + 0.3 * pu);
+        ctx.globalAlpha = 0.6 + 0.3 * pu; ctx.drawImage(coinHalo(), X - R, Y - R, R * 2, R * 2); ctx.drawImage(coinHalo(), X - R * 0.75, Y - R * 0.75, R * 1.5, R * 1.5);
       } else if (p.type === 'key') {
         const bob = Math.round(Math.sin(p.t * 5 + p.x) * 1.5), X = p.x - cx, Y = p.y - cy - 6 + bob;
         const pu = 0.5 + 0.5 * Math.sin(p.t * 4), R = KEY_ART[p.k] ? KEY_ART[p.k].d * (1.15 + 0.3 * pu) : 22;
