@@ -577,6 +577,11 @@
   // el 14-12-2026, Sergio: «los enemigos de grieta harán más daño»; antes, el mismo). Solo los de las grietas: los del
   // mapa y los de la búsqueda de las bolas de dragón pegan lo de siempre
   const RIFT_BOSS_HP = 2.1, RIFT_BOSS_DMG = 1.5;
+  // Y su vida, además, según cuántas grietas llevas en la partida (14-12-2026, Sergio: «súbele un x5 de vida a los bosses
+  // y que conforme vayan habiendo más grietas, en la segunda un x6, en la tercera un x8 y en la cuarta un x10, y ya se
+  // queda en x10 en todas las demás»): la 1.ª ×5, la 2.ª ×6, la 3.ª ×8 y desde la 4.ª ×10 (stats.riftsEntered: las
+  // grietas en las que has entrado, contada la de ahora). Solo los de las grietas
+  const RIFT_BOSS_VIDA = [5, 6, 8, 10];
   // Escala de vida de los jefes (los de las grietas y los del mapa) con el minuto: a × minuto + b × minuto² (al menos 0,1):
   // ×0,16 al minuto 2, ×0,55 al 5, ×1,6 al 10, ×5,2 al 20 (Kurama, 1200, en una grieta: 400, 1390, 4030 y 13.100 de
   // vida). Crece como el daño del personaje: la primera grieta (con la técnica inicial sola) dura ~30 s, y las de mitad
@@ -2879,9 +2884,10 @@
     // (extra: uno de los jefes de más, jefesX, que no ocupa this.boss ni su barra: los de la búsqueda de las bolas)
     spawnBoss(id, x, y, riftBoss, extra) {
       // vida con la escala de los jefes (BOSS_CURVE) y daño con la de los enemigos (foeDmgMul): los de las grietas,
-      // RIFT_BOSS_HP de su vida y RIFT_BOSS_DMG de su daño; los del mapa, MAP_BOSS.hp
+      // RIFT_BOSS_HP de su vida (× RIFT_BOSS_VIDA, según el número de grieta) y RIFT_BOSS_DMG de su daño; los del mapa, MAP_BOSS.hp
       const B = SS.BOSSES[id], min = this.escMin();
-      const hp = B.hp * (riftBoss ? RIFT_BOSS_HP : MAP_BOSS.hp) * Math.max(0.1, BOSS_CURVE[0] * min + BOSS_CURVE[1] * min * min);
+      const nG = RIFT_BOSS_VIDA[Math.min(RIFT_BOSS_VIDA.length, Math.max(1, this.stats.riftsEntered)) - 1];
+      const hp = B.hp * (riftBoss ? RIFT_BOSS_HP * nG : MAP_BOSS.hp) * Math.max(0.1, BOSS_CURVE[0] * min + BOSS_CURVE[1] * min * min);
       const Z = BOSS_SIZE, e = {
         boss: true, id, B, x, y, r: (B.r || 18) * Z, body: (B.body || 28) * Z, top: (B.top || 76) * Z, mouth: (B.mouth || 28) * Z,
         hp, hpMax: hp, spd: B.spd, dmg: B.dmg * BOSS_DMG * (riftBoss ? RIFT_BOSS_DMG : 1) * this.foeDmgMul(min), face: -1, look: 4, an: 'idle', at: 0, act: null, flash: 0,
@@ -5715,6 +5721,10 @@
   // Una carta de las conseguidas en la partida (Game.mejorasPartida), por su clave: { icon, name }. j:<id> una técnica,
   // p:<id> una pasiva, ramen y bolsa (y t:<id>, una mejora del Entrenamiento que no es pasiva; ya no se usa). null si ya
   // no existe
+  // Y de qué apartado es (14-12-2026, Sergio: «los ataques no deben salir en el apartado de habilidades pasivas sino en
+  // el de activas»): 'act' las técnicas de ataque; 'pas' todo lo demás (las pasivas, las técnicas pasivas, el ramen y la
+  // bolsa)
+  SS.mejoraAct = (k) => { const [t, id] = k.split(':'); return t === 'j' && !!SS.JUTSU[id] && !SS.JUTSU[id].pasiva; };
   SS.mejoraInfo = (k) => {
     const [t, id] = k.split(':'), J = t === 'j' && SS.JUTSU[id], Pa = t === 'p' && SS.PASSIVES[id], T = t === 't' && SS.TRAINING.find((x) => x.id === id);
     return J ? { icon: 'j_' + id, name: J.name } : Pa ? { icon: 'p_' + id, name: Pa.name } : T ? { icon: T.icon, name: T.name } : k === 'ramen' ? { icon: 'ramen', name: 'Ramen Ichiraku' } : k === 'bolsa' ? { icon: 'i_bolsa', name: 'Bolsa de ShuriKoins' } : null;
