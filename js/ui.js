@@ -613,6 +613,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { img: 'assets/bosses/lucifero-icono.png', t: '¡7 jefes nuevos de Black Clover!', p: 'Siete diablos de Black Clover llegan a las grietas dimensionales, a los jefes del mapa y a la búsqueda de las bolas de dragón, en pixel art animado en las 8 direcciones: Lucifero, el rey supremo del Inframundo; Adramelech, uno de los tres reyes del Inframundo; Megicula, la diablesa de las maldiciones; Zagred, el diablo que engañó a los elfos; Lilith, la diablesa del hielo; Naamah, la diablesa del fuego, y los Demonios Gemelos, la fusión de las dos. Como los demás jefes de las grietas, tienen sus tipos, luchan en tres fases con sus propios ataques y su ataque especial al cambiar de fase, y al derrotarlos ganas una habilidad especial.' },
     { img: 'assets/portraits/kakashi.png', t: '¡60 personajes nuevos!', p: 'Llegan diez personajes más de cada anime: Kakashi, Obito, Kaguya y Might Guy en Naruto; Doflamingo, Akainu, Kizaru y Kuma en One Piece; Freezer, Cell, Bardock y los androides en Dragon Ball; Kashimo, Higuruma y Uraume en Jujutsu Kaisen; Licht, Nozel y Charlotte en Black Clover; Uvogin, Morel y Machi en Hunter x Hunter, y muchos más. Ya son 180, treinta por colección, cada uno con sus tipos, su habilidad pasiva, su voluntad innata, su Prueba de Dominio y sus pergaminos. Búscalos en las cajas de la Tienda.' },
     { ic: 'i_objeto', t: 'Habilidades especiales: de las grietas', p: 'Las habilidades especiales salen ahora sobre todo de las grietas: al ganar una, siempre te llevas la de su jefe. Los jefes del mapa la sueltan solo un 5 % de las veces y los cofres malditos un 10 % (antes, un 30 %), y los cofres normales ya no sueltan ninguna.' },
     { ic: 'i_lock', t: 'Candado en Difícil y Pesadilla', p: 'Difícil y Pesadilla llevan ahora candado. Para desbloquear Difícil, llega al minuto 30 en una partida en Normal; para Pesadilla, llega al minuto 30 en una partida en Difícil. Si ya lo habías conseguido en una partida que sigue en Récords, ya la tienes abierta.' },
@@ -4563,8 +4564,10 @@
   // con el título «Habilidades pasivas» y solo lo de la partida, sin lo de antes): L, la lista de G.mejorasPartida
   // (js/game.js, ya ordenada), cada una en su recuadro (.jchip.mj) con su icono, su nombre y cuántas veces, «×N». Igual
   // en la pausa y en los resultados
-  function mejorasHtml(L) {
-    return (L || []).map((x) => { const I = SS.mejoraInfo(x.k); return I ? `<div class="jchip mj">${ic(I.icon)}<span>${I.name}</span><b class="mj-n">×${x.n}</b></div>` : ''; }).join('');
+  // (act: solo las técnicas de ataque, «Habilidades activas»; false, todo lo demás, «Habilidades pasivas»: SS.mejoraAct.
+  // 14-12-2026, Sergio: «los ataques no deben salir en el apartado de habilidades pasivas sino en el de activas»)
+  function mejorasHtml(L, act) {
+    return (L || []).filter((x) => SS.mejoraAct(x.k) === !!act).map((x) => { const I = SS.mejoraInfo(x.k); return I ? `<div class="jchip mj">${ic(I.icon)}<span>${I.name}</span><b class="mj-n">×${x.n}</b></div>` : ''; }).join('');
   }
   // la pestaña «Partida» de la pausa: tus habilidades activas, pasivas y la especial (y desde el 09-12-2026, al final, la
   // habilidad pasiva del personaje: SS.PASIVAS)
@@ -4573,14 +4576,21 @@
     const sps = G.spIds(); // (sus habilidades especiales: con el Segundo y el Tercer objeto, 10-12-2026, hasta tres)
     // (con el tipo de cada técnica: tabla de tipos; la tabla entera, en su pestaña. Y su categoría, Física o Mágica,
     // desde el 11-12-2026; las técnicas pasivas, aparte, debajo, aunque ocupen un hueco de la build como ellas)
-    const act = P.attacks.filter((a) => !SS.JUTSU[a.id].pasiva), tpas = P.attacks.filter((a) => SS.JUTSU[a.id].pasiva);
+    // (Desde el 14-12-2026, todas las que tienes, P.owned: primero las que usas ahora y detrás, más apagadas (.off), las
+    // que no (fuera del Nexo o en la reserva). Hasta entonces, solo las que usabas: las demás conseguidas al subir de
+    // nivel salían en «Habilidades pasivas», y a petición, «los ataques no deben salir en el apartado de habilidades
+    // pasivas sino en el de activas»)
+    const usa = (a) => P.attacks.includes(a), orden = (L) => L.filter(usa).concat(L.filter((a) => !usa(a))), mias = P.owned || P.attacks;
+    const act = orden(mias.filter((a) => !SS.JUTSU[a.id].pasiva)), tpas = orden(mias.filter((a) => SS.JUTSU[a.id].pasiva));
     // (y debajo de las estadísticas, lo conseguido en la partida al subir de nivel: mejorasHtml, 14-12-2026. Desde esa
     // noche, a petición, con el título «Habilidades pasivas», y el apartado de antes con ese nombre, que enseñaba el nivel
     // de cada pasiva con lo del Entrenamiento, quitado: «este apartado quítalo y el de mejoras de la partida cámbiale el
     // nombre por habilidades pasivas, y que no salga nada que se tenga de antes de la partida»)
-    const mej = mejorasHtml(G.mejorasPartida());
-    return `<div class="pz-sum">${pauseStatsHtml(G)}<div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${mej || '<span class="muted">Sube de nivel para elegir tu primera mejora</span>'}</div><div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${act.map((a) => `<div class="jchip">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}${tiposHtml(jTipos(SS.JUTSU[a.id]), 'xs')}${catHtml(jCat(SS.JUTSU[a.id]), 'xs')}</div>`).join('') || '<span class="muted">Ninguna</span>'}</div>
-      ${tpas.length ? `<div class="pz-kind k-tpas">Técnicas pasivas</div><div class="jlist">${tpas.map((a) => { const J = SS.JUTSU[a.id], T = J.pasiva; return `<div class="jchip pz-tpas" style="--cat:${J.color}">${ic('j_' + a.id)}<span>${J.name + ' Nv ' + a.lvl}</span><small>${T.fmt(T.at(a.lvl))} · x${a.stk || 0}</small></div>`; }).join('')}</div>` : ''}
+    // (Las técnicas, desde el 14-12-2026, a petición, ya no van ahí: las de ataque están en «Habilidades activas», con su
+    // nivel, y las pasivas, en «Técnicas pasivas». En ese, las pasivas, el ramen y la bolsa)
+    const ML = G.mejorasPartida(), mej = mejorasHtml(ML.filter((x) => !x.k.startsWith('j:')));
+    return `<div class="pz-sum">${pauseStatsHtml(G)}<div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${mej || `<span class="muted">${ML.length ? 'Ninguna' : 'Sube de nivel para elegir tu primera mejora'}</span>`}</div><div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${act.map((a) => `<div class="jchip${usa(a) ? '' : ' off'}">${ic('j_' + a.id)}${SS.JUTSU[a.id].name + ' Nv ' + a.lvl}${tiposHtml(jTipos(SS.JUTSU[a.id]), 'xs')}${catHtml(jCat(SS.JUTSU[a.id]), 'xs')}</div>`).join('') || '<span class="muted">Ninguna</span>'}</div>
+      ${tpas.length ? `<div class="pz-kind k-tpas">Técnicas pasivas</div><div class="jlist">${tpas.map((a) => { const J = SS.JUTSU[a.id], T = J.pasiva; return `<div class="jchip pz-tpas${usa(a) ? '' : ' off'}" style="--cat:${J.color}">${ic('j_' + a.id)}<span>${J.name + ' Nv ' + a.lvl}</span><small>${T.fmt(T.at(a.lvl))} · x${a.stk || 0}</small></div>`; }).join('')}</div>` : ''}
       <div class="pz-kind k-spec">${sps.length > 1 ? 'Habilidades especiales' : 'Habilidad especial'}</div><div class="jlist">${sps.map((k) => `<div class="jchip pz-spec" data-tobj="${k}" tabindex="0">${ic('s_' + k)}${SS.SPECIALS[k].name}</div>`).join('') || '<span class="muted">Gana una grieta para conseguir una (a veces también la sueltan los jefes del mapa y los cofres malditos)</span>'}</div>
       ${pv ? `<div class="pz-kind k-own">Pasiva del personaje</div><div class="jlist"><div class="jchip pz-pas"><b>${pv.name}</b><span>${pasDesc(pv.desc)}</span></div></div>` : ''}
       ${wv ? `<div class="pz-kind k-own">Voluntad</div><div class="jlist"><div class="jchip pz-pas pz-will"><div class="cw-name"><b>${wv.name}</b></div><div class="cw-mods">${willModsHtml(wv)}</div></div></div>` : ''}</div>`;
@@ -4616,15 +4626,16 @@
     const DN = rec.difNueva && SS.difOf(rec.difNueva), difNHtml = DN ? `<div class="res-reto ok res-difok">${ic('i_lock')}<span>¡Has desbloqueado la dificultad ${DN.name}!</span></div>` : '';
     const RD = res.desafio, retoHtml = RD ? `<div class="res-reto${RD.meta ? ' ok' : ''}">${ic('i_reto')}<span>${RD.premio ? '¡Desafío semanal superado!' : RD.meta ? 'Desafío semanal superado (el premio de esta semana ya era tuyo)' : 'Desafío semanal: no has llegado a la meta (' + clock(SS.DESAFIO.meta) + ')'}</span>${RD.premio ? Object.keys(SS.DESAFIO.premio).map((k) => `<b class="pill res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${SS.DESAFIO.premio[k]}</b>`).join('') : ''}</div>` : '';
     const best = Object.entries(res.stats.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 4);
-    // (lo conseguido en la partida al subir de nivel, «Habilidades pasivas», bajo los números: mejorasHtml, 14-12-2026)
-    const resMej = mejorasHtml(res.mejoras);
+    // (lo conseguido en la partida al subir de nivel, «Habilidades pasivas», bajo los números: mejorasHtml, 14-12-2026; esa
+    // misma noche, a petición, las técnicas de ataque aparte, en «Habilidades activas»)
+    const resPas = mejorasHtml(res.mejoras), resAct = mejorasHtml(res.mejoras, true);
     const nm = (k) => (SS.JUTSU[k] ? SS.JUTSU[k].name : k === 'bomba' ? 'Sello explosivo gigante' : k === 'nero' ? 'Ayuda de Nero' : k === 'bunshin' ? 'Kage Bunshin' : k === 'amaterasu' ? 'Amaterasu' : k === 'godspeed' ? 'Godspeed' : k === 'potclean' ? 'Potclean' : k === 'rika' ? 'Rika' : k === 'sylph' ? 'Sylph' : k === 'zeus' ? 'Zeus' : k === 'enma' ? 'Enma' : k);
     const m = modal(`<div class="panel mbox"><h2 style="color:${res.win ? '#ffd84a' : '#ff8a8a'}">${res.win ? '¡Has aguantado hasta el final!' : 'Has caído en combate'}</h2><div class="muted">${SS.CHARS[res.charId].short} · Has sobrevivido ${clock(res.time)}${difTag}</div>${retoHtml}${difNHtml}
       <div class="res-time ${rec.record ? 'rec' : ''}"><b>${clock(res.time)}</b><span>${rec.record ? '¡Nuevo récord de tiempo!' + (rec.prev ? ' Antes: ' + clock(rec.prev) : '') : 'Récord: ' + clock(rec.best)}</span></div>
       ${res.bolas ? resBolasHtml(res.bolas) : ''}
       ${res.stats.finalDmg !== undefined ? `<div class="res-fin"><b>${fmt(res.stats.finalDmg)}</b>de daño a ${SS.FINAL_BOSS.name} mientras sobrevivías</div>` : ''}
       <div class="res-stats"><div><b>${fmt(res.kills)}</b>Enemigos</div><div><b>${res.lvl}</b>Nivel</div><div><b>${res.stats.bossKills.length}</b>Jefes</div><div><b>${res.stats.riftWins.length}</b>Grietas</div><div><b>${res.stats.ramen}</b>Ramen</div></div>
-      ${resMej ? `<div class="res-mej"><div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${resMej}</div></div>` : ''}
+      ${resPas || resAct ? `<div class="res-mej">${resPas ? `<div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${resPas}</div>` : ''}${resAct ? `<div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${resAct}</div>` : ''}</div>` : ''}
       <div class="row" style="justify-content:center;gap:24px"><div class="pill t24">${ic('ryo')} +${fmt(res.ryo)}</div>${Object.keys(res.keys || {}).filter((k) => res.keys[k] > 0 && SS.KEY[k]).map((k) => `<div class="pill t24 res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${res.keys[k]}</div>`).join('')}</div>
       <div class="muted t12" style="margin-top:6px">Botín ${fmt(res.ryoParts.botin)} · Tiempo ${fmt(res.ryoParts.tiempo)} · Bajas ${fmt(res.ryoParts.bajas)}${res.ryoParts.victoria ? '<span> · Llegar al final ' + fmt(res.ryoParts.victoria) + '</span>' : ''}${res.ryoParts.fortuna ? '<span> · Codicia de Nami ' + fmt(res.ryoParts.fortuna) + '</span>' : ''}${res.ryoParts.pasiva ? '<span> · <span>' + res.ryoParts.pasivaName + '</span> ' + fmt(res.ryoParts.pasiva) + '</span>' : ''}${res.ryoParts.dificultad ? '<span> · <span>' + RF.name + '</span> ' + fmt(res.ryoParts.dificultad) + '</span>' : ''}</div>
       ${maeHtml}${domHtml}

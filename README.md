@@ -556,7 +556,10 @@ daño depende de ellos. Todo está en `js/data/tipos.js` (se carga después de l
   **los eligió Claude** según cada bestia: Kurama Fuego / Oscuro, Shukaku Tierra, Matatabi Fuego / Fantasmal, Isobu Agua,
   Son Gokū Fuego / Tierra, Kokuō Agua / Fuego, Saiken Natural / Agua, Chōmei Viento / Natural, Gyūki Agua / Normal, Jūbi
   Oscuro / Natural; Laboon, Momoo, Megalo y Mottled Agua, Señor de la Costa y Wadatsumi Agua / Normal, Zunesha Tierra /
-  Natural, Devorador de Islas Agua / Oscuro, Birdy Viento y Pulpo Globo Viento / Agua.
+  Natural, Devorador de Islas Agua / Oscuro, Birdy Viento y Pulpo Globo Viento / Agua. Los diablos de Black Clover
+  (14-12-2026): Lucifero Oscuro / Normal (gravedad y fuerza bruta), Adramelech Oscuro / Eléctrico (su ataque suelta
+  rayos), Megicula Fantasmal / Oscuro (maldiciones), Zagred Psíquico / Oscuro (magia de palabras), Lilith Agua / Oscuro
+  (hielo), Naamah Fuego / Oscuro y los Demonios Gemelos Fuego / Agua.
 - **Cómo se ve**:
   - **Números de daño** (`TIPO_NUM` en `js/game.js`): a un enemigo, **naranjas y grandes** si el golpe es eficaz,
     **amarillos y grandes** si es crítico (manda sobre los demás), **blancos** si es normal y **morado oscuro grisáceo**
@@ -1186,7 +1189,14 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     minuto²) × 2,1 en las grietas y × 0,8 en el mapa (Kurama, 1.200, en una grieta: ~400 al minuto 2, ~1.400 al 5,
     ~4.000 al 10, ~13.100 al 20). Crece como el daño del personaje: la primera grieta, con la técnica inicial sola, dura ~25-30 s,
     y las de mitad de partida 10-35 s según se pelee; hacia el final caen enseguida. Su daño, × 0,8 (`BOSS_DMG`) y con
-    la escala de los enemigos (más alta desde el 10-12-2026: ver **Más daño de los enemigos**). Experiencia de los de las grietas: 60 + 14 × minuto.
+    la escala de los enemigos (más alta desde el 10-12-2026: ver **Más daño de los enemigos**); los de las grietas,
+    además, según cuántas grietas llevas en la partida (`RIFT_BOSS_DMG`, 14-12-2026, Sergio: «sube el daño un x2 en la
+    primera, un x4 en la segunda y un x6 en la tercera de los bosses en grieta»): la 1.ª × 2, la 2.ª × 4 y desde la 3.ª
+    × 6 (un rato antes esa noche, × 1,5 en todas; los del mapa y los de la búsqueda de las bolas de dragón, igual que antes). Y la vida de los de las grietas, además, según cuántas grietas llevas en
+    la partida (`RIFT_BOSS_VIDA`, 14-12-2026, Sergio): la 1.ª × 5, la 2.ª × 6, la 3.ª × 8 y desde la 4.ª × 10. Los del mapa, igual, según el que es en la partida (`MAP_BOSS.vida` y
+    `MAP_BOSS.dano`, 14-12-2026, Sergio: «los jefes del mapa que vayan aumentando gradualmente al igual que los
+    enemigos», y eligió «igual que las grietas»): vida × 5, × 6, × 8 y × 10 desde el 4.º, y daño × 2, × 4 y × 6 desde
+    el 3.º, además de la escala del minuto (los de la búsqueda de las bolas de dragón no cuentan ni cambian). Experiencia de los de las grietas: 60 + 14 × minuto.
   - **Jefes más grandes y más duros** (28-11-2026, a petición): todos los jefes (los de las grietas, que son también
     los del mapa) se dibujan **la mitad más grandes** (`BOSS_SIZE` = 1,5, en `js/game.js`): Kurama, de 97 px del juego
     de alto a ~145, casi 3 veces el jugador; los demás, de ~100 (Laboon) a ~160 (Kokuō). Se escala al dibujar
@@ -1454,6 +1464,41 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       colas de Isobu (de lado) y los tentáculos de Gyūki (en las diagonales de abajo) se encogen un momento al caminar; el
       Señor de la Costa, de lado, flota unos 4 px sobre su sombra; Kokuō, Matatabi y el Señor de la Costa vuelven la
       cabeza hacia la cámara ya tumbados en la derrota de lado.
+  - **Diablos de Black Clover** (14-12-2026, Sergio: «vamos a añadir bosses nuevos y quiero que les pongas todo lo que
+    tienen los bosses anteriores»; exportaciones de PixelLab en `assets/bosses/src/<id>/`): **7 más**, montados como los
+    de antes (quietos, caminando 8, ataque 9 y derrota 9, en las 8 direcciones, `k: 1.5`, `plSheet`), con todo lo que
+    tienen los demás: ficha en `SS.BOSSES`, tipos, combate de tres fases en las grietas (`SS.JEFES_GRIETA.jefes`),
+    patrones como jefes del mapa y de la búsqueda de las bolas de dragón, traducciones y su novedad en el menú. Con
+    ellos, en cada grieta (y en cada jefe del mapa) puede salir cualquiera de los 27.
+    - **Lucifero** (`lucifero`), el Rey Supremo del Inframundo; **Adramelech** (`adramelech`), uno de los Tres Reyes del
+      Inframundo; **Megicula** (`megicula`), la Diablesa de las Maldiciones; **Zagred** (`zagred`), el Diablo que Engañó
+      a los Elfos; **Lilith** (`lilith`), la Diablesa del Hielo; **Naamah** (`naamah`), la Diablesa del Fuego, y los
+      **Demonios Gemelos** (`gemelos`; en la exportación, «Demonios Gemelos (Fusión)»), la fusión de las dos.
+    - **Elegido por Claude** (Sergio solo mandó el arte y los nombres): títulos, colores, vida, velocidad y daño
+      (Lucifero 1.500 / 40 / 14, como el Jūbi; Demonios Gemelos 1.450 / 40 / 14; Adramelech 1.400 / 38 / 13; Megicula
+      1.300 / 36 / 13; Zagred 1.250 / 44 / 13; Lilith 1.100 / 46 / 12 y Naamah 1.100 / 48 / 12), tipos (ver «Tipos de los
+      jefes»), patrones del mapa (`pats`) y ataques de grieta con sus dos especiales (en `js/data/jefes-grieta.js`, cada
+      uno con su porqué).
+    - **Medidas** (px del juego, quietos de frente, alas y cuernos incluidos): Zagred 109, Demonios Gemelos 108, Naamah
+      107, Lilith y Lucifero 105, Megicula 101 y Adramelech 96. Su `r` (18-22), más estrecho que el de las bestias: solo
+      pisan sus pies o su capa. **Golpe** (`hit`): el 6.º casi todos; el 5.º Lucifero y Zagred.
+    - **Hojas**: con `python3 tools/pack-pixellab.py --jefe <id>…` (14-12-2026: el modo de jefes de la herramienta de
+      Python; con él, las hojas de los 20 de antes salen píxel a píxel iguales que las de `pack-characters.ps1`).
+      Revisados fotograma a fotograma: las 8 direcciones de cada animación venían bien. Arreglos (`DIRFIX` y `BORRAR`
+      en la herramienta): la derrota de **Naamah** y de **Zagred** en las diagonales de arriba se giraba de lado a media
+      caída enseñando la cara (sale de la de arriba), y en la de **Adramelech** hacia arriba, del 5.º al 9.º fotograma,
+      PixelLab escribió una línea de letras blancas sin sentido sobre su capa (se borra al empaquetar; la exportación
+      se queda como vino). Los **Demonios Gemelos** son medio de fuego y medio de hielo: al andar, atacar y caer,
+      PixelLab hizo sus tres direcciones de la izquierda reflejando las de la derecha (de lado, alas de hielo en las
+      dos), pero sus imágenes quietas no (de lado a la izquierda, de fuego), así que al pararse cambiaba de alas: quietos
+      a la izquierda salen también de las de la derecha reflejadas. Se dejaron como vienen: el ataque de Lucifero y de
+      Zagred en las diagonales de arriba se pone de lado al golpear (hacia su lado, que es adonde ataca).
+    - Su novedad en el menú lleva `assets/bosses/lucifero-icono.png` (Lucifero quieto de frente).
+    - **Prueba**: `?grieta=blackclover` en la dirección (14-12-2026, Sergio: «dame una prueba en la que estén los siete
+      personajes nuevos»): una partida normal en la que cada grieta trae al siguiente de los siete, en el orden en que
+      los mandó (Adramelech, Demonios Gemelos, Lilith, Lucifero, Megicula, Naamah y Zagred); la primera se abre sola al
+      empezar y cada una a los pocos segundos de salir de la anterior. Vale cualquier lista de ids,
+      `?grieta=lilith,naamah,gemelos` (ver el final de `js/jefes-grieta.js`).
   - El jefe provisional, el **Campeón del Coliseo** (un gladiador espectral dibujado por código con el color de su
     grieta), se quitó al llegar Kurama.
   - Misiones: «Derrota a <jefe> en una grieta dimensional» (`riftBoss`); las de antes, «Vence a <jefe> en <grieta>»

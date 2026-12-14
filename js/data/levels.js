@@ -4,7 +4,7 @@
    configuran en FOE, al principio de js/game.js (los enemigos anteriores están en _retirado/; SS.ENEMIES y
    SS.ENEMY_SKILLS, los esbirros que podía invocar un jefe, vacíos, se quitaron el 02-12-2026). Jefes: los de las
    grietas (SS.BOSSES, con su hoja de animación; en cada grieta sale uno al azar; desde el 28-11-2026, 20: Kurama, los
-   otros nueve bijū y diez bestias de One Piece). El provisional, el Campeón del Coliseo dibujado a mano, se quitó al
+   otros nueve bijū y diez bestias de One Piece; desde el 14-12-2026, 27, con siete diablos de Black Clover). El provisional, el Campeón del Coliseo dibujado a mano, se quitó al
    llegar Kurama.
 
    Jefe (SS.BOSSES[id]): name, title, hp, spd, dmg, pats: ['fan', 'ring', 'dash', 'slam', 'spiral', 'meteor', 'push', 'beam', 'teleport'],
@@ -184,6 +184,56 @@
       hp: 1100, spd: 34, dmg: 12, r: 18, body: 42, top: 94, mouth: 50,
       pats: ['snakes', 'meteor', 'ring', 'teleport'], // tentáculos que te persiguen
       sheet: plSheet(6),
+    },
+    // ---- Diablos de Black Clover (14-12-2026, Sergio: «vamos a añadir bosses nuevos y quiero que les pongas todo lo
+    // que tienen los bosses anteriores»): exportaciones de PixelLab como las de antes (168 px de lienzo, en 8
+    // direcciones; quietos, caminando, ataque y derrota), en assets/bosses/src/<id>/, empaquetadas con
+    // tools/pack-pixellab.py --jefe. Humanoides con alas: de 96 (Adramelech) a 109 px del juego de alto (alas y cuernos
+    // incluidos); su r, más estrecho que el de las bestias (solo pisan sus pies o su capa). Vida, velocidad y daño
+    // elegidos por Claude: Lucifero, el rey del Inframundo, como el Jūbi (el más fuerte); las diablesas sueltas, ágiles
+    // y con menos vida. Sus tipos, en SS.BOSS_TIPOS (js/data/tipos.js); su combate en las grietas, en
+    // js/data/jefes-grieta.js ----
+    adramelech: {
+      name: 'Adramelech', title: 'Uno de los Tres Reyes del Inframundo' + WIN, rift: true, color: '#8a7cff',
+      hp: 1400, spd: 38, dmg: 13, r: 20, body: 44, top: 100, mouth: 56,
+      pats: ['teleport', 'fan', 'spiral', 'beam', 'slam'], // aparece a tu lado y lanza rayos oscuros
+      sheet: plSheet(5),
+    },
+    gemelos: {
+      name: 'Demonios Gemelos', title: 'La Fusión de Lilith y Naamah' + WIN, rift: true, color: '#ff8a4a',
+      hp: 1450, spd: 40, dmg: 14, r: 22, body: 50, top: 111, mouth: 64,
+      pats: ['fan', 'spiral', 'ring', 'meteor', 'beam', 'dash'], // fuego y hielo por todas partes
+      sheet: plSheet(5),
+    },
+    lilith: {
+      name: 'Lilith', title: 'La Diablesa del Hielo' + WIN, rift: true, color: '#8fd8ff',
+      hp: 1100, spd: 46, dmg: 12, r: 18, body: 48, top: 108, mouth: 62,
+      pats: ['fan', 'ring', 'slam', 'spiral', 'push'], // carámbanos y ventisca
+      sheet: plSheet(5),
+    },
+    lucifero: {
+      name: 'Lucifero', title: 'El Rey Supremo del Inframundo' + WIN, rift: true, color: '#b48cff',
+      hp: 1500, spd: 40, dmg: 14, r: 20, body: 50, top: 108, mouth: 64,
+      pats: ['slam', 'push', 'meteor', 'ring', 'dash', 'beam'], // gravedad: te aplasta, te empuja y hace caer rocas
+      sheet: plSheet(4),
+    },
+    megicula: {
+      name: 'Megicula', title: 'La Diablesa de las Maldiciones' + WIN, rift: true, color: '#c86ae0',
+      hp: 1300, spd: 36, dmg: 13, r: 22, body: 44, top: 104, mouth: 60,
+      pats: ['snakes', 'teleport', 'ring', 'spiral', 'slam'], // maldiciones que te persiguen
+      sheet: plSheet(5),
+    },
+    naamah: {
+      name: 'Naamah', title: 'La Diablesa del Fuego' + WIN, rift: true, color: '#ff5a7a',
+      hp: 1100, spd: 48, dmg: 12, r: 18, body: 50, top: 110, mouth: 64,
+      pats: ['fan', 'meteor', 'dash', 'spiral', 'beam'], // llamaradas y lluvia de fuego
+      sheet: plSheet(5),
+    },
+    zagred: {
+      name: 'Zagred', title: 'El Diablo que Engañó a los Elfos' + WIN, rift: true, color: '#9aa8d8',
+      hp: 1250, spd: 44, dmg: 13, r: 18, body: 50, top: 112, mouth: 64,
+      pats: ['beam', 'teleport', 'snakes', 'fan', 'slam'], // sus palabras se hacen realidad: rayos y conjuros que persiguen
+      sheet: plSheet(4),
     },
   };
   // Los jefes que pueden salir en las grietas: los de rift con hoja de animación

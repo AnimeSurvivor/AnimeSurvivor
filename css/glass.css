@@ -1764,13 +1764,15 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 /* Lo conseguido en la partida al subir de nivel, «Habilidades pasivas» (14-12-2026; js/ui.js → mejorasHtml): las cartas
    elegidas, «icono Nombre ×N», cada una en su recuadro pequeño (.jchip.mj, como los del daño de los resultados), en
    filas centradas, con el «×N» dorado. En la pausa (pestaña Partida, bajo las estadísticas) y en los resultados, bajo
-   los números (.res-mej: hasta cuatro filas; si son más, se desplaza) */
+   los números (.res-mej: hasta cuatro filas; si son más, se desplaza). Desde esa noche, en los resultados, en dos
+   apartados, «Habilidades pasivas» y «Habilidades activas» (las técnicas de ataque), de hasta tres filas cada uno */
 .jchip.mj { gap: 5px; padding: 2px 10px 2px 4px; font-size: 12px; }
 .jchip.mj img { width: 20px; height: 20px; flex: none; }
 .mj-n { color: #ffd24a; font-weight: 900; }
 .res-mej { margin: -4px 0 12px; }
 .res-mej .pz-kind { margin: 0 0 6px; }
-.res-mej .jlist { justify-content: center; gap: 6px; max-height: 136px; overflow-y: auto; overscroll-behavior: contain; padding: 2px 0; scrollbar-color: rgba(255,244,232,.22) transparent; }
+.res-mej .jlist + .pz-kind { margin-top: 8px; }
+.res-mej .jlist { justify-content: center; gap: 6px; max-height: 100px; overflow-y: auto; overscroll-behavior: contain; padding: 2px 0; scrollbar-color: rgba(255,244,232,.22) transparent; }
 .rm-new { display: inline-flex; align-items: center; gap: 6px; font-weight: 900; color: #ffe27a; }
 .rm-new img { width: 20px; height: 20px; image-rendering: pixelated; }
 /* en la partida, encima del reloj */
@@ -1865,6 +1867,8 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .cd-stats > .st-atk:not(.w-up):not(.w-dn) b { color: #ff9a7a; } .cd-stats > .st-matk:not(.w-up):not(.w-dn) b { color: #c8a8ff; }
 .cd-esp { font-family: inherit; } .cd-esp small { font-weight: 800; color: var(--tan); } .cd-esp b { font-weight: 900; color: var(--cream, #fff); }
 .jchip.pz-tpas { border-color: color-mix(in srgb, var(--cat) 55%, transparent); }
+/* (en la pausa, las técnicas que tienes pero no usas ahora: fuera del Nexo o en la reserva; 14-12-2026) */
+.pz-sum .jchip.off { opacity: .5; }
 /* ---------- Voluntades 2.0 (11-12-2026): innata, adquirida y activa; las 43 en grupos ---------- */
 /* en la ficha: su innata y su adquirida, una al lado de la otra; la activa, encendida; la otra se activa gratis */
 .cw-tag.adq { color: #fff; background: rgba(150,80,255,.45); border-color: rgba(214,186,255,.5); }

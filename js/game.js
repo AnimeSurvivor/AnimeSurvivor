@@ -570,11 +570,24 @@
   // grietas, con su hoja), si no queda otro vivo. Se pueden derrotar, dan experiencia y botín, pero NO habilidad especial
   // (solo los de las grietas). Su vida: hp × la de su ficha × la escala de vida de los jefes en ese minuto (bossHpMul);
   // menos que los de las grietas, porque se pelea con los demás enemigos alrededor
-  // (vida de los del mapa: 0,8 desde el 28-11-2026; antes, 0,7)
-  const MAP_BOSS = { every: 180, hp: 0.8 };
+  // (vida de los del mapa: 0,8 desde el 28-11-2026; antes, 0,7).
+  // Y cada uno más fuerte que el anterior (14-12-2026, Sergio: «los jefes del mapa que vayan aumentando gradualmente al
+  // igual que los enemigos»; como los de las grietas, RIFT_BOSS_VIDA y RIFT_BOSS_DMG): vida, × vida[n] y daño, × dano[n]
+  // según el que es en la partida (el 1.º, el 2.º…; desde el último de la lista, se queda en ese). Además de la escala del
+  // minuto, que ya tenían, como los enemigos
+  const MAP_BOSS = { every: 180, hp: 0.8, vida: [5, 6, 8, 10], dano: [2, 4, 6] };
   // Vida de los jefes de las grietas: hp × la de su ficha × la escala de los jefes (BOSS_CURVE) en el minuto en que se entra
-  // (2,1 desde el 28-11-2026, algo más difíciles; antes, 1,8)
-  const RIFT_BOSS_HP = 2.1;
+  // (2,1 desde el 28-11-2026, algo más difíciles; antes, 1,8).
+  // Su daño, RIFT_BOSS_DMG veces el de los del mapa, según cuántas grietas llevas en la partida (14-12-2026, Sergio:
+  // «sube el daño un x2 en la primera, un x4 en la segunda y un x6 en la tercera de los bosses en grieta»): la 1.ª ×2,
+  // la 2.ª ×4 y desde la 3.ª ×6 (esa misma noche, un rato antes, ×1,5 en todas; hasta entonces, el mismo que los del
+  // mapa). Solo los de las grietas: los del mapa y los de la búsqueda de las bolas de dragón pegan lo de siempre
+  const RIFT_BOSS_HP = 2.1, RIFT_BOSS_DMG = [2, 4, 6];
+  // Y su vida, además, según cuántas grietas llevas en la partida (14-12-2026, Sergio: «súbele un x5 de vida a los bosses
+  // y que conforme vayan habiendo más grietas, en la segunda un x6, en la tercera un x8 y en la cuarta un x10, y ya se
+  // queda en x10 en todas las demás»): la 1.ª ×5, la 2.ª ×6, la 3.ª ×8 y desde la 4.ª ×10 (stats.riftsEntered: las
+  // grietas en las que has entrado, contada la de ahora). Solo los de las grietas
+  const RIFT_BOSS_VIDA = [5, 6, 8, 10];
   // Escala de vida de los jefes (los de las grietas y los del mapa) con el minuto: a × minuto + b × minuto² (al menos 0,1):
   // ×0,16 al minuto 2, ×0,55 al 5, ×1,6 al 10, ×5,2 al 20 (Kurama, 1200, en una grieta: 400, 1390, 4030 y 13.100 de
   // vida). Crece como el daño del personaje: la primera grieta (con la técnica inicial sola) dura ~30 s, y las de mitad
@@ -848,6 +861,7 @@
       // (riftT: lo que falta para la siguiente grieta; la cuenta empieza a los 2 s de respiro del principio, ver updateTime)
       this.spawnAcc = 0; this.mark = 0; this.riftT = riftGap() - 2;
       this.waveMark = 0; this.surgeT = 0; this.mapBossMark = 0; // oleadas (WAVES) y jefes del mapa (MAP_BOSS) ya salidos
+      this.mapBossN = 0; // (los jefes del mapa que han salido: cada uno, más fuerte, MAP_BOSS.vida y .dano)
       this.waveDirs = []; this.waveWarnT = 0; // por dónde viene la última horda (WAVES; su flecha en el borde, drawWaveWarn)
       // el primer jefe del mapa ya elegido, para que su hoja se vaya descargando (28-11-2026: antes se pedían al empezar
       // las de todos los jefes; con 20, unos 70 MB)
@@ -2877,12 +2891,17 @@
     // (extra: uno de los jefes de más, jefesX, que no ocupa this.boss ni su barra: los de la búsqueda de las bolas)
     spawnBoss(id, x, y, riftBoss, extra) {
       // vida con la escala de los jefes (BOSS_CURVE) y daño con la de los enemigos (foeDmgMul): los de las grietas,
-      // RIFT_BOSS_HP de su vida; los del mapa, MAP_BOSS.hp
+      // RIFT_BOSS_HP de su vida (× RIFT_BOSS_VIDA) y RIFT_BOSS_DMG de su daño, según el número de grieta (nGr: la que es en
+      // la partida, contada esta); los del mapa, MAP_BOSS.hp, y × MAP_BOSS.vida y .dano según el que es (mapBossN). Los de
+      // la búsqueda de las bolas (extra), sin nada de esto: tienen lo suyo (js/bolas.js)
       const B = SS.BOSSES[id], min = this.escMin();
-      const hp = B.hp * (riftBoss ? RIFT_BOSS_HP : MAP_BOSS.hp) * Math.max(0.1, BOSS_CURVE[0] * min + BOSS_CURVE[1] * min * min);
+      if (!riftBoss && !extra) this.mapBossN = (this.mapBossN || 0) + 1;
+      const n = Math.max(1, riftBoss ? this.stats.riftsEntered : this.mapBossN || 1), deN = (L) => (extra ? 1 : L[Math.min(L.length, n) - 1]);
+      const vidaX = riftBoss ? RIFT_BOSS_HP * deN(RIFT_BOSS_VIDA) : MAP_BOSS.hp * deN(MAP_BOSS.vida), danoX = deN(riftBoss ? RIFT_BOSS_DMG : MAP_BOSS.dano);
+      const hp = B.hp * vidaX * Math.max(0.1, BOSS_CURVE[0] * min + BOSS_CURVE[1] * min * min);
       const Z = BOSS_SIZE, e = {
         boss: true, id, B, x, y, r: (B.r || 18) * Z, body: (B.body || 28) * Z, top: (B.top || 76) * Z, mouth: (B.mouth || 28) * Z,
-        hp, hpMax: hp, spd: B.spd, dmg: B.dmg * BOSS_DMG * this.foeDmgMul(min), face: -1, look: 4, an: 'idle', at: 0, act: null, flash: 0,
+        hp, hpMax: hp, spd: B.spd, dmg: B.dmg * BOSS_DMG * danoX * this.foeDmgMul(min), face: -1, look: 4, an: 'idle', at: 0, act: null, flash: 0,
         set: SS.Anim.get('boss:' + id), pt: 2.2, phase: 1, pat: null, patT: 0, dead: false, deadT: 0, deadDur: 0, hitCd: new Map(), rift: riftBoss,
         tipos: B.tipos || [], // sus tipos (tabla de tipos; SS.BOSS_TIPOS): sus golpes y patrones son del principal
         col: B.color || (this.inRift ? this.inRift.def.color : '#ffb04a'), // su color: aura y proyectiles
@@ -5713,6 +5732,10 @@
   // Una carta de las conseguidas en la partida (Game.mejorasPartida), por su clave: { icon, name }. j:<id> una técnica,
   // p:<id> una pasiva, ramen y bolsa (y t:<id>, una mejora del Entrenamiento que no es pasiva; ya no se usa). null si ya
   // no existe
+  // Y de qué apartado es (14-12-2026, Sergio: «los ataques no deben salir en el apartado de habilidades pasivas sino en
+  // el de activas»): 'act' las técnicas de ataque; 'pas' todo lo demás (las pasivas, las técnicas pasivas, el ramen y la
+  // bolsa)
+  SS.mejoraAct = (k) => { const [t, id] = k.split(':'); return t === 'j' && !!SS.JUTSU[id] && !SS.JUTSU[id].pasiva; };
   SS.mejoraInfo = (k) => {
     const [t, id] = k.split(':'), J = t === 'j' && SS.JUTSU[id], Pa = t === 'p' && SS.PASSIVES[id], T = t === 't' && SS.TRAINING.find((x) => x.id === id);
     return J ? { icon: 'j_' + id, name: J.name } : Pa ? { icon: 'p_' + id, name: Pa.name } : T ? { icon: T.icon, name: T.name } : k === 'ramen' ? { icon: 'ramen', name: 'Ramen Ichiraku' } : k === 'bolsa' ? { icon: 'i_bolsa', name: 'Bolsa de ShuriKoins' } : null;

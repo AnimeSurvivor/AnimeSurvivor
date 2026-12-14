@@ -11,6 +11,13 @@
 # Naruto: su hoja sale píxel a píxel igual que la de la herramienta de PowerShell, con las mismas anclas.
 #
 # Uso:  python3 tools/pack-pixellab.py kakashi neji ...      (solo esos; los demás se quedan como estaban)
+#       python3 tools/pack-pixellab.py --jefe lucifero ...    (jefes de las grietas, 14-12-2026: ver más abajo)
+#
+# Jefes de las grietas (--jefe): como C) de pack-characters.ps1 con los jefes: la exportación en
+# assets/bosses/src/<id>/, su hoja en assets/bosses/<id>.png y su entrada en js/data/bosssheets.js (SS.BOSS_SHEETS),
+# sin retrato ni foto. No se quita ningún fotograma salvo los de SKIP (el ataque de los jefes empieza en punch-1: ver
+# plSheet en js/data/levels.js). Probado con los 20 de antes (menos Shenron, cuya aparición usa $PL_FADETOP, que esta
+# herramienta no tiene): sus hojas salen píxel a píxel iguales que las de la herramienta de PowerShell.
 #
 # Nombres de las animaciones (PixelLab las llama como el principio de su prompt o como se las renombró): como en
 # pack-characters.ps1 ($PL_KEYS), y NAMES para las que no encajan. SKIP: fotogramas que no se guardan (el 1.º del ataque
@@ -60,8 +67,54 @@ NAMES = {
     'vetto/Snap_the_upper_body_slightly_backward_into_a_flinc': 'hurt',
     'higuruma/golpe_recibdo': 'hurt',
 }
-SKIP = {}
-DIRFIX = {}
+# (los jefes: los de $PL_SKIP de pack-characters.ps1)
+SKIP = {
+    'devorador': ['dead-5', 'dead-6', 'dead-7', 'dead-8', 'dead-9'],
+}
+# '<dirección>' o '<animación>/<dirección>' = carpeta de la exportación ('~' delante: reflejada; '-': vacía)
+DIRFIX = {
+    # los jefes de las grietas de $PL_DIRFIX de pack-characters.ps1 (sus porqués, allí)
+    'kurama': {'east': 'west', 'west': 'east', 'north-east': 'north-west', 'north-west': 'north-east'},
+    'birdy': {'punch/north': 'north-east', 'dead/east': 'north-east', 'dead/west': 'north-west'},
+    'chomei': {'punch/north': 'north-east', 'dead/east': 'south-east', 'dead/west': 'south-west'},
+    'gyuki': {'dead/north-east': 'north', 'dead/north-west': 'north', 'dead/east': 'south-east', 'dead/west': 'south-west'},
+    'isobu': {'dead/east': 'south-east', 'dead/west': 'south-west'},
+    'jubi': {'dead/north-east': 'north', 'dead/north-west': 'north'},
+    'kokuo': {'dead/north-east': 'north', 'dead/north-west': 'north'},
+    'laboon': {'dead/north-east': 'north', 'dead/north-west': 'north', 'punch/north-east': 'east', 'punch/north-west': 'west'},
+    'matatabi': {'punch/north': 'north-east', 'dead/north-east': 'north', 'dead/north-west': 'north'},
+    'megalo': {'dead/north': 'south', 'dead/north-east': 'south', 'dead/east': 'south', 'dead/south-east': 'south',
+               'dead/south-west': 'south', 'dead/west': 'south', 'dead/north-west': 'south'},
+    'momoo': {'north-east': 'north-west', 'north-west': 'north-east', 'south-east': 'south-west', 'south-west': 'south-east', 'west': '~east',
+              'idle/south-east': '~south-east', 'idle/south-west': 'south-east', 'dead/north-east': 'north', 'dead/north-west': 'north'},
+    'pulpoglobo': {'dead/south': 'south-east'},
+    'saiken': {'walk/south-east': 'east', 'walk/south-west': 'west'},
+    'senorcosta': {'dead/south': 'south-east', 'dead/north-east': 'north', 'dead/north-west': 'north', 'punch/north': 'north-east'},
+    'shukaku': {'punch/north': 'north-east', 'dead/north-east': 'north', 'dead/north-west': 'north', 'dead/east': 'south-east', 'dead/west': 'south-west'},
+    'songoku': {'punch/north': 'north-west', 'dead/north-east': 'north', 'dead/north-west': 'north', 'dead/east': 'south-east', 'dead/west': 'south-west'},
+    'wadatsumi': {'idle/north': 'north-east', 'idle/north-east': 'east', 'idle/east': 'south-east', 'idle/south-east': 'south',
+                  'idle/south': 'south-west', 'idle/south-west': 'west', 'idle/west': 'north-west', 'idle/north-west': 'north',
+                  'walk/north': 'north-east', 'walk/north-east': '~north', 'walk/north-west': 'north',
+                  'punch/north': 'north', 'punch/north-east': '~north', 'punch/north-west': 'north',
+                  'dead/north': 'north-east', 'dead/north-east': '~north', 'dead/north-west': 'north', 'dead/east': 'south-east', 'dead/west': 'south-west'},
+    'zunesha': {'south-east': 'south-west', 'south-west': 'south-east', 'punch/north': 'north-east', 'dead/east': 'south-west', 'dead/west': 'south-east'},
+    # Jefes de Black Clover (14-12-2026; revisados fotograma a fotograma). Naamah y Zagred: su derrota en las diagonales
+    # de arriba se gira de lado a media caída y enseña la cara: sale de la de arriba, que cae de espaldas sin girarse
+    # Demonios Gemelos: medio de fuego y medio de hielo. Al andar, atacar y caer, PixelLab hizo sus tres direcciones de la
+    # izquierda reflejando las de la derecha (de lado, hielo en las dos); sus imágenes quietas, no (de lado a la
+    # izquierda, fuego): al pararse cambiaba de alas. Quietos a la izquierda, también las de la derecha reflejadas
+    'gemelos': {'idle/south-west': '~south-east', 'idle/west': '~east', 'idle/north-west': '~north-east'},
+    'naamah': {'dead/north-east': 'north', 'dead/north-west': 'north'},
+    'zagred': {'dead/north-east': 'north', 'dead/north-west': 'north'},
+}
+# Fotogramas con algo que sobra, que se borra al leerlos ('<id>' = {'<animación>/<carpeta de la exportación>': ...}):
+# en las filas y0..y1 de su lienzo, los píxeles claros (los tres colores por encima de `claro`) toman el color del
+# primero que no lo es por encima de esas filas, en su columna (o se quedan transparentes, si ese lo es).
+# Adramelech (14-12-2026): en su derrota hacia arriba, del 5.º fotograma al 9.º, PixelLab le escribió encima de la capa
+# una línea de letras blancas sin sentido (filas 140-142 de su lienzo de 208)
+BORRAR = {
+    'adramelech': {'dead/north': {'y': [139, 143], 'claro': 150}},
+}
 
 
 def read_rgba(path):
@@ -108,7 +161,7 @@ def pl_source(pid, a, d):
     fix = DIRFIX.get(pid) or {}
     spec = fix.get(a['name'] + '/' + d) or fix.get(d)
     if spec == '-':
-        return {'paths': [], 'mirror': False, 'label': '-', 'empty': True}
+        return {'paths': [], 'mirror': False, 'label': '-', 'empty': True, 'folder': None}
     if not spec:
         if d in a['dirs']:
             spec = d
@@ -123,13 +176,29 @@ def pl_source(pid, a, d):
     folder = spec.lstrip('~')
     if folder not in a['dirs']:
         raise SystemExit(f'{pid}: {a["src"]}: no existe la carpeta {folder}')
-    return {'paths': list(a['dirs'][folder]), 'mirror': spec.startswith('~'), 'label': spec, 'empty': False}
+    return {'paths': list(a['dirs'][folder]), 'mirror': spec.startswith('~'), 'label': spec, 'empty': False, 'folder': folder}
 
 
-def pack_sheet(pid, d):
+def borrar(px, b):
+    # ver BORRAR
+    y0, y1 = b['y']
+    h = px.shape[0]
+    luz = (px[:, :, :3] > b['claro']).all(axis=2) & (px[:, :, 3] > 0)
+    for x in np.nonzero(luz[y0:y1 + 1].any(axis=0))[0]:
+        ys = [y for y in range(y0, min(y1, h - 1) + 1) if luz[y, x]]
+        yb = y0 - 1
+        while yb >= 0 and luz[yb, x]:
+            yb -= 1
+        for y in ys:
+            px[y, x] = px[yb, x] if yb >= 0 else 0
+    return px
+
+
+def pack_sheet(pid, d, jefe=False):
     meta = json.load(open(os.path.join(d, 'metadata.json'), encoding='utf-8'))
     st = meta['states'][0]
-    skip = SKIP.get(pid, ['punch-1', 'hurt-1'])
+    skip = SKIP.get(pid, [] if jefe else ['punch-1', 'hurt-1'])
+    bor = BORRAR.get(pid) or {}
     lst = []
     for name, dirs in st['frames'].get('animations', {}).items():
         key = pid + '/' + name
@@ -159,6 +228,8 @@ def pack_sheet(pid, d):
             fs = []
             for i in range(n):
                 px = np.zeros((1, 1, 4), np.uint8) if s['empty'] else read_rgba(os.path.join(d, s['paths'][i]))
+                if not s['empty'] and bor.get(a['name'] + '/' + s['folder']):
+                    px = borrar(px.copy(), bor[a['name'] + '/' + s['folder']])
                 if s['mirror']:
                     px = px[:, ::-1].copy()
                 h, w = px.shape[:2]
@@ -204,9 +275,10 @@ def pack_sheet(pid, d):
             rm.append(f"[{ox}, {oy}, {fr['w']}, {fr['h']}, {fr['ax']}, {fr['ay']}, {re_[0]}, {re_[1]}]")
             ox += fr['w'] + 2
         meta_rows.append('[' + ', '.join(rm) + ']'); oy += row_h[ri] + 2
-    Image.fromarray(strip, 'RGBA').save(os.path.join(ROOT, 'assets', 'characters', pid + '.png'), optimize=True)
+    out = 'bosses' if jefe else 'characters'
+    Image.fromarray(strip, 'RGBA').save(os.path.join(ROOT, 'assets', out, pid + '.png'), optimize=True)
     print(f'  {pid:<10} {len(lst)} animaciones, {len(rows_all)} filas de 8 direcciones -> {strip_w}x{strip_h} (suelo {G})')
-    return f"  {pid}: {{ src: 'assets/characters/{pid}.png', pad: {PAD}, names: [{', '.join(names)}], rows: [\n    " + ',\n    '.join(meta_rows) + '\n  ] },'
+    return f"  {pid}: {{ src: 'assets/{out}/{pid}.png', pad: {PAD}, names: [{', '.join(names)}], rows: [\n    " + ',\n    '.join(meta_rows) + '\n  ] },'
 
 
 def find_rotations(d):
@@ -282,6 +354,18 @@ def merge_entries(path, head, entries, indent, sort=True):
     open(path, 'w', encoding='utf-8', newline='').write(t)
 
 
+def main_jefes(ids):
+    sheets = {}
+    for pid in ids:
+        d = os.path.join(ROOT, 'assets', 'bosses', 'src', pid)
+        if not os.path.exists(os.path.join(d, 'metadata.json')):
+            raise SystemExit(f'{pid}: falta {d}/metadata.json')
+        print(pid)
+        sheets[pid] = pack_sheet(pid, d, jefe=True)
+    merge_entries(os.path.join(ROOT, 'js', 'data', 'bosssheets.js'), 'SS.BOSS_SHEETS = {\n', sheets, '  ')
+    print(f'Hecho: {len(ids)} jefes')
+
+
 def main(ids):
     sheets, photos = {}, {}
     for pid in ids:
@@ -305,6 +389,9 @@ def main(ids):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 2:
-        raise SystemExit('Uso: python3 tools/pack-pixellab.py <id> [<id>...]')
-    main(sys.argv[1:])
+    if len(sys.argv) < 2 or sys.argv[1:] == ['--jefe']:
+        raise SystemExit('Uso: python3 tools/pack-pixellab.py [--jefe] <id> [<id>...]')
+    if sys.argv[1] == '--jefe':
+        main_jefes(sys.argv[2:])
+    else:
+        main(sys.argv[1:])
