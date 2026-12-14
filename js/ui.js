@@ -510,14 +510,20 @@
     // llaves de la Tienda (desde el 01-12-2026; antes, los tickets): las que tiene de cada tipo, solo las que tiene (sin
     // ninguna, la normal con un 0). Al tocarlo, abre la Tienda
     setHTML($('#tb-keys'), keysPill(d));
-    // (con la Foto de maestría de un personaje elegida como foto de la cuenta, 10-12-2026, su cara en vez del icono)
-    const foto = d.foto && Save.maeHas(d.foto, 'foto') && hasPortrait(d.foto) ? d.foto : null, pf = $('#tb-profile');
-    setHTML(pf, (foto ? `<canvas class="tb-face" data-face="${foto}"></canvas>` : ic('i_user')) + d.name + ' <span class="dot"></span>');
-    const pfc = foto && $('canvas.tb-face', pf); if (pfc && !pfc._drawn) { pfc._drawn = true; drawFace(pfc, foto); }
+    // la píldora del perfil (14-12-2026, a petición: «la pildora cuenta ahora será la píldora del perfil», encima de la
+    // tarjeta del personaje; hasta entonces, en la barra superior, #tb-profile, con un punto verde detrás del nombre):
+    // a la izquierda, la foto de perfil, y a su lado, el nombre de la cuenta. La foto, la cara del personaje cuya Foto de
+    // maestría se eligió como foto de la cuenta (10-12-2026); sin ninguna, el icono de una persona
+    const foto = d.foto && Save.maeHas(d.foto, 'foto') && hasPortrait(d.foto) ? d.foto : null, pf = $('#hero-prof');
+    if (pf) {
+      setHTML(pf, `<span class="hp-av${foto ? ' on' : ''}">${foto ? `<canvas class="hp-face" data-face="${foto}"></canvas>` : ic('i_user')}</span><span class="hp-nm">${d.name}</span>`);
+      const pfc = foto && $('canvas.hp-face', pf); if (pfc && !pfc._drawn) { pfc._drawn = true; drawFace(pfc, foto); }
+    }
     // la dificultad elegida (10-12-2026; ver toggleDif): su punto de color, su nombre y la flecha del desplegable
     const DF = SS.difOf(Save.dif());
     setHTML($('#tb-dif'), `<i class="dif-dot" style="--dc:${DF.color}"></i><span class="dif-nm">${DF.name}</span>${DF.mul !== 1 ? `<small class="dif-mul">${SS.difMulTxt(DF)}</small>` : ''}${gi('caret', 'caret')}`);
     setAttr($('#tb-dif'), 'data-dif', Save.dif());
+    Dock.dif(Save.dif()); // (y el botón Jugar del dock, de su color: 14-12-2026)
     // Desafío semanal (10-12-2026): con el punto mientras le quede el intento de esta semana
     const R = SS.desafioSemana && SS.desafioSemana(), rb = $('#tb-reto');
     if (rb) { rb.classList.toggle('hidden', !R); rb.classList.toggle('unread', !!R && !Save.desafio(R).jugado); }
@@ -789,7 +795,7 @@
     if (open) {
       toggleNews(false);
       const cur = Save.dif();
-      const desc = (id) => `<b style="color:${SS.difOf(id).color}">${SS.difOf(id).name}</b>${SS.difOf(id).desc}`;
+      const desc = (id) => `<b style="color:${SS.difTxt(SS.difOf(id))}">${SS.difOf(id).name}</b>${SS.difOf(id).desc}`;
       dd.innerHTML = `<div class="dd-head">Dificultad</div><div class="dif-list">${SS.DIF_ORDER.map((id) => { const DF = SS.difOf(id); return `<button class="dif-it${id === cur ? ' on' : ''}" type="button" role="option" aria-selected="${id === cur}" data-dif="${id}"><i class="dif-dot" style="--dc:${DF.color}"></i><span>${DF.name}</span><small>${SS.difMulTxt(DF)}</small></button>`; }).join('')}</div><p class="dif-desc">${desc(cur)}</p>`;
       const r = b.getBoundingClientRect(), w = Math.min(300, window.innerWidth - 20);
       dd.style.width = w + 'px'; dd.style.top = Math.round(r.bottom + 8) + 'px';
@@ -940,7 +946,22 @@
     // menú principal por esos nuevos iconos»; de tools/pack-dock.py, en assets/ui/dock/<clave>.png), en la barra y
     // dentro del círculo. Solo cambia el dibujo: la animación es la de siempre. (Hasta entonces, los iconos de línea de
     // SVG, gi(clave): siguen en GI_PATHS, que los usan otras partes)
-    const dkIc = (k) => `<img class="dk-pic dk-pic-${k}" src="assets/ui/dock/${k}.png" alt="" draggable="false" decoding="async">`;
+    // El de Jugar, del color de la dificultad elegida (14-12-2026, a petición: «el botón de jugar cambiará de color
+    // según la dificultad escogida al color de dicha dificultad»): play.png, el naranja de siempre, en Difícil;
+    // play-normal.png, verde, y play-pesadilla.png, rojo ennegrecido (los tres, de tools/pack-dock.py). El círculo que
+    // lo lleva, su brillo y la luz al pasar el ratón, del mismo color (#mainnav[data-dif], en css/glass.css)
+    let dif = 'normal';
+    const playSrc = (id) => `assets/ui/dock/play${id === 'dificil' ? '' : '-' + id}.png`;
+    const dkIc = (k) => `<img class="dk-pic dk-pic-${k}" src="${k === 'play' ? playSrc(dif) : `assets/ui/dock/${k}.png`}" alt="" draggable="false" decoding="async">`;
+    // la dificultad elegida (al arrancar y al cambiarla; topbar): el dibujo de Jugar, en la barra y en el círculo
+    function setDif(id) {
+      if (!(SS.DIFICULTADES && SS.DIFICULTADES[id])) id = 'normal';
+      if (id === dif && (!el || el.dataset.dif === id)) return;
+      dif = id;
+      if (!el) return;
+      el.dataset.dif = id;
+      for (const im of el.querySelectorAll('img.dk-pic-play')) im.src = playSrc(id);
+    }
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
     const shape = (x, k, dk) => {
       const { W, H, R, r, gap, s, depth } = G;
@@ -1117,6 +1138,9 @@
       el._fill = el.querySelector('.dk-fill'); el._rim = el.querySelector('.dk-rim');
       el._orb = el.querySelector('.dk-orb'); el._orbIc = el.querySelector('.dk-orb-ic'); el._tip = el.querySelector('.dk-tip');
       el._px = el.querySelector('.dk-px'); el._orbSvg = el.querySelector('.dk-orb-px'); el._orbFill = el.querySelector('.dk-orb-fill'); el._orbPx = el.querySelector('.dk-orb-g');
+      el.dataset.dif = dif;
+      // (los botones de Jugar de las otras dificultades, ya pedidos: al cambiarla, sale el nuevo sin esperar)
+      if (SS.DIF_ORDER) for (const id of SS.DIF_ORDER) SS.img(playSrc(id));
       if (window.ResizeObserver) new ResizeObserver(() => measure()).observe(el);
       window.addEventListener('resize', () => measure());
       // (la letra, al llegar, cambia lo que miden los nombres en táctil)
@@ -1170,7 +1194,7 @@
       }
       goScreen(k);
     }
-    return { set, go: (k) => built && mark(k), measure };
+    return { set, go: (k) => built && mark(k), measure, dif: setDif };
   })();
   UI.Dock = Dock;
   // COLOCACIÓN DE LA PANTALLA DE INICIO (estilo glass, 08-12-2026). En escritorio: la barra superior arriba, a lo ancho;
@@ -1200,6 +1224,8 @@
   // la tarjeta de récords hasta que queden a 8 px de distancia del botón jugar» y, luego, «súbelas 20 px»: 28; ver
   // placeSide)
   const REC_PLAY = 28;
+  // lo menos que queda entre la barra superior y la píldora del perfil, encima de la tarjeta (14-12-2026; ver fitHeroNow)
+  const PROF_GAP = 16, PROF_H_MIN = 160;
   const DOCK_GAP = 20, DOCK_Y = 50; // panel de las pantallas: hueco con los recuadros y distancia a los bordes de arriba y abajo
   // y su ancho mínimo: en ventanas de escritorio altas y estrechas (una tableta en vertical, 768 × 1024) el menú, que se
   // escala por el alto, se come casi todo el ancho y el panel se quedaba en nada (37 px, con todos los botones fuera,
@@ -1325,8 +1351,11 @@
     //    sitio al dock (--dock-space, en css/glass.css)
     const cs = getComputedStyle(menu);
     //    (menos el margen de debajo de la columna, --rec-lift en css/glass.css: así suben los récords y no el personaje)
+    //    (y sin contar la píldora del perfil, encima de la tarjeta desde el 14-12-2026: va en el hueco que queda entre la
+    //    tarjeta y la barra superior, así la tarjeta sigue a su tamaño y en su sitio; solo si no cabe, encoge: ver 2b)
+    const prof = $('#hero-prof'), profSp = prof ? prof.offsetHeight + (parseFloat(getComputedStyle(prof).marginBottom) || 0) + (parseFloat(getComputedStyle($('#hero')).rowGap) || 0) : 0;
     const avail = window.innerHeight - (parseFloat(cs.paddingBottom) || 0) - (bar.getBoundingClientRect().bottom + (parseFloat(cs.rowGap) || 0))
-      - (parseFloat(getComputedStyle(side).marginBottom) || 0);
+      - (parseFloat(getComputedStyle(side).marginBottom) || 0) + profSp;
     // 2) el alto del marco: la columna crece casi en línea recta con él (el marco y los récords, que casi no cambian),
     //    así que se mide a los dos extremos y se despeja; luego se afina por si algún texto pasa a otra línea
     const colH = () => side.getBoundingClientRect().height;
@@ -1342,7 +1371,19 @@
       for (let i = 0; i < 4; i++) { const over = colH() - avail; if (over <= 0.5 || h <= HERO_H_MIN) break; h = Math.max(HERO_H_MIN, h - over / a - 0.5); put(h); }
       return h;
     };
-    const h = solve();
+    let h = solve();
+    // 2b) la píldora del perfil, con la columna ya abajo, junto al botón Jugar (placeSide): si pisaría la barra superior
+    //     (le quedan menos de PROF_GAP px), la tarjeta encoge lo que falte (la columna sigue con los récords en su sitio,
+    //     así que lo de arriba baja)
+    //     (en ventanas muy bajas, por debajo de su mínimo, hasta PROF_H_MIN: si no, la píldora tapaba la barra)
+    if (prof) {
+      for (let i = 0; i < 4 && h > PROF_H_MIN; i++) {
+        fitStats(stats); placeSide(side, stats);
+        const over = bar.getBoundingClientRect().bottom + PROF_GAP - prof.getBoundingClientRect().top;
+        if (over <= 0.5) break;
+        h = Math.max(PROF_H_MIN, h - over - 0.5); put(h);
+      }
+    }
     // 3) a máxima calidad: el personaje de referencia (HERO_REF) se dibuja a n píxeles de la pantalla por píxel de su
     //    hoja, el mayor con el que quepa en ART_MAX del interior del marco (ver drawAnims); si así llena menos de ART_MIN,
     //    el marco encoge hasta que lo llene, si para eso no tiene que perder más de un 8 % (si no, se queda: el personaje,
@@ -1351,7 +1392,7 @@
     let H1 = (h - 2 * bw) * dpr;
     const n = Math.floor((H1 * ART_MAX) / HERO_REF), down = (n * HERO_REF) / ART_MIN;
     if (n >= 1 && H1 > down && down >= H1 * 0.92) H1 = down;
-    put(Math.max(HERO_H_MIN, Math.ceil(H1 - 0.001) / dpr + 2 * bw));
+    put(Math.max(Math.min(HERO_H_MIN, h), Math.ceil(H1 - 0.001) / dpr + 2 * bw));
     fitStats(stats); // (con el ancho definitivo, los nombres de los récords, a lo que quepa)
     placeSide(side, stats); // (y la columna, abajo, junto al botón Jugar)
     // 4) el panel de las pantallas, junto a la columna (fitDock)
@@ -3765,7 +3806,7 @@
     const infoEl = hudQ('#hud-timer .info'), shell = (zone.color || '') + '|' + (zone.name || '') + '|' + (GD ? G.difId : '');
     if (infoEl.dataset.v !== shell) {
       infoEl.dataset.v = shell;
-      infoEl.innerHTML = `${GD ? `<span class="hud-dif" style="color:${GD.color}" title="Dificultad">${GD.name}</span>` : ''}<span class="ter" style="color:${zone.color || 'var(--cream)'}">${zone.name || ''}</span><span title="Enemigos derrotados">${ic('i_skull')}<span class="n-k"></span></span><span title="Jefes derrotados">${ic('i_kurama')}<span class="n-b"></span></span>`;
+      infoEl.innerHTML = `${GD ? `<span class="hud-dif" style="color:${SS.difTxt(GD)}" title="Dificultad">${GD.name}</span>` : ''}<span class="ter" style="color:${zone.color || 'var(--cream)'}">${zone.name || ''}</span><span title="Enemigos derrotados">${ic('i_skull')}<span class="n-k"></span></span><span title="Jefes derrotados">${ic('i_kurama')}<span class="n-b"></span></span>`;
       infoEl._k = $('.n-k', infoEl); infoEl._b = $('.n-b', infoEl); infoEl._kv = infoEl._bv = null;
     }
     const kv = fmt(G.stats.kills); if (infoEl._kv !== kv) { infoEl._kv = kv; infoEl._k.textContent = kv; }
@@ -4155,7 +4196,7 @@
     const rec = Save.applyRun(res); // { record, prev, best, mae }: récord de tiempo de la cuenta (y la maestría ganada)
     // (la dificultad y la maestría, 10-12-2026: en Difícil y Pesadilla, su nombre junto al personaje; y los puntos de
     // maestría que ha ganado el personaje, con su barra y, si ha llegado a una recompensa, cuál)
-    const RF = SS.difOf(res.dif), difTag = RF.mul !== 1 ? ` · <span class="res-dif" style="color:${RF.color}">${RF.name} ${SS.difMulTxt(RF)}</span>` : '';
+    const RF = SS.difOf(res.dif), difTag = RF.mul !== 1 ? ` · <span class="res-dif" style="color:${SS.difTxt(RF)}">${RF.name} ${SS.difMulTxt(RF)}</span>` : '';
     const MA = rec.mae, maeHtml = MA ? `<div class="res-mae${MA.nuevas.length ? ' new' : ''}">${ic('i_maestria')}<div class="rm-t"><span>Maestría de ${SS.CHARS[res.charId].short}: <b>+${fmt(MA.add)}</b> (${fmt(MA.pts)} puntos)</span><div class="mae-bar"><i style="width:${maeBar(MA.pts).toFixed(1)}%"></i></div>${MA.nuevas.map((T) => `<span class="rm-new">${ic(T.icon)}¡${T.name} conseguida!</span>`).join('')}</div></div>` : '';
     // (y su Prueba de Dominio, 11-12-2026: el siguiente nivel que le falta, con lo que lleva, o los que acaba de completar)
     const DM = rec.dom, domHtml = DM ? resDomHtml(res.charId, DM) : '';
@@ -4426,7 +4467,7 @@
   // zonas de la interfaz (en px del fondo) donde un personaje recién llegado quedaría tapado
   function uiZones(s, cx, cy) {
     if ($('#menu').classList.contains('hidden')) return [];
-    return ['#hero-card .frame', '#hero-card .plate', '#hero-stats', '#mainnav'].map((q) => { const e = $(q); if (!e) return null; const r = e.getBoundingClientRect(); return [cx + r.left / s, cy + r.top / s, cx + r.right / s, cy + r.bottom / s]; }).filter(Boolean);
+    return ['#hero-prof', '#hero-card .frame', '#hero-card .plate', '#hero-stats', '#mainnav'].map((q) => { const e = $(q); if (!e) return null; const r = e.getBoundingClientRect(); return [cx + r.left / s, cy + r.top / s, cx + r.right / s, cy + r.bottom / s]; }).filter(Boolean);
   }
   function bgSpot(set, vw, vh, cx, cy, s) {
     const zones = uiZones(s, cx, cy), top = BG_TALL + 4; let any = null;
@@ -4678,7 +4719,10 @@
     bg.terrain = bgPick(null);
     if (SS.Terrain) { if (bg.terrain) await SS.Terrain.load([bg.terrain.biome]); SS.Terrain.load(); }
     $('#scr-back').onclick = closeScreen;
-    $('#tb-profile').onclick = () => goScreen('settings');
+    // Ajustes (14-12-2026, a petición: la primera píldora de la barra; antes se llegaba con la de la cuenta) y la píldora
+    // del perfil, que abrirá la ventana del perfil del jugador (aún no existe: de momento, un aviso)
+    $('#tb-set').onclick = (e) => { click(); if (e.detail) $('#tb-set').blur(); goScreen('settings'); };
+    $('#hero-prof').onclick = () => { click(); toast('El perfil del jugador llegará muy pronto.', 2600); };
     $('#tb-keys').onclick = () => { click(); goScreen('shop', 'cajas'); }; // (las llaves: a las cajas)
     $('#tb-reto').onclick = () => { click(); retoDialog(); }; // (el Desafío semanal, 10-12-2026)
     // (la dificultad y la Maestría, 10-12-2026: su desplegable, que también sale de #menu para verse encima del panel, y

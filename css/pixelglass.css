@@ -91,7 +91,7 @@ h1, h2, h3, b, strong { font-weight: inherit; }
 :where(body) :where(*) { border-radius: 0 !important; }
 /* (los círculos de verdad, círculos) */
 :is(.dot, .hc-aura, .hc-floor, .hc-ring, .dk-orb, .cx-dot, .cd-pips i, .hd-lv b, .assistant .emblem, #hud-pause, .act, .tp-dot0, .dif-dot,
-  #tb-profile .tb-face, .mp-face, .mp-ic, .mc-av .rk-av, .mae-ic, #nexo-pop .np-glow, #hud-bolas .hb-b, #joy, #joy-knob, #joy-edit .je-joy, #joy-edit .je-joy i,
+  #hero-prof .hp-av, .mp-face, .mp-ic, .mc-av .rk-av, .mae-ic, #nexo-pop .np-glow, #hud-bolas .hb-b, #joy, #joy-knob, #joy-edit .je-joy, #joy-edit .je-joy i,
   .co-halo, .co-spot, .co-disc, .sello, .sello *) { border-radius: 50% !important; }
 
 /* ---------- Cristal pixelado: marco y escalera ---------- */
@@ -102,7 +102,7 @@ h1, h2, h3, b, strong { font-weight: inherit; }
 #screen .panel, #screen .glass, .mbox .panel, .mbox .glass, #case-anim .mbox .panel, .plate.glass, #hero-card .plate {
   clip-path: var(--pg-cut-m); border-image: var(--pg-bi-m); }
 /* s: botones, píldoras, campos */
-.btn, .pill, .pill.btn, #topbar .pill, #topbar .pill.btn, .jchip,
+.btn, .pill, .pill.btn, #topbar .pill, #topbar .pill.btn, #hero-prof, .jchip,
 input[type=text], input[type=password], textarea, select {
   clip-path: var(--pg-cut-s); border-image: var(--pg-bi-s); }
 /* xs: etiquetas, avisos con número y casillas */
