@@ -2099,15 +2099,18 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 #hero-prof .hp-av.on { box-shadow: 0 0 0 1.5px #ffc531, 0 0 8px rgba(255,197,49,.45); }
 #hero-prof .hp-face { display: block; width: 100%; height: 100%; }
 #hero-prof .hp-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* (y luego, ese mismo día, a petición: «haz la píldora del perfil 30 px menos larga. Mantenla centrada encima de la
-   tarjeta del héroe» y «sube la píldora de perfil 5 px más arriba»: --prof-dw, lo que mide menos que la tarjeta, y
-   --prof-dy, lo que sube (solo se ve: no cambia nada más de sitio ni de tamaño). Así, a 15 px de la tarjeta) */
-#hero { --prof-dw: 30px; --prof-dy: -5px; }
-#hero-prof { position: relative; top: var(--prof-dy); align-self: center; width: calc(100% - var(--prof-dw)); }
+/* (y luego, ese mismo día, a petición: «sube la píldora de perfil 5 px más arriba»: --prof-dy, lo que sube (solo se ve:
+   no cambia nada más de sitio ni de tamaño; así, a 15 px de la tarjeta). Y «el tamaño de la píldora de perfil se
+   reajustará al tamaño del nombre de la cuenta y se mantendrá siempre centrada encima de la tarjeta» con «4 px por
+   izquierda y derecha de margen dentro de la píldora»: mide lo que su foto y su nombre (fit-content), con 4 px de su
+   borde a cada lado (el borde de 1 px y 3 de relleno), centrada, y como mucho del ancho de la tarjeta (un nombre más
+   largo, cortado con «…»). (Entre medias, 30 px menos que la tarjeta: --prof-dw, ya sin uso) */
+#hero { --prof-dy: -5px; }
+#hero-prof { position: relative; top: var(--prof-dy); align-self: center; width: fit-content; max-width: 100%; padding: 0 3px; }
 /* escritorio: en la columna, encima de la tarjeta (10 px: el hueco de #hero, 6, y 4 más; y los 5 que sube), centrada y
    subida con ella (--hero-dy); el sello de detrás, otra vez a la altura de la tarjeta */
 @media (min-width: 721px) and (min-height: 501px) {
-  #hero-prof { position: relative; top: calc(var(--hero-dy) + var(--prof-dy)); align-self: center; width: calc(var(--hero-h, 440px) * var(--hero-ar) - var(--prof-dw)); margin-bottom: 4px; }
+  #hero-prof { position: relative; top: calc(var(--hero-dy) + var(--prof-dy)); align-self: center; width: fit-content; max-width: calc(var(--hero-h, 440px) * var(--hero-ar)); margin-bottom: 4px; }
   #hero > .sello { top: calc(var(--hero-h, 440px) / 2 + var(--hero-dy) + 50px); }
 }
 /* móvil en vertical: Ajustes, solo el engranaje; la píldora, del ancho del marco (el de la columna), a 10 px */
@@ -2123,7 +2126,7 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   #menu { --hero-h: clamp(96px, calc(100vh - var(--dock-space) - 128px), 260px); }
   @supports (height: 100dvh) { #menu { --hero-h: clamp(96px, calc(100dvh - var(--dock-space) - 128px), 260px); } }
   #hero { display: grid; grid-template-columns: var(--hero-h) auto; grid-template-rows: auto auto; gap: 10px 16px; align-items: center; justify-content: center; }
-  #hero-prof { grid-column: 1; grid-row: 1; justify-self: center; width: calc(var(--hero-h) - var(--prof-dw)); height: 34px; margin: 0; padding: 0 12px 0 4px; gap: 8px; font-size: 14px; }
+  #hero-prof { grid-column: 1; grid-row: 1; justify-self: center; width: fit-content; max-width: var(--hero-h); height: 34px; margin: 0; padding: 0 3px; gap: 8px; font-size: 14px; }
   #hero-prof .hp-av { width: 26px; height: 26px; }
   #hero-card { grid-column: 1; grid-row: 2; }
   #hero-stats { grid-column: 2; grid-row: 2; }
