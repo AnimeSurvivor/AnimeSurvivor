@@ -319,7 +319,9 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
    debajo) */
 @media (min-width: 721px) and (min-height: 501px) {
   /* (y la columna entera, tarjeta y récords, 5 px más arriba: 13-12-2026, Sergio, «sube la tarjeta de personaje y la
-     tarjeta de tus record 5 pixeles hacia arriba»; con top, sin mover nada más. Los récords, luego, 2 px más abajo) */
+     tarjeta de tus record 5 pixeles hacia arriba»; con top, sin mover nada más. Los récords, luego, 2 px más abajo.
+     Desde el 14-12-2026, ese top lo pone js/ui.js, placeSide: la columna, abajo, con los récords a 8 px del botón
+     Jugar; --rec-lift, desde entonces, solo para que la tarjeta no cambie de tamaño) */
   /* (--rec-min: lo menos que miden de ancho los récords y la columna, desde el 14-12-2026: en ventanas bajas, con la
      tarjeta del personaje pequeña, más anchos que ella, para que quepan los nombres de las cuatro casillas: si no, solo
      sus iconos) */

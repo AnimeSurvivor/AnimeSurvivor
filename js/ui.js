@@ -1196,6 +1196,9 @@
   // con unas guías, algo más pequeña: en una ventana de 972 px de alto, 515 en vez de 550; hasta entonces, todo lo alto
   // que cupiera)
   const HERO_VH = 0.53;
+  // los px que quedan entre los récords y el botón Jugar del dock (14-12-2026, a petición: «baja la tarjeta de héroe y
+  // la tarjeta de récords hasta que queden a 8 px de distancia del botón jugar»; ver placeSide)
+  const REC_PLAY = 8;
   const DOCK_GAP = 20, DOCK_Y = 50; // panel de las pantallas: hueco con los recuadros y distancia a los bordes de arriba y abajo
   // y su ancho mínimo: en ventanas de escritorio altas y estrechas (una tableta en vertical, 768 × 1024) el menú, que se
   // escala por el alto, se come casi todo el ancho y el panel se quedaba en nada (37 px, con todos los botones fuera,
@@ -1294,9 +1297,28 @@
     put('--dock-t', (barR > left ? Math.max(DOCK_Y, bar.getBoundingClientRect().bottom + GAP_Y) : DOCK_Y).toFixed(2) + 'px');
     return left;
   }
+  // la columna (la tarjeta del personaje y los récords), sin cambiar de tamaño, tan abajo que entre lo de abajo de los
+  // récords y lo más alto del botón Jugar del dock queden REC_PLAY px (14-12-2026, a petición). El círculo del dock, quieto, tiene su
+  // borde de arriba a 0,8 veces su radio por encima de la barra (en Dock, shape: cy = 0,2·r) y, en Pixel Glass, su
+  // contorno de píxeles un píxel del estilo (SS.PG.U) más arriba. Se cuenta desde ahí, y no desde dónde está el círculo
+  // ahora, que se mueve al cambiar de opción. Con top: los récords y la tarjeta bajan juntos y nada más se mueve (hasta
+  // entonces, top: -5px en css/glass.css)
+  function placeSide(side, stats) {
+    const nav = $('#mainnav');
+    if (!nav || !nav.offsetHeight) return;
+    const r = (parseFloat(getComputedStyle(nav).getPropertyValue('--dock-orb')) || 48) / 2;
+    // (offsetTop: dónde está la barra, sin la animación con la que entra, dkIn, que la trae desde 26 px más abajo. Los
+    // récords, en Pixel Glass, también llevan su contorno un píxel del estilo por fuera: los REC_PLAY px, de contorno a
+    // contorno, que es lo que se ve; y en píxeles enteros de la pantalla)
+    const u = SS.PG ? SS.PG.U : 0, playTop = nav.offsetTop - 0.8 * r - u;
+    const tf = getComputedStyle(stats).transform; // (sin lo que sube al pasar el ratón)
+    const bottom = stats.getBoundingClientRect().bottom - (tf && tf !== 'none' ? new DOMMatrixReadOnly(tf).m42 : 0);
+    const top = (parseFloat(getComputedStyle(side).top) || 0) + (Math.round(playTop) - REC_PLAY - u - bottom);
+    if (Math.abs((parseFloat(side.style.top) || 0) - top) > 0.05 || !side.style.top) side.style.top = top.toFixed(2) + 'px';
+  }
   function fitHeroNow() {
     const menu = $('#menu'), side = $('#side'), stats = $('#hero-stats'), fr = $('#hero-card .frame'), plate = $('#hero-card .plate'), bar = $('#topbar');
-    if (!DESK.matches || !fr || !plate || !side) { menu.style.removeProperty('--hero-h'); if (stats) fitStats(stats); fitCol(); return; }
+    if (!DESK.matches || !fr || !plate || !side) { menu.style.removeProperty('--hero-h'); if (side) side.style.removeProperty('top'); if (stats) fitStats(stats); fitCol(); return; }
     const setVar = (p, v, unit, eps) => { if (Math.abs((parseFloat(menu.style.getPropertyValue(p)) || 0) - v) <= eps) return false; menu.style.setProperty(p, v.toFixed(4) + unit); return true; };
     // 1) el hueco de la columna: de la barra superior (y el hueco entre filas) al relleno de abajo de #menu, que deja
     //    sitio al dock (--dock-space, en css/glass.css)
@@ -1330,6 +1352,7 @@
     if (n >= 1 && H1 > down && down >= H1 * 0.92) H1 = down;
     put(Math.max(HERO_H_MIN, Math.ceil(H1 - 0.001) / dpr + 2 * bw));
     fitStats(stats); // (con el ancho definitivo, los nombres de los récords, a lo que quepa)
+    placeSide(side, stats); // (y la columna, abajo, junto al botón Jugar)
     // 4) el panel de las pantallas, junto a la columna (fitDock)
     const left = fitDock();
     fitCol(); // la Colección, si está abierta, al alto nuevo del panel
