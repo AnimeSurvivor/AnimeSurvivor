@@ -341,20 +341,27 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
   /* (y desde el 14-12-2026, a petición, «que mida 526 × 40 px» (a 1858 × 972; el ancho ya era ese): 40 px de alto en
      cualquier ventana de escritorio. Sin casillas hundidas, que no caben: las cuatro columnas, separadas por una raya
      oscura de un píxel del estilo (3 px), cada una con el icono a la izquierda y, a su derecha, el nombre encima de la
-     cifra. Si no caben: los nombres cortos; luego sin icono, centrados; y, si ni así, el icono al lado de la cifra) */
-  #hero-stats { height: 40px; box-sizing: border-box; display: flex; padding: 0 6px; }
+     cifra. Si no caben: los nombres cortos; luego sin icono, centrados; y, si ni así, el icono al lado de la cifra.
+     Y luego, a petición: «mejora los espaciados entre elementos dentro de la tarjeta de récords; se ven muy agrupados
+     y no respiran bien. No redimensiones el tamaño de la tarjeta, solo los elementos»: la misma tarjeta, 526 × 40; el
+     nombre y la cifra, algo más pequeños (10 y 13 px; antes 11 y 16), con 3 px de aire entre los dos y centrados en el
+     cristal de dentro del marco (antes el nombre tocaba el canto de arriba y la cifra el de abajo, y la «p» de Tiempo
+     tocaba la cifra); más margen a los lados (10 px, antes 6) y entre el icono y el texto (8, antes 6); el icono, de
+     17 px (antes 18); y las rayas que separan las columnas, más cortas (11 px arriba y abajo, antes 9)) */
+  #hero-stats { height: 40px; box-sizing: border-box; display: flex; padding: 0 10px; }
   #hero-stats .st-grid { flex: 1; min-width: 0; gap: 0; }
-  #hero-stats .st { position: relative; display: grid; grid-template-columns: auto minmax(0, max-content); grid-template-rows: auto auto; column-gap: 6px; align-content: center; justify-content: center; align-items: center;
-    padding: 0 5px; border: 0; border-radius: 0; background: none; text-align: left; }
+  #hero-stats .st { position: relative; display: grid; grid-template-columns: auto minmax(0, max-content); grid-template-rows: auto auto; column-gap: 8px; align-content: center; justify-content: center; align-items: center;
+    padding: 0 6px; border: 0; border-radius: 0; background: none; text-align: left; }
   #hero-stats .st + .st { border-top: 0; }
-  #hero-stats .st + .st::before { content: ''; position: absolute; left: -1.5px; top: 9px; bottom: 9px; width: 3px; background: rgba(6,4,20,.34); pointer-events: none; }
+  #hero-stats .st + .st::before { content: ''; position: absolute; left: -1.5px; top: 11px; bottom: 11px; width: 3px; background: rgba(6,4,20,.34); pointer-events: none; }
   #hero-stats .st > .st-l { display: contents; }
-  #hero-stats .st-l .gi { grid-column: 1; grid-row: 1 / 3; }
-  #hero-stats .st-t { grid-column: 2; grid-row: 1; font-size: 11px; font-weight: 700; line-height: 13px; color: var(--muted); }
-  #hero-stats .st b { grid-column: 2; grid-row: 2; font-size: 16px; line-height: 16px; }
+  #hero-stats .st-l .gi { grid-column: 1; grid-row: 1 / 3; width: 17px; height: 17px; }
+  #hero-stats .st-t { grid-column: 2; grid-row: 1; font-size: 10px; font-weight: 700; line-height: 10px; color: var(--muted); }
+  #hero-stats .st b { grid-column: 2; grid-row: 2; margin-top: 3px; font-size: 13px; line-height: 11px; }
+  #hero-stats:not(.s-noic) .st { padding-bottom: 2px; } /* (con el icono, la rejilla deja el texto 1 px más abajo: arriba) */
   #hero-stats.s-noic .st { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; text-align: center; }
   #hero-stats.s-noic .st-t { max-width: 100%; }
-  #hero-stats.s-nolbl .st b { grid-row: 1 / 3; }
+  #hero-stats.s-nolbl .st b { grid-row: 1 / 3; margin-top: 0; }
 }
 /* pie: una línea pequeña abajo en el centro, bajo el dock */
 #legal { position: fixed; left: 50%; bottom: 9px; transform: translateX(-50%); width: max-content; max-width: min(1000px, calc(100vw - 48px)); text-align: center; font-size: 10px; line-height: 13px; color: rgba(238,232,224,.42); text-shadow: none; pointer-events: none; z-index: 1; }
