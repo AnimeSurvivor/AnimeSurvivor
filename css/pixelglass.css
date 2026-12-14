@@ -110,6 +110,12 @@ input[type=text], input[type=password], textarea, select {
   clip-path: var(--pg-cut-xs); border-image: var(--pg-bi-xs); }
 /* hundidos: los huecos de dentro (las casillas de los récords) */
 #hero-stats .st { clip-path: var(--pg-cut-sunk-m); border-image: var(--pg-bi-sunk-m); background: rgba(8,4,26,.26); }
+/* (en escritorio, desde el 14-12-2026, los récords en una tira de 40 px de alto (css/glass.css): con el marco m, porque
+   las esquinas del l (27 + 30 px) no caben, y sin casillas hundidas, que tampoco) */
+@media (min-width: 721px) and (min-height: 501px) {
+  #hero-stats { clip-path: var(--pg-cut-m); border-image: var(--pg-bi-m); }
+  #hero-stats .st { clip-path: none; border-image: none; background: none; }
+}
 
 /* ---------- Dock: la barra y el círculo, de píxeles (los dibuja js/ui.js con js/pixelglass.js) ---------- */
 .dk-shape { shape-rendering: crispEdges; filter: drop-shadow(0 14px 18px rgba(0,0,0,.42)); }

@@ -288,47 +288,74 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
 #hero-card .el { margin-top: 3px; font-size: 10px; font-weight: 850; line-height: 14px; letter-spacing: .16em; text-transform: uppercase; }
 #hero-card .el .rtext { text-shadow: none; }
 #hero-card .el .rtext.rar4 { text-shadow: 0 0 12px rgba(224,56,62,.6); }
-/* récords: título con una flecha y tres casillas (icono, cifra y nombre). (Desde el 13-12-2026, a petición, algo más
-   grandes: más anchos que el marco, --rec-k, y la letra, los iconos y los huecos, un poco más; hasta entonces, título de
-   12 px, cifras de 17 y nombres de 10) */
-#hero-stats { margin: 0; padding: 12px 12px 12px; cursor: pointer; border-radius: var(--r-lg); transition: transform .5s var(--ease), border-color .3s, background .3s; }
+/* récords: en una línea (desde el 14-12-2026, a petición, con una imagen de referencia solo para cómo se ordena): sin
+   título, cuatro casillas en fila (Partidas, Mejor tiempo, Mejor nivel y Derrotados), cada una con su nombre arriba, con
+   su icono delante, y la cifra debajo. Si los nombres no caben, fitStats (js/ui.js) prueba los cortos (.s-short), luego
+   sin icono (.s-noic) y, si ni así, solo el icono y la cifra (.s-nolbl). (Del 08 al 13-12-2026, el título «Tus récords»
+   con una flecha y tres casillas, con el icono, la cifra y el nombre debajo; desde el 13-12-2026, algo más anchos que el
+   marco, --rec-k) */
+#hero-stats { margin: 0; padding: 10px; cursor: pointer; border-radius: var(--r-lg); transition: transform .5s var(--ease), border-color .3s, background .3s; }
 #hero-stats:hover { transform: translateY(-3px); border-color: rgba(255,244,232,.3); background: var(--gl-fill-hi); }
-#hero-stats .st-h { display: flex; align-items: center; gap: 9px; margin: 2px 5px 10px; font-size: 13.5px; font-weight: 850; line-height: 1.2; color: var(--cream); letter-spacing: .01em; white-space: nowrap; }
-#hero-stats .st-h > .gi { color: var(--gold); width: 20px; height: 20px; }
-#hero-stats .st-h .st-go { margin-left: auto; width: 16px; height: 16px; opacity: .55; transition: transform .4s var(--ease), opacity .3s; }
-#hero-stats:hover .st-h .st-go { transform: translateX(3px); opacity: .95; }
-#hero-stats .st-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-#hero-stats .st { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 0; padding: 9px 6px 9px; border-radius: 17px; text-align: center;
+#hero-stats .st-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+#hero-stats .st { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; padding: 7px 3px 8px; border-radius: 17px; text-align: center;
   background: rgba(255,255,255,.055); border: 1px solid rgba(255,244,232,.07); font-size: 12px; }
 #hero-stats .st + .st { border-top: 1px solid rgba(255,244,232,.07); }
-#hero-stats .st .gi { width: 20px; height: 20px; color: var(--acc-ink); margin-bottom: 3px; }
+/* (.st > .st-l: más que el «#hero-stats .st > span» de css/style.css, de cuando cada récord era una fila) */
+#hero-stats .st > .st-l { flex: none; display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; max-width: 100%; min-height: 18px; font-size: 12px; font-weight: 700; line-height: 18px; color: var(--muted); text-shadow: none; white-space: nowrap; }
+#hero-stats .st-l .gi { flex: none; width: 18px; height: 18px; margin: 0; color: var(--acc-ink); }
+#hero-stats .st-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #hero-stats .st b { font-size: 19px; font-weight: 900; line-height: 1.15; color: #fff; text-shadow: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
-#hero-stats .st > span { flex: none; max-width: 100%; font-size: 11px; font-weight: 700; line-height: 1.25; color: var(--muted); text-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#hero-stats.s-nolbl .st > span { font-size: 0; }
+#hero-stats.s-noic .st-l .gi { display: none; }
+#hero-stats.s-nolbl .st-l { gap: 0; }
+#hero-stats.s-nolbl .st-t { display: none; }
 /* (en escritorio, desde el 13-12-2026 por la tarde, a petición: primero «haz que el apartado de récords sea más
    pequeño y súbelo un poco» y luego «haz lo de récords más grande y bájalo 2 píxeles»: a medio camino entre los dos
    tamaños, algo más anchos que el marco (--rec-w 1,02; antes de esos cambios, 1,1, y entre medias, 0,94), y más pegados
    a la tarjeta del personaje. --rec-k, el ancho de la columna (lo que mide fitDock para poner al lado el panel de las
    pantallas), el de los récords, para que no se salgan de ella. --rec-lift: el alto que se le ha quitado a la columna,
    que se le deja debajo como margen, para que el personaje se quede donde estaba y lo que sube sean los récords;
-   fitHeroNow, en js/ui.js, lo descuenta del hueco) */
+   fitHeroNow, en js/ui.js, lo descuenta del hueco. (Desde el 14-12-2026, con los récords en una línea, 45,5 px más
+   bajos, también eso: 19 + 45,5; así la tarjeta del personaje sigue en su sitio y a su tamaño, y los récords, justo
+   debajo) */
 @media (min-width: 721px) and (min-height: 501px) {
   /* (y la columna entera, tarjeta y récords, 5 px más arriba: 13-12-2026, Sergio, «sube la tarjeta de personaje y la
-     tarjeta de tus record 5 pixeles hacia arriba»; con top, sin mover nada más. Los récords, luego, 2 px más abajo) */
-  #side { --rec-k: 1.02; --rec-w: 1.02; --rec-lift: 19px; margin-bottom: var(--rec-lift); top: -5px; }
+     tarjeta de tus record 5 pixeles hacia arriba»; con top, sin mover nada más. Los récords, luego, 2 px más abajo.
+     Desde el 14-12-2026, ese top lo pone js/ui.js, placeSide: la columna, abajo, con los récords a 8 px del botón
+     Jugar; --rec-lift, desde entonces, solo para que la tarjeta no cambie de tamaño) */
+  /* (--rec-min: lo menos que miden de ancho los récords y la columna, desde el 14-12-2026: en ventanas bajas, con la
+     tarjeta del personaje pequeña, más anchos que ella, para que quepan los nombres de las cuatro casillas: si no, solo
+     sus iconos) */
+  /* (--hero-dy: la tarjeta del personaje, sola, más arriba de donde la deja la columna (y el sello de detrás con ella):
+     14-12-2026, Sergio, «sube la tarjeta de héroe 10 px más arriba»; con top, sin mover los récords ni cambiar tamaños) */
+  #hero-card { position: relative; top: var(--hero-dy); }
+  #hero > .sello { top: calc(var(--hero-h, 440px) / 2 + var(--hero-dy)); }
+  #side { --hero-dy: -10px; --rec-k: 1.02; --rec-w: 1.02; --rec-lift: 100.8px; --rec-min: 366px; margin-bottom: var(--rec-lift); top: -5px;
+    width: max(calc(var(--hero-h, 440px) * var(--hero-ar) * var(--rec-k)), var(--rec-min));
+    transform: translateX(calc(50vw - 24px - max(calc(var(--hero-h, 440px) * var(--hero-ar) * var(--rec-k)), var(--rec-min)) / 2)); }
+  #menu.with-screen #side { transform: none; }
   #hero { gap: 6px; }
-  #hero-stats { position: relative; top: 2px; width: calc(var(--hero-h, 440px) * var(--hero-ar) * var(--rec-w)); align-self: center; padding: 10px 11px 11px; }
-  #hero-stats .st-h { gap: 8px; margin: 2px 5px 8px; font-size: 13px; }
-  #hero-stats .st-h > .gi { width: 18px; height: 18px; }
-  #hero-stats .st-h .st-go { width: 15px; height: 15px; }
+  #hero-stats { position: relative; top: 2px; width: max(calc(var(--hero-h, 440px) * var(--hero-ar) * var(--rec-w)), var(--rec-min)); align-self: center; padding: 9px 10px 10px; }
   #hero-stats .st-grid { gap: 8px; }
-  #hero-stats .st { padding: 7px 4px 8px; }
-  #hero-stats .st .gi { width: 18px; height: 18px; margin-bottom: 2px; }
+  #hero-stats .st { padding: 6px 3px 7px; }
   #hero-stats .st b { font-size: 18px; }
-  #hero-stats .st > span { font-size: 10.5px; }
+  /* (y desde el 14-12-2026, a petición, «que mida 526 × 40 px» (a 1858 × 972; el ancho ya era ese): 40 px de alto en
+     cualquier ventana de escritorio. Sin casillas hundidas, que no caben: las cuatro columnas, separadas por una raya
+     oscura de un píxel del estilo (3 px), cada una con el icono a la izquierda y, a su derecha, el nombre encima de la
+     cifra. Si no caben: los nombres cortos; luego sin icono, centrados; y, si ni así, el icono al lado de la cifra) */
+  #hero-stats { height: 40px; box-sizing: border-box; display: flex; padding: 0 6px; }
+  #hero-stats .st-grid { flex: 1; min-width: 0; gap: 0; }
+  #hero-stats .st { position: relative; display: grid; grid-template-columns: auto minmax(0, max-content); grid-template-rows: auto auto; column-gap: 6px; align-content: center; justify-content: center; align-items: center;
+    padding: 0 5px; border: 0; border-radius: 0; background: none; text-align: left; }
+  #hero-stats .st + .st { border-top: 0; }
+  #hero-stats .st + .st::before { content: ''; position: absolute; left: -1.5px; top: 9px; bottom: 9px; width: 3px; background: rgba(6,4,20,.34); pointer-events: none; }
+  #hero-stats .st > .st-l { display: contents; }
+  #hero-stats .st-l .gi { grid-column: 1; grid-row: 1 / 3; }
+  #hero-stats .st-t { grid-column: 2; grid-row: 1; font-size: 11px; font-weight: 700; line-height: 13px; color: var(--muted); }
+  #hero-stats .st b { grid-column: 2; grid-row: 2; font-size: 16px; line-height: 16px; }
+  #hero-stats.s-noic .st { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; text-align: center; }
+  #hero-stats.s-noic .st-t { max-width: 100%; }
+  #hero-stats.s-nolbl .st b { grid-row: 1 / 3; }
 }
-/* (con la ventana baja, sus nombres un pelo más pequeños, para que sigan cabiendo en las casillas, más estrechas) */
-@media (min-width: 721px) and (min-height: 501px) and (max-height: 860px) { #hero-stats .st > span { font-size: 10px; } }
 /* pie: una línea pequeña abajo en el centro, bajo el dock */
 #legal { position: fixed; left: 50%; bottom: 9px; transform: translateX(-50%); width: max-content; max-width: min(1000px, calc(100vw - 48px)); text-align: center; font-size: 10px; line-height: 13px; color: rgba(238,232,224,.42); text-shadow: none; pointer-events: none; z-index: 1; }
 
@@ -445,11 +472,13 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
 /* la burbuja con el nombre y lo que hay (con ratón): justo encima de la barra y, en el icono que tiene el círculo
    (.orb), encima de este; al pasar de un icono a otro se desliza con él. (13-12-2026, Sergio: «hazlas un poco más
    pequeñas y acércalas un poco más al dock para que no se sobrepongan por encima del panel Tus récords»; hasta
-   entonces, siempre a la altura de encima del círculo, que seguía al ratón, y con letra de 12 y 11 px) */
-.dk-tip { position: absolute; left: var(--tx, 50%); bottom: calc(100% + 6px); z-index: 3; padding: 6px 11px 7px; border-radius: 16px; text-align: center; white-space: nowrap; pointer-events: none;
+   entonces, siempre a la altura de encima del círculo, que seguía al ratón, y con letra de 12 y 11 px. El 14-12-2026,
+   Sergio: «haz que las burbujas del dock aparezcan 4 px más arriba», luego «3 px más arriba» y luego «1 px más
+   arriba»: las tres alturas, 8 px más; antes, 6, 8 y 3 px) */
+.dk-tip { position: absolute; left: var(--tx, 50%); bottom: calc(100% + 14px); z-index: 3; padding: 6px 11px 7px; border-radius: 16px; text-align: center; white-space: nowrap; pointer-events: none;
   background: rgba(36,34,37,.8); border: 1px solid var(--gl-line); box-shadow: var(--gl-drop-s), var(--gl-hi); -webkit-backdrop-filter: var(--gl-blur-s); backdrop-filter: var(--gl-blur-s);
   opacity: 0; transform: translate(-50%, 8px) scale(.94); transform-origin: 50% 100%; transition: opacity .2s, transform .35s var(--ease), left .45s var(--ease), bottom .35s var(--ease); }
-.dk-tip.orb { bottom: calc(100% + var(--dock-orb) * .55 + 8px); }
+.dk-tip.orb { bottom: calc(100% + var(--dock-orb) * .55 + 16px); }
 .dk-tip.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
 .dk-tip b { display: block; font-size: 11px; font-weight: 850; color: #fff; line-height: 1.2; }
 .dk-tip small { display: block; margin-top: 1px; font-size: 10px; color: var(--muted); line-height: 1.25; }
@@ -957,7 +986,7 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
 @media (max-height: 700px) and (min-width: 721px) { :root { --dock-y: 30px; --dock-h: 66px; --dock-orb: 48px; --dock-r: 29px; --dock-w: 720px; --dock-ic: 36px; --dock-px: 34px; } #legal { bottom: 6px; } }
 /* (con la ventana baja, la burbuja del dock aún más pequeña y más pegada, para que quepa entre el dock y «Tus récords») */
 @media (max-height: 860px) and (min-width: 721px) {
-  .dk-tip { padding: 4px 9px 5px; } .dk-tip:not(.orb) { bottom: calc(100% + 3px); }
+  .dk-tip { padding: 4px 9px 5px; } .dk-tip:not(.orb) { bottom: calc(100% + 11px); }
   .dk-tip b { font-size: 10px; } .dk-tip small { margin-top: 0; font-size: 9.5px; line-height: 1.2; }
 }
 /* móvil: todo en una columna que se desliza (barra, protagonista, récords y pie) y el dock fijo abajo */
@@ -1039,7 +1068,8 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
   #hero-card .plate { margin-top: -26px; padding: 6px 16px 7px; border-radius: 18px; }
   #hero-card .nm { font-size: 17px; }
   #hero-card .el { margin-top: 1px; font-size: 9px; line-height: 12px; }
-  #hero-stats { flex: none; width: min(250px, calc(100vw - var(--hero-h) - 56px)); margin: 0; }
+  /* (los récords, en una línea desde el 14-12-2026: más anchos, para que quepan sus cuatro casillas; antes, 250 px) */
+  #hero-stats { flex: none; width: min(400px, calc(100vw - var(--hero-h) - 56px)); margin: 0; }
   .sello { left: calc(var(--hero-h) / 2); top: calc(var(--hero-h) / 2); width: calc(var(--hero-h) * 1.9); }
   #legal { position: static; grid-column: 1; grid-row: 3; transform: none; width: auto; max-width: none; margin: 0; padding: 0 6px; }
   /* pantallas (a pantalla completa): la cabecera más baja */

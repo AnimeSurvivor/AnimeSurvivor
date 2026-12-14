@@ -853,21 +853,26 @@
       if (ch && SS.PG && SS.PG.heroFx) SS.PG.heroFx(hc.querySelector('.hc-fx'));
     }
     hc.onclick = () => goScreen('collection');
-    // récords de la cuenta, bajo el protagonista: el mayor tiempo aguantado en una partida, los enemigos derrotados desde
-    // que empezó a jugar (los normales, los jefes y los jefes de las grietas) y el nivel más alto alcanzado en una
-    // partida. Salen de d.stats, que suma cada partida al terminar (también al abandonarla). Al tocarlo, abre Récords
+    // récords de la cuenta, bajo el protagonista: las partidas jugadas, el mayor tiempo aguantado en una partida, el
+    // nivel más alto alcanzado en una y los enemigos derrotados desde que empezó a jugar (los normales, los jefes y los
+    // jefes de las grietas). Salen de d.stats, que suma cada partida al terminar (también al abandonarla). Al tocarlo,
+    // abre Récords
     const st = d.stats, played = st.runs > 0 || d.runs.length > 0;
+    const runs = Math.max(st.runs || 0, d.runs.length);
     const bestTime = st.bestTime || 0;
     const bestLvl = Math.max(st.bestLevel || 0, ...d.runs.map((r) => r.lvl || 0));
     const kills = (st.kills || 0) + (st.bossKills || 0) + (st.riftWins || 0);
-    // (estilo glass, 08-12-2026: el título arriba con una flecha y los tres récords en tres casillas, cada una con su icono
-    // de línea, la cifra y su nombre debajo; antes, una fila por récord con los iconos pixel art)
-    setHTML($('#hero-stats'), `<div class="st-h">${gi('trophy')}<span class="lg" data-txt="Tus récords">Tus récords</span><span class="sh" data-txt="Récords">Récords</span>${gi('chevron', 'st-go')}</div><div class="st-grid">` + [
-      ['clock', 'Mayor tiempo', played ? clock(bestTime) : '—'],
-      // (el nombre largo y, en recuadros estrechos, el corto: .s-short)
-      ['skull', '<span class="opt-l">Enemigos derrotados</span><span class="opt-s">Enemigos</span>', fmt(kills), 'Enemigos derrotados'],
-      ['star', 'Mejor nivel', played && bestLvl ? bestLvl : '—'],
-    ].map(([i, t, v, tip]) => `<div class="st" title="${tip || t}">${gi(i)}<b data-txt="${v}">${v}</b><span>${t}</span></div>`).join('') + '</div>');
+    // (desde el 14-12-2026, a petición, «en una línea», con una imagen de referencia solo para cómo se ordena: sin
+    // título, cuatro casillas en fila (Partidas, Mejor tiempo, Mejor nivel y Derrotados), cada una con su nombre arriba,
+    // con su icono, y la cifra debajo. Del 08 al 13-12-2026 (estilo glass), el título «Tus récords» con una flecha y
+    // tres casillas: el icono, la cifra y el nombre debajo; antes, una fila por récord con los iconos pixel art)
+    // [icono, nombre, cifra, nombre corto (en casillas estrechas: .s-short), lo que dice al pasar el ratón]
+    setHTML($('#hero-stats'), '<div class="st-grid">' + [
+      ['play', 'Partidas', fmt(runs)],
+      ['clock', 'Mejor tiempo', played ? clock(bestTime) : '—', 'Tiempo'],
+      ['star', 'Mejor nivel', played && bestLvl ? bestLvl : '—', 'Nivel'],
+      ['skull', 'Derrotados', fmt(kills), '', 'Enemigos derrotados'],
+    ].map(([i, t, v, sh, tip]) => `<div class="st" title="${tip || t}"><span class="st-l">${gi(i)}<span class="st-t">${sh ? `<span class="opt-l">${t}</span><span class="opt-s">${sh}</span>` : t}</span></span><b data-txt="${v}">${v}</b></div>`).join('') + '</div>');
     $('#hero-stats').onclick = () => { click(); goScreen('records'); };
     const col = Save.collection();
     const pm = Save.pendingMissions() + Save.pendingAch();
@@ -1191,6 +1196,10 @@
   // con unas guías, algo más pequeña: en una ventana de 972 px de alto, 515 en vez de 550; hasta entonces, todo lo alto
   // que cupiera)
   const HERO_VH = 0.53;
+  // los px que quedan entre los récords y el botón Jugar del dock (14-12-2026, a petición: «baja la tarjeta de héroe y
+  // la tarjeta de récords hasta que queden a 8 px de distancia del botón jugar» y, luego, «súbelas 20 px»: 28; ver
+  // placeSide)
+  const REC_PLAY = 28;
   const DOCK_GAP = 20, DOCK_Y = 50; // panel de las pantallas: hueco con los recuadros y distancia a los bordes de arriba y abajo
   // y su ancho mínimo: en ventanas de escritorio altas y estrechas (una tableta en vertical, 768 × 1024) el menú, que se
   // escala por el alto, se come casi todo el ancho y el panel se quedaba en nada (37 px, con todos los botones fuera,
@@ -1212,17 +1221,20 @@
     for (const s of $$('#hero-stats .st-h .lg, #hero-stats .st-h .sh')) LT.put(s, s.dataset.txt || s.textContent, 'gold', statScale, refit);
     for (const b of $$('#hero-stats .st b')) LT.put(b, b.dataset.txt || b.textContent, 'lav', 1, refit);
   }
-  // los récords, en su recuadro: si el título no cabe, «Récords» en vez de «Tus récords» (.s-head); y si el nombre de
-  // algún récord no cabe en su casilla, «Enemigos» sin «derrotados» (.s-short) y, si ni así, solo el icono y la cifra
-  // (.s-nolbl: el nombre, al pasar el ratón)
+  // los récords, en su fila: si el nombre de algún récord no cabe en su casilla, con su icono, el nombre corto
+  // («Tiempo» y «Nivel»: .s-short); si ni así, el nombre sin el icono (.s-noic) y, si tampoco, solo el icono y la cifra
+  // (.s-nolbl: el nombre, al pasar el ratón). (Hasta el 14-12-2026 también tenía título, «Tus récords», que pasaba a
+  // «Récords» si no cabía: .s-head)
   function fitStats(stats) {
-    const one = (el) => el.scrollWidth <= el.clientWidth + 1;
-    const headFits = () => [...stats.querySelectorAll('.st-h')].every(one);
-    const rowsFit = () => [...stats.querySelectorAll('.st > span')].every((sp) => getComputedStyle(sp).fontSize === '0px' || one(sp));
-    stats.classList.remove('s-head', 's-short', 's-nolbl');
-    if (!headFits()) stats.classList.add('s-head');
+    // (lo que mide el texto, con decimales, contra lo que mide su hueco: con scrollWidth, que redondea, un nombre que se
+    // pasaba menos de un píxel salía cortado con «…»)
+    const rng = document.createRange();
+    const one = (el) => { rng.selectNodeContents(el); return rng.getBoundingClientRect().width <= el.getBoundingClientRect().width + 0.25; };
+    const rowsFit = () => [...stats.querySelectorAll('.st-t')].every(one);
+    stats.classList.remove('s-head', 's-short', 's-noic', 's-nolbl');
     if (!rowsFit()) stats.classList.add('s-short');
-    if (!rowsFit()) stats.classList.add('s-nolbl');
+    if (!rowsFit()) stats.classList.add('s-noic');
+    if (!rowsFit()) { stats.classList.remove('s-noic'); stats.classList.add('s-nolbl'); }
   }
   function fitName(fr) {
     const nm = $('#hero-card .nm'); if (!nm || !LT) return;
@@ -1286,9 +1298,28 @@
     put('--dock-t', (barR > left ? Math.max(DOCK_Y, bar.getBoundingClientRect().bottom + GAP_Y) : DOCK_Y).toFixed(2) + 'px');
     return left;
   }
+  // la columna (la tarjeta del personaje y los récords), sin cambiar de tamaño, tan abajo que entre lo de abajo de los
+  // récords y lo más alto del botón Jugar del dock queden REC_PLAY px (14-12-2026, a petición). El círculo del dock, quieto, tiene su
+  // borde de arriba a 0,8 veces su radio por encima de la barra (en Dock, shape: cy = 0,2·r) y, en Pixel Glass, su
+  // contorno de píxeles un píxel del estilo (SS.PG.U) más arriba. Se cuenta desde ahí, y no desde dónde está el círculo
+  // ahora, que se mueve al cambiar de opción. Con top: los récords y la tarjeta bajan juntos y nada más se mueve (hasta
+  // entonces, top: -5px en css/glass.css)
+  function placeSide(side, stats) {
+    const nav = $('#mainnav');
+    if (!nav || !nav.offsetHeight) return;
+    const r = (parseFloat(getComputedStyle(nav).getPropertyValue('--dock-orb')) || 48) / 2;
+    // (offsetTop: dónde está la barra, sin la animación con la que entra, dkIn, que la trae desde 26 px más abajo. Los
+    // récords, en Pixel Glass, también llevan su contorno un píxel del estilo por fuera: los REC_PLAY px, de contorno a
+    // contorno, que es lo que se ve; y en píxeles enteros de la pantalla)
+    const u = SS.PG ? SS.PG.U : 0, playTop = nav.offsetTop - 0.8 * r - u;
+    const tf = getComputedStyle(stats).transform; // (sin lo que sube al pasar el ratón)
+    const bottom = stats.getBoundingClientRect().bottom - (tf && tf !== 'none' ? new DOMMatrixReadOnly(tf).m42 : 0);
+    const top = (parseFloat(getComputedStyle(side).top) || 0) + (Math.round(playTop) - REC_PLAY - u - bottom);
+    if (Math.abs((parseFloat(side.style.top) || 0) - top) > 0.05 || !side.style.top) side.style.top = top.toFixed(2) + 'px';
+  }
   function fitHeroNow() {
     const menu = $('#menu'), side = $('#side'), stats = $('#hero-stats'), fr = $('#hero-card .frame'), plate = $('#hero-card .plate'), bar = $('#topbar');
-    if (!DESK.matches || !fr || !plate || !side) { menu.style.removeProperty('--hero-h'); if (stats) fitStats(stats); fitCol(); return; }
+    if (!DESK.matches || !fr || !plate || !side) { menu.style.removeProperty('--hero-h'); if (side) side.style.removeProperty('top'); if (stats) fitStats(stats); fitCol(); return; }
     const setVar = (p, v, unit, eps) => { if (Math.abs((parseFloat(menu.style.getPropertyValue(p)) || 0) - v) <= eps) return false; menu.style.setProperty(p, v.toFixed(4) + unit); return true; };
     // 1) el hueco de la columna: de la barra superior (y el hueco entre filas) al relleno de abajo de #menu, que deja
     //    sitio al dock (--dock-space, en css/glass.css)
@@ -1322,6 +1353,7 @@
     if (n >= 1 && H1 > down && down >= H1 * 0.92) H1 = down;
     put(Math.max(HERO_H_MIN, Math.ceil(H1 - 0.001) / dpr + 2 * bw));
     fitStats(stats); // (con el ancho definitivo, los nombres de los récords, a lo que quepa)
+    placeSide(side, stats); // (y la columna, abajo, junto al botón Jugar)
     // 4) el panel de las pantallas, junto a la columna (fitDock)
     const left = fitDock();
     fitCol(); // la Colección, si está abierta, al alto nuevo del panel
