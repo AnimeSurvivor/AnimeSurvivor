@@ -504,10 +504,11 @@
   };
   // La píldora del perfil, con 4 px de cristal a cada lado entre su marco y lo de dentro (14-12-2026, a petición: «la
   // información que aparece dentro de la píldora (foto de perfil y nombre de usuario) siempre mantendrá 4 px de
-  // espaciado en izquierda y derecha»; el relleno, en css/glass.css). A la izquierda empieza la foto, justo en su sitio;
+  // espaciado en izquierda y derecha»; luego, «desde la última letra del nombre, en vez de 4 px, será 8 px; el lado
+  // izquierdo se mantiene en 4 px»; el relleno, en css/glass.css). A la izquierda empieza la foto, justo en su sitio;
   // a la derecha, la última letra del nombre no pinta hasta el final de su hueco (le sobra 1 o 2 px, según la letra):
   // eso se mide (dibujándola en un lienzo, a su tamaño en pantalla) y se le quita al nombre con un margen negativo, así
-  // los 4 px se cuentan hasta lo que se ve. Si el nombre no cabe y sale cortado, la última es la de «…»
+  // los 8 px se cuentan hasta lo que se ve. Si el nombre no cabe y sale cortado, la última es la de «…»
   const profInk = (() => {
     let cv = null, key = '';
     const gap = (ch, cs, k) => {

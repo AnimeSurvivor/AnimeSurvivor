@@ -2109,9 +2109,10 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
    --prof-dw, ya sin uso)
    Los 4 px, de cristal liso, entre el marco y lo de dentro: el marco de Pixel Glass pinta 6 px por dentro de la caja
    (su canto claro, 3, y la franja de la lente, 3), así que 6 + 4 = 10: el borde de 1 px y 9 de relleno. Lo que le
-   sobra a la última letra del nombre lo quita js/ui.js (profInk) */
+   sobra a la última letra del nombre lo quita js/ui.js (profInk). Y luego, a petición: «desde la última letra del
+   nombre, en vez de 4 px, será 8 px; el lado izquierdo se mantiene en 4 px»: a la derecha, 6 + 8 = 14 (13 de relleno) */
 #hero { --prof-dy: -5px; }
-#hero-prof { position: relative; top: var(--prof-dy); align-self: center; width: fit-content; max-width: 100%; padding: 0 9px; }
+#hero-prof { position: relative; top: var(--prof-dy); align-self: center; width: fit-content; max-width: 100%; padding: 0 13px 0 9px; }
 /* escritorio: en la columna, encima de la tarjeta (10 px: el hueco de #hero, 6, y 4 más; y los 5 que sube), centrada y
    subida con ella (--hero-dy); el sello de detrás, otra vez a la altura de la tarjeta */
 @media (min-width: 721px) and (min-height: 501px) {
@@ -2131,7 +2132,7 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   #menu { --hero-h: clamp(96px, calc(100vh - var(--dock-space) - 128px), 260px); }
   @supports (height: 100dvh) { #menu { --hero-h: clamp(96px, calc(100dvh - var(--dock-space) - 128px), 260px); } }
   #hero { display: grid; grid-template-columns: var(--hero-h) auto; grid-template-rows: auto auto; gap: 10px 16px; align-items: center; justify-content: center; }
-  #hero-prof { grid-column: 1; grid-row: 1; justify-self: center; width: fit-content; max-width: var(--hero-h); height: 34px; margin: 0; padding: 0 9px; gap: 8px; font-size: 14px; }
+  #hero-prof { grid-column: 1; grid-row: 1; justify-self: center; width: fit-content; max-width: var(--hero-h); height: 34px; margin: 0; padding: 0 13px 0 9px; gap: 8px; font-size: 14px; }
   #hero-prof .hp-av { width: 26px; height: 26px; }
   #hero-card { grid-column: 1; grid-row: 2; }
   #hero-stats { grid-column: 2; grid-row: 2; }
