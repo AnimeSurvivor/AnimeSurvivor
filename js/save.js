@@ -38,6 +38,11 @@
       // llegado al jefe final) } }. Solo los que ya han jugado alguna partida. foto: el personaje cuya Foto de maestría
       // es la foto de la cuenta (null: el icono de siempre)
       maestria: {}, foto: null,
+      // perfil: lo elegido en el Perfil del jugador (14-12-2026; ver js/data/perfil.js y SCREENS.perfil en js/ui.js):
+      // foto ('auto': la cara del personaje escogido, y cambia con él; 'icono': el icono de una persona; el id de un
+      // personaje: su cara; 'mae:' + id: su foto dorada, la de su Foto de maestría), marco, banner (de la píldora), titulo
+      // (null: sin título), fondo y fav (el personaje favorito; null: ninguno)
+      perfil: { foto: 'auto', marco: 'sencillo', banner: 'cristal', titulo: null, fondo: 'aurora', fav: null },
       // cada personaje: owned, rank, loadout (su técnica inicial elegida, [id]; con el Segundo movimiento inicial, la
       // segunda va en second, desde el 10-12-2026), veto (las habilidades que tiene selladas con el Fūinjutsu, desde el
       // 09-12-2026; ver Save.sealed), objeto (el objeto con el que empieza la partida, con el Objeto inicial, desde el
@@ -169,6 +174,17 @@
     if (!d.maestria || typeof d.maestria !== 'object') d.maestria = maeFromRuns(Array.isArray(d.runs) ? d.runs : Array.isArray(d.history) ? d.history : []);
     for (const id in d.maestria) { const m = d.maestria[id]; if (!SS.CHARS[id] || !m || typeof m !== 'object') { delete d.maestria[id]; continue; } for (const k of ['pts', 'runs', 'time', 'kills', 'fin']) m[k] = Math.max(0, Math.floor(+m[k] || 0)); }
     if (d.foto !== null && !(d.foto && d.maestria[d.foto] && SS.maeHas(d.maestria[d.foto].pts, 'foto'))) d.foto = null;
+    // (el Perfil, 14-12-2026: las cuentas de antes empiezan con lo de siempre, la foto del personaje escogido; lo que ya
+    // no exista vuelve a lo de siempre)
+    { const P0 = f.perfil, p = d.perfil && typeof d.perfil === 'object' ? d.perfil : (d.perfil = Object.assign({}, P0));
+      for (const k in P0) if (p[k] === undefined) p[k] = P0[k];
+      const has = (L, v) => !!(L && L.some((x) => x.id === v));
+      if (!(p.foto === 'auto' || p.foto === 'icono' || (typeof p.foto === 'string' && SS.CHARS[p.foto.replace(/^mae:/, '')]))) p.foto = P0.foto;
+      if (!has(SS.PF_MARCOS, p.marco)) p.marco = P0.marco;
+      if (!has(SS.PF_BANNERS, p.banner)) p.banner = P0.banner;
+      if (!has(SS.PF_FONDOS, p.fondo)) p.fondo = P0.fondo;
+      if (p.titulo !== null && typeof p.titulo !== 'string') p.titulo = null;
+      if (p.fav !== null && !SS.CHARS[p.fav]) p.fav = null; }
     // Hasta el 29-11-2026 solo se guardaban las 30 últimas partidas (d.history, para «Últimas partidas»): pasan a d.runs
     if (!Array.isArray(d.runs) && Array.isArray(d.history)) d.runs = d.history.map(runOf);
     delete d.history;
@@ -729,10 +745,19 @@
     maestria(id) { const m = this.data && this.data.maestria && this.data.maestria[id]; return m ? m : { pts: 0, runs: 0, time: 0, kills: 0, fin: 0 }; },
     // si el personaje id tiene la recompensa de maestría t ('foto', 'titulo', 'marco' o 'aura')
     maeHas(id, t) { return SS.maeHas(this.maestria(id).pts, t); },
-    // la foto de la cuenta: la Foto de maestría del personaje id (null: la de siempre). false si no la tiene
+    // la foto de la cuenta: la Foto de maestría del personaje id, su foto dorada (null: la de siempre, la del personaje
+    // escogido). false si no la tiene. (Desde el 14-12-2026, la del Perfil: perfil.foto)
     setFoto(id) {
       if (id !== null && !this.maeHas(id, 'foto')) return false;
-      this.data.foto = id; this.persist(); return true;
+      this.data.foto = id; this.data.perfil.foto = id ? 'mae:' + id : 'auto'; this.persist(); return true;
+    },
+    // ---- Perfil del jugador (14-12-2026; ver js/data/perfil.js) ----
+    // lo elegido ({ foto, marco, banner, titulo, fondo, fav }) y elegir otra cosa (k: cuál de ellas)
+    perfil() { return this.data.perfil; },
+    setPerfil(k, v) {
+      const p = this.data.perfil; if (!(k in p)) return false;
+      p[k] = v; if (k === 'foto') this.data.foto = typeof v === 'string' && v.startsWith('mae:') ? v.slice(4) : null;
+      this.persist(); return true;
     },
     // ---- Pruebas de Dominio (11-12-2026; ver js/data/dominio.js) ----
     // La prueba del personaje id y cómo va: { P (la prueba), have (lo que lleva: una lista, una por parte), tiers (sus
