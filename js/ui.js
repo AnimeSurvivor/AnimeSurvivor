@@ -1013,7 +1013,8 @@
     // lo lleva, su brillo y la luz al pasar el ratón, del mismo color (#mainnav[data-dif], en css/glass.css)
     let dif = 'normal';
     const playSrc = (id) => `assets/ui/dock/play${id === 'dificil' ? '' : '-' + id}.png`;
-    const dkIc = (k) => `<img class="dk-pic dk-pic-${k}" src="${k === 'play' ? playSrc(dif) : `assets/ui/dock/${k}.png`}" alt="" draggable="false" decoding="async">`;
+    const dkIc = (k) => `<img class="dk-pic dk-pic-${k}" src="${k === 'play' ? playSrc(dif) : `assets/ui/dock/${k}.png`}" alt="" draggable="false" decoding="async">`
+      + (k === 'play' ? '<canvas class="dk-storm" aria-hidden="true"></canvas>' : '');
     // la dificultad elegida (al arrancar y al cambiarla; topbar): el dibujo de Jugar, en la barra y en el círculo
     function setDif(id) {
       if (!(SS.DIFICULTADES && SS.DIFICULTADES[id])) id = 'normal';
@@ -1022,7 +1023,154 @@
       if (!el) return;
       el.dataset.dif = id;
       for (const im of el.querySelectorAll('img.dk-pic-play')) im.src = playSrc(id);
+      storm.kick();
     }
+    // En Pesadilla, rayos y chispas de rojo ennegrecido alrededor del botón Jugar (14-12-2026, a petición: «añade al
+    // botón de jugar de la dificultad pesadilla rayos y chispas animados de color rojo ennegrecido»): un lienzo junto a
+    // cada dibujo de Jugar (canvas.dk-storm, de dkIc; en el círculo y en la barra), de píxeles como los de Pixel Glass
+    // (P px de pantalla cada uno), que css/glass.css solo enseña con #mainnav[data-dif="pesadilla"]. Cada poco salta un
+    // rayo desde el borde del botón hacia fuera u otro que lo rodea pegado a él (ninguno lo cruza: el triángulo de Jugar
+    // siempre se ve); parpadea, tiembla y se apaga del rojo al casi negro, y suelta chispas, que también salen solas del
+    // borde y caen un poco.
+    // A 30 imágenes por segundo, y solo mientras se ve (no en la partida ni con la pestaña escondida)
+    const storm = (() => {
+      const P = 3, K = 3, FPS = 30; // (P: el píxel de Pixel Glass, SS.PG.U; K: el lienzo, tantas veces el botón)
+      // (los colores, los del botón de Pesadilla, de tools/pack-dock.py: del rojo vivo al casi negro)
+      const C = ['#ffb0a0', '#e0484a', '#b23835', '#8a1520', '#690c17', '#48070f', '#1d0306', '#0b0102'];
+      let raf = 0, last = 0, acc = 0, chk = 0, t = 0;
+      const rnd = (a, b) => a + Math.random() * (b - a);
+      // (hacia dónde: sobre todo hacia arriba y a los lados, donde no está la barra)
+      const upAng = () => -Math.PI / 2 + Math.max(-2.1, Math.min(2.1, (Math.random() + Math.random() + Math.random() - 1.5) * 2.3));
+      const cvs = () => (el ? el.querySelectorAll('canvas.dk-storm') : []);
+      // el tamaño del lienzo, en píxeles enteros, centrado en su botón; R, el radio del botón (en píxeles del lienzo)
+      function fit(cv) {
+        const box = cv.parentNode, img = box && box.querySelector('img.dk-pic-play');
+        const bw = box ? box.clientWidth : 0, bh = box ? box.clientHeight : 0;
+        if (!bw || !img) { cv._s = null; return null; }
+        const iw = img.clientWidth || bw, inOrb = !!box.closest('.dk-orb'), n = Math.max(20, Math.round((iw * K) / P));
+        if (cv.width !== n) { cv.width = cv.height = n; cv.style.width = cv.style.height = n * P + 'px'; }
+        cv.style.left = Math.round(bw / 2 - (n * P) / 2) + 'px'; cv.style.top = Math.round(bh / 2 - (n * P) / 2) + 'px';
+        const old = cv._s;
+        // (el dibujo de Jugar: su moneda, el 94,5 % de la imagen; en el círculo, más el contorno de su marco, 3 px)
+        cv._s = { n, c: n / 2, R: (iw * 0.4725 + (inOrb ? 3 : 1)) / P, big: inOrb, bolts: old ? old.bolts : [], sp: old ? old.sp : [], nb: old ? old.nb : t + rnd(0.15, 0.5), ns: 0 };
+        return cv._s;
+      }
+      // los puntos de un rayo (en píxeles del lienzo), nuevos cada vez que tiembla
+      function path(S, b) {
+        const { c, R } = S, pts = [];
+        const at = (a, r) => [c + Math.cos(a) * r, c + Math.sin(a) * r];
+        if (b.kind === 'out') {
+          const st = Math.max(3, Math.round(b.len / 2.2));
+          let a = b.a;
+          for (let i = 0; i <= st; i++) {
+            const r = R + 0.6 + (b.len * i) / st; if (i) a += rnd(-0.16, 0.16);
+            const [x, y] = at(a, r), j = i && i < st ? rnd(-1.1, 1.1) : 0;
+            pts.push([x - Math.sin(a) * j, y + Math.cos(a) * j]);
+          }
+        } else {
+          const st = Math.max(4, Math.round((Math.abs(b.sw) * R) / 2));
+          for (let i = 0; i <= st; i++) pts.push(at(b.a + (b.sw * i) / st, R + 1.2 + (i && i < st ? rnd(-0.9, 1.4) : 0.2)));
+        }
+        // (y a veces una rama, desde la mitad)
+        const br = [];
+        if (b.br && pts.length > 3) {
+          const m = pts[Math.floor(pts.length / 2)], a = b.a + b.br, l = b.len ? b.len * 0.45 : R * 0.4, st = Math.max(2, Math.round(l / 2.2));
+          br.push(m); for (let i = 1; i <= st; i++) br.push([m[0] + Math.cos(a) * ((l * i) / st) + rnd(-0.8, 0.8), m[1] + Math.sin(a) * ((l * i) / st) + rnd(-0.8, 0.8)]);
+        }
+        b.pts = pts; b.brp = br;
+      }
+      function spawn(S) {
+        const k = Math.random(), big = S.big, max = S.c - S.R - 1.5;
+        const b = { t: 0, life: rnd(0.2, 0.34), a: upAng(), j: 0, br: 0, len: 0, sw: 0 };
+        if (k < 0.62) { b.kind = 'out'; b.len = Math.min(max, S.R * rnd(0.6, big ? 1.2 : 1)); b.br = Math.random() < 0.55 ? rnd(0.45, 0.85) * (Math.random() < 0.5 ? -1 : 1) : 0; }
+        else { b.kind = 'arc'; b.sw = rnd(0.7, 1.5) * (Math.random() < 0.5 ? -1 : 1); }
+        path(S, b); S.bolts.push(b);
+        // (chispas, donde acaba)
+        const e = b.pts[b.pts.length - 1], n = b.kind === 'out' ? 4 + Math.floor(Math.random() * 5) : 2 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < n + 2; i++) spark(S, e[0], e[1], b.a + rnd(-1, 1), rnd(30, 70));
+      }
+      function spark(S, x, y, a, v) {
+        if (S.sp.length > 90) return;
+        // (v, en px de pantalla por segundo; aquí, en píxeles del lienzo)
+        S.sp.push({ x, y, vx: (Math.cos(a) * v) / P, vy: (Math.sin(a) * v - rnd(6, 20)) / P, t: 0, life: rnd(0.35, 0.85), hot: Math.random() < 0.35 });
+      }
+      function step(S, dt) {
+        // los rayos: el siguiente, cada 0,2 a 0,7 s (a veces dos casi a la vez)
+        if (t >= S.nb) { spawn(S); if (Math.random() < 0.3) S.nb = t + 0.07; else S.nb = t + rnd(0.18, 0.7); }
+        for (const b of S.bolts) { b.t += dt; b.j += dt; if (b.j > 0.066) { b.j = 0; path(S, b); } }
+        S.bolts = S.bolts.filter((b) => b.t < b.life);
+        // las chispas sueltas, del borde (unas 16 por segundo en el círculo, 8 en la barra)
+        S.ns -= dt;
+        while (S.ns <= 0) { S.ns += (1 / (S.big ? 16 : 8)) * rnd(0.5, 1.5); const a = upAng(); spark(S, S.c + Math.cos(a) * (S.R + 0.5), S.c + Math.sin(a) * (S.R + 0.5), a + rnd(-0.5, 0.5), rnd(18, 46)); }
+        // (frenan y caen: 70 px/s² de pantalla)
+        for (const p of S.sp) { p.t += dt; p.vy += (70 / P) * dt; p.vx *= 1 - 1.5 * dt; p.vy *= 1 - 1.5 * dt; p.px = p.x; p.py = p.y; p.x += p.vx * dt; p.y += p.vy * dt; }
+        S.sp = S.sp.filter((p) => p.t < p.life && p.x > 0 && p.y > 0 && p.x < S.n && p.y < S.n);
+      }
+      // una línea de píxeles (Bresenham) en el conjunto
+      function line(set, n, x0, y0, x1, y1) {
+        x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+        const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+        let e = dx + dy;
+        for (;;) {
+          if (x0 >= 0 && y0 >= 0 && x0 < n && y0 < n) set.add(y0 * n + x0);
+          if (x0 === x1 && y0 === y1) break;
+          const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; }
+        }
+      }
+      function draw(cv, S) {
+        const g = cv.getContext('2d'), n = S.n, px = (set) => { for (const q of set) { const x = q % n; g.fillRect(x, (q - x) / n, 1, 1); } };
+        g.clearRect(0, 0, n, n);
+        // el borde del botón, chisporroteando: unos pocos píxeles sueltos a su alrededor, distintos en cada imagen
+        g.globalAlpha = 0.5;
+        for (let i = 0, m = S.big ? 5 : 3; i < m; i++) { const a = rnd(0, Math.PI * 2), r = S.R + rnd(0.2, 1.6); g.fillStyle = C[Math.random() < 0.3 ? 2 : 4]; g.fillRect(Math.round(S.c + Math.cos(a) * r), Math.round(S.c + Math.sin(a) * r), 1, 1); }
+        g.globalAlpha = 1;
+        // chispas: un punto con su estela (las que nacen calientes, una crucecita), del rojo vivo al casi negro
+        for (const p of S.sp) {
+          const k = p.t / p.life, x = Math.round(p.x), y = Math.round(p.y);
+          const ci = k < 0.25 ? (p.hot ? 0 : 1) : k < 0.5 ? 2 : k < 0.72 ? 3 : k < 0.9 ? 4 : 5;
+          if (p.px != null && (Math.round(p.px) !== x || Math.round(p.py) !== y)) { g.fillStyle = C[Math.min(7, ci + 2)]; g.fillRect(Math.round(p.px), Math.round(p.py), 1, 1); }
+          if (p.hot && k < 0.3) { g.fillStyle = C[3]; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); }
+          g.fillStyle = C[ci]; g.fillRect(x, y, 1, 1);
+        }
+        // rayos: al saltar, rojo vivo, con su brillo alrededor; luego el cuerpo se ennegrece y le queda el canto rojo, que
+        // se va apagando. Parpadean: se apagan un momento a un tercio de su vida
+        for (const b of S.bolts) {
+          const k = b.t / b.life; if (k > 0.3 && k < 0.4) continue;
+          const core = new Set(), edge = new Set(), halo = new Set();
+          for (const ps of [b.pts, b.brp]) for (let i = 1; i < ps.length; i++) line(core, n, ps[i - 1][0], ps[i - 1][1], ps[i][0], ps[i][1]);
+          const ring = (from, not, to) => { for (const q of from) { const x = q % n, y = (q - x) / n; for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + ox, yy = y + oy, v = yy * n + xx; if (xx >= 0 && yy >= 0 && xx < n && yy < n && !core.has(v) && !not.has(v)) to.add(v); } } };
+          ring(core, core, edge); if (k < 0.75) ring(edge, edge, halo);
+          const [hc, ha, ec, ea, cc, ca] = k < 0.14 ? [C[3], 0.5, C[1], 1, C[0], 1] : k < 0.45 ? [C[4], 0.42, C[2], 1, C[6], 1] : k < 0.75 ? [C[5], 0.32, C[3], 0.9, C[7], 1] : [C[5], 0, C[4], 0.6, C[7], 0.7];
+          if (ha) { g.globalAlpha = ha; g.fillStyle = hc; px(halo); }
+          g.globalAlpha = ea; g.fillStyle = ec; px(edge);
+          g.globalAlpha = ca; g.fillStyle = cc; px(core);
+          g.globalAlpha = 1;
+        }
+      }
+      function frame(now) {
+        raf = 0;
+        if (!el || dif !== 'pesadilla' || document.hidden) { last = 0; return; }
+        const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; acc += dt; chk += dt;
+        const list = cvs();
+        // (cada medio segundo, si se ve: en la partida el dock no está y el lienzo no tiene dónde estar)
+        if (chk > 0.5) { chk = 0; let any = false; for (const cv of list) if (cv.offsetParent) any = true; if (!any) { last = 0; return; } }
+        if (acc >= 1 / FPS) {
+          const d = Math.min(acc, 0.1); acc = 0; t += d;
+          for (const cv of list) {
+            const S = cv._s || fit(cv); if (!S) continue;
+            // (el de la barra, mientras el círculo está encima de él, escondido: nada)
+            const o = cv.parentNode.style.opacity; if (o !== '' && +o < 0.05) { if (S.bolts.length || S.sp.length) { S.bolts = []; S.sp = []; cv.getContext('2d').clearRect(0, 0, S.n, S.n); } continue; }
+            step(S, d); draw(cv, S);
+          }
+        }
+        raf = requestAnimationFrame(frame);
+      }
+      return {
+        kick() { if (!raf && el && dif === 'pesadilla' && !document.hidden) { chk = 1; raf = requestAnimationFrame(frame); } },
+        fit() { if (el) for (const cv of cvs()) if (dif === 'pesadilla') fit(cv); else cv._s = null; },
+      };
+    })();
+    document.addEventListener('visibilitychange', () => storm.kick());
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
     const shape = (x, k, dk) => {
       const { W, H, R, r, gap, s, depth } = G;
@@ -1133,6 +1281,7 @@
     function orbSet(k) {
       orbIcon = k; el._orbIc.innerHTML = k ? dkIc(k) : '';
       el._orb.classList.toggle('k-play', k === 'play'); el._orb.classList.toggle('k-menu', k !== 'play');
+      if (k === 'play') storm.kick();
     }
     // en su sitio, sin animar (al aparecer el dock o cambiar de tamaño, si no se está moviendo)
     function place() {
@@ -1159,6 +1308,7 @@
       if (!raf) place();
       for (const b of its) b._vis = null; // (los iconos, otra vez)
       paint();
+      storm.fit(); storm.kick(); // (los rayos de Pesadilla, a su tamaño; y otra vez en marcha al volver al menú)
     }
     // la opción marcada (la del círculo)
     function mark(k) {

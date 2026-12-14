@@ -2085,6 +2085,10 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 #mainnav[data-dif="pesadilla"] { --play-ink: #cf3a40; --play-glow: rgba(176,30,42,.85); }
 #mainnav[data-dif="normal"] .dk-orb.k-play { --orb-hi: #b2f38c; --orb-c: #2fbf55; --orb-lo: #178a3a; --orb-line: rgba(150,240,160,.35); --orb-glow: rgba(47,191,85,.38); --orb-ring: rgba(170,240,170,.85); }
 #mainnav[data-dif="pesadilla"] .dk-orb.k-play { --orb-hi: #b23835; --orb-c: #8a1520; --orb-lo: #48070f; --orb-line: rgba(210,90,90,.3); --orb-glow: rgba(150,20,32,.5); --orb-ring: rgba(220,90,90,.8); }
+/* (y en Pesadilla, rayos y chispas de rojo ennegrecido alrededor de Jugar, en el círculo y en la barra: un lienzo de
+   píxeles encima del dibujo, que no se toca, centrado en él; lo dibuja js/ui.js, Dock: storm) */
+.dk-storm { display: none; position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; image-rendering: pixelated; }
+#mainnav[data-dif="pesadilla"] .dk-storm { display: block; }
 /* (el punto del rojo ennegrecido, con un canto algo más claro: si no, sobre el cristal oscuro casi no se ve) */
 .dif-dot[style*="#8a1520"] { box-shadow: 0 0 0 2px rgba(207,58,64,.45), 0 0 8px rgba(176,30,42,.8); }
 #hero-prof { flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: 40px; min-width: 0; margin: 0; padding: 0 16px 0 6px; box-sizing: border-box;
