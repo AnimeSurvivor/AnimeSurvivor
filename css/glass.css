@@ -1761,11 +1761,10 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .res-mae .rm-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; font-weight: 750; color: var(--cream); }
 .res-mae .rm-t b { color: #ffd24a; font-weight: 900; }
 .res-mae.new { border-color: rgba(255,207,74,.7); background: linear-gradient(90deg, rgba(255,197,49,.18), rgba(255,197,49,.05)); box-shadow: 0 0 22px -8px rgba(255,197,49,.8); }
-/* Mejoras de la partida (14-12-2026; js/ui.js → mejorasHtml): las cartas elegidas al subir de nivel y lo comprado en el
-   Entrenamiento, «icono Nombre ×N», cada una en su recuadro pequeño (.jchip.mj, como los del daño de los resultados),
-   en filas centradas, con el «×N» dorado. En la pausa (pestaña Partida, bajo las estadísticas) y en los resultados, bajo
+/* Lo conseguido en la partida al subir de nivel, «Habilidades pasivas» (14-12-2026; js/ui.js → mejorasHtml): las cartas
+   elegidas, «icono Nombre ×N», cada una en su recuadro pequeño (.jchip.mj, como los del daño de los resultados), en
+   filas centradas, con el «×N» dorado. En la pausa (pestaña Partida, bajo las estadísticas) y en los resultados, bajo
    los números (.res-mej: hasta cuatro filas; si son más, se desplaza) */
-.k-mej { color: #ffd24a; }
 .jchip.mj { gap: 5px; padding: 2px 10px 2px 4px; font-size: 12px; }
 .jchip.mj img { width: 20px; height: 20px; flex: none; }
 .mj-n { color: #ffd24a; font-weight: 900; }

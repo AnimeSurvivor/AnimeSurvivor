@@ -4045,21 +4045,16 @@
     // hayas cogido al subir de nivel y que cuando le des pausa a la partida también aparezca»: cada carta elegida se
     // apunta en stats.mejoras, con cuántas veces; una técnica o una pasiva, nueva o mejorada, en la misma: j:<id> y p:<id>;
     // el ramen y la bolsa, aparte. En el orden en que se cogieron. Las enseñan la pausa y los resultados: UI.mejorasHtml)
-    // Todas las mejoras, para la pausa y los resultados (14-12-2026, a petición: «al final de la partida, si tú ya tenías
-    // de cualquier mejora algo debido al entrenamiento que te las has comprado, aparecerán también, no solo las que cojas
-    // en partida: aparecerá todo en conjunto»; y «ponlo ordenado»): las cartas elegidas (stats.mejoras) más lo comprado
-    // en su Entrenamiento. Las pasivas, con su nivel de ahora (P.passives ya empieza con el del Entrenamiento: lo comprado
-    // más las cartas); las demás mejoras de la rejilla del Entrenamiento (Puntos Vitales, Destello Negro, Ultra Instinto…;
-    // no las que van aparte, como el Movimiento Inicial o los objetos), con su nivel. En orden: técnicas, pasivas,
-    // Entrenamiento y, al final, el ramen y la bolsa; en cada grupo, de más a menos (y si no, por nombre).
-    // [{ k: su clave (SS.mejoraInfo), n }]
-    mejorasTodas() {
-      const P = this.P, M = this.stats.mejoras || {}, tr = (this.cs && this.cs.training) || {}, out = [];
+    // Lo conseguido en la partida al subir de nivel, para la pausa y los resultados («Habilidades pasivas»): las cartas
+    // elegidas (stats.mejoras), con cuántas veces. En orden (a petición, «ponlo ordenado»): técnicas, pasivas y, al
+    // final, el ramen y la bolsa; en cada grupo, de más a menos (y si no, por nombre). [{ k: su clave (SS.mejoraInfo), n }].
+    // (Unas horas del 14-12-2026, con lo comprado en el Entrenamiento también; esa noche, a petición, «que no salga nada
+    // que se tenga de antes de la partida, solo lo que consigas en la misma»)
+    mejorasPartida() {
+      const M = this.stats.mejoras || {}, out = [];
       const nm = (k) => (SS.mejoraInfo(k) || { name: k }).name;
       const grupo = (L) => { L.filter((x) => x.n > 0 && SS.mejoraInfo(x.k)).sort((a, b) => b.n - a.n || nm(a.k).localeCompare(nm(b.k), 'es')).forEach((x) => out.push(x)); };
-      grupo(Object.keys(M).filter((k) => k.startsWith('j:')).map((k) => ({ k, n: M[k] })));
-      grupo(Object.keys(P.passives).map((id) => ({ k: 'p:' + id, n: P.passives[id] })));
-      grupo(SS.TRAINING.filter((t) => !t.passive && !SS.trainApart(t)).map((t) => ({ k: 't:' + t.id, n: tr[t.id] || 0 })));
+      for (const t of ['j:', 'p:']) grupo(Object.keys(M).filter((k) => k.startsWith(t)).map((k) => ({ k, n: M[k] })));
       for (const k of ['ramen', 'bolsa']) if (M[k]) out.push({ k, n: M[k] });
       return out;
     }
@@ -4202,7 +4197,7 @@
         ryo: total, ryoParts: { botin: Math.round(this.stats.ryo), tiempo: timeRyo, victoria: clearRyo, bajas: killRyo, fortuna, pasiva, pasivaName: pasiva ? this.pasName : '', dificultad },
         dif: this.difId, // (la dificultad de la partida: para los Récords y los puntos de maestría, js/save.js)
         prueba: !!(this.prueba || this.pruebaBolas), // (las de prueba no desbloquean dificultades: js/save.js → applyRun)
-        mejoras: this.mejorasTodas(), // (Mejoras de la partida, con lo del Entrenamiento: para los resultados)
+        mejoras: this.mejorasPartida(), // (lo conseguido al subir de nivel, para los resultados: «Habilidades pasivas»)
         keys, stats: this.stats, attacks: P.owned.map((a) => ({ id: a.id, lvl: a.lvl, on: P.attacks.includes(a) })), nexo: P.nexo, passives: Object.assign({}, P.passives), special: P.special,
         dom: this.domEnd(win), // (Pruebas de Dominio: lo de esta partida, para js/data/dominio.js; null si no cuenta)
         // (Desafío semanal: su semana, si llegó a la meta y si con eso ganó el premio, que ya está en la cuenta)
@@ -5715,8 +5710,9 @@
   SS.segDist = segDist;
   SS.FINAL_T = FINAL_T; SS.FINAL_BOSS = FINAL_BOSS;
   SS.BOLSA = BOLSA;
-  // Una mejora de la lista de Mejoras de la partida (Game.mejorasTodas), por su clave: { icon, name }. j:<id> una
-  // técnica, p:<id> una pasiva, t:<id> una mejora del Entrenamiento que no es pasiva, ramen y bolsa (null si ya no existe)
+  // Una carta de las conseguidas en la partida (Game.mejorasPartida), por su clave: { icon, name }. j:<id> una técnica,
+  // p:<id> una pasiva, ramen y bolsa (y t:<id>, una mejora del Entrenamiento que no es pasiva; ya no se usa). null si ya
+  // no existe
   SS.mejoraInfo = (k) => {
     const [t, id] = k.split(':'), J = t === 'j' && SS.JUTSU[id], Pa = t === 'p' && SS.PASSIVES[id], T = t === 't' && SS.TRAINING.find((x) => x.id === id);
     return J ? { icon: 'j_' + id, name: J.name } : Pa ? { icon: 'p_' + id, name: Pa.name } : T ? { icon: T.icon, name: T.name } : k === 'ramen' ? { icon: 'ramen', name: 'Ramen Ichiraku' } : k === 'bolsa' ? { icon: 'i_bolsa', name: 'Bolsa de ShuriKoins' } : null;

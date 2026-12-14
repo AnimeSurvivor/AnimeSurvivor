@@ -1,8 +1,8 @@
 {
- "Mejoras de la partida": "本局强化",
  "Sube de nivel para elegir tu primera mejora": "升级来选择你的第一个强化",
- "Todas tus mejoras salen ahora en la pausa (pestaña Partida, bajo las estadísticas) y en los resultados al acabar la partida, cada una en su recuadro con cuántas llevas: las cartas que eliges al subir de nivel y también lo que has comprado en el Entrenamiento.": "现在你的所有强化都会显示在暂停界面（“本局”标签页，属性下方）和对局结束后的结算界面中，每项一个小框并标明数量：包括升级时选择的卡牌，以及在修行中购买的强化。",
  "Gana una grieta para conseguir una (a veces también la sueltan los jefes del mapa y los cofres malditos)": "赢下裂隙即可获得（地图首领和诅咒宝箱有时也会掉落）",
  "Habilidades especiales: de las grietas": "特殊能力：来自裂隙",
- "Las habilidades especiales salen ahora sobre todo de las grietas: al ganar una, siempre te llevas la de su jefe. Los jefes del mapa la sueltan solo un 5 % de las veces y los cofres malditos un 10 % (antes, un 30 %), y los cofres normales ya no sueltan ninguna.": "特殊能力现在主要来自裂隙：赢下裂隙必定获得其首领的能力。地图首领只有5%的概率掉落，诅咒宝箱为10%（以前为30%），普通宝箱不再掉落。"
+ "Las habilidades especiales salen ahora sobre todo de las grietas: al ganar una, siempre te llevas la de su jefe. Los jefes del mapa la sueltan solo un 5 % de las veces y los cofres malditos un 10 % (antes, un 30 %), y los cofres normales ya no sueltan ninguna.": "特殊能力现在主要来自裂隙：赢下裂隙必定获得其首领的能力。地图首领只有5%的概率掉落，诅咒宝箱为10%（以前为30%），普通宝箱不再掉落。",
+ "Lo que consigues en la partida, a la vista": "本局所得，一目了然",
+ "Las cartas que eliges al subir de nivel salen ahora, cada una en su recuadro con cuántas veces la has cogido, en «Habilidades pasivas»: en la pausa (pestaña Partida, bajo las estadísticas) y en los resultados al acabar la partida. Solo lo que consigues en la partida, sin lo que ya tenías de antes.": "升级时选择的卡牌现在会显示在「被动技能」中，每张一个小框并标明选了几次：在暂停界面（“本局”标签页，属性下方）和对局结束后的结算界面中。只显示本局获得的，不包括开局前已有的。"
 }

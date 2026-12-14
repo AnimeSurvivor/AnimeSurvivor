@@ -643,19 +643,19 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
   Su carta lleva el dibujo del usuario (`i_bolsa`: un saco marrón con cordón rojo lleno de shurikens dorados; ver
   **Entrenamiento**). Hasta ese día, una «Bolsa de ShuriKoins» de +50 (la carta `ryo`) solo salía, con el ramen, cuando
   ya no quedaba ninguna mejora. El peso, elección de Claude.
-- **Mejoras de la partida** (14-12-2026, a petición: «en las estadísticas finales aparezcan así todas las mejoras que
-  hayas cogido al subir de nivel y que cuando le des pausa a la partida también aparezca»; y luego, «ponlo ordenado y
-  más pequeño y en recuadritos» y «si ya tenías de cualquier mejora algo debido al entrenamiento … aparecerá todo en
-  conjunto»): cada carta elegida al subir de nivel se apunta en `stats.mejoras` (`applyChoice` en `js/game.js`;
-  `{ clave: veces }`: `j:<id>` una técnica, nueva o mejorada; `p:<id>` una pasiva; `ramen` y `bolsa`).
-  `Game.mejorasTodas()` junta eso con lo comprado en el Entrenamiento: las pasivas con su nivel de ahora (`P.passives`
-  ya empieza con el del Entrenamiento) y las demás mejoras de la rejilla del Entrenamiento (`t:<id>`: Puntos Vitales,
-  Destello Negro, Ultra Instinto, Codicia de Nami, Estrategia Nara, Mil Técnicas; no las que van aparte, como el
-  Movimiento Inicial o los objetos), en orden: técnicas, pasivas, Entrenamiento y el ramen y la bolsa, cada grupo de más
-  a menos. `mejorasHtml` (`js/ui.js`) pone cada una en un recuadro pequeño, «icono Nombre ×N» (`.jchip.mj`, como los del
-  daño de los resultados), en filas centradas: en la **pausa**, pestaña Partida, bajo las estadísticas (sin ninguna,
-  «Sube de nivel para elegir tu primera mejora»); en los **resultados** (`res.mejoras`), bajo los números (hasta cuatro
-  filas; si son más, se desplaza; sin ninguna, no sale).
+- **Lo conseguido en la partida, «Habilidades pasivas»** (14-12-2026, a petición: «en las estadísticas finales aparezcan
+  así todas las mejoras que hayas cogido al subir de nivel y que cuando le des pausa a la partida también aparezca»;
+  «ponlo ordenado y más pequeño y en recuadritos»; y esa noche, «este apartado [el de las pasivas de la pausa] quítalo y
+  el de mejoras de la partida cámbiale el nombre por habilidades pasivas, y que no salga nada que se tenga de antes de
+  la partida, solo lo que consigas en la misma»): cada carta elegida al subir de nivel se apunta en `stats.mejoras`
+  (`applyChoice` en `js/game.js`; `{ clave: veces }`: `j:<id>` una técnica, nueva o mejorada; `p:<id>` una pasiva;
+  `ramen` y `bolsa`). `Game.mejorasPartida()` las ordena: técnicas, pasivas, y el ramen y la bolsa, cada grupo de más a
+  menos. `mejorasHtml` (`js/ui.js`) pone cada una en un recuadro pequeño, «icono Nombre ×N» (`.jchip.mj`, como los del
+  daño de los resultados), en filas centradas, con el título «Habilidades pasivas»: en la **pausa**, pestaña Partida,
+  bajo las estadísticas (sin ninguna, «Sube de nivel para elegir tu primera mejora»; el apartado de antes con ese
+  nombre, con el nivel de cada pasiva contando el Entrenamiento, se quitó); en los **resultados** (`res.mejoras`), bajo
+  los números (hasta cuatro filas; si son más, se desplaza; sin ninguna, no sale). Lo comprado en el Entrenamiento no
+  sale (unas horas de ese día, sí).
 - **Técnica gratis** (`Save.freeStart` en `js/save.js`): siempre de su tipo. La de su ficha (`start`: Naruto, el Rasen
   Shuriken) o, si no tiene, la primera de sus favoritas que sea de su tipo o, si tampoco, **la primera de su tipo
   principal** en el orden de `SS.GENERIC_JUTSU` (Goku, la Ráfaga de Ki; Luffy, el Kunai Gigante; Sasuke, el Chidori;

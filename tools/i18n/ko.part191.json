@@ -1,8 +1,8 @@
 {
- "Mejoras de la partida": "이번 판의 강화",
  "Sube de nivel para elegir tu primera mejora": "레벨업해서 첫 강화를 골라 보세요",
- "Todas tus mejoras salen ahora en la pausa (pestaña Partida, bajo las estadísticas) y en los resultados al acabar la partida, cada una en su recuadro con cuántas llevas: las cartas que eliges al subir de nivel y también lo que has comprado en el Entrenamiento.": "이제 모든 강화가 일시정지 화면(이번 판 탭, 능력치 아래)과 판이 끝난 뒤 결과 화면에 각자 칸에 몇 개인지와 함께 표시됩니다. 레벨업할 때 고른 카드뿐 아니라 수련에서 산 강화도 나옵니다.",
  "Gana una grieta para conseguir una (a veces también la sueltan los jefes del mapa y los cofres malditos)": "균열에서 이기면 얻을 수 있어요 (맵 보스와 저주받은 상자도 가끔 떨어뜨려요)",
  "Habilidades especiales: de las grietas": "특수 능력: 균열에서",
- "Las habilidades especiales salen ahora sobre todo de las grietas: al ganar una, siempre te llevas la de su jefe. Los jefes del mapa la sueltan solo un 5 % de las veces y los cofres malditos un 10 % (antes, un 30 %), y los cofres normales ya no sueltan ninguna.": "이제 특수 능력은 주로 균열에서 얻습니다. 균열에서 이기면 그 보스의 능력을 항상 얻어요. 맵 보스는 5 %, 저주받은 상자는 10 % 확률로만 떨어뜨리고(이전에는 30 %), 일반 상자는 더 이상 떨어뜨리지 않아요."
+ "Las habilidades especiales salen ahora sobre todo de las grietas: al ganar una, siempre te llevas la de su jefe. Los jefes del mapa la sueltan solo un 5 % de las veces y los cofres malditos un 10 % (antes, un 30 %), y los cofres normales ya no sueltan ninguna.": "이제 특수 능력은 주로 균열에서 얻습니다. 균열에서 이기면 그 보스의 능력을 항상 얻어요. 맵 보스는 5 %, 저주받은 상자는 10 % 확률로만 떨어뜨리고(이전에는 30 %), 일반 상자는 더 이상 떨어뜨리지 않아요.",
+ "Lo que consigues en la partida, a la vista": "이번 판에서 얻은 것을 한눈에",
+ "Las cartas que eliges al subir de nivel salen ahora, cada una en su recuadro con cuántas veces la has cogido, en «Habilidades pasivas»: en la pausa (pestaña Partida, bajo las estadísticas) y en los resultados al acabar la partida. Solo lo que consigues en la partida, sin lo que ya tenías de antes.": "레벨업할 때 고른 카드가 이제 각자 칸에 몇 번 골랐는지와 함께 「패시브 능력」에 표시됩니다. 일시정지 화면(이번 판 탭, 능력치 아래)과 판이 끝난 뒤 결과 화면에서 볼 수 있어요. 이번 판에서 얻은 것만 나오고, 시작 전부터 가지고 있던 것은 나오지 않아요."
 }
