@@ -4119,7 +4119,8 @@
       click(); draw();
     };
     const done = () => { if (sel.length !== n) return; document.removeEventListener('keydown', key); closeModal(); G.paused = false; click(); cb(sel.slice()); };
-    const key = (e) => { const k = +e.key; if (k >= 1 && k <= ids.length) tog(k - 1); else if (e.key === 'Enter') done(); };
+    // (las teclas que usa quedan usadas, preventDefault, para que no lleguen después a la partida: ver UI.levelUp)
+    const key = (e) => { const k = +e.key; if (k >= 1 && k <= ids.length) { e.preventDefault(); tog(k - 1); } else if (e.key === 'Enter') { e.preventDefault(); done(); } };
     document.addEventListener('keydown', key);
     cards.forEach((c, i) => (c.onclick = () => tog(i)));
     ok.onclick = done;
@@ -4486,7 +4487,10 @@
     const render = (ch) => {
       const m = modal(`<div class="panel mbox lvbox"><h2>¡Subes al nivel ${G.P.lvl}!</h2><div class="muted">Elige una mejora</div><div class="lvcards lvup">${ch.map((c, i) => cardHtml(c, G, i)).join('')}</div>${G.P.rerolls > 0 ? `<button class="btn ghost small" id="lv-rr">Rebarajar (${G.P.rerolls})</button>` : ''}</div>`);
       const pick = (i) => { document.removeEventListener('keydown', key); closeModal(); cb(ch[i]); };
-      const key = (e) => { const n = +e.key; if (n >= 1 && n <= ch.length) pick(n - 1); };
+      // (la tecla que elige una carta queda usada, preventDefault: si no, al cerrarse la ventana la misma pulsación llegaba
+      // después a la partida, Game.onKey, y también cambiaba al Nexo o la técnica de ese número de la barra de abajo;
+      // arreglado el 14-12-2026, a petición de Sergio)
+      const key = (e) => { const n = +e.key; if (n >= 1 && n <= ch.length) { e.preventDefault(); pick(n - 1); } };
       document.addEventListener('keydown', key);
       $$('.lvc', m).forEach((c) => (c.onclick = () => { click(); pick(+c.dataset.i); }));
       const rr = $('#lv-rr', m); if (rr) rr.onclick = () => { G.P.rerolls--; document.removeEventListener('keydown', key); render(G.choices()); };
@@ -4515,11 +4519,12 @@
         : `<div class="panel mbox"><h2 style="color:${S.color}">¡Habilidad especial!</h2><div class="muted">${slots > 1 ? `Su poder se queda contigo durante esta partida. Llevas ${have} de ${slots}: con todos los huecos llenos, cuando consigas otra podrás cambiar una por ella.` : 'Su poder se queda contigo durante esta partida. Solo puedes llevar una: cuando consigas otra, podrás cambiarla por ella.'}</div><div class="lvcards">${card(id, 'Habilidad especial')}</div><div class="row" style="justify-content:center"><button class="btn big" id="sp-ok">¡Genial!</button></div></div>`);
     SS.Audio.sfx('epic');
     const done = (i) => { document.removeEventListener('keydown', key); closeModal(); G.paused = false; click(); cb(i); };
+    // (las teclas que usa quedan usadas, preventDefault, para que no lleguen después a la partida: ver UI.levelUp)
     const key = (e) => {
       const n = +e.key;
-      if (cur.length && n === 1) done(-1);
-      else if (cur.length && n >= 2 && n <= cur.length + 1) done(n - 2);
-      else if (e.key === 'Enter') done(-1);
+      if (cur.length && n === 1) { e.preventDefault(); done(-1); }
+      else if (cur.length && n >= 2 && n <= cur.length + 1) { e.preventDefault(); done(n - 2); }
+      else if (e.key === 'Enter') { e.preventDefault(); done(-1); }
     };
     document.addEventListener('keydown', key);
     if (cur.length > 1) { $('#sp-keep', m).onclick = () => done(-1); for (const c of $$('.sp-mine .lvc', m)) c.onclick = () => done(+c.dataset.i); }

@@ -961,8 +961,11 @@
       // las teclas 1 a 9 y 0 (encima de las letras o en el teclado numérico): usar lo que está en ese sitio de la barra de
       // abajo, un Nexo o una técnica (11-12-2026, a petición: «un sistema para que puedas elegir la habilidad que tú
       // quieras pulsando los números 1, 2, 3, 4, 5, 6…»; nexoPick_). No si esa tecla es de otra acción (Ajustes → Controles)
+      // ni si ya la ha usado una ventana (defaultPrevented: elegir una carta al subir de nivel con su número, que al
+      // cerrarse quita la pausa antes de que la pulsación llegue aquí; 14-12-2026, a petición: «cuando seleccionas uno de
+      // los objetos que salen al subir de nivel con los números del teclado, también se te selecciona la habilidad»)
       const m = /^(?:Digit|Numpad)([0-9])$/.exec(e.code || '');
-      if (m && !this.paused && !this.over && !I.ACTIONS.some(([a]) => I.has(s, a, k))) {
+      if (m && !e.defaultPrevented && !this.paused && !this.over && !I.ACTIONS.some(([a]) => I.has(s, a, k))) {
         const r = this.nexoPick_((+m[1] + 9) % 10);
         if (this.cfg.ui.nexoResult) this.cfg.ui.nexoResult(this, r);
       }

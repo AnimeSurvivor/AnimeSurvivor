@@ -447,7 +447,11 @@ Desde el 11-12-2026 (a petición: «Nueva mecánica: Nexo Dimensional», con sus
   apagadas, se tocan para usarlas. Cada cosa de la barra lleva su **tecla**, 1 a 9 y 0, en el orden de la barra (los
   Nexos primero; `G.nexoItems`, `G.nexoPick_`, en `G.onKey`; desde el 11-12-2026, a petición: «elegir la habilidad que tú
   quieras pulsando los números 1, 2, 3…»): una teclita clara arriba a la izquierda de cada técnica y abajo a la izquierda
-  de cada Nexo (`.nx-key`; no en pantallas táctiles). La barra va 24 px por encima del borde de abajo (antes, 10 px; «sube
+  de cada Nexo (`.nx-key`; no en pantallas táctiles). Una tecla que ya ha usado una ventana (elegir una carta al subir
+  de nivel, una habilidad especial o las técnicas del Nexo con su número) no cuenta (`e.defaultPrevented`): hasta el
+  14-12-2026, al elegir una carta con su número, la ventana se cerraba y quitaba la pausa antes de que la pulsación
+  llegara a la partida, y también cambiaba a lo que hubiera en ese sitio de la barra (a petición de Sergio, arreglado).
+  La barra va 24 px por encima del borde de abajo (antes, 10 px; «sube
   un poco los cuadros»). En los textos ya no se dice «reserva» (las cartas: «Sin usar», «Quedará sin usar», «En otro Nexo»). Al ganar un fragmento, su dibujo (el del usuario, `assets/ui/nexo/fragmento.png`; icono `i_nexo`) sale en
   grande con el nivel nuevo (`UI.nexoFrag`), y las que entran se abren con un destello (`UI.nexoJoined`). La pausa
   ya no enseña nada del Nexo (hasta el 11-12-2026, un bloque «Nexo Dimensional» con su nivel, los fragmentos, cada Nexo
