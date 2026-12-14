@@ -502,6 +502,66 @@
     const own = SS.KEYS.filter((K) => Save.keyCount(K.id) > 0);
     return (own.length ? own : [SS.KEYS[0]]).map((K) => `<span class="kp">${ic('k_' + K.id)}${fmt(Save.keyCount(K.id))}</span>`).join('');
   };
+  // La píldora del perfil, con 4 px de cristal a cada lado entre su marco y lo de dentro (14-12-2026, a petición: «la
+  // información que aparece dentro de la píldora (foto de perfil y nombre de usuario) siempre mantendrá 4 px de
+  // espaciado en izquierda y derecha»; luego, «desde la última letra del nombre, en vez de 4 px, será 8 px; el lado
+  // izquierdo se mantiene en 4 px»; el relleno, en css/glass.css). A la izquierda empieza la foto, justo en su sitio;
+  // a la derecha, la última letra del nombre no pinta hasta el final de su hueco (le sobra 1 o 2 px, según la letra):
+  // eso se mide (dibujándola en un lienzo, a su tamaño en pantalla) y se le quita al nombre con un margen negativo, así
+  // los 8 px se cuentan hasta lo que se ve. Si el nombre no cabe y sale cortado, la última es la de «…»
+  const profInk = (() => {
+    let cv = null, key = '';
+    const gap = (ch, cs, k) => {
+      if (!cv) cv = document.createElement('canvas');
+      const fs = parseFloat(cs.fontSize) * k, font = `${cs.fontStyle} ${cs.fontWeight} ${fs.toFixed(2)}px ${cs.fontFamily}`;
+      let g = cv.getContext('2d'); g.font = font;
+      const adv = g.measureText(ch).width, w = Math.ceil(adv) + 8, h = Math.ceil(fs * 1.8);
+      cv.width = w; cv.height = h; g = cv.getContext('2d'); g.font = font; g.textBaseline = 'middle'; g.fillStyle = '#000';
+      g.fillText(ch, 4, h / 2);
+      const px = g.getImageData(0, 0, w, h).data;
+      for (let x = w - 1; x >= 0; x--) for (let y = 0; y < h; y++) if (px[(y * w + x) * 4 + 3] > 96) return Math.max(0, 4 + adv - (x + 1));
+      return 0;
+    };
+    // (y la píldora, de un ancho que la deja a un número entero de píxeles de los lados de la tarjeta, que está centrada
+    // encima: así su marco y lo de dentro caen en píxeles enteros, sin uno a medias que se coma parte de los 4 px. Lo
+    // que sobra para eso, menos de 2 px, va entre la foto y el nombre)
+    const snap = (pf, nm) => {
+      nm.style.marginLeft = '';
+      const card = $('#hero-card'); if (!card) return;
+      const cw = card.getBoundingClientRect().width, w0 = pf.getBoundingClientRect().width;
+      if (!(cw > w0 + 0.01)) return;
+      const dpr = Math.min(3, window.devicePixelRatio || 1), k = Math.floor(((cw - w0) / 2) * dpr + 1e-6) / dpr, extra = cw - 2 * k - w0;
+      if (extra > 0.01) nm.style.marginLeft = extra.toFixed(3) + 'px';
+    };
+    return (pf) => {
+      const nm = $('.hp-nm', pf); if (!nm) return;
+      const full = nm.dataset.full || (nm.dataset.full = nm.textContent); if (!full) return;
+      const cs = getComputedStyle(nm);
+      nm.style.marginRight = ''; nm.style.marginLeft = '';
+      // (si el nombre no cabe, más ancho que la tarjeta, se corta aquí con «…», letra a letra, hasta que quepa: con el
+      // «…» del navegador, text-overflow, el hueco de la letra que ya no entraba se quedaba vacío a su derecha, hasta
+      // 14 px en vez de 4)
+      if (nm.textContent !== full) nm.textContent = full;
+      const rg = document.createRange();
+      const fits = () => { rg.selectNodeContents(nm); return rg.getBoundingClientRect().width <= nm.getBoundingClientRect().width + 0.25; };
+      const cut = !fits();
+      if (cut) { const ch = [...full]; for (let n = ch.length - 1; n > 0; n--) { nm.textContent = ch.slice(0, n).join('') + '\u2026'; if (fits()) break; } }
+      const last = [...nm.textContent].pop();
+      const k0 = key; key = [nm.textContent, cs.fontSize, cs.fontFamily, document.fonts ? document.fonts.status : ''].join('|');
+      if (!(key === k0 && nm._ink != null)) {
+        // (la escala del ajuste de tamaño de la letra, font-size-adjust, que el lienzo no tiene: lo que mide el nombre
+        // en la página contra lo que mide en el lienzo a su tamaño de letra)
+        rg.selectNodeContents(nm);
+        const g = (cv || (cv = document.createElement('canvas'))).getContext('2d');
+        g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const k = rg.getBoundingClientRect().width / Math.max(1, g.measureText(nm.textContent).width) || 1;
+        nm._ink = Math.round(gap(last, cs, k) * 4) / 4;
+      }
+      nm.style.marginRight = -nm._ink + 'px';
+      snap(pf, nm);
+    };
+  })();
+  UI._profInk = () => { const pf = $('#hero-prof'); if (pf) profInk(pf); };
   function topbar() {
     const d = D();
     if (!d) { setHTML($('.screen-cur'), ''); return; }
@@ -510,14 +570,24 @@
     // llaves de la Tienda (desde el 01-12-2026; antes, los tickets): las que tiene de cada tipo, solo las que tiene (sin
     // ninguna, la normal con un 0). Al tocarlo, abre la Tienda
     setHTML($('#tb-keys'), keysPill(d));
-    // (con la Foto de maestría de un personaje elegida como foto de la cuenta, 10-12-2026, su cara en vez del icono)
-    const foto = d.foto && Save.maeHas(d.foto, 'foto') && hasPortrait(d.foto) ? d.foto : null, pf = $('#tb-profile');
-    setHTML(pf, (foto ? `<canvas class="tb-face" data-face="${foto}"></canvas>` : ic('i_user')) + d.name + ' <span class="dot"></span>');
-    const pfc = foto && $('canvas.tb-face', pf); if (pfc && !pfc._drawn) { pfc._drawn = true; drawFace(pfc, foto); }
+    // la píldora del perfil (14-12-2026, a petición: «la pildora cuenta ahora será la píldora del perfil», encima de la
+    // tarjeta del personaje; hasta entonces, en la barra superior, #tb-profile, con un punto verde detrás del nombre):
+    // a la izquierda, la foto de perfil, y a su lado, el nombre de la cuenta. La foto, la cara del personaje escogido, y
+    // cambia con él (14-12-2026, a petición: «hasta que la sección de personalización del perfil esté preparada, haz que
+    // la foto de perfil sea el personaje que tenemos escogido»); sin retrato, el icono de una persona. (Hasta entonces,
+    // la cara del personaje cuya Foto de maestría se eligió como foto de la cuenta, d.foto, con un aro dorado: se sigue
+    // guardando, para cuando llegue esa sección)
+    const foto = d.selected && hasPortrait(d.selected) ? d.selected : null, pf = $('#hero-prof');
+    if (pf) {
+      setHTML(pf, `<span class="hp-av${foto ? ' on' : ''}">${foto ? `<canvas class="hp-face" data-face="${foto}"></canvas>` : ic('i_user')}</span><span class="hp-nm">${d.name}</span>`);
+      const pfc = foto && $('canvas.hp-face', pf); if (pfc && !pfc._drawn) { pfc._drawn = true; drawFace(pfc, foto); }
+      profInk(pf);
+    }
     // la dificultad elegida (10-12-2026; ver toggleDif): su punto de color, su nombre y la flecha del desplegable
     const DF = SS.difOf(Save.dif());
     setHTML($('#tb-dif'), `<i class="dif-dot" style="--dc:${DF.color}"></i><span class="dif-nm">${DF.name}</span>${DF.mul !== 1 ? `<small class="dif-mul">${SS.difMulTxt(DF)}</small>` : ''}${gi('caret', 'caret')}`);
     setAttr($('#tb-dif'), 'data-dif', Save.dif());
+    Dock.dif(Save.dif()); // (y el botón Jugar del dock, de su color: 14-12-2026)
     // Desafío semanal (10-12-2026): con el punto mientras le quede el intento de esta semana
     const R = SS.desafioSemana && SS.desafioSemana(), rb = $('#tb-reto');
     if (rb) { rb.classList.toggle('hidden', !R); rb.classList.toggle('unread', !!R && !Save.desafio(R).jugado); }
@@ -789,7 +859,7 @@
     if (open) {
       toggleNews(false);
       const cur = Save.dif();
-      const desc = (id) => `<b style="color:${SS.difOf(id).color}">${SS.difOf(id).name}</b>${SS.difOf(id).desc}`;
+      const desc = (id) => `<b style="color:${SS.difTxt(SS.difOf(id))}">${SS.difOf(id).name}</b>${SS.difOf(id).desc}`;
       dd.innerHTML = `<div class="dd-head">Dificultad</div><div class="dif-list">${SS.DIF_ORDER.map((id) => { const DF = SS.difOf(id); return `<button class="dif-it${id === cur ? ' on' : ''}" type="button" role="option" aria-selected="${id === cur}" data-dif="${id}"><i class="dif-dot" style="--dc:${DF.color}"></i><span>${DF.name}</span><small>${SS.difMulTxt(DF)}</small></button>`; }).join('')}</div><p class="dif-desc">${desc(cur)}</p>`;
       const r = b.getBoundingClientRect(), w = Math.min(300, window.innerWidth - 20);
       dd.style.width = w + 'px'; dd.style.top = Math.round(r.bottom + 8) + 'px';
@@ -866,13 +936,15 @@
     // título, cuatro casillas en fila (Partidas, Mejor tiempo, Mejor nivel y Derrotados), cada una con su nombre arriba,
     // con su icono, y la cifra debajo. Del 08 al 13-12-2026 (estilo glass), el título «Tus récords» con una flecha y
     // tres casillas: el icono, la cifra y el nombre debajo; antes, una fila por récord con los iconos pixel art)
-    // [icono, nombre, cifra, nombre corto (en casillas estrechas: .s-short), lo que dice al pasar el ratón]
+    // Sin iconos (14-12-2026, a petición: «lo quiero sin iconos»; hasta entonces, delante de cada nombre, en las
+    // ventanas anchas)
+    // [nombre, cifra, nombre corto (en casillas estrechas: .s-short), lo que dice al pasar el ratón]
     setHTML($('#hero-stats'), '<div class="st-grid">' + [
-      ['play', 'Partidas', fmt(runs)],
-      ['clock', 'Mejor tiempo', played ? clock(bestTime) : '—', 'Tiempo'],
-      ['star', 'Mejor nivel', played && bestLvl ? bestLvl : '—', 'Nivel'],
-      ['skull', 'Derrotados', fmt(kills), '', 'Enemigos derrotados'],
-    ].map(([i, t, v, sh, tip]) => `<div class="st" title="${tip || t}"><span class="st-l">${gi(i)}<span class="st-t">${sh ? `<span class="opt-l">${t}</span><span class="opt-s">${sh}</span>` : t}</span></span><b data-txt="${v}">${v}</b></div>`).join('') + '</div>');
+      ['Partidas', fmt(runs)],
+      ['Mejor tiempo', played ? clock(bestTime) : '—', 'Tiempo'],
+      ['Mejor nivel', played && bestLvl ? bestLvl : '—', 'Nivel'],
+      ['Derrotados', fmt(kills), '', 'Enemigos derrotados'],
+    ].map(([t, v, sh, tip]) => `<div class="st" title="${tip || t}"><span class="st-l"><span class="st-t">${sh ? `<span class="opt-l">${t}</span><span class="opt-s">${sh}</span>` : t}</span></span><b data-txt="${v}">${v}</b></div>`).join('') + '</div>');
     $('#hero-stats').onclick = () => { click(); goScreen('records'); };
     const col = Save.collection();
     const pm = Save.pendingMissions() + Save.pendingAch();
@@ -940,7 +1012,185 @@
     // menú principal por esos nuevos iconos»; de tools/pack-dock.py, en assets/ui/dock/<clave>.png), en la barra y
     // dentro del círculo. Solo cambia el dibujo: la animación es la de siempre. (Hasta entonces, los iconos de línea de
     // SVG, gi(clave): siguen en GI_PATHS, que los usan otras partes)
-    const dkIc = (k) => `<img class="dk-pic dk-pic-${k}" src="assets/ui/dock/${k}.png" alt="" draggable="false" decoding="async">`;
+    // El de Jugar, del color de la dificultad elegida (14-12-2026, a petición: «el botón de jugar cambiará de color
+    // según la dificultad escogida al color de dicha dificultad»): play.png, el naranja de siempre, en Difícil;
+    // play-normal.png, verde, y play-pesadilla.png, rojo ennegrecido (los tres, de tools/pack-dock.py). El círculo que
+    // lo lleva, su brillo y la luz al pasar el ratón, del mismo color (#mainnav[data-dif], en css/glass.css)
+    let dif = 'normal';
+    const playSrc = (id) => `assets/ui/dock/play${id === 'dificil' ? '' : '-' + id}.png`;
+    const dkIc = (k) => `<img class="dk-pic dk-pic-${k}" src="${k === 'play' ? playSrc(dif) : `assets/ui/dock/${k}.png`}" alt="" draggable="false" decoding="async">`
+      + (k === 'play' ? '<canvas class="dk-storm" aria-hidden="true"></canvas>' : '');
+    // la dificultad elegida (al arrancar y al cambiarla; topbar): el dibujo de Jugar, en la barra y en el círculo
+    function setDif(id) {
+      if (!(SS.DIFICULTADES && SS.DIFICULTADES[id])) id = 'normal';
+      if (id === dif && (!el || el.dataset.dif === id)) return;
+      dif = id;
+      if (!el) return;
+      el.dataset.dif = id;
+      for (const im of el.querySelectorAll('img.dk-pic-play')) im.src = playSrc(id);
+      storm.kick();
+    }
+    // En Pesadilla, rayos y chispas de rojo ennegrecido alrededor del botón Jugar (14-12-2026, a petición: «añade al
+    // botón de jugar de la dificultad pesadilla rayos y chispas animados de color rojo ennegrecido»): un lienzo junto a
+    // cada dibujo de Jugar (canvas.dk-storm, de dkIc; en el círculo y en la barra), de píxeles como los de Pixel Glass
+    // (P px de pantalla cada uno), que css/glass.css solo enseña con #mainnav[data-dif="pesadilla"]. Cada poco salta un
+    // rayo desde el borde del botón hacia fuera u otro que lo rodea pegado a él (ninguno lo cruza: el triángulo de Jugar
+    // siempre se ve); parpadea, tiembla y se apaga del rojo al casi negro, y suelta chispas, que también salen solas del
+    // borde y caen un poco. Luego, ese mismo día, a petición: «que no se dispersen tanto los rayos y chispas; también
+    // haz que el botón tiemble acorde a los rayos»: rayos más cortos y chispas más lentas y breves, todo cerca del borde;
+    // y el botón (el círculo entero, o el icono de la barra) tiembla mientras se ve un rayo, más al saltar y menos al
+    // apagarse, quieto mientras el rayo parpadea (con translate, que se suma al transform con el que lo mueve el dock).
+    // A 30 imágenes por segundo, y solo mientras se ve (no en la partida ni con la pestaña escondida)
+    const storm = (() => {
+      const P = 3, K = 2.4, FPS = 30; // (P: el píxel de Pixel Glass, SS.PG.U; K: el lienzo, tantas veces el botón)
+      // (los colores, los del botón de Pesadilla, de tools/pack-dock.py: del rojo vivo al casi negro)
+      const C = ['#ffb0a0', '#e0484a', '#b23835', '#8a1520', '#690c17', '#48070f', '#1d0306', '#0b0102'];
+      let raf = 0, last = 0, acc = 0, chk = 0, t = 0;
+      const rnd = (a, b) => a + Math.random() * (b - a);
+      // (hacia dónde: sobre todo hacia arriba y a los lados, donde no está la barra)
+      const upAng = () => -Math.PI / 2 + Math.max(-2.1, Math.min(2.1, (Math.random() + Math.random() + Math.random() - 1.5) * 2.3));
+      const cvs = () => (el ? el.querySelectorAll('canvas.dk-storm') : []);
+      // el tamaño del lienzo, en píxeles enteros, centrado en su botón; R, el radio del botón (en píxeles del lienzo)
+      function fit(cv) {
+        const box = cv.parentNode, img = box && box.querySelector('img.dk-pic-play');
+        const bw = box ? box.clientWidth : 0, bh = box ? box.clientHeight : 0;
+        if (!bw || !img) { cv._s = null; return null; }
+        const iw = img.clientWidth || bw, inOrb = !!box.closest('.dk-orb'), n = Math.max(20, Math.round((iw * K) / P));
+        if (cv.width !== n) { cv.width = cv.height = n; cv.style.width = cv.style.height = n * P + 'px'; }
+        cv.style.left = Math.round(bw / 2 - (n * P) / 2) + 'px'; cv.style.top = Math.round(bh / 2 - (n * P) / 2) + 'px';
+        const old = cv._s;
+        // (el dibujo de Jugar: su moneda, el 94,5 % de la imagen; en el círculo, más el contorno de su marco, 3 px)
+        cv._s = { n, c: n / 2, R: (iw * 0.4725 + (inOrb ? 3 : 1)) / P, big: inOrb, bolts: old ? old.bolts : [], sp: old ? old.sp : [], nb: old ? old.nb : t + rnd(0.15, 0.5), ns: 0 };
+        return cv._s;
+      }
+      // los puntos de un rayo (en píxeles del lienzo), nuevos cada vez que tiembla
+      function path(S, b) {
+        const { c, R } = S, pts = [];
+        const at = (a, r) => [c + Math.cos(a) * r, c + Math.sin(a) * r];
+        if (b.kind === 'out') {
+          const st = Math.max(3, Math.round(b.len / 2.2));
+          let a = b.a;
+          for (let i = 0; i <= st; i++) {
+            const r = R + 0.6 + (b.len * i) / st; if (i) a += rnd(-0.16, 0.16);
+            const [x, y] = at(a, r), j = i && i < st ? rnd(-1.1, 1.1) : 0;
+            pts.push([x - Math.sin(a) * j, y + Math.cos(a) * j]);
+          }
+        } else {
+          const st = Math.max(4, Math.round((Math.abs(b.sw) * R) / 2));
+          for (let i = 0; i <= st; i++) pts.push(at(b.a + (b.sw * i) / st, R + 1.2 + (i && i < st ? rnd(-0.9, 1.4) : 0.2)));
+        }
+        // (y a veces una rama, desde la mitad)
+        const br = [];
+        if (b.br && pts.length > 3) {
+          const m = pts[Math.floor(pts.length / 2)], a = b.a + b.br, l = b.len ? b.len * 0.45 : R * 0.4, st = Math.max(2, Math.round(l / 2.2));
+          br.push(m); for (let i = 1; i <= st; i++) br.push([m[0] + Math.cos(a) * ((l * i) / st) + rnd(-0.8, 0.8), m[1] + Math.sin(a) * ((l * i) / st) + rnd(-0.8, 0.8)]);
+        }
+        b.pts = pts; b.brp = br;
+      }
+      function spawn(S) {
+        const k = Math.random(), big = S.big, max = S.c - S.R - 1.5;
+        const b = { t: 0, life: rnd(0.2, 0.34), a: upAng(), j: 0, br: 0, len: 0, sw: 0 };
+        if (k < 0.62) { b.kind = 'out'; b.len = Math.min(max, S.R * rnd(0.32, big ? 0.62 : 0.55)); b.br = Math.random() < 0.55 ? rnd(0.45, 0.85) * (Math.random() < 0.5 ? -1 : 1) : 0; }
+        else { b.kind = 'arc'; b.sw = rnd(0.6, 1.2) * (Math.random() < 0.5 ? -1 : 1); }
+        path(S, b); S.bolts.push(b);
+        // (chispas, donde acaba)
+        const e = b.pts[b.pts.length - 1], n = b.kind === 'out' ? 4 + Math.floor(Math.random() * 5) : 2 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < n; i++) spark(S, e[0], e[1], b.a + rnd(-1, 1), rnd(12, 30));
+      }
+      function spark(S, x, y, a, v) {
+        if (S.sp.length > 90) return;
+        // (v, en px de pantalla por segundo; aquí, en píxeles del lienzo)
+        S.sp.push({ x, y, vx: (Math.cos(a) * v) / P, vy: (Math.sin(a) * v - rnd(3, 9)) / P, t: 0, life: rnd(0.25, 0.55), hot: Math.random() < 0.35 });
+      }
+      function step(S, dt) {
+        // los rayos: el siguiente, cada 0,2 a 0,7 s (a veces dos casi a la vez)
+        if (t >= S.nb) { spawn(S); if (Math.random() < 0.3) S.nb = t + 0.07; else S.nb = t + rnd(0.18, 0.7); }
+        for (const b of S.bolts) { b.t += dt; b.j += dt; if (b.j > 0.066) { b.j = 0; path(S, b); } }
+        S.bolts = S.bolts.filter((b) => b.t < b.life);
+        // las chispas sueltas, del borde (unas 16 por segundo en el círculo, 8 en la barra)
+        S.ns -= dt;
+        while (S.ns <= 0) { S.ns += (1 / (S.big ? 16 : 8)) * rnd(0.5, 1.5); const a = upAng(); spark(S, S.c + Math.cos(a) * (S.R + 0.5), S.c + Math.sin(a) * (S.R + 0.5), a + rnd(-0.5, 0.5), rnd(8, 22)); }
+        // (frenan pronto y caen: 45 px/s² de pantalla)
+        for (const p of S.sp) { p.t += dt; p.vy += (45 / P) * dt; p.vx *= 1 - 2.5 * dt; p.vy *= 1 - 2.5 * dt; p.px = p.x; p.py = p.y; p.x += p.vx * dt; p.y += p.vy * dt; }
+        S.sp = S.sp.filter((p) => p.t < p.life && p.x > 0 && p.y > 0 && p.x < S.n && p.y < S.n);
+      }
+      // una línea de píxeles (Bresenham) en el conjunto
+      function line(set, n, x0, y0, x1, y1) {
+        x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+        const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+        let e = dx + dy;
+        for (;;) {
+          if (x0 >= 0 && y0 >= 0 && x0 < n && y0 < n) set.add(y0 * n + x0);
+          if (x0 === x1 && y0 === y1) break;
+          const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; }
+        }
+      }
+      function draw(cv, S) {
+        const g = cv.getContext('2d'), n = S.n, px = (set) => { for (const q of set) { const x = q % n; g.fillRect(x, (q - x) / n, 1, 1); } };
+        g.clearRect(0, 0, n, n);
+        // el borde del botón, chisporroteando: unos pocos píxeles sueltos a su alrededor, distintos en cada imagen
+        g.globalAlpha = 0.5;
+        for (let i = 0, m = S.big ? 5 : 3; i < m; i++) { const a = rnd(0, Math.PI * 2), r = S.R + rnd(0.2, 1.6); g.fillStyle = C[Math.random() < 0.3 ? 2 : 4]; g.fillRect(Math.round(S.c + Math.cos(a) * r), Math.round(S.c + Math.sin(a) * r), 1, 1); }
+        g.globalAlpha = 1;
+        // chispas: un punto con su estela (las que nacen calientes, una crucecita), del rojo vivo al casi negro
+        for (const p of S.sp) {
+          const k = p.t / p.life, x = Math.round(p.x), y = Math.round(p.y);
+          const ci = k < 0.25 ? (p.hot ? 0 : 1) : k < 0.5 ? 2 : k < 0.72 ? 3 : k < 0.9 ? 4 : 5;
+          if (p.px != null && (Math.round(p.px) !== x || Math.round(p.py) !== y)) { g.fillStyle = C[Math.min(7, ci + 2)]; g.fillRect(Math.round(p.px), Math.round(p.py), 1, 1); }
+          if (p.hot && k < 0.3) { g.fillStyle = C[3]; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); }
+          g.fillStyle = C[ci]; g.fillRect(x, y, 1, 1);
+        }
+        // rayos: al saltar, rojo vivo, con su brillo alrededor; luego el cuerpo se ennegrece y le queda el canto rojo, que
+        // se va apagando. Parpadean: se apagan un momento a un tercio de su vida
+        for (const b of S.bolts) {
+          const k = b.t / b.life; if (k > 0.3 && k < 0.4) continue;
+          const core = new Set(), edge = new Set(), halo = new Set();
+          for (const ps of [b.pts, b.brp]) for (let i = 1; i < ps.length; i++) line(core, n, ps[i - 1][0], ps[i - 1][1], ps[i][0], ps[i][1]);
+          const ring = (from, not, to) => { for (const q of from) { const x = q % n, y = (q - x) / n; for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + ox, yy = y + oy, v = yy * n + xx; if (xx >= 0 && yy >= 0 && xx < n && yy < n && !core.has(v) && !not.has(v)) to.add(v); } } };
+          ring(core, core, edge); if (k < 0.75) ring(edge, edge, halo);
+          const [hc, ha, ec, ea, cc, ca] = k < 0.14 ? [C[3], 0.5, C[1], 1, C[0], 1] : k < 0.45 ? [C[4], 0.42, C[2], 1, C[6], 1] : k < 0.75 ? [C[5], 0.32, C[3], 0.9, C[7], 1] : [C[5], 0, C[4], 0.6, C[7], 0.7];
+          if (ha) { g.globalAlpha = ha; g.fillStyle = hc; px(halo); }
+          g.globalAlpha = ea; g.fillStyle = ec; px(edge);
+          g.globalAlpha = ca; g.fillStyle = cc; px(core);
+          g.globalAlpha = 1;
+        }
+      }
+      function frame(now) {
+        raf = 0;
+        if (!el || dif !== 'pesadilla' || document.hidden) { last = 0; calm(); return; }
+        const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; acc += dt; chk += dt;
+        const list = cvs();
+        // (cada medio segundo, si se ve: en la partida el dock no está y el lienzo no tiene dónde estar)
+        if (chk > 0.5) { chk = 0; let any = false; for (const cv of list) if (cv.offsetParent) any = true; if (!any) { last = 0; calm(); return; } }
+        if (acc >= 1 / FPS) {
+          const d = Math.min(acc, 0.1); acc = 0; t += d;
+          for (const cv of list) {
+            const S = cv._s || fit(cv); if (!S) continue;
+            // (el de la barra, mientras el círculo está encima de él, escondido: nada)
+            const o = cv.parentNode.style.opacity; if (o !== '' && +o < 0.05) { if (S.bolts.length || S.sp.length) { S.bolts = []; S.sp = []; cv.getContext('2d').clearRect(0, 0, S.n, S.n); shake(cv, S); } continue; }
+            step(S, d); draw(cv, S); shake(cv, S);
+          }
+        }
+        raf = requestAnimationFrame(frame);
+      }
+      // el temblor: tanto como el rayo más fuerte que se ve (los que saltan hacia fuera, más; los que rodean, menos), en
+      // píxeles enteros, de 2 px en el círculo y 1 en la barra; y quieto en cuanto no hay rayo
+      function shake(cv, S) {
+        const tg = cv.closest('.dk-orb') || cv.parentNode; let f = 0;
+        for (const b of S.bolts) { const k = b.t / b.life; if (k > 0.3 && k < 0.4) continue; f = Math.max(f, (b.kind === 'out' ? 1 : 0.7) * (1 - k)); }
+        const A = (S.big ? 2 : 1) * f, dx = Math.round(rnd(-A, A)), dy = Math.round(rnd(-A, A));
+        const v = dx || dy ? `${dx}px ${dy}px` : '';
+        if (tg._tr !== v) { tg._tr = v; tg.style.translate = v; }
+      }
+      // (y al parar, o al dejar Pesadilla, todo quieto)
+      function calm() { if (el) for (const tg of el.querySelectorAll('.dk-orb, .dk-ic')) if (tg._tr) { tg._tr = ''; tg.style.translate = ''; } }
+      return {
+        kick() { if (!raf && el && dif === 'pesadilla' && !document.hidden) { chk = 1; raf = requestAnimationFrame(frame); } },
+        calm,
+        fit() { if (el) for (const cv of cvs()) if (dif === 'pesadilla') fit(cv); else cv._s = null; },
+      };
+    })();
+    document.addEventListener('visibilitychange', () => storm.kick());
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
     const shape = (x, k, dk) => {
       const { W, H, R, r, gap, s, depth } = G;
@@ -1050,7 +1300,9 @@
     // a medio camino, cuando el icono de antes ya se ha apagado
     function orbSet(k) {
       orbIcon = k; el._orbIc.innerHTML = k ? dkIc(k) : '';
+      if (k !== 'play' && el._orb._tr) { el._orb._tr = ''; el._orb.style.translate = ''; } // (el temblor de Pesadilla, fuera)
       el._orb.classList.toggle('k-play', k === 'play'); el._orb.classList.toggle('k-menu', k !== 'play');
+      if (k === 'play') storm.kick();
     }
     // en su sitio, sin animar (al aparecer el dock o cambiar de tamaño, si no se está moviendo)
     function place() {
@@ -1077,6 +1329,7 @@
       if (!raf) place();
       for (const b of its) b._vis = null; // (los iconos, otra vez)
       paint();
+      storm.fit(); storm.kick(); // (los rayos de Pesadilla, a su tamaño; y otra vez en marcha al volver al menú)
     }
     // la opción marcada (la del círculo)
     function mark(k) {
@@ -1117,6 +1370,9 @@
       el._fill = el.querySelector('.dk-fill'); el._rim = el.querySelector('.dk-rim');
       el._orb = el.querySelector('.dk-orb'); el._orbIc = el.querySelector('.dk-orb-ic'); el._tip = el.querySelector('.dk-tip');
       el._px = el.querySelector('.dk-px'); el._orbSvg = el.querySelector('.dk-orb-px'); el._orbFill = el.querySelector('.dk-orb-fill'); el._orbPx = el.querySelector('.dk-orb-g');
+      el.dataset.dif = dif;
+      // (los botones de Jugar de las otras dificultades, ya pedidos: al cambiarla, sale el nuevo sin esperar)
+      if (SS.DIF_ORDER) for (const id of SS.DIF_ORDER) SS.img(playSrc(id));
       if (window.ResizeObserver) new ResizeObserver(() => measure()).observe(el);
       window.addEventListener('resize', () => measure());
       // (la letra, al llegar, cambia lo que miden los nombres en táctil)
@@ -1170,7 +1426,7 @@
       }
       goScreen(k);
     }
-    return { set, go: (k) => built && mark(k), measure };
+    return { set, go: (k) => built && mark(k), measure, dif: setDif };
   })();
   UI.Dock = Dock;
   // COLOCACIÓN DE LA PANTALLA DE INICIO (estilo glass, 08-12-2026). En escritorio: la barra superior arriba, a lo ancho;
@@ -1200,6 +1456,8 @@
   // la tarjeta de récords hasta que queden a 8 px de distancia del botón jugar» y, luego, «súbelas 20 px»: 28; ver
   // placeSide)
   const REC_PLAY = 28;
+  // lo menos que queda entre la barra superior y la píldora del perfil, encima de la tarjeta (14-12-2026; ver fitHeroNow)
+  const PROF_GAP = 16, PROF_H_MIN = 160;
   const DOCK_GAP = 20, DOCK_Y = 50; // panel de las pantallas: hueco con los recuadros y distancia a los bordes de arriba y abajo
   // y su ancho mínimo: en ventanas de escritorio altas y estrechas (una tableta en vertical, 768 × 1024) el menú, que se
   // escala por el alto, se come casi todo el ancho y el panel se quedaba en nada (37 px, con todos los botones fuera,
@@ -1221,10 +1479,10 @@
     for (const s of $$('#hero-stats .st-h .lg, #hero-stats .st-h .sh')) LT.put(s, s.dataset.txt || s.textContent, 'gold', statScale, refit);
     for (const b of $$('#hero-stats .st b')) LT.put(b, b.dataset.txt || b.textContent, 'lav', 1, refit);
   }
-  // los récords, en su fila: si el nombre de algún récord no cabe en su casilla, con su icono, el nombre corto
-  // («Tiempo» y «Nivel»: .s-short); si ni así, el nombre sin el icono (.s-noic) y, si tampoco, solo el icono y la cifra
-  // (.s-nolbl: el nombre, al pasar el ratón). (Hasta el 14-12-2026 también tenía título, «Tus récords», que pasaba a
-  // «Récords» si no cabía: .s-head)
+  // los récords, en su fila: si el nombre de algún récord no cabe en su casilla, el nombre corto («Tiempo» y «Nivel»:
+  // .s-short); y si ni así, cortado con «…» (el nombre entero, al pasar el ratón). (Hasta el 14-12-2026 también tenía
+  // título, «Tus récords», que pasaba a «Récords» si no cabía: .s-head; y, ese mismo día, iconos: sin ellos si no cabían,
+  // .s-noic, y, si ni así, solo el icono y la cifra, .s-nolbl)
   function fitStats(stats) {
     // (lo que mide el texto, con decimales, contra lo que mide su hueco: con scrollWidth, que redondea, un nombre que se
     // pasaba menos de un píxel salía cortado con «…»)
@@ -1233,8 +1491,6 @@
     const rowsFit = () => [...stats.querySelectorAll('.st-t')].every(one);
     stats.classList.remove('s-head', 's-short', 's-noic', 's-nolbl');
     if (!rowsFit()) stats.classList.add('s-short');
-    if (!rowsFit()) stats.classList.add('s-noic');
-    if (!rowsFit()) { stats.classList.remove('s-noic'); stats.classList.add('s-nolbl'); }
   }
   function fitName(fr) {
     const nm = $('#hero-card .nm'); if (!nm || !LT) return;
@@ -1325,8 +1581,11 @@
     //    sitio al dock (--dock-space, en css/glass.css)
     const cs = getComputedStyle(menu);
     //    (menos el margen de debajo de la columna, --rec-lift en css/glass.css: así suben los récords y no el personaje)
+    //    (y sin contar la píldora del perfil, encima de la tarjeta desde el 14-12-2026: va en el hueco que queda entre la
+    //    tarjeta y la barra superior, así la tarjeta sigue a su tamaño y en su sitio; solo si no cabe, encoge: ver 2b)
+    const prof = $('#hero-prof'), profSp = prof ? prof.offsetHeight + (parseFloat(getComputedStyle(prof).marginBottom) || 0) + (parseFloat(getComputedStyle($('#hero')).rowGap) || 0) : 0;
     const avail = window.innerHeight - (parseFloat(cs.paddingBottom) || 0) - (bar.getBoundingClientRect().bottom + (parseFloat(cs.rowGap) || 0))
-      - (parseFloat(getComputedStyle(side).marginBottom) || 0);
+      - (parseFloat(getComputedStyle(side).marginBottom) || 0) + profSp;
     // 2) el alto del marco: la columna crece casi en línea recta con él (el marco y los récords, que casi no cambian),
     //    así que se mide a los dos extremos y se despeja; luego se afina por si algún texto pasa a otra línea
     const colH = () => side.getBoundingClientRect().height;
@@ -1342,7 +1601,19 @@
       for (let i = 0; i < 4; i++) { const over = colH() - avail; if (over <= 0.5 || h <= HERO_H_MIN) break; h = Math.max(HERO_H_MIN, h - over / a - 0.5); put(h); }
       return h;
     };
-    const h = solve();
+    let h = solve();
+    // 2b) la píldora del perfil, con la columna ya abajo, junto al botón Jugar (placeSide): si pisaría la barra superior
+    //     (le quedan menos de PROF_GAP px), la tarjeta encoge lo que falte (la columna sigue con los récords en su sitio,
+    //     así que lo de arriba baja)
+    //     (en ventanas muy bajas, por debajo de su mínimo, hasta PROF_H_MIN: si no, la píldora tapaba la barra)
+    if (prof) {
+      for (let i = 0; i < 4 && h > PROF_H_MIN; i++) {
+        fitStats(stats); placeSide(side, stats);
+        const over = bar.getBoundingClientRect().bottom + PROF_GAP - prof.getBoundingClientRect().top;
+        if (over <= 0.5) break;
+        h = Math.max(PROF_H_MIN, h - over - 0.5); put(h);
+      }
+    }
     // 3) a máxima calidad: el personaje de referencia (HERO_REF) se dibuja a n píxeles de la pantalla por píxel de su
     //    hoja, el mayor con el que quepa en ART_MAX del interior del marco (ver drawAnims); si así llena menos de ART_MIN,
     //    el marco encoge hasta que lo llene, si para eso no tiene que perder más de un 8 % (si no, se queda: el personaje,
@@ -1351,9 +1622,10 @@
     let H1 = (h - 2 * bw) * dpr;
     const n = Math.floor((H1 * ART_MAX) / HERO_REF), down = (n * HERO_REF) / ART_MIN;
     if (n >= 1 && H1 > down && down >= H1 * 0.92) H1 = down;
-    put(Math.max(HERO_H_MIN, Math.ceil(H1 - 0.001) / dpr + 2 * bw));
+    put(Math.max(Math.min(HERO_H_MIN, h), Math.ceil(H1 - 0.001) / dpr + 2 * bw));
     fitStats(stats); // (con el ancho definitivo, los nombres de los récords, a lo que quepa)
     placeSide(side, stats); // (y la columna, abajo, junto al botón Jugar)
+    if (prof) profInk(prof); // (la píldora del perfil: si el nombre ahora cabe o no, su última letra)
     // 4) el panel de las pantallas, junto a la columna (fitDock)
     const left = fitDock();
     fitCol(); // la Colección, si está abierta, al alto nuevo del panel
@@ -3765,7 +4037,7 @@
     const infoEl = hudQ('#hud-timer .info'), shell = (zone.color || '') + '|' + (zone.name || '') + '|' + (GD ? G.difId : '');
     if (infoEl.dataset.v !== shell) {
       infoEl.dataset.v = shell;
-      infoEl.innerHTML = `${GD ? `<span class="hud-dif" style="color:${GD.color}" title="Dificultad">${GD.name}</span>` : ''}<span class="ter" style="color:${zone.color || 'var(--cream)'}">${zone.name || ''}</span><span title="Enemigos derrotados">${ic('i_skull')}<span class="n-k"></span></span><span title="Jefes derrotados">${ic('i_kurama')}<span class="n-b"></span></span>`;
+      infoEl.innerHTML = `${GD ? `<span class="hud-dif" style="color:${SS.difTxt(GD)}" title="Dificultad">${GD.name}</span>` : ''}<span class="ter" style="color:${zone.color || 'var(--cream)'}">${zone.name || ''}</span><span title="Enemigos derrotados">${ic('i_skull')}<span class="n-k"></span></span><span title="Jefes derrotados">${ic('i_kurama')}<span class="n-b"></span></span>`;
       infoEl._k = $('.n-k', infoEl); infoEl._b = $('.n-b', infoEl); infoEl._kv = infoEl._bv = null;
     }
     const kv = fmt(G.stats.kills); if (infoEl._kv !== kv) { infoEl._kv = kv; infoEl._k.textContent = kv; }
@@ -4155,7 +4427,7 @@
     const rec = Save.applyRun(res); // { record, prev, best, mae }: récord de tiempo de la cuenta (y la maestría ganada)
     // (la dificultad y la maestría, 10-12-2026: en Difícil y Pesadilla, su nombre junto al personaje; y los puntos de
     // maestría que ha ganado el personaje, con su barra y, si ha llegado a una recompensa, cuál)
-    const RF = SS.difOf(res.dif), difTag = RF.mul !== 1 ? ` · <span class="res-dif" style="color:${RF.color}">${RF.name} ${SS.difMulTxt(RF)}</span>` : '';
+    const RF = SS.difOf(res.dif), difTag = RF.mul !== 1 ? ` · <span class="res-dif" style="color:${SS.difTxt(RF)}">${RF.name} ${SS.difMulTxt(RF)}</span>` : '';
     const MA = rec.mae, maeHtml = MA ? `<div class="res-mae${MA.nuevas.length ? ' new' : ''}">${ic('i_maestria')}<div class="rm-t"><span>Maestría de ${SS.CHARS[res.charId].short}: <b>+${fmt(MA.add)}</b> (${fmt(MA.pts)} puntos)</span><div class="mae-bar"><i style="width:${maeBar(MA.pts).toFixed(1)}%"></i></div>${MA.nuevas.map((T) => `<span class="rm-new">${ic(T.icon)}¡${T.name} conseguida!</span>`).join('')}</div></div>` : '';
     // (y su Prueba de Dominio, 11-12-2026: el siguiente nivel que le falta, con lo que lleva, o los que acaba de completar)
     const DM = rec.dom, domHtml = DM ? resDomHtml(res.charId, DM) : '';
@@ -4426,7 +4698,7 @@
   // zonas de la interfaz (en px del fondo) donde un personaje recién llegado quedaría tapado
   function uiZones(s, cx, cy) {
     if ($('#menu').classList.contains('hidden')) return [];
-    return ['#hero-card .frame', '#hero-card .plate', '#hero-stats', '#mainnav'].map((q) => { const e = $(q); if (!e) return null; const r = e.getBoundingClientRect(); return [cx + r.left / s, cy + r.top / s, cx + r.right / s, cy + r.bottom / s]; }).filter(Boolean);
+    return ['#hero-prof', '#hero-card .frame', '#hero-card .plate', '#hero-stats', '#mainnav'].map((q) => { const e = $(q); if (!e) return null; const r = e.getBoundingClientRect(); return [cx + r.left / s, cy + r.top / s, cx + r.right / s, cy + r.bottom / s]; }).filter(Boolean);
   }
   function bgSpot(set, vw, vh, cx, cy, s) {
     const zones = uiZones(s, cx, cy), top = BG_TALL + 4; let any = null;
@@ -4678,7 +4950,11 @@
     bg.terrain = bgPick(null);
     if (SS.Terrain) { if (bg.terrain) await SS.Terrain.load([bg.terrain.biome]); SS.Terrain.load(); }
     $('#scr-back').onclick = closeScreen;
-    $('#tb-profile').onclick = () => goScreen('settings');
+    // Ajustes (14-12-2026, a petición: la primera píldora de la barra; antes se llegaba con la de la cuenta) y la píldora
+    // del perfil, que abrirá la ventana del perfil del jugador (aún no existe: de momento, un aviso)
+    $('#tb-set').onclick = (e) => { click(); if (e.detail) $('#tb-set').blur(); goScreen('settings'); };
+    $('#hero-prof').onclick = () => { click(); toast('El perfil del jugador llegará muy pronto.', 2600); };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => UI._profInk()); // (con su letra ya cargada)
     $('#tb-keys').onclick = () => { click(); goScreen('shop', 'cajas'); }; // (las llaves: a las cajas)
     $('#tb-reto').onclick = () => { click(); retoDialog(); }; // (el Desafío semanal, 10-12-2026)
     // (la dificultad y la Maestría, 10-12-2026: su desplegable, que también sale de #menu para verse encima del panel, y

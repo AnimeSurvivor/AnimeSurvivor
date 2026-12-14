@@ -5,7 +5,8 @@
    (d.maestria, js/save.js), con sus partidas, el tiempo aguantado, los enemigos derrotados y las veces que ha llegado
    al jefe final (minuto 30). Las partidas de antes del 10-12-2026 que seguían en Récords ya cuentan (en Normal).
    Al llegar a cada umbral gana una recompensa (SS.MAE_TIERS), para siempre:
-   - Foto de maestría: su cara puede ser la foto de tu cuenta (la barra superior), tocándola en la Maestría;
+   - Foto de maestría: su cara puede ser la foto de tu cuenta (la píldora del perfil, encima de la tarjeta del personaje,
+     desde el 14-12-2026; antes, en la barra superior), tocándola en la Maestría;
    - Título de maestro: «Maestro» bajo su nombre, en el inicio y en su ficha de la Colección;
    - Marco de maestría: un marco dorado en su tarjeta de la Colección, en su ficha y en el inicio;
    - Aura de maestro: un aura dorada a su alrededor en la partida (js/game.js, drawMaeAura) y en el inicio.
@@ -21,7 +22,7 @@
   SS.maePts = (k, s, m = 1) => Math.round((Math.floor((k || 0) / SS.MAESTRIA.kills) + Math.floor((s || 0) / 60) * SS.MAESTRIA.min) * m);
   // las recompensas, de menos a más: id, puntos, su nombre, su icono (js/sprites/icons.js) y qué da
   SS.MAE_TIERS = [
-    { id: 'foto', pts: 10000, name: 'Foto de maestría', icon: 'm_foto', desc: 'Su cara puede ser la foto de tu cuenta, en la barra de arriba: toca este icono en su tarjeta.' },
+    { id: 'foto', pts: 10000, name: 'Foto de maestría', icon: 'm_foto', desc: 'Su cara puede ser tu foto de perfil, encima de la tarjeta del personaje: toca este icono en su tarjeta.' },
     { id: 'titulo', pts: 25000, name: 'Título de maestro', icon: 'm_titulo', desc: 'El título «Maestro» bajo su nombre, en el inicio y en su ficha de la Colección.' },
     { id: 'marco', pts: 50000, name: 'Marco de maestría', icon: 'm_marco', desc: 'Un marco dorado en su tarjeta de la Colección, en su ficha y en el inicio.' },
     { id: 'aura', pts: 100000, name: 'Aura de maestro', icon: 'm_aura', desc: 'Un aura dorada a su alrededor en la partida y en el inicio.' },

@@ -229,7 +229,7 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
 #topbar .pill.btn:active { transform: scale(.95); transition-duration: .08s; }
 #topbar .pill.btn.on { border-color: rgba(80,150,215,.6); color: var(--acc-ink); box-shadow: var(--gl-drop-s), 0 0 16px -4px var(--acc-glow), var(--gl-hi); }
 #topbar .pill img { width: 20px; height: 20px; margin: 0; }
-#tb-keys img, #tb-profile img { margin: 0; }
+#tb-keys img { margin: 0; }
 #topbar .pill .gi { width: 18px; height: 18px; margin: 0; }
 /* los botones de icono, redondos */
 #topbar #tb-sound, #topbar #tb-bg, #topbar #tb-save, #topbar #tb-full { width: 40px; padding: 0; justify-content: center; }
@@ -289,9 +289,10 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
 #hero-card .el .rtext { text-shadow: none; }
 #hero-card .el .rtext.rar4 { text-shadow: 0 0 12px rgba(224,56,62,.6); }
 /* récords: en una línea (desde el 14-12-2026, a petición, con una imagen de referencia solo para cómo se ordena): sin
-   título, cuatro casillas en fila (Partidas, Mejor tiempo, Mejor nivel y Derrotados), cada una con su nombre arriba, con
-   su icono delante, y la cifra debajo. Si los nombres no caben, fitStats (js/ui.js) prueba los cortos (.s-short), luego
-   sin icono (.s-noic) y, si ni así, solo el icono y la cifra (.s-nolbl). (Del 08 al 13-12-2026, el título «Tus récords»
+   título, cuatro casillas en fila (Partidas, Mejor tiempo, Mejor nivel y Derrotados), cada una con su nombre arriba y
+   la cifra debajo, sin iconos (14-12-2026, a petición: «lo quiero sin iconos»; hasta entonces, delante del nombre). Si
+   los nombres no caben, fitStats (js/ui.js) pone los cortos (.s-short) y, si ni así, se cortan con «…». (Del 08 al
+   13-12-2026, el título «Tus récords»
    con una flecha y tres casillas, con el icono, la cifra y el nombre debajo; desde el 13-12-2026, algo más anchos que el
    marco, --rec-k) */
 #hero-stats { margin: 0; padding: 10px; cursor: pointer; border-radius: var(--r-lg); transition: transform .5s var(--ease), border-color .3s, background .3s; }
@@ -302,12 +303,8 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
 #hero-stats .st + .st { border-top: 1px solid rgba(255,244,232,.07); }
 /* (.st > .st-l: más que el «#hero-stats .st > span» de css/style.css, de cuando cada récord era una fila) */
 #hero-stats .st > .st-l { flex: none; display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; max-width: 100%; min-height: 18px; font-size: 12px; font-weight: 700; line-height: 18px; color: var(--muted); text-shadow: none; white-space: nowrap; }
-#hero-stats .st-l .gi { flex: none; width: 18px; height: 18px; margin: 0; color: var(--acc-ink); }
-#hero-stats .st-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#hero-stats .st-t { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 #hero-stats .st b { font-size: 19px; font-weight: 900; line-height: 1.15; color: #fff; text-shadow: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
-#hero-stats.s-noic .st-l .gi { display: none; }
-#hero-stats.s-nolbl .st-l { gap: 0; }
-#hero-stats.s-nolbl .st-t { display: none; }
 /* (en escritorio, desde el 13-12-2026 por la tarde, a petición: primero «haz que el apartado de récords sea más
    pequeño y súbelo un poco» y luego «haz lo de récords más grande y bájalo 2 píxeles»: a medio camino entre los dos
    tamaños, algo más anchos que el marco (--rec-w 1,02; antes de esos cambios, 1,1, y entre medias, 0,94), y más pegados
@@ -340,21 +337,23 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
   #hero-stats .st b { font-size: 18px; }
   /* (y desde el 14-12-2026, a petición, «que mida 526 × 40 px» (a 1858 × 972; el ancho ya era ese): 40 px de alto en
      cualquier ventana de escritorio. Sin casillas hundidas, que no caben: las cuatro columnas, separadas por una raya
-     oscura de un píxel del estilo (3 px), cada una con el icono a la izquierda y, a su derecha, el nombre encima de la
-     cifra. Si no caben: los nombres cortos; luego sin icono, centrados; y, si ni así, el icono al lado de la cifra) */
-  #hero-stats { height: 40px; box-sizing: border-box; display: flex; padding: 0 6px; }
+     oscura de un píxel del estilo (3 px), cada una con el nombre encima de la cifra, centrados (sin iconos, a petición,
+     desde la última vez; antes, el icono a la izquierda en las ventanas anchas). Si no caben: los nombres cortos.
+     Y luego, a petición: «mejora los espaciados entre elementos dentro de la tarjeta de récords; se ven muy agrupados
+     y no respiran bien. No redimensiones el tamaño de la tarjeta, solo los elementos»: la misma tarjeta, 526 × 40; el
+     nombre y la cifra, algo más pequeños (10 y 13 px; antes 11 y 16), con 3 px de aire entre los dos y centrados en el
+     cristal de dentro del marco (antes el nombre tocaba el canto de arriba y la cifra el de abajo, y la «p» de Tiempo
+     tocaba la cifra); más margen a los lados (10 px, antes 6) y en cada columna (9 px por lado: si un nombre no cabe
+     con ese aire, el corto); y las rayas que separan las columnas, más cortas (11 px arriba y abajo, antes 9)) */
+  #hero-stats { height: 40px; box-sizing: border-box; display: flex; padding: 0 10px; }
   #hero-stats .st-grid { flex: 1; min-width: 0; gap: 0; }
-  #hero-stats .st { position: relative; display: grid; grid-template-columns: auto minmax(0, max-content); grid-template-rows: auto auto; column-gap: 6px; align-content: center; justify-content: center; align-items: center;
-    padding: 0 5px; border: 0; border-radius: 0; background: none; text-align: left; }
+  #hero-stats .st { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+    padding: 0 9px; border: 0; border-radius: 0; background: none; text-align: center; }
   #hero-stats .st + .st { border-top: 0; }
-  #hero-stats .st + .st::before { content: ''; position: absolute; left: -1.5px; top: 9px; bottom: 9px; width: 3px; background: rgba(6,4,20,.34); pointer-events: none; }
+  #hero-stats .st + .st::before { content: ''; position: absolute; left: -1.5px; top: 11px; bottom: 11px; width: 3px; background: rgba(6,4,20,.34); pointer-events: none; }
   #hero-stats .st > .st-l { display: contents; }
-  #hero-stats .st-l .gi { grid-column: 1; grid-row: 1 / 3; }
-  #hero-stats .st-t { grid-column: 2; grid-row: 1; font-size: 11px; font-weight: 700; line-height: 13px; color: var(--muted); }
-  #hero-stats .st b { grid-column: 2; grid-row: 2; font-size: 16px; line-height: 16px; }
-  #hero-stats.s-noic .st { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; text-align: center; }
-  #hero-stats.s-noic .st-t { max-width: 100%; }
-  #hero-stats.s-nolbl .st b { grid-row: 1 / 3; }
+  #hero-stats .st-t { font-size: 10px; font-weight: 700; line-height: 10px; color: var(--muted); }
+  #hero-stats .st b { margin-top: 3px; font-size: 13px; line-height: 11px; }
 }
 /* pie: una línea pequeña abajo en el centro, bajo el dock */
 #legal { position: fixed; left: 50%; bottom: 9px; transform: translateX(-50%); width: max-content; max-width: min(1000px, calc(100vw - 48px)); text-align: center; font-size: 10px; line-height: 13px; color: rgba(238,232,224,.42); text-shadow: none; pointer-events: none; z-index: 1; }
@@ -425,12 +424,12 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
 .dk-it:hover .dk-ic { color: var(--menu-ink); }
 .dk-it[data-k="play"]:hover .dk-ic { color: var(--play-ink); }
 .dk-it:hover .dk-pic { transform: translateY(-2px); filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)) drop-shadow(0 0 7px rgba(39,161,153,.75)) brightness(1.08); }
-.dk-it[data-k="play"]:hover .dk-pic { filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)) drop-shadow(0 0 7px rgba(255,174,0,.7)) brightness(1.08); }
+.dk-it[data-k="play"]:hover .dk-pic { filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)) drop-shadow(0 0 7px var(--play-glow, rgba(255,174,0,.7))) brightness(1.08); }
 .dk-it:active .dk-pic { transform: scale(.88); transition-duration: .1s; }
 /* (con el teclado, el icono con el foco se ilumina igual que al pasar el ratón; sin el anillo de antes alrededor,
    que con Pixel Glass salía como un cuadrado: 13-12-2026, Sergio, «sale esto. Quítalo») */
 .dk-it:focus-visible .dk-pic { transform: translateY(-2px); filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)) drop-shadow(0 0 7px rgba(39,161,153,.75)) brightness(1.08); }
-.dk-it[data-k="play"]:focus-visible .dk-pic { filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)) drop-shadow(0 0 7px rgba(255,174,0,.7)) brightness(1.08); }
+.dk-it[data-k="play"]:focus-visible .dk-pic { filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)) drop-shadow(0 0 7px var(--play-glow, rgba(255,174,0,.7))) brightness(1.08); }
 .dk-lb { display: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9px; font-weight: 800; line-height: 12px; letter-spacing: .02em; color: rgba(246,241,236,.72); transition: color .3s, opacity .3s; }
 .dk-it.on .dk-lb { color: var(--menu-ink); }
 .dk-it[data-k="play"].on .dk-lb { color: var(--play-ink); }
@@ -1053,7 +1052,6 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
   #topbar .pill, #topbar .pill.btn { height: 36px; padding: 0 11px; font-size: 12px; flex: none; }
   #topbar #tb-sound, #topbar #tb-bg, #topbar #tb-save, #topbar #tb-full, #topbar #tb-news, #topbar #tb-donate, #topbar #tb-exit { width: 36px; padding: 0; justify-content: center; }
   #topbar .tb-t, #tb-news .caret { display: none; }
-  #topbar #tb-profile { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   #tb-save { margin-left: auto; }
   /* el protagonista y sus récords, en fila */
   /* (#side llega hasta abajo del todo, con lo suyo centrado a lo alto en lo que queda por encima del dock, su relleno
@@ -1582,7 +1580,7 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
    - La pantalla de la Maestría (.mae-scr; rehecha el 11-12-2026): una cabecera con el texto y cómo se ganan los
      puntos, el camino de las recompensas, el buscador con el orden y una tarjeta por personaje con su anillo dorado,
      sus puntos, los iconos de sus recompensas (encendidos, los conseguidos) y sus números.
-   - Las recompensas: la foto de la cuenta (#tb-profile .tb-face), el título (.mae-tit), el marco dorado (.mae-marco:
+   - Las recompensas: la foto de la cuenta (#hero-prof .hp-face, desde el 14-12-2026; antes, #tb-profile .tb-face), el título (.mae-tit), el marco dorado (.mae-marco:
      el del inicio, el de la ficha y la tarjeta de la Colección) y el aura dorada del inicio (.mae-aura; la de la
      partida la dibuja js/game.js).
    ====================================================================================================================== */
@@ -1592,7 +1590,7 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
 #tb-dif .caret { width: 14px; height: 14px; stroke-width: 2.2; opacity: .75; transition: transform .35s var(--ease); }
 #tb-dif.on .caret { transform: rotate(180deg); }
 #tb-dif[data-dif="dificil"] { border-color: rgba(255,174,58,.45); }
-#tb-dif[data-dif="pesadilla"] { border-color: rgba(255,84,104,.5); box-shadow: var(--gl-drop-s), 0 0 16px -6px rgba(255,84,104,.7), var(--gl-hi); }
+#tb-dif[data-dif="pesadilla"] { border-color: rgba(176,34,46,.6); box-shadow: var(--gl-drop-s), 0 0 16px -5px rgba(160,24,36,.85), var(--gl-hi); }
 .dif-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--dc); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dc) 25%, transparent), 0 0 8px color-mix(in srgb, var(--dc) 70%, transparent); }
 #dif-drop { position: fixed; z-index: 20; padding: 0 0 4px; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--r-lg); background: rgba(24,30,52,.92); border: 1px solid rgba(160,190,255,.22);
   box-shadow: var(--gl-drop), var(--gl-hi); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); animation: glDrop .3s var(--ease); transform-origin: 0 0; }
@@ -1617,7 +1615,6 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
 @media (max-width: 720px) { #topbar #tb-mae { width: 36px; padding: 0; justify-content: center; } #topbar #tb-mae img { margin: 0; } #topbar .pill.btn.dif { padding: 0 9px 0 11px; gap: 6px; } #tb-dif .dif-mul, #tb-dif .caret { display: none; } }
 @media (orientation: landscape) and (max-height: 500px) { #topbar #tb-mae { width: 36px; padding: 0; justify-content: center; } #topbar #tb-mae img { margin: 0; } #topbar .pill.btn.dif { padding: 0 9px 0 11px; gap: 6px; } #tb-dif .dif-mul, #tb-dif .caret { display: none; } }
 /* la foto de la cuenta (la Foto de maestría de un personaje): su cara en un círculo con el borde dorado */
-#tb-profile .tb-face { width: 26px; height: 26px; margin: 0 0 0 -8px; border-radius: 50%; flex: none; background: rgba(0,0,0,.3); box-shadow: 0 0 0 1.5px #ffc531, 0 0 8px rgba(255,197,49,.45); }
 /* el Título de maestro: «Maestro» con la corona, en dorado */
 .mae-tit { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-weight: 900; color: #ffd24a; text-shadow: 0 0 10px rgba(255,197,49,.5); white-space: nowrap; }
 .mae-tit img { width: 14px; height: 14px; image-rendering: pixelated; }
@@ -1785,7 +1782,6 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   .mae-hero { flex-wrap: wrap; }
   .mh-sum { flex-direction: row; justify-content: space-around; width: 100%; padding: 8px 0 0; border-left: 0; border-top: 1px solid rgba(255,207,74,.25); }
   .mae-dd-l { display: none; }
-}
 }
 /* (escritorio algo estrecho: para que la barra superior siga en una fila con la dificultad y la Maestría, se quedan solo
    con su icono, por orden, el multiplicador de la dificultad y la Maestría; luego Novedades; y luego el Desafío semanal y
@@ -2070,3 +2066,79 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   #bola-pop { top: 134px; right: 8px; padding: 5px 10px 5px 6px; } #bola-pop img { width: 38px; height: 38px; } #bola-pop b { font-size: 15px; } #bola-pop small { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { #hud-bolas .hb-b.juego::after, #hud-bolas .hb-b.got img, #bola-pop.show img, #hud-timer small .bq-sen.s3 { animation: none; } }
+
+/* ======================================================================================================================
+   BARRA SUPERIOR Y PÍLDORA DEL PERFIL (14-12-2026, a petición: «vamos a modificar la barra superior del menú y sus
+   píldoras»)
+   - A la izquierda de la barra, por este orden: Ajustes (#tb-set, nueva: el engranaje y «Ajustes»; abre Ajustes),
+     ShuriKoins, llaves, Desafío semanal, Maestría y dificultad (index.html).
+   - Los colores de la dificultad (js/data/dificultad.js): Normal, verde; Difícil, naranja; Pesadilla, rojo ennegrecido.
+     Y el botón Jugar del dock, del color de la elegida: el dibujo lo cambia js/ui.js (Dock.dif); aquí, el círculo que
+     lo lleva, su brillo y la luz al pasar el ratón (#mainnav[data-dif]; Difícil, el naranja de siempre).
+   - La píldora del perfil (#hero-prof; hasta entonces, la de la cuenta, en la barra: #tb-profile): 10 px encima de la
+     tarjeta del personaje y de su mismo ancho, con la foto de perfil a la izquierda (.hp-av: la cara del personaje
+     escogido, con un aro claro, o el icono de una persona) y el nombre de la cuenta a su lado. Del
+     alto de las píldoras de la barra (40 px; 34 en el móvil en horizontal). Abrirá la ventana del perfil del jugador.
+   ====================================================================================================================== */
+#mainnav[data-dif="normal"] { --play-ink: #5edc72; --play-glow: rgba(63,202,94,.75); }
+#mainnav[data-dif="pesadilla"] { --play-ink: #cf3a40; --play-glow: rgba(176,30,42,.85); }
+#mainnav[data-dif="normal"] .dk-orb.k-play { --orb-hi: #b2f38c; --orb-c: #2fbf55; --orb-lo: #178a3a; --orb-line: rgba(150,240,160,.35); --orb-glow: rgba(47,191,85,.38); --orb-ring: rgba(170,240,170,.85); }
+#mainnav[data-dif="pesadilla"] .dk-orb.k-play { --orb-hi: #b23835; --orb-c: #8a1520; --orb-lo: #48070f; --orb-line: rgba(210,90,90,.3); --orb-glow: rgba(150,20,32,.5); --orb-ring: rgba(220,90,90,.8); }
+/* (y en Pesadilla, rayos y chispas de rojo ennegrecido alrededor de Jugar, en el círculo y en la barra: un lienzo de
+   píxeles encima del dibujo, que no se toca, centrado en él; lo dibuja js/ui.js, Dock: storm) */
+.dk-storm { display: none; position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; image-rendering: pixelated; }
+#mainnav[data-dif="pesadilla"] .dk-storm { display: block; }
+/* (el punto del rojo ennegrecido, con un canto algo más claro: si no, sobre el cristal oscuro casi no se ve) */
+.dif-dot[style*="#8a1520"] { box-shadow: 0 0 0 2px rgba(207,58,64,.45), 0 0 8px rgba(176,30,42,.8); }
+#hero-prof { flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: 40px; min-width: 0; margin: 0; padding: 0 16px 0 6px; box-sizing: border-box;
+  color: var(--cream); font-size: 15px; font-weight: 750; line-height: 1; text-align: left; white-space: nowrap; cursor: pointer;
+  background: var(--gl-fill); border: 1px solid var(--gl-line); box-shadow: var(--gl-drop-s), var(--gl-hi);
+  -webkit-backdrop-filter: var(--gl-blur-s); backdrop-filter: var(--gl-blur-s);
+  transition: transform .4s var(--ease-pop), background .25s, border-color .25s, color .25s, box-shadow .3s; }
+#hero-prof:hover { filter: none; transform: translateY(-1px); background: var(--gl-fill-hi); border-color: rgba(255,244,232,.32); color: #fff; }
+#hero-prof:active { transform: scale(.98); transition-duration: .08s; }
+#hero-prof .hp-av { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: rgba(0,0,0,.32); box-shadow: inset 0 0 0 1.5px rgba(255,244,232,.18); }
+#hero-prof .hp-av img { width: 18px; height: 18px; margin: 0; }
+/* (con la cara del personaje escogido, su aro por dentro del círculo, encima de la cara: así no pisa los 4 px de al
+   lado. Claro: el dorado era el de la Foto de maestría, que la foto ya no sigue hasta que llegue la personalización) */
+#hero-prof .hp-av.on { position: relative; box-shadow: none; }
+#hero-prof .hp-av.on::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255,244,232,.42), inset 0 0 5px rgba(0,0,0,.35); pointer-events: none; }
+#hero-prof .hp-face { display: block; width: 100%; height: 100%; }
+#hero-prof .hp-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* (y luego, ese mismo día, a petición: «sube la píldora de perfil 5 px más arriba»: --prof-dy, lo que sube (solo se ve:
+   no cambia nada más de sitio ni de tamaño; así, a 15 px de la tarjeta). Y «el tamaño de la píldora de perfil se
+   reajustará al tamaño del nombre de la cuenta y se mantendrá siempre centrada encima de la tarjeta» con «4 px por
+   izquierda y derecha de margen dentro de la píldora»: mide lo que su foto y su nombre (fit-content), centrada, y como
+   mucho del ancho de la tarjeta (un nombre más largo, cortado con «…»). (Entre medias, 30 px menos que la tarjeta:
+   --prof-dw, ya sin uso)
+   Los 4 px, de cristal liso, entre el marco y lo de dentro: el marco de Pixel Glass pinta 6 px por dentro de la caja
+   (su canto claro, 3, y la franja de la lente, 3), así que 6 + 4 = 10: el borde de 1 px y 9 de relleno. Lo que le
+   sobra a la última letra del nombre lo quita js/ui.js (profInk). Y luego, a petición: «desde la última letra del
+   nombre, en vez de 4 px, será 8 px; el lado izquierdo se mantiene en 4 px»: a la derecha, 6 + 8 = 14 (13 de relleno) */
+#hero { --prof-dy: -5px; }
+#hero-prof { position: relative; top: var(--prof-dy); align-self: center; width: fit-content; max-width: 100%; padding: 0 13px 0 9px; }
+/* escritorio: en la columna, encima de la tarjeta (10 px: el hueco de #hero, 6, y 4 más; y los 5 que sube), centrada y
+   subida con ella (--hero-dy); el sello de detrás, otra vez a la altura de la tarjeta */
+@media (min-width: 721px) and (min-height: 501px) {
+  #hero-prof { position: relative; top: calc(var(--hero-dy) + var(--prof-dy)); align-self: center; width: fit-content; max-width: calc(var(--hero-h, 440px) * var(--hero-ar)); margin-bottom: 4px; }
+  #hero > .sello { top: calc(var(--hero-h, 440px) / 2 + var(--hero-dy) + 50px); }
+}
+/* móvil en vertical: Ajustes, solo el engranaje; la píldora, del ancho del marco (el de la columna), a 10 px */
+@media (max-width: 720px) {
+  #topbar #tb-set { width: 36px; padding: 0; justify-content: center; }
+  #hero-prof { margin-bottom: -4px; }
+  #hero > .sello { top: calc(var(--mfr) / 2 + 50px); }
+}
+/* móvil en horizontal: la tarjeta y los récords siguen en fila, y la píldora, encima de la tarjeta (el marco, 44 px más
+   bajo para que quepa) */
+@media (orientation: landscape) and (max-height: 500px) {
+  #topbar #tb-set { width: 36px; padding: 0; justify-content: center; }
+  #menu { --hero-h: clamp(96px, calc(100vh - var(--dock-space) - 128px), 260px); }
+  @supports (height: 100dvh) { #menu { --hero-h: clamp(96px, calc(100dvh - var(--dock-space) - 128px), 260px); } }
+  #hero { display: grid; grid-template-columns: var(--hero-h) auto; grid-template-rows: auto auto; gap: 10px 16px; align-items: center; justify-content: center; }
+  #hero-prof { grid-column: 1; grid-row: 1; justify-self: center; width: fit-content; max-width: var(--hero-h); height: 34px; margin: 0; padding: 0 13px 0 9px; gap: 8px; font-size: 14px; }
+  #hero-prof .hp-av { width: 26px; height: 26px; }
+  #hero-card { grid-column: 1; grid-row: 2; }
+  #hero-stats { grid-column: 2; grid-row: 2; }
+  #hero > .sello { top: calc(var(--hero-h) / 2 + 44px); }
+}

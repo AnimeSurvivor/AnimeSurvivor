@@ -201,7 +201,6 @@ code, kbd, samp, pre { font: inherit; }
    letra, contando el píxel que lleva cada letra a su derecha) */
 #topbar .pill img { margin: 0 -1px; }
 #tb-keys img { margin-left: -2px; }
-#tb-profile img { margin: 0 -4px; }
 #tb-news.on .caret { transform: rotate(180deg); }
 /* Donaciones: botón de oro con brillo que late despacio */
 #topbar .pill.btn.gold {

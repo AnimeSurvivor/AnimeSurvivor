@@ -35,15 +35,18 @@
        dock de iconos de abajo, #mainnav, fuera de #menu para seguir a la vista con las pantallas abiertas) -->
   <div id="menu" class="hidden">
     <header id="topbar">
+      <!-- (14-12-2026, a petición: a la izquierda, por este orden, Ajustes (nuevo), ShuriKoins, llaves, Desafío semanal,
+           Maestría y dificultad. La píldora de la cuenta, #tb-profile, dejó la barra: ahora es la del perfil, #hero-prof,
+           encima de la tarjeta del personaje) -->
+      <button class="pill btn" id="tb-set" title="Ajustes"><svg class="gi gi-px" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 0h1v1h-1zM1 1h1v1h-1zM3 1h3v1h-3zM7 1h1v1h-1zM2 2h5v1h-5zM1 3h2v1h-2zM6 3h2v1h-2zM0 4h3v1h-3zM6 4h3v1h-3zM1 5h2v1h-2zM6 5h2v1h-2zM2 6h5v1h-5zM1 7h1v1h-1zM3 7h3v1h-3zM7 7h1v1h-1zM4 8h1v1h-1z"/></svg><span class="tb-t">Ajustes</span></button>
       <div class="pill" id="tb-ryo" title="ShuriKoins"></div>
       <button class="pill btn" id="tb-keys" title="Tus llaves: abren las cajas de la Tienda"></button>
-      <button class="pill" id="tb-profile" title="Cuenta"></button>
       <!-- Desafío semanal (10-12-2026): abre su ventana (js/ui.js, retoDialog); con un punto mientras quede el intento -->
       <button class="pill btn reto" id="tb-reto" title="Desafío semanal"><img class="mic" src="assets/ui/icons/i_reto.png" width="48" height="48" alt="" draggable="false"><span class="tb-t">Desafío semanal</span></button>
-      <!-- Dificultad (10-12-2026): la elegida, y al tocarla su desplegable (js/ui.js, toggleDif); y la Maestría, su pantalla -->
+      <!-- la Maestría, su pantalla; y la dificultad (10-12-2026): la elegida, y al tocarla su desplegable (js/ui.js, toggleDif) -->
+      <button class="pill btn mae" id="tb-mae" title="Maestría"><img class="mic px" id="tb-mae-ic" alt="" draggable="false"><span class="tb-t">Maestría</span></button>
       <button class="pill btn dif" id="tb-dif" aria-haspopup="listbox" aria-expanded="false" title="Dificultad"></button>
       <div id="dif-drop" class="glass hidden" role="listbox" aria-label="Dificultad"></div>
-      <button class="pill btn mae" id="tb-mae" title="Maestría"><img class="mic px" id="tb-mae-ic" alt="" draggable="false"><span class="tb-t">Maestría</span></button>
       <button class="pill btn icon" id="tb-save" title="Guardar partida (próximamente)" aria-label="Guardar partida (próximamente)"><svg class="gi gi-px" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h8v1h-8zM0 1h1v1h-1zM2 1h5v1h-5zM8 1h1v1h-1zM0 2h1v1h-1zM2 2h5v1h-5zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM2 5h5v1h-5zM8 5h1v1h-1zM0 6h1v1h-1zM2 6h5v1h-5zM8 6h1v1h-1zM0 7h1v1h-1zM2 7h5v1h-5zM8 7h1v1h-1zM0 8h9v1h-9z"/></svg></button>
       <div class="tb-drop">
         <button class="pill btn" id="tb-news" aria-haspopup="true" aria-expanded="false" title="Novedades"><svg class="gi gi-px" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 0h1v1h-1zM2 1h5v1h-5zM1 2h7v1h-7zM1 3h7v1h-7zM1 4h7v1h-7zM1 5h7v1h-7zM0 6h9v1h-9zM3 8h3v1h-3z"/></svg><span class="tb-t">Novedades</span><svg class="gi gi-px caret" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 2h1v1h-1zM7 2h1v1h-1zM1 3h2v1h-2zM6 3h2v1h-2zM2 4h2v1h-2zM5 4h2v1h-2zM3 5h3v1h-3zM4 6h1v1h-1z"/></svg></button>
@@ -61,6 +64,10 @@
       <h1 class="sr-only">Anime Survivor</h1>
       <section id="hero">
         <div class="sello" aria-hidden="true"></div>
+        <!-- la píldora del perfil (14-12-2026, a petición: la de la cuenta, que estaba en la barra superior): 10 px encima
+             de la tarjeta del personaje y de su mismo ancho, con la foto de perfil y el nombre de la cuenta (js/ui.js,
+             topbar). Abrirá la ventana del perfil del jugador, que aún no existe -->
+        <button class="pill btn" id="hero-prof" type="button" title="Perfil"></button>
         <div id="hero-card"></div>
         <div id="hero-stats" class="glass" title="Ver Récords"></div>
       </section>
