@@ -469,11 +469,12 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
    (.orb), encima de este; al pasar de un icono a otro se desliza con él. (13-12-2026, Sergio: «hazlas un poco más
    pequeñas y acércalas un poco más al dock para que no se sobrepongan por encima del panel Tus récords»; hasta
    entonces, siempre a la altura de encima del círculo, que seguía al ratón, y con letra de 12 y 11 px. El 14-12-2026,
-   Sergio: «haz que las burbujas del dock aparezcan 4 px más arriba»: las tres alturas, 4 px más; antes, 6, 8 y 3 px) */
-.dk-tip { position: absolute; left: var(--tx, 50%); bottom: calc(100% + 10px); z-index: 3; padding: 6px 11px 7px; border-radius: 16px; text-align: center; white-space: nowrap; pointer-events: none;
+   Sergio: «haz que las burbujas del dock aparezcan 4 px más arriba» y luego «3 px más arriba»: las tres alturas, 7 px
+   más; antes, 6, 8 y 3 px) */
+.dk-tip { position: absolute; left: var(--tx, 50%); bottom: calc(100% + 13px); z-index: 3; padding: 6px 11px 7px; border-radius: 16px; text-align: center; white-space: nowrap; pointer-events: none;
   background: rgba(36,34,37,.8); border: 1px solid var(--gl-line); box-shadow: var(--gl-drop-s), var(--gl-hi); -webkit-backdrop-filter: var(--gl-blur-s); backdrop-filter: var(--gl-blur-s);
   opacity: 0; transform: translate(-50%, 8px) scale(.94); transform-origin: 50% 100%; transition: opacity .2s, transform .35s var(--ease), left .45s var(--ease), bottom .35s var(--ease); }
-.dk-tip.orb { bottom: calc(100% + var(--dock-orb) * .55 + 12px); }
+.dk-tip.orb { bottom: calc(100% + var(--dock-orb) * .55 + 15px); }
 .dk-tip.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
 .dk-tip b { display: block; font-size: 11px; font-weight: 850; color: #fff; line-height: 1.2; }
 .dk-tip small { display: block; margin-top: 1px; font-size: 10px; color: var(--muted); line-height: 1.25; }
@@ -981,7 +982,7 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
 @media (max-height: 700px) and (min-width: 721px) { :root { --dock-y: 30px; --dock-h: 66px; --dock-orb: 48px; --dock-r: 29px; --dock-w: 720px; --dock-ic: 36px; --dock-px: 34px; } #legal { bottom: 6px; } }
 /* (con la ventana baja, la burbuja del dock aún más pequeña y más pegada, para que quepa entre el dock y «Tus récords») */
 @media (max-height: 860px) and (min-width: 721px) {
-  .dk-tip { padding: 4px 9px 5px; } .dk-tip:not(.orb) { bottom: calc(100% + 7px); }
+  .dk-tip { padding: 4px 9px 5px; } .dk-tip:not(.orb) { bottom: calc(100% + 10px); }
   .dk-tip b { font-size: 10px; } .dk-tip small { margin-top: 0; font-size: 9.5px; line-height: 1.2; }
 }
 /* móvil: todo en una columna que se desliza (barra, protagonista, récords y pie) y el dock fijo abajo */
