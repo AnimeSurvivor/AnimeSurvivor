@@ -204,6 +204,31 @@
     zora: ['fantasmal'], henry: ['tierra'], nero: ['fantasmal'], fuegoleon: ['fuego'], mereoleona: ['fuego'], asta: ['oscuro'],
     yuno: ['viento', 'luz'], luck: ['electrico'], noelle: ['agua'], finral: ['psiquico'], vanessa: ['fantasmal'],
     yami: ['oscuro'], magna: ['fuego'], julius: ['fantasmal'], william: ['natural'],
+    // ---------- Los 60 nuevos (14-12-2026): la tabla del usuario ----------
+    // Naruto
+    guy: ['fisico', 'fuego'], hagoromo: ['luz', 'psiquico'], kaguya: ['oscuro', 'psiquico'], kakashi: ['electrico', 'fisico'],
+    konan: ['viento', 'natural'], neji: ['psiquico', 'viento'], obito: ['oscuro', 'fantasmal'], rin: ['natural', 'luz'],
+    rocklee: ['fisico'], tenten: ['fisico'],
+    // One Piece
+    kizaru: ['luz', 'electrico'], diamante: ['viento'], doflamingo: ['oscuro', 'psiquico'], rosinante: ['fantasmal', 'viento'],
+    kuma: ['viento', 'psiquico'], aokiji: ['agua', 'oscuro'], perona: ['fantasmal', 'oscuro'], pica: ['tierra', 'fisico'],
+    akainu: ['fuego', 'tierra'], trebol: ['natural', 'oscuro'],
+    // Dragon Ball
+    androide16: ['fisico'], androide17: ['electrico', 'fisico'], androide18: ['electrico', 'fisico'], bardock: ['fisico', 'fuego'],
+    cell: ['oscuro', 'natural'], dabura: ['oscuro', 'fuego'], freezer: ['oscuro', 'agua'], majinbuu: ['fantasmal', 'natural'],
+    superbuu: ['oscuro', 'fantasmal'], shin: ['luz', 'psiquico'],
+    // Jujutsu Kaisen
+    kashimo: ['electrico', 'fisico'], higuruma: ['psiquico', 'luz'], miwa: ['fisico', 'viento'], mechamaru: ['electrico', 'psiquico'],
+    mai: ['fisico'], meimei: ['fisico', 'natural'], naobito: ['viento', 'fisico'], kamo: ['natural', 'agua'],
+    uraume: ['agua', 'oscuro'], gakuganji: ['electrico'],
+    // Black Clover
+    charlotte: ['natural'], dorothy: ['psiquico', 'fantasmal'], jack: ['fisico'], langris: ['psiquico'],
+    leopold: ['fuego'], licht: ['luz'], mimosa: ['natural', 'luz'], nozel: ['tierra'],
+    rill: ['psiquico', 'natural'], vetto: ['fisico', 'oscuro'],
+    // Hunter x Hunter
+    knov: ['psiquico'], knuckle: ['fisico', 'psiquico'], machi: ['natural', 'psiquico'], morel: ['viento', 'natural'],
+    nobunaga: ['fisico', 'viento'], razor: ['fisico'], shalnark: ['psiquico', 'electrico'], shizuku: ['fantasmal'],
+    shoot: ['psiquico', 'viento'], uvogin: ['fisico', 'tierra'],
   };
 
   // ---------- Tipos de cada jefe de las grietas (y del mapa; id de SS.BOSSES, js/data/levels.js) ----------

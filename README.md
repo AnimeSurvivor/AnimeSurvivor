@@ -3,7 +3,9 @@
 Survivor roguelite de navegador con personajes de anime. Proyecto fan sin ánimo de lucro.
 
 **Estado actual: rehaciendo los personajes desde cero, por colecciones, con los diseños nuevos** (pixel art de PixelLab
-animado en las 8 direcciones). De momento hay **ciento veinte personajes**, veinte por colección (desde el 03-12-2026,
+animado en las 8 direcciones). De momento hay **ciento ochenta personajes**, treinta por colección (desde el 14-12-2026,
+cuando llegaron diez más de cada anime: ver **Los 60 nuevos de la Colección (14-12-2026)**). Hasta entonces eran ciento
+veinte, veinte por colección (desde el 03-12-2026,
 cuando llegaron diez más de Dragon Ball, diez más de Jujutsu Kaisen y los veinte primeros de Black Clover y de Hunter x
 Hunter: ver **Nuevos de la Colección de Dragon Ball**, **Nuevos de la Colección de Jujutsu Kaisen**, **Personajes de
 PixelLab (Colección de Black Clover)** y **Personajes de PixelLab (Colección de Hunter x Hunter)**). Hasta entonces
@@ -2150,6 +2152,39 @@ direcciones: las del oeste salen de las del este reflejadas (su diseño es simé
     una sola dirección (tajos, chispas, salpicaduras); un corazón rojo en el pantalón de Hisoka en su golpe recibido de
     lado y los símbolos de su espalda, que cambian al correr hacia arriba; la corbata roja de Pouf que asoma al correr de
     lado; la cola de Meruem y de Pitou, que no se ve al correr hacia abajo.
+
+### Los 60 nuevos de la Colección (14-12-2026)
+
+Diez más de cada anime, de la carpeta `Personajes/` que subió el usuario (exportaciones de PixelLab en zip, una carpeta por
+anime). Sus exportaciones, descomprimidas tal cual, están en `assets/characters/src/<id>/` (la carpeta `Personajes/` se
+quitó del repositorio: no se usaba y la web de GitHub Pages la habría publicado entera).
+- **Naruto**: Rin (`rin`), Tenten (`tenten`), Konan (`konan`), Neji (`neji`), Rock Lee (`rocklee`), Guy (`guy`), Kakashi
+  (`kakashi`), Obito (`obito`), Hagoromo (`hagoromo`) y Kaguya (`kaguya`). **One Piece**: Rosinante (`rosinante`, Corazón),
+  Perona (`perona`), Diamante (`diamante`), Pica (`pica`), Trebol (`trebol`), Kizaru (`kizaru`), Doflamingo (`doflamingo`),
+  Kuma (`kuma`), Aokiji (`aokiji`) y Akainu (`akainu`). **Dragon Ball**: Androide 16, 17 y 18 (`androide16`…), Shin
+  (`shin`, el Supremo Kaiō), Bardock (`bardock`), Dabura (`dabura`), Majin Buu gordo (`majinbuu`), Super Buu (`superbuu`),
+  Cell (`cell`) y Freezer (`freezer`). **Jujutsu Kaisen**: Miwa (`miwa`), Mechamaru (`mechamaru`), Mai (`mai`), Kamo
+  (`kamo`), Mei Mei (`meimei`), Naobito (`naobito`), Gakuganji (`gakuganji`), Kashimo (`kashimo`), Higuruma (`higuruma`) y
+  Uraume (`uraume`). **Black Clover**: Mimosa (`mimosa`), Langris (`langris`), Leopold (`leopold`), Rill (`rill`),
+  Charlotte (`charlotte`), Jack (`jack`), Nozel (`nozel`), Dorothy (`dorothy`), Vetto (`vetto`) y Licht (`licht`, Patry).
+  **Hunter x Hunter**: Shoot (`shoot`), Knuckle (`knuckle`), Shalnark (`shalnark`), Shizuku (`shizuku`), Knov (`knov`),
+  Machi (`machi`), Morel (`morel`), Nobunaga (`nobunaga`), Razor (`razor`) y Uvogin (`uvogin`).
+- **De las tablas del usuario**: sus dos tipos, el reparto de Ataque / Ataque Mágico (130/70 … 70/130), su voluntad
+  innata, su desafío de ascenso (Prueba de Dominio: el nombre y lo que pide; las cantidades, las de los tres niveles de
+  `SS.DOMINIO`, como los demás) y los pergaminos con los que pueden aprender técnicas de otro tipo (al final de cada lista
+  de `js/data/pergaminos.js`; la tabla decía si cada una es Afín, Adaptada u Original, pero el juego no lo distingue).
+- **De Claude** (se cambian en su ficha): rareza, vida, velocidad, Daño (Ataque y Ataque Mágico salen de él con el
+  reparto), armadura, regeneración, crítico, técnica inicial (siempre una de su tipo), descripción y **habilidad pasiva**
+  (`js/data/pasivas.js`), según cómo es cada uno en su anime y a la par de los de su rareza.
+- **Como enemigos**: los Épicos o más lanzan el Tirador con un proyectil fijo en su ficha (`foeShot`), así no cambia el
+  de ningún personaje de antes (comprobado: el de los 120 anteriores es el mismo que antes).
+- **Orden en la Colección**: tras los de antes de su anime, por rareza.
+- **Diseños**: reposo, correr, ataque (del 2.º fotograma al 9.º, golpe en el 5.º), golpe recibido (del 2.º al 9.º) y
+  derrota (temblor en el 8.º), en las 8 direcciones, a `PL_K`. **Perona** no corre: flota (su animación de caminar). Se
+  empaquetaron con `tools/pack-pixellab.py` (en Python, la misma salida que `tools/pack-characters.ps1`,
+  `tools/pack-retratos.ps1` y `tools/pack-photos.ps1` juntos: hoja, retrato y foto del menú; `python3
+  tools/pack-pixellab.py <id>...`). Sin arreglos de direcciones (`$PL_DIRFIX`): van como los exportó PixelLab.
+- Textos traducidos a los 6 idiomas en `tools/i18n/*.part193.json`.
 
 ### Mismo tamaño y calidad para todos los personajes (03-12-2026)
 
