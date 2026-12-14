@@ -1197,8 +1197,9 @@
   // que cupiera)
   const HERO_VH = 0.53;
   // los px que quedan entre los récords y el botón Jugar del dock (14-12-2026, a petición: «baja la tarjeta de héroe y
-  // la tarjeta de récords hasta que queden a 8 px de distancia del botón jugar»; ver placeSide)
-  const REC_PLAY = 8;
+  // la tarjeta de récords hasta que queden a 8 px de distancia del botón jugar» y, luego, «súbelas 20 px»: 28; ver
+  // placeSide)
+  const REC_PLAY = 28;
   const DOCK_GAP = 20, DOCK_Y = 50; // panel de las pantallas: hueco con los recuadros y distancia a los bordes de arriba y abajo
   // y su ancho mínimo: en ventanas de escritorio altas y estrechas (una tableta en vertical, 768 × 1024) el menú, que se
   // escala por el alto, se come casi todo el ancho y el panel se quedaba en nada (37 px, con todos los botones fuera,
