@@ -325,7 +325,11 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
   /* (--rec-min: lo menos que miden de ancho los récords y la columna, desde el 14-12-2026: en ventanas bajas, con la
      tarjeta del personaje pequeña, más anchos que ella, para que quepan los nombres de las cuatro casillas: si no, solo
      sus iconos) */
-  #side { --rec-k: 1.02; --rec-w: 1.02; --rec-lift: 100.8px; --rec-min: 366px; margin-bottom: var(--rec-lift); top: -5px;
+  /* (--hero-dy: la tarjeta del personaje, sola, más arriba de donde la deja la columna (y el sello de detrás con ella):
+     14-12-2026, Sergio, «sube la tarjeta de héroe 10 px más arriba»; con top, sin mover los récords ni cambiar tamaños) */
+  #hero-card { position: relative; top: var(--hero-dy); }
+  #hero > .sello { top: calc(var(--hero-h, 440px) / 2 + var(--hero-dy)); }
+  #side { --hero-dy: -10px; --rec-k: 1.02; --rec-w: 1.02; --rec-lift: 100.8px; --rec-min: 366px; margin-bottom: var(--rec-lift); top: -5px;
     width: max(calc(var(--hero-h, 440px) * var(--hero-ar) * var(--rec-k)), var(--rec-min));
     transform: translateX(calc(50vw - 24px - max(calc(var(--hero-h, 440px) * var(--hero-ar) * var(--rec-k)), var(--rec-min)) / 2)); }
   #menu.with-screen #side { transform: none; }
