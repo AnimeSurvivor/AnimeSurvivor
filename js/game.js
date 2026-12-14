@@ -67,8 +67,19 @@
   // (iman.webp, -Per 21.5; hasta el 21-11-2026 era el Byakugan) y el Sello explosivo gigante (sello.webp, -Per 13: más
   // fino, para que se lea el kanji). Cada uno, un dibujo quieto en una celda cuadrada de cell px, que se dibuja nítido
   // (FX.pixCell) a d px del juego, meciéndose como los demás. Mientras carga, su icono pixelado de antes.
-  const ITEM_ART = { ramen: { cell: 45, d: 18, src: 'assets/pickups/ramen.png' }, magnet: { cell: 44, d: 16, src: 'assets/pickups/iman.png' }, bomb: { cell: 78, d: 19, src: 'assets/pickups/sello.png' } };
+  // (y la Bolsa de ShuriKoins, del 14-12-2026: ver BOLSA)
+  const ITEM_ART = { ramen: { cell: 45, d: 18, src: 'assets/pickups/ramen.png' }, magnet: { cell: 44, d: 16, src: 'assets/pickups/iman.png' }, bomb: { cell: 78, d: 19, src: 'assets/pickups/sello.png' }, bolsa: { cell: 44, d: 18, src: 'assets/pickups/bolsa.png' } };
   for (const k in ITEM_ART) { ITEM_ART[k].img = new Image(); ITEM_ART[k].img.src = ITEM_ART[k].src; }
+  // Bolsa de ShuriKoins (14-12-2026, a petición de Sergio: «una categoría nueva de objeto para conseguir, una bolsa de
+  // shurikoins que va a dar +100»): un objeto del suelo que, al recogerlo, suma v ShuriKoins al botín de la partida (los
+  // que se cobran al acabar, como las monedas). La sueltan los enemigos normales con probabilidad foe (con la suerte de
+  // la pasiva, como los demás objetos), los élites con elite y sale entre los objetos al azar de los cofres con peso
+  // cofre (junto al ramen 26, el Imán 9 y el sello 8) y de los elementos que se rompen con peso prop (junto al ramen
+  // 50, el Imán 25 y el sello 25). El Imán también la atrae. Su dibujo: un saco de terciopelo morado atado con un cordón
+  // dorado y el shuriken de los ShuriKoins (pixel art de 44 px dibujado por código: tools/dibujar-bolsa.py), con el halo
+  // dorado de las monedas. Cuánto y cuándo, elección de Claude: en partidas simuladas, unas 2 en una floja (~2.300
+  // enemigos y 11 cofres) y 14-16 en 30 minutos con un personaje entrenado al máximo (~8.000 enemigos y 35-40 cofres)
+  const BOLSA = { v: 100, foe: 0.0004, elite: 0.04, cofre: 4, prop: 6 };
   // (El ticket de invocación y el lote de 10 tickets en el suelo se quitaron el 01-12-2026 con la Invocación: sus iconos
   // están en _retirado/invocacion/)
   // Llaves de la Tienda en el suelo (01-12-2026; caen según SS.KEY_DROPS, js/data/shop.js): su icono
@@ -191,7 +202,7 @@
   // técnicas los rompen de un golpe y, al romperse, con probabilidad chance sueltan un objeto (drops: sus pesos). Se
   // tienen en cuenta los que hay a menos de near px del personaje (se miran cada scan s); los del borde de la arena del
   // Coliseo (p.ring), no
-  const PROP_BREAK = { chance: 0.2, drops: [['ramen', 50], ['magnet', 25], ['bomb', 25]], near: 420, scan: 0.25 };
+  const PROP_BREAK = { chance: 0.2, drops: [['ramen', 50], ['magnet', 25], ['bomb', 25], ['bolsa', BOLSA.prop]], near: 420, scan: 0.25 };
   // Cofre maldito (21-11-2026): un cofre de madera roja con herrajes de hierro oscuro agrietados de luz roja, remaches de
   // rubí y una cerradura con un emblema demoníaco (original en assets/pickups/src/cofre-maldito.webp, 1254x1254;
   // assets/pickups/cofre-maldito.png: 160x133 en una celda de 164, con tools/pack-pixel.ps1 -Per 7, una cuadrícula más
@@ -2841,11 +2852,13 @@
         // tickets de invocación, el 01-12-2026)
         if (Math.random() < 0.35 * luck) this.drop('ramen', e.x, e.y + 6);
         this.drop('ryo', e.x, e.y - 4, Math.round(rand(10, 25)));
+        if (Math.random() < BOLSA.elite * luck) this.drop('bolsa', e.x - 6, e.y); // (la Bolsa de ShuriKoins)
       } else {
         if (r < 0.013) this.drop('ramen', e.x, e.y);
         else if (r < 0.07) this.drop('ryo', e.x, e.y, Math.round(rand(1, 3)));
         else if (r < 0.07 + 0.0012) this.drop('magnet', e.x, e.y);
         else if (r < 0.07 + 0.0022) this.drop('bomb', e.x, e.y);
+        else if (r < 0.07 + 0.0022 + BOLSA.foe) this.drop('bolsa', e.x, e.y);
       }
     }
     // (src: quién la provoca, para la tabla de tipos de hurtPlayer)
@@ -3649,8 +3662,9 @@
     drop(type, x, y, v) {
       // (el Pergamino secreto, secret, y la Píldora de soldado, pill, se quitaron del juego el 21-11-2026, y los tickets
       // de invocación, ticket y ticket10, el 01-12-2026)
-      const icons = { ramen: 'ramen', ryo: 'ryo', magnet: 'p_byakugan', bomb: 'i_bomb' };
-      this.picks.push({ type, icon: icons[type], v: v || 1, x, y, t: 0, pop: 0.35, vx: rand(-30, 30), vy: -60 });
+      // (la Bolsa de ShuriKoins vale BOLSA.v si no se dice otra cosa)
+      const icons = { ramen: 'ramen', ryo: 'ryo', magnet: 'p_byakugan', bomb: 'i_bomb', bolsa: 'bolsa' };
+      this.picks.push({ type, icon: icons[type], v: v || (type === 'bolsa' ? BOLSA.v : 1), x, y, t: 0, pop: 0.35, vx: rand(-30, 30), vy: -60 });
     }
     // una llave de la Tienda en el suelo (k: normal, rara, legendaria o unica); salta como los demás objetos
     dropKey(k, x, y) {
@@ -3712,6 +3726,13 @@
         case 'xp': this.gainXp(p.v); SS.Audio && SS.Audio.sfx('xp'); break;
         case 'ramen': this.heal(P.hpMax * 0.25, true, true); this.stats.ramen++; this.num(P.x, P.y - 52, '¡RAMEN!', '#ffb05a'); SS.Audio && SS.Audio.sfx('ramen'); break;
         case 'ryo': this.stats.ryo += p.v; SS.Audio && SS.Audio.sfx('coin'); break;
+        // Bolsa de ShuriKoins (BOLSA): sus ShuriKoins al botín, con el aviso dorado encima y un anillo dorado
+        case 'bolsa':
+          this.stats.ryo += p.v; this.stats.bolsas = (this.stats.bolsas || 0) + 1;
+          this.num(P.x, P.y - 52, '+' + p.v + ' ShuriKoins', '#ffd84a', true);
+          this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 4, r1: 34, c: '#ffd84a', life: 0.45 });
+          SS.Audio && SS.Audio.sfx('coin');
+          break;
         // llave de la Tienda: se apunta en la partida (se guarda al terminar, endRun) y sale «+1 Llave …» a la derecha
         case 'key': {
           this.stats.keys[p.k] = (this.stats.keys[p.k] || 0) + 1;
@@ -3724,7 +3745,7 @@
         case 'special': this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 4, r1: 40, c: (SS.SPECIALS[p.id] || {}).color || '#ffd84a', life: 0.45 }); this.grantSpecial(null, p.id); break;
         // una bola de dragón (la búsqueda: js/bolas.js)
         case 'bola': this.bqGot(p.n); break;
-        case 'magnet': for (const q of this.picks) if (q.type === 'xp' || q.type === 'ryo') q.mag = true; this.banner('¡Imán: todo viene hacia ti!', '#ff6a5a', 1.2); break;
+        case 'magnet': for (const q of this.picks) if (q.type === 'xp' || q.type === 'ryo' || q.type === 'bolsa') q.mag = true; this.banner('¡Imán: todo viene hacia ti!', '#ff6a5a', 1.2); break;
         case 'bomb': { const vis = this.visibleEnemies(); this.flashT = 0.3; for (const e of vis) if (!e.boss) this.hitEnemy(e, e.hp + 1, { noCrit: true, noNum: true, src: 'bomba' }); else if (!e.final) this.hitEnemy(e, e.hpMax * 0.05, { src: 'bomba' }); /* (al jefe final no: su vida es infinita) */ this.cam.shake = 10; this.banner('¡Sello explosivo gigante!', '#ff8a2a', 1.2); SS.Audio && SS.Audio.sfx('boom'); break; }
       }
     }
@@ -3876,7 +3897,8 @@
       this.dropXp(x, y, [5, 14, 36][c.tier] * (1 + n * 0.18), 8);
       // objetos al azar (1, 2 o 3 según el cofre, y a veces uno más), con estos pesos. (La Píldora de soldado y el
       // Pergamino secreto, que también salían, se quitaron del juego el 21-11-2026, y los tickets, el 01-12-2026)
-      const table = [['ramen', 26], ['magnet', 9], ['bomb', 8]];
+      // (y desde el 14-12-2026, la Bolsa de ShuriKoins: BOLSA.cofre)
+      const table = [['ramen', 26], ['magnet', 9], ['bomb', 8], ['bolsa', BOLSA.cofre]];
       const extra = [1, 2, 3][c.tier] + (Math.random() < 0.25 ? 1 : 0);
       for (let i = 0; i < extra; i++) { let tot = 0; for (const [, w] of table) tot += w; let v = Math.random() * tot, pick = table[0][0]; for (const [k, w] of table) if ((v -= w) <= 0) { pick = k; break; } this.drop(pick, x + rand(-6, 6), y + rand(-4, 4)); }
     }
@@ -5425,6 +5447,11 @@
         const bob = Math.round(Math.sin(p.t * 5 + p.x) * 1.5), W = p.v >= 20 ? COIN.big : COIN.d, X = p.x - cx, Y = p.y - cy - 4 + bob;
         const pu = 0.5 + 0.5 * Math.sin(p.t * 4 + p.x * 0.1), R = W * (0.95 + 0.25 * pu);
         ctx.globalAlpha = 0.3 + 0.3 * pu; ctx.drawImage(coinHalo(), X - R, Y - R, R * 2, R * 2);
+      } else if (p.type === 'bolsa') {
+        // (la Bolsa de ShuriKoins: el halo dorado de las monedas, algo más grande)
+        const bob = Math.round(Math.sin(p.t * 5 + p.x) * 1.5), X = p.x - cx, Y = p.y - cy - 4 + bob;
+        const pu = 0.5 + 0.5 * Math.sin(p.t * 4 + p.x * 0.1), R = ITEM_ART.bolsa.d * (0.95 + 0.25 * pu);
+        ctx.globalAlpha = 0.35 + 0.3 * pu; ctx.drawImage(coinHalo(), X - R, Y - R, R * 2, R * 2);
       } else if (p.type === 'key') {
         const bob = Math.round(Math.sin(p.t * 5 + p.x) * 1.5), X = p.x - cx, Y = p.y - cy - 6 + bob;
         const pu = 0.5 + 0.5 * Math.sin(p.t * 4), R = KEY_ART[p.k] ? KEY_ART[p.k].d * (1.15 + 0.3 * pu) : 22;
@@ -5489,7 +5516,7 @@
         if (g < 0.3) glint(ctx, Math.round(X + W * 0.32), Math.round(Y - W * 0.32), Math.sin((g / 0.3) * Math.PI), 3);
         return;
       }
-      // ramen, Imán y sello: su dibujo, nítido a su tamaño (ver ITEM_ART)
+      // ramen, Imán, sello y Bolsa de ShuriKoins: su dibujo, nítido a su tamaño (ver ITEM_ART)
       const A = ITEM_ART[p.type];
       if (A && A.img.complete && A.img.naturalWidth) {
         const W = A.d, X = p.x - cx, Y = p.y - cy - 4 + bob, c = FX.pixCell(A, 0, (this.rs * W) / A.cell), sm = ctx.imageSmoothingEnabled;

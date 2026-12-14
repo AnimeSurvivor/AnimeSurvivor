@@ -832,8 +832,9 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
   cada 2 minutos) y experiencia (5, 14 y 36, un 18 % más cada 2 minutos), y además 1, 2 o 3
   objetos al azar (y un 25 % de las veces, uno más) con estos pesos: Ramen Ichiraku 26 (cura el 25 % de la vida),
   Imán 9 (atrae toda la experiencia y los ShuriKoins del suelo; hasta el 21-11-2026 se llamaba Byakugan), Sello
-  explosivo gigante 8 (acaba con los enemigos de la pantalla; a los jefes, un 5 %): por objeto, ramen 60 %, Imán 21 %
-  y sello 19 %. Además, a veces una llave de la Tienda (desde el 01-12-2026: normal 3 %, rara 0,8 %, legendaria
+  explosivo gigante 8 (acaba con los enemigos de la pantalla; a los jefes, un 5 %) y, desde el 14-12-2026, Bolsa de
+  ShuriKoins 4 (+100 ShuriKoins; ver **Bolsa de ShuriKoins**): por objeto, ramen 55 %, Imán 19 %, sello 17 % y bolsa
+  9 % (hasta el 14-12-2026, sin la bolsa: 60 %, 21 % y 19 %). Además, a veces una llave de la Tienda (desde el 01-12-2026: normal 3 %, rara 0,8 %, legendaria
   0,1 %; ver **Tienda**). (Hasta el 01-12-2026 también un ticket de invocación, peso 0,3 / 1,2 / 5 según el tipo: ver **Tienda**.
   La suerte, que subía el raro, los tickets y el objeto de más, se fue con la Fortuna del Entrenamiento; su factor,
   que ya no subía nada, se quitó del código el 02-12-2026.)
@@ -942,7 +943,7 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       quema al personaje mientras la pisa y 3 s después (el 3 % de su vida máxima cada 0,5 s, al menos 2, sin que le
       valga la armadura); y de **electricidad**, que le hace ir ×1,4 más rápido mientras la pisa.
     - **Elementos pequeños que se rompen** con las técnicas (de un golpe) y un 20 % de las veces sueltan un objeto:
-      Ramen Ichiraku, Imán o Sello explosivo gigante.
+      Ramen Ichiraku, Imán, Sello explosivo gigante o, desde el 14-12-2026, Bolsa de ShuriKoins.
     - En el Santuario Celestial, el Coliseo Final y las grietas (mundos cerrados) no hay mesetas ni charcos.
   - La dificultad sube un escalón cada 2 minutos (`WAVE_T` y `wave()` en `js/game.js`: 1 al empezar, 16 al minuto 30):
     el ritmo de las técnicas de los enemigos y el botín (la vida, el daño y el ritmo de aparición de
@@ -3114,6 +3115,18 @@ todo el 02-12-2026). El empujón de la onda de los jefes, que usaba lo mismo, si
     `js/sprites/icons.js`), y el ramen con su vapor. **El Byakugan pasa a llamarse Imán** (en el código sigue siendo
     el objeto `magnet`): al cogerlo, toda la experiencia y los ShuriKoins del suelo vuelan hacia ti, con el aviso
     «¡Imán: todo viene hacia ti!» en rojo (antes, «Byakugan: ¡lo ves todo!»).
+  - **Bolsa de ShuriKoins** (14-12-2026, a petición: «una categoría nueva de objeto para conseguir, una bolsa de
+    shurikoins que va a dar +100»; el objeto `bolsa`, todo en `BOLSA` al principio de `js/game.js`): al recogerla,
+    **+100 ShuriKoins** al botín de la partida (los que se cobran al acabar, con las monedas: `stats.ryo`; se cuentan
+    en `stats.bolsas`), con «+100 ShuriKoins» en dorado sobre el personaje y un anillo dorado. La sueltan los enemigos
+    normales un 0,04 % de las veces (con la suerte de la pasiva, como los demás objetos), los élites un 4 %, los cofres
+    entre sus objetos al azar (peso 4) y los elementos que se rompen (peso 6). El Imán también la atrae. En partidas
+    simuladas caen unas 2 en una partida floja (~2.300 enemigos y 11 cofres) y 14-16 en 30 minutos con un personaje
+    entrenado al máximo (~8.000 enemigos y 35-40 cofres). Su dibujo: un
+    saco de terciopelo morado atado con un cordón dorado y el shuriken de los ShuriKoins en la panza, pixel art de 44 px
+    dibujado por código (`tools/dibujar-bolsa.py` → `assets/pickups/bolsa.png` y su icono de 128 px,
+    `bolsa-icono.png`, el de Novedades y `ART.bolsa`), a 18 px del juego (`ITEM_ART.bolsa`), con el halo dorado de
+    las monedas. Cuánto y cuándo, elección de Claude.
   - **Iconos de los tipos** (`assets/ui/tipos/<id>.png`, grupo `tipos` de `tools/pack-icons.ps1`, desde el
     08-12-2026): los 11 del usuario; ver **Tabla de tipos**.
   - **Emblemas de los animes** (`assets/ui/anime/<clave>.png`, grupo `anime` de `tools/pack-icons.ps1`, también en
@@ -3722,7 +3735,8 @@ puerta, los braseros, las estatuas y los estandartes, `ring`) tampoco se rompen.
   el rebote del rayo, ni los Meteoritos los eligen; se rompen si les pilla.
 - **Un golpe los rompe**: desaparecen entre humo y un anillo claro, dejan de chocar (`world.breakProp`) y no vuelven
   aunque se rehaga su sector (`world.broken`). Se cuentan en `stats.props`.
-- Un **20 %** de las veces sueltan un objeto: Ramen Ichiraku (peso 50), Imán (25) o Sello explosivo gigante (25).
+- Un **20 %** de las veces sueltan un objeto: Ramen Ichiraku (peso 50), Imán (25), Sello explosivo gigante (25) o,
+  desde el 14-12-2026, Bolsa de ShuriKoins (6).
 - No paran los proyectiles como un obstáculo (`solidAt` los ignora): si les dan, los rompen. Los demás elementos siguen
   frenando los proyectiles, y todos, también los pequeños, al personaje y a los enemigos.
 
