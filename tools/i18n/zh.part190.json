@@ -1,6 +1,9 @@
 {
- "Nuevo objeto: la Bolsa de ShuriKoins": "新道具：手里剑币袋",
+ "Nueva carta: la Bolsa de ShuriKoins": "新卡牌：手里剑币袋",
  "Subes de nivel mucho antes": "升级快多了",
- "En la partida puede caer una Bolsa de ShuriKoins: al recogerla, +100 ShuriKoins para el botín. La sueltan a veces los enemigos, más a menudo los élites, y también puede salir de los cofres y de los elementos del mapa que rompes. El Imán también la atrae.": "现在对局中可能会掉落手里剑币袋：捡起后战利品增加 +100 手里剑币。敌人偶尔会掉落，精英更常掉落，宝箱和你打碎的地图物件里也可能出现。磁铁也能把它吸过来。",
- "Los primeros niveles de la partida cuestan mucho menos experiencia: el primero pide 7 en vez de 20, el décimo 50 en vez de 118, y hasta el nivel 50 cada uno pide menos que antes. Desde ahí, cada nivel cuesta un poco más que antes, para que la subida se vaya haciendo más difícil.": "对局前期升级所需的经验大幅减少：第 1 级只需 7（原来 20），第 10 级只需 50（原来 118），直到 50 级每一级都比以前少。之后每一级会比以前多一点，越往上升级越难。"
+ "Nuevos iconos del Entrenamiento": "修行的新图标",
+ "Al subir de nivel, una de las cartas puede ser ahora una Bolsa de ShuriKoins: si la eliges, +100 ShuriKoins para el botín de la partida. Y cuando ya no te queda nada por mejorar, siempre sale.": "升级时，其中一张卡牌现在可能是手里剑币袋：选择它，本局战利品增加 +100 手里剑币。当已经没有可以强化的东西时，它一定会出现。",
+ "Los primeros niveles de la partida cuestan mucho menos experiencia: el primero pide 7 en vez de 20, el décimo 50 en vez de 118, y hasta el nivel 50 cada uno pide menos que antes. Desde ahí, cada nivel cuesta un poco más que antes, para que la subida se vaya haciendo más difícil.": "对局前期升级所需的经验大幅减少：第 1 级只需 7（原来 20），第 10 级只需 50（原来 118），直到 50 级每一级都比以前少。之后每一级会比以前多一点，越往上升级越难。",
+ "Destello Negro, Ultra Instinto, Codicia de Nami y Mil Técnicas estrenan dibujo en el Entrenamiento: un rayo negro, una llama blanca, una bolsa de ShuriKoins y dos pergaminos de técnicas.": "黑闪、自在极意功、娜美的贪婪和千术在修行中换上了新图标：黑色闪电、白色火焰、手里剑币袋和两卷术之卷轴。",
+ "Una bolsa llena de ShuriKoins: se suman a los que ganas en la partida, para gastar en la aldea.": "装满手里剑币的袋子：会加到本局赚取的手里剑币中，可在村子里花掉。"
 }

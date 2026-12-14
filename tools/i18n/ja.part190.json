@@ -1,6 +1,9 @@
 {
- "Nuevo objeto: la Bolsa de ShuriKoins": "新アイテム：シュリコイン袋",
+ "Nueva carta: la Bolsa de ShuriKoins": "新カード：シュリコイン袋",
  "Subes de nivel mucho antes": "レベルアップがずっと早く",
- "En la partida puede caer una Bolsa de ShuriKoins: al recogerla, +100 ShuriKoins para el botín. La sueltan a veces los enemigos, más a menudo los élites, y también puede salir de los cofres y de los elementos del mapa que rompes. El Imán también la atrae.": "プレイ中にシュリコイン袋が落ちるようになりました。拾うと戦利品に+100シュリコイン。敵がときどき落とし、エリートはもっとよく落とします。宝箱や、壊したマップのオブジェクトから出ることもあります。磁石でも引き寄せられます。",
- "Los primeros niveles de la partida cuestan mucho menos experiencia: el primero pide 7 en vez de 20, el décimo 50 en vez de 118, y hasta el nivel 50 cada uno pide menos que antes. Desde ahí, cada nivel cuesta un poco más que antes, para que la subida se vaya haciendo más difícil.": "序盤のレベルに必要な経験値が大きく減りました。最初のレベルは20ではなく7、10レベル目は118ではなく50で、レベル50までは以前より少なくなります。そこから先は以前より少し多く必要になり、レベルが上がるほど上げにくくなります。"
+ "Nuevos iconos del Entrenamiento": "修行の新アイコン",
+ "Al subir de nivel, una de las cartas puede ser ahora una Bolsa de ShuriKoins: si la eliges, +100 ShuriKoins para el botín de la partida. Y cuando ya no te queda nada por mejorar, siempre sale.": "レベルアップ時のカードに、シュリコイン袋が出るようになりました。選ぶとこのプレイの戦利品に+100シュリコイン。強化できるものがもう何もないときは、必ず出ます。",
+ "Los primeros niveles de la partida cuestan mucho menos experiencia: el primero pide 7 en vez de 20, el décimo 50 en vez de 118, y hasta el nivel 50 cada uno pide menos que antes. Desde ahí, cada nivel cuesta un poco más que antes, para que la subida se vaya haciendo más difícil.": "序盤のレベルに必要な経験値が大きく減りました。最初のレベルは20ではなく7、10レベル目は118ではなく50で、レベル50までは以前より少なくなります。そこから先は以前より少し多く必要になり、レベルが上がるほど上げにくくなります。",
+ "Destello Negro, Ultra Instinto, Codicia de Nami y Mil Técnicas estrenan dibujo en el Entrenamiento: un rayo negro, una llama blanca, una bolsa de ShuriKoins y dos pergaminos de técnicas.": "黒閃、身勝手の極意、ナミの強欲、千の術の修行アイコンが新しくなりました。黒い稲妻、白い炎、シュリコイン袋、二本の術の巻物です。",
+ "Una bolsa llena de ShuriKoins: se suman a los que ganas en la partida, para gastar en la aldea.": "シュリコインがぎっしり詰まった袋。このプレイで稼いだ分に加算され、里で使えます。"
 }
