@@ -578,8 +578,13 @@
   // (Tickets de invocación en partida: del 21-11 al 01-12-2026, cuando la Invocación pasó a ser la Tienda de cajas. Los
   // soltaban los jefes, los élites, algún enemigo, los cofres y el cofre maldito, ~80-100 por partida, y 2 al ganar.
   // Ahora la partida solo da una llave: la única, al llegar al minuto 30, ver summonFinal y endRun)
-  // Experiencia de cada nivel (ver xpNeed)
-  const XP_CURVE = [10, 10, 0.08];
+  // Experiencia de cada nivel (ver xpNeed): 5 + 2 × nivel + nivel² / 4 desde el 14-12-2026, a petición de Sergio («que
+  // sea más fácil subir de experiencia en niveles más bajos y se vaya complicando conforme subes de nivel; ahora mismo
+  // es muy complicado subir de nivel»). Cada nivel cuesta: el 1, 7 (antes, 20); el 5, 21 (62); el 10, 50 (118); el 20,
+  // 145 (242); el 30, 290 (382); el 40, 485 (538); el 50, 730 (710); el 60, 1.025 (898); el 80, 1.765 (1.322); el 100,
+  // 2.705 (1.810). Hasta el nivel ~50 cada nivel cuesta menos que antes (al principio, un tercio) y desde ahí, más; en
+  // total, llegar a un nivel es más barato que antes hasta el ~70. (Del 21-11 al 14-12-2026, [10, 10, 0.08])
+  const XP_CURVE = [5, 2, 0.25];
   // Cambio de terreno: el terreno anterior se desvanece y se difumina durante FADE_T segundos mientras aparece el nuevo
   // (al entrar o salir de una grieta, la imagen de antes durante RIFT_FADE_T)
   const FADE_T = 1.6, RIFT_FADE_T = 0.9;
@@ -1073,8 +1078,9 @@
       this.P.hp = this.P.hpMax;
       this.P.rerolls = 1 + (this.S.reroll || 0);
     }
-    // experiencia para pasar del nivel l al siguiente (XP_CURVE: a + b × l + c × l²; desde el 21-11-2026, más llana: con
-    // los enemigos soltando más experiencia cada minuto, hacia el minuto 25 se llega a ~nivel 80)
+    // experiencia para pasar del nivel l al siguiente (XP_CURVE: a + b × l + c × l²; del 21-11 al 14-12-2026, más llana,
+    // 10 + 10 × l + 0,08 × l²; desde el 14-12-2026, barata al principio y cada vez más cara: en partidas simuladas con
+    // Naruto entrenado, nivel ~7 al minuto 1, ~21 al 5, ~42 al 10, ~83 al 20; antes, 2, 12, 30 y 95)
     xpNeed(l) { return Math.round(XP_CURVE[0] + XP_CURVE[1] * l + XP_CURVE[2] * l * l); }
     // Recalcula todas las estadísticas (personaje + rango + su entrenamiento + equipo + pasivas + habilidad especial). El
     // entrenamiento es el de este personaje (el de su ficha en la cuenta: cada uno tiene el suyo)

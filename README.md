@@ -1096,10 +1096,21 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       minuto 3 y el 10 (antes, a veces llegaba al final); el que esquiva llega, pero bajando al 40-50 % desde el minuto
       6; y el entrenado que no esquiva baja al 60 % en el último tercio. Al entrenado al máximo le sigue costando poco:
       su regeneración cura más de lo que le llega, porque casi todos los enemigos caen antes de tocarle.
-  - **Niveles** (`xpNeed`, `XP_CURVE`): 10 + 10 × nivel + 0,08 × nivel² de experiencia por nivel (antes, 4 + 3,6 ×
-    nivel + nivel^1,65, que con tantos enemigos se quedaba corta al final): en las partidas simuladas, nivel ~10 al
-    minuto 5, ~25-30 al 10, ~70-100 al 25. Con las técnicas de la build (4 desde el 28-11-2026; antes, 5) al máximo hacia el minuto 10-12, desde ahí todo lo que
-    se sube son pasivas.
+  - **Niveles** (`xpNeed`, `XP_CURVE`): **5 + 2 × nivel + nivel² / 4** de experiencia por nivel desde el 14-12-2026
+    (a petición: «que sea más fácil subir de experiencia en niveles más bajos y se vaya complicando conforme subes de
+    nivel; ahora mismo es muy complicado subir de nivel»). Del 21-11 al 14-12-2026, 10 + 10 × nivel + 0,08 × nivel²
+    (y antes, 4 + 3,6 × nivel + nivel^1,65, que con tantos enemigos se quedaba corta al final).
+
+    | Nivel | 1 | 5 | 10 | 20 | 30 | 40 | 50 | 60 | 80 | 100 |
+    |---|---|---|---|---|---|---|---|---|---|---|
+    | Experiencia para pasar al siguiente | 7 | 21 | 50 | 145 | 290 | 485 | 730 | 1.025 | 1.765 | 2.705 |
+    | Hasta el 14-12-2026 | 20 | 62 | 118 | 242 | 382 | 538 | 710 | 898 | 1.322 | 1.810 |
+
+    Hasta el nivel ~50 cada nivel cuesta menos que antes (al principio, un tercio) y desde ahí, más; en total, llegar a
+    un nivel es más barato que antes hasta el ~70. En partidas simuladas con Naruto entrenado al máximo (un bot que
+    esquiva), nivel ~7 al minuto 1, ~10 al 2, ~21 al 5, ~42 al 10, ~83 al 20 y 100-140 al 30 (antes: 2, 5, 12, 30, 95 y
+    ~155); recién conseguido, ~5 al minuto 1 y ~10 al 5 (antes, 2 y 5). Con las técnicas de la build (4 desde el
+    28-11-2026; antes, 5) al máximo hacia el minuto 10-12, desde ahí todo lo que se sube son pasivas.
   - **Oleadas** (`WAVES`, `startWave`, `startHorde`): una cada **2 minutos** desde el 11-12-2026 (a petición: «añadir
     oleadas»; antes, solo las grandes), del minuto 2 al 28 (al 30 llega el jefe final). Ninguna cuenta para el máximo de
     enemigos. Si los enemigos aún se están preparando, en cuanto estén.
