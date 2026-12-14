@@ -122,6 +122,14 @@
       birdy: { ataques: ['proyectil', 'remolino', 'anillos', 'rayo'], especiales: ['barrido', 'meteoritos'], ajustes: { proyectil: { vel: 200, cada: 0.12 } } }, // ave ágil
       mottled: { ataques: ['anillos', 'onda', 'proyectil', 'remolino'], especiales: ['explosion', 'barrido'] },
       pulpoglobo: { ataques: ['descargas', 'anillos', 'remolino', 'proyectil'], especiales: ['meteoritos', 'barrido'] }, // tormenta
+      // los diablos de Black Clover (14-12-2026)
+      adramelech: { ataques: ['proyectil', 'descargas', 'rayo', 'remolino', 'anillos'], especiales: ['barrido', 'explosion'], ajustes: { descargas: { n: 5 } } }, // rayos oscuros
+      gemelos: { ataques: ['proyectil', 'pinchos', 'anillos', 'impacto', 'rayo'], especiales: ['meteoritos', 'barrido'], ajustes: { proyectil: { n: 4 } } }, // fuego y hielo a la vez
+      lilith: { ataques: ['pinchos', 'proyectil', 'onda', 'anillos'], especiales: ['explosion', 'barrido'], ajustes: { pinchos: { n: 7, dura: 0.8 } } }, // carámbanos que se quedan
+      lucifero: { ataques: ['impacto', 'onda', 'rayo', 'pinchos', 'anillos', 'descargas'], especiales: ['explosion', 'meteoritos'], ajustes: { impacto: { n: 2, r: 40 }, onda: { alcance: 230 } } }, // gravedad: el más fuerte
+      megicula: { ataques: ['remolino', 'proyectil', 'anillos', 'descargas'], especiales: ['barrido', 'meteoritos'], ajustes: { remolino: { max: 3, vel: 54 } } }, // maldiciones que te siguen
+      naamah: { ataques: ['proyectil', 'impacto', 'remolino', 'rayo'], especiales: ['meteoritos', 'explosion'], ajustes: { proyectil: { vel: 185, n: 4, cada: 0.15 } } }, // llamaradas seguidas
+      zagred: { ataques: ['rayo', 'proyectil', 'pinchos', 'onda'], especiales: ['barrido', 'explosion'], ajustes: { rayo: { ancho: 26 } } }, // lo que dice se hace realidad
     },
     // (un jefe de grieta nuevo sin ficha aquí usa esta, hasta que se le haga la suya)
     porDefecto: { ataques: ['proyectil', 'impacto', 'onda', 'rayo'], especiales: ['explosion', 'barrido'] },

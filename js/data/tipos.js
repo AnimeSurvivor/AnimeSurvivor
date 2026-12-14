@@ -250,6 +250,14 @@
     laboon: ['agua'], senorcosta: ['agua', 'fisico'], momoo: ['agua'], megalo: ['agua'], wadatsumi: ['agua', 'fisico'],
     zunesha: ['tierra', 'natural'],   // el elefante que carga una isla
     devorador: ['agua', 'oscuro'], birdy: ['viento'], mottled: ['agua'], pulpoglobo: ['viento', 'agua'],
+    // los diablos de Black Clover (14-12-2026)
+    adramelech: ['oscuro', 'electrico'], // uno de los tres reyes del Inframundo (su ataque suelta rayos)
+    gemelos: ['fuego', 'agua'],          // Lilith y Naamah fusionadas: fuego y hielo
+    lilith: ['agua', 'oscuro'],          // magia de hielo
+    lucifero: ['oscuro', 'fisico'],      // el rey del Inframundo: gravedad y fuerza bruta
+    megicula: ['fantasmal', 'oscuro'],   // magia de maldición
+    naamah: ['fuego', 'oscuro'],         // magia de fuego
+    zagred: ['psiquico', 'oscuro'],      // magia de palabras: lo que dice se hace realidad
   };
 
   // ponerlos en cada ficha (personajes y jefes: `tipos`) y en cada técnica (SS.JUTSU[id].tipo, al registrarla
