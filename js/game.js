@@ -589,13 +589,20 @@
   // grietas en las que has entrado, contada la de ahora). Solo los de las grietas
   const RIFT_BOSS_VIDA = [5, 6, 8, 10];
   // Escala de vida de los jefes (los de las grietas y los del mapa) con el minuto: a × minuto + b × minuto² (al menos 0,1):
-  // ×0,16 al minuto 2, ×0,55 al 5, ×1,6 al 10, ×5,2 al 20 (Kurama, 1200, en una grieta: 400, 1390, 4030 y 13.100 de
-  // vida). Crece como el daño del personaje: la primera grieta (con la técnica inicial sola) dura ~30 s, y las de mitad
-  // de partida, 10-35 s según se pelee; hacia el final ya caen enseguida. Su daño: BOSS_DMG × el de su ficha × la escala
-  // de daño de los enemigos (foeDmgMul) (0,8 desde el 28-11-2026; antes, 0,7). Desde el 10-12-2026 esa escala crece más
-  // deprisa (FOE.dmgCurve): los jefes de las primeras grietas pegan casi lo mismo (×1,1 al minuto 2) y los de más
-  // adelante, más (×2,1 al minuto 10, ×3,9 al 20)
-  const BOSS_CURVE = [0.06, 0.01], BOSS_DMG = 0.8;
+  // ×0,12 al minuto 2, ×0,35 al 5, ×0,9 al 10, ×2,6 al 20, ×4,3 al 27. Encima va lo de cada uno (RIFT_BOSS_HP y
+  // RIFT_BOSS_VIDA en las grietas; MAP_BOSS.hp y .vida en el mapa). Su daño: BOSS_DMG × el de su ficha × la escala de
+  // daño de los jefes (bossDmgMul: 1 + 0,04 × minuto, en línea: ×1,1 al minuto 2, ×1,4 al 10, ×1,8 al 20, ×2,1 al 27) ×
+  // lo de cada uno (RIFT_BOSS_DMG y MAP_BOSS.dano).
+  // Equilibrado el 15-12-2026 (a petición de Sergio: «haz muchas pruebas… para ajustar los daños y la vida de los enemigos
+  // durante la partida, que esté todo balanceado»; ver README, «Equilibrio de la partida»). Desde el 14-12-2026 cada jefe
+  // ya es más fuerte que el anterior (×5, ×6, ×8 y ×10 de vida y ×2, ×4 y ×6 de daño), y encima seguían creciendo con el
+  // minuto como antes, en curva: desde la 3.ª grieta (y el 3.er jefe del mapa) quitaban más que toda tu vida de un golpe y
+  // tenían tanta vida que casi nadie los ganaba (sin grietas ganadas, el Nexo no crece). Ahora lo del minuto crece más
+  // suave y lo que sube de un jefe a otro son sobre todo esos multiplicadores: cada golpe quita de un 10 % (los
+  // primeros) a un 20-35 % de la vida (los de después) y la pelea dura 30-55 s. Hasta entonces: BOSS_CURVE [0,06, 0,01],
+  // BOSS_DMG 0,8 (0,7 hasta el 28-11-2026) y, de escala de daño, la de los enemigos (foeDmgMul: ×4,7 al minuto 10, ×13,4
+  // al 20)
+  const BOSS_CURVE = [0.05, 0.004], BOSS_DMG = 0.65, BOSS_DMG_CURVE = [0.04, 0];
   // Tamaño de los jefes (28-11-2026): se dibujan BOSS_SIZE veces más grandes que su hoja (a su k, 1,5 px de la hoja por px
   // del juego: Kurama mediría 97 px de alto; así, unos 145, casi 3 veces el jugador). Su cuerpo en el suelo (r) y sus
   // alturas (body, top, mouth) de la ficha crecen igual (spawnBoss). BOSS_PACE: la pausa entre sus ataques, en
@@ -694,17 +701,22 @@
     rate: [0.35, 0.3],        // enemigos por segundo: rate[0] + rate[1] × minuto (0,35 al empezar, 3,3 al minuto 10, 7,9 al 25)
     cap: [20, 6, 160],        // como mucho a la vez: cap[0] + cap[1] × minuto, hasta cap[2] (80 al minuto 10)
     xpCurve: 0.1,             // experiencia que sueltan: × (1 + xpCurve × minuto) (×2 al minuto 10, ×3,5 al 25)
-    // vida: × (1 + hpCurve[0] × minuto + hpCurve[1] × minuto²) (×3,2 al minuto 10, ×7,8 al 20, ×10,5 al 25; antes crecía
-    // un 10 % cada minuto, ×17 al 30) · daño: × (1 + dmgCurve[0] × minuto + dmgCurve[1] × minuto²) (×2,2 al minuto 5,
-    // ×4,7 al 10, ×13,4 al 20, ×19,6 al 25: poco al principio y mucho al final, para seguir el ritmo de la vida, la
-    // armadura y la regeneración que gana el personaje)
+    // vida: × (1 + hpCurve[0] × minuto + hpCurve[1] × minuto²) (×2,6 al minuto 10, ×5,4 al 20, ×7,3 al 25, ×9,4 al 30;
+    // hasta el 15-12-2026, hpCurve 0,012: ×3,2, ×7,8, ×10,5 y ×14,8; antes del 10-12, un 10 % más cada minuto, ×17 al
+    // 30) · daño: × (1 + dmgCurve[0] × minuto + dmgCurve[1] × minuto²) (×1,7 al minuto 5, ×2,6 al 10, ×5 al 20, ×6,5 al
+    // 25, ×8,2 al 30: poco al principio y algo más al final, para seguir el ritmo de la vida, la armadura y la
+    // regeneración que gana el personaje)
     // (Más daño desde el 10-12-2026, a petición: «ahora mismo es muy fácil aguantar». Antes, dmg 4, 5, 7, 9 y 12 y
-    // dmgCurve 0,12 en línea: ×2,2 al minuto 10 y ×4 al 25. Un golpe de un enemigo Común hace ahora ×1,5 al empezar,
-    // ×3,2 al minuto 10, ×5,9 al 20 y ×7,4 al 25 de lo que hacía. En partidas simuladas con un bot, el personaje recién
-    // conseguido que no esquiva cae entre el minuto 3 y el 10, y el que se mueve llega al final, pero bajando a la mitad
-    // de la vida; el entrenado al máximo lo nota sobre todo desde el minuto 18)
-    hpCurve: [0.1, 0.012], dmgCurve: [0.12, 0.025],
-    hp: [18, 26, 36, 50, 68], dmg: [6, 8, 10, 13, 18], xp: [1, 2, 3, 5, 8],
+    // dmgCurve 0,12 en línea: ×2,2 al minuto 10 y ×4 al 25. Aquel día se subió a dmg 6, 8, 10, 13 y 18 con dmgCurve
+    // [0,12, 0,025] (×4,7 al minuto 10, ×13,4 al 20, ×19,6 al 25), y se pasó de largo: en partidas simuladas, desde el
+    // minuto 15 ni el personaje entrenado al máximo aguantaba, y nadie llegaba al 30.)
+    // (Equilibrado el 15-12-2026, a petición de Sergio: «haz muchas pruebas… para ajustar los daños y la vida de los
+    // enemigos durante la partida, que esté todo balanceado»; ver README, «Equilibrio del 15-12-2026». Un golpe de un
+    // Común hace ahora 5 al empezar, 13 al minuto 10, 25 al 20 y 33 al 25: ×1,5 a ×2 de lo de antes del 10-12, y un
+    // tercio de lo del 10-12 al final. Simulado con un bot: el entrenado al máximo llega al minuto 30 y el de nivel medio,
+    // la mitad de las veces)
+    hpCurve: [0.1, 0.006], dmgCurve: [0.12, 0.004],
+    hp: [18, 26, 36, 50, 68], dmg: [5, 6.5, 8.5, 11, 15], xp: [1, 2, 3, 5, 8],
     weight: [10, 7, 4, 2, 1], bias: [0, 0.05, 0.12, 0.2, 0.3], from: [0, 0, 1.5, 4, 8],
     // velocidad (× la de su ficha): 53 desde el 11-12-2026, un 20 % más rápidos, a petición de Sergio (44 hasta entonces;
     // 40 hasta el 21-11-2026); el jugador va a 64. Casi todos corren (`run`: desde el 70 % de la del jugador, ver spawnFoe)
@@ -2053,6 +2065,8 @@
     // escala de vida y de daño de los enemigos (y de los jefes) en el minuto min (FOE.hpCurve y FOE.dmgCurve; las dos, en curva)
     foeHpMul(min) { return 1 + FOE.hpCurve[0] * min + FOE.hpCurve[1] * min * min; }
     foeDmgMul(min) { return 1 + FOE.dmgCurve[0] * min + FOE.dmgCurve[1] * min * min; }
+    // y la de daño de los jefes del mapa y de las grietas (BOSS_DMG_CURVE; desde el 15-12-2026, ver BOSS_CURVE)
+    bossDmgMul(min) { return 1 + BOSS_DMG_CURVE[0] * min + BOSS_DMG_CURVE[1] * min * min; }
     // Un personaje enemigo. Vida y daño según su rareza y por la escala del minuto (foeHpMul y foeDmgMul); velocidad
     // según la de su ficha
     spawnFoe(id, x, y) {
@@ -2890,7 +2904,8 @@
     // (walk) o se queda quieto (idle), hace su ataque (punch) antes de cada patrón y cae con su derrota (dead).
     // (extra: uno de los jefes de más, jefesX, que no ocupa this.boss ni su barra: los de la búsqueda de las bolas)
     spawnBoss(id, x, y, riftBoss, extra) {
-      // vida con la escala de los jefes (BOSS_CURVE) y daño con la de los enemigos (foeDmgMul): los de las grietas,
+      // vida con la escala de los jefes (BOSS_CURVE) y daño con la suya (bossDmgMul; desde el 15-12-2026: hasta entonces,
+      // la de los enemigos, foeDmgMul; los de la búsqueda de las bolas, extra, siguen con las de entonces): los de las grietas,
       // RIFT_BOSS_HP de su vida (× RIFT_BOSS_VIDA) y RIFT_BOSS_DMG de su daño, según el número de grieta (nGr: la que es en
       // la partida, contada esta); los del mapa, MAP_BOSS.hp, y × MAP_BOSS.vida y .dano según el que es (mapBossN). Los de
       // la búsqueda de las bolas (extra), sin nada de esto: tienen lo suyo (js/bolas.js)
@@ -2898,10 +2913,12 @@
       if (!riftBoss && !extra) this.mapBossN = (this.mapBossN || 0) + 1;
       const n = Math.max(1, riftBoss ? this.stats.riftsEntered : this.mapBossN || 1), deN = (L) => (extra ? 1 : L[Math.min(L.length, n) - 1]);
       const vidaX = riftBoss ? RIFT_BOSS_HP * deN(RIFT_BOSS_VIDA) : MAP_BOSS.hp * deN(MAP_BOSS.vida), danoX = deN(riftBoss ? RIFT_BOSS_DMG : MAP_BOSS.dano);
-      const hp = B.hp * vidaX * Math.max(0.1, BOSS_CURVE[0] * min + BOSS_CURVE[1] * min * min);
+      // (los de la búsqueda, con la escala de los jefes de antes del 15-12-2026: SS.BUSQUEDA.jefes.escala)
+      const X = extra && SS.BUSQUEDA ? SS.BUSQUEDA.jefes.escala : null, cv = X ? X.vida : BOSS_CURVE;
+      const hp = B.hp * vidaX * Math.max(0.1, cv[0] * min + cv[1] * min * min);
       const Z = BOSS_SIZE, e = {
         boss: true, id, B, x, y, r: (B.r || 18) * Z, body: (B.body || 28) * Z, top: (B.top || 76) * Z, mouth: (B.mouth || 28) * Z,
-        hp, hpMax: hp, spd: B.spd, dmg: B.dmg * BOSS_DMG * danoX * this.foeDmgMul(min), face: -1, look: 4, an: 'idle', at: 0, act: null, flash: 0,
+        hp, hpMax: hp, spd: B.spd, dmg: B.dmg * danoX * (X ? X.base * this.bqDmgMul(min) : BOSS_DMG * this.bossDmgMul(min)), face: -1, look: 4, an: 'idle', at: 0, act: null, flash: 0,
         set: SS.Anim.get('boss:' + id), pt: 2.2, phase: 1, pat: null, patT: 0, dead: false, deadT: 0, deadDur: 0, hitCd: new Map(), rift: riftBoss,
         tipos: B.tipos || [], // sus tipos (tabla de tipos; SS.BOSS_TIPOS): sus golpes y patrones son del principal
         col: B.color || (this.inRift ? this.inRift.def.color : '#ffb04a'), // su color: aura y proyectiles

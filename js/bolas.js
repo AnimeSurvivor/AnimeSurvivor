@@ -526,7 +526,7 @@
       e.bqF2 = true; e.hp = e.hpMax = e.hpMax * B.jefes.vida;
       // (algo más pequeños que los del mapa: con tantos a la vez, que se vea lo que pasa)
       const z = B.jefes.tam; e.esc = z; e.r *= z; e.body *= z; e.top *= z; e.mouth *= z;
-      e.dmg0 = (e.dmg / this.foeDmgMul(this.escMin())) * this.foeDmgMul(Q.min0);
+      e.dmg0 = (e.dmg / this.bqDmgMul(this.escMin())) * this.bqDmgMul(Q.min0);
       // sus ataques (los de js/jefes-grieta.js: los suyos y los de sus patrones del mapa) y su ritmo, suyo para siempre
       const J = B.jefes, mas = (e.B.pats || []).map((k) => J.deSusPatrones[k]).filter(Boolean), r0 = rand(J.ritmo[0], J.ritmo[1]);
       if (this.gjInit) this.gjInit(e, { mas, ritmo: () => r0 * Math.max(J.ritmoMin, 1 - J.ritmoBola * SS.bolasN(this.bq ? this.bq.ok : 0)) });
@@ -543,6 +543,12 @@
   };
   // La defensa (e.def: la parte del daño que para; ver hitEnemy en js/game.js) y el daño de un jefe de la etapa 2, según
   // los minutos de búsqueda (en la partida de prueba, como si fueran de verdad: ÷ k) y las bolas conseguidas
+  // La escala de daño de un jefe de la etapa 2 en el minuto min (la de los enemigos hasta el 15-12-2026: ver
+  // SS.BUSQUEDA.jefes.escala)
+  G.bqDmgMul = function (min) {
+    const c = B.jefes.escala.dano;
+    return 1 + c[0] * min + c[1] * min * min;
+  };
   G.bqJefeEscala = function (e) {
     const Q = this.bq, J = B.jefes, m = Math.max(0, (this.time - Q.t0) / 60 / Q.k), b = SS.bolasN(Q.ok);
     e.def = Math.min(J.defensa.max, J.defensa.base + J.defensa.min * m + J.defensa.bola * b);

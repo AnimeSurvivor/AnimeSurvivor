@@ -1007,11 +1007,13 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     por fuera de la pantalla y a partir del segundo 2. Desde el minuto 3 llegan en grupos del mismo personaje (de 1 a 3;
     hasta 5 desde el minuto 8). Como mucho, `FOE.cap` = 20 + 6 × minuto vivos a la vez (hasta 160).
   - **Su vida crece con el minuto** (desde el 21-11-2026; ver **Equilibrio de la partida**): la base de su rareza
-    (`FOE.hp`: Común 18, Raro 26, Épico 36, Legendario 50, Único 68) × (1 + 0,1 × minuto + 0,012 × minuto²)
-    (`FOE.hpCurve`, `foeHpMul`): ×3,2 al minuto 10, ×7,8 al 20, ×10,5 al 25 (antes crecía un 10 % cada minuto: ×17 al
-    30). El daño (`FOE.dmg`: 6 a 18 según la rareza; hasta el 10-12-2026, 4 a 12) × (1 + 0,12 × minuto + 0,025 ×
-    minuto²) (`FOE.dmgCurve`, `foeDmgMul`: ×2,2 al minuto 5, ×4,7 al 10, ×13,4 al 20, ×19,6 al 25; hasta el
-    10-12-2026, 1 + 0,12 × minuto: ×2,2 al minuto 10, ×4 al 25; ver **Más daño de los enemigos**). (Hasta el 29-11-2026 ambos se multiplicaban además por el del territorio, `mul`.) La experiencia que sueltan, de 1 a
+    (`FOE.hp`: Común 18, Raro 26, Épico 36, Legendario 50, Único 68) × (1 + 0,1 × minuto + 0,006 × minuto²)
+    (`FOE.hpCurve`, `foeHpMul`): ×2,6 al minuto 10, ×5,4 al 20, ×7,3 al 25, ×9,4 al 30 (del 21-11 al 15-12-2026,
+    0,012 × minuto²: ×3,2, ×7,8, ×10,5 y ×14,8; antes crecía un 10 % cada minuto: ×17 al 30). El daño (`FOE.dmg`: 5,
+    6,5, 8,5, 11 y 15 según la rareza; hasta el 10-12-2026, 4 a 12, y hasta el 15-12, 6 a 18) × (1 + 0,12 × minuto +
+    0,004 × minuto²) (`FOE.dmgCurve`, `foeDmgMul`: ×1,7 al minuto 5, ×2,6 al 10, ×5 al 20, ×6,5 al 25, ×8,2 al 30;
+    hasta el 10-12-2026, 1 + 0,12 × minuto: ×2,2 al minuto 10, ×4 al 25; del 10 al 15-12, + 0,025 × minuto²: ×4,7 al
+    10, ×13,4 al 20, ×19,6 al 25; ver **Más daño de los enemigos** y **Equilibrio del 15-12-2026**). (Hasta el 29-11-2026 ambos se multiplicaban además por el del territorio, `mul`.) La experiencia que sueltan, de 1 a
     8 según la rareza, × (1 + 0,1 × minuto) (`FOE.xpCurve`: ×2 al minuto 10, ×3,5 al 25).
   - **Élite:** probabilidad 0,5 % + 0,08 % × minuto; ×7 de vida, ×1,6 de daño, ×12 de experiencia, algo más lentos y
     con la mancha dorada. Sueltan además su botín de élite: 10-25 ShuriKoins siempre, Ramen Ichiraku un 35 % de las
@@ -1126,9 +1128,9 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
   personaje, con sus pasivas (topes altos, de 20 a 50 niveles: ver **Habilidades pasivas**), crece más deprisa que los enemigos y hacia el
   **minuto 25 es prácticamente invencible** (salvo contra el jefe final, cuyo contacto sigue siendo mortal).
   - **Enemigos** (`FOE`): salen más (0,35 por segundo al empezar, 3,3 al minuto 10, 7,9 al 25; hasta 160 a la vez),
-    con una vida que crece con el minuto en curva (×3,2 al 10, ×7,8 al 20, ×10,5 al 25; antes, un 10 % cada minuto,
-    ×17 al 30), un daño que empieza bajo y crece en curva (×4,7 al 10, ×19,6 al 25; desde el 10-12-2026: antes, en
-    línea, ×2,2 al 10 y ×4 al 25), algo más rápidos (44 px/s; antes, 40; desde el 11-12-2026, 53)
+    con una vida que crece con el minuto en curva (×2,6 al 10, ×5,4 al 20, ×7,3 al 25 desde el 15-12-2026; antes, un
+    10 % cada minuto, ×17 al 30), un daño que empieza bajo y crece en curva (×2,6 al 10, ×6,5 al 25 desde el
+    15-12-2026; del 10 al 15-12, ×4,7 y ×19,6; antes, en línea, ×2,2 al 10 y ×4 al 25), algo más rápidos (44 px/s; antes, 40; desde el 11-12-2026, 53)
     y una experiencia que sube con el minuto (×2 al 10, ×3,5 al 25). Detalle en **Enemigos**.
   - **Más daño de los enemigos** (10-12-2026, a petición: «ahora mismo es muy fácil aguantar»): base de cada rareza
     ×1,5 (6, 8, 10, 13 y 18) y su escala en curva (`FOE.dmgCurve` = [0,12, 0,025]: 1 + 0,12 × minuto + 0,025 ×
@@ -1143,6 +1145,48 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       minuto 3 y el 10 (antes, a veces llegaba al final); el que esquiva llega, pero bajando al 40-50 % desde el minuto
       6; y el entrenado que no esquiva baja al 60 % en el último tercio. Al entrenado al máximo le sigue costando poco:
       su regeneración cura más de lo que le llega, porque casi todos los enemigos caen antes de tocarle.
+  - **Equilibrio del 15-12-2026** (a petición de Sergio: «haz muchas pruebas, todas las que tengas que hacer, para
+    ajustar los daños y la vida de los enemigos durante la partida, que esté todo balanceado»). Con lo que se fue
+    sumando del 10 al 14-12 (el daño de arriba, las grietas y los jefes del mapa cada vez más fuertes, ×5 a ×10 de vida
+    y ×2 a ×6 de daño), **nadie llegaba al minuto 30**: en 60 partidas simuladas, el recién conseguido caía entre el
+    minuto 2 y el 6, el de nivel medio entre el 5 y el 12 y ni el entrenado al máximo pasaba del 23. Dos causas:
+    - **Jefes**: los multiplicadores de cada grieta y cada jefe del mapa iban encima de su escala del minuto, que ya
+      crecía en curva (vida ×5,2 y daño ×13,4 al minuto 20). Desde la 3.ª grieta y el 3.er jefe del mapa, un golpe
+      quitaba del 100 % al 300 % de la vida y tenían tanta vida que casi nunca se les ganaba; sin grietas ganadas, el
+      Nexo no crece. Ahora su escala del minuto es más suave (`BOSS_CURVE` [0,05, 0,004], y su daño, con la suya,
+      `bossDmgMul`, en línea: `BOSS_DMG_CURVE` [0,04, 0], × `BOSS_DMG` 0,65) y **los ×5/×6/×8/×10 y ×2/×4/×6 de Sergio
+      se quedan** como están: lo que sube de un jefe a otro son sobre todo ellos. Cada golpe quita ~6-10 % de la vida
+      en los primeros y ~20 % (entrenado al máximo) o ~30 % (nivel medio) desde el 3.º; las peleas duran 25-70 s.
+    - **Enemigos**: desde el minuto 15 su daño (×13,4 al 20, ×19,6 al 25) superaba la vida, la armadura y la
+      regeneración del personaje, y su vida, el daño de las técnicas. Ahora crecen menos en curva: daño `FOE.dmg` 5 a
+      15 con `FOE.dmgCurve` [0,12, 0,004] y vida con `FOE.hpCurve` [0,1, 0,006] (ver **Enemigos**). Un Común pega 5 al
+      empezar, 13 al minuto 10, 25 al 20 y 33 al 25 (antes del 10-12: 4, 9, 14 y 16; del 10 al 15-12: 6, 28, 80 y 118).
+    - Los jefes de la búsqueda de las bolas de dragón (después del minuto 30) no cambian: guardan su escala de antes
+      (`SS.BUSQUEDA.jefes.escala`). Los enemigos normales que hay después del 30 sí siguen las curvas nuevas.
+    - **Cómo se eligió**: unas 600 partidas simuladas (el juego de verdad, sin dibujar, en 4 procesos a la vez) con un
+      bot que esquiva como una persona: mira 16 direcciones y evita paredes, lava, enemigos, proyectiles, los círculos
+      de aviso y los ataques de los jefes de las grietas (y se esconde de sus especiales), pelea con los jefes a
+      distancia y elige al subir de nivel con cabeza (subir la técnica activa, una nueva si cabe, las pasivas clave).
+      Otro bot, «normal», reacciona más tarde (0,3 s) y con algo de error. Con Naruto, Sakura, Sasuke, Gojo, Luffy y
+      Grey, en tres perfiles: recién conseguido, nivel medio (rango 2, Entrenamiento a medias) y entrenado al máximo.
+      Antes y después, en Normal:
+
+      | Perfil | Llegan al minuto 30 (antes) | Ahora |
+      |---|---|---|
+      | Entrenado al máximo | 0 de 10 (caen del minuto 4 al 23) | 12 de 12, sin bajar casi del 85 % de vida |
+      | Nivel medio | 0 de 10 (del 5 al 12) | ~la mitad (los demás caen del 10 al 25) |
+      | Nivel medio, bot «normal» | 0 de 10 | 3 de 6 |
+      | Recién conseguido | 0 de 10 (del 2 al 6) | 0 de 10 (del 4,5 al 12) |
+
+      En Difícil, el entrenado al máximo llega 4 de 6 veces y el de nivel medio cae entre el 6 y el 13; en
+      Pesadilla, el entrenado al máximo llega 3 de 6 (los demás caen del 18 al 25).
+    - **Lo que no se arregla con vida y daño** (queda para decidir): el recién conseguido sigue cayendo pronto. Ni
+      con la mitad de la vida ni con la mitad del daño de los enemigos llega al 30, porque hasta ganar la 1.ª grieta
+      solo tiene una técnica (el Nexo), y al minuto 6 coinciden la oleada grande y el 2.º jefe del mapa. Haría falta
+      tocar el ritmo de salida de los primeros minutos, esa oleada o el Nexo. Y dos técnicas iniciales se quedan
+      cortas: Zarzas (Yamato y otros 9) y Cadena de Juicio (Grey y otros 12).
+    - Las herramientas (`sim3.js`, `kite.js`, `run.js`, `agg.js`…) están en los archivos del proyecto, en
+      `equilibrio/v2/`.
   - **Niveles** (`xpNeed`, `XP_CURVE`): **5 + 2 × nivel + nivel² / 4** de experiencia por nivel desde el 14-12-2026
     (a petición: «que sea más fácil subir de experiencia en niveles más bajos y se vaya complicando conforme subes de
     nivel; ahora mismo es muy complicado subir de nivel»). Del 21-11 al 14-12-2026, 10 + 10 × nivel + 0,08 × nivel²
@@ -1185,18 +1229,21 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       grieta), se sueltan los fotogramas reducidos que había guardado (`SS.Anim.release`, que ahora suelta también los
       de sus 8 direcciones: antes, solo los de la columna de lado). Si vuelve a salir, se rehacen. Así, con 20 jefes,
       no se van acumulando a lo largo de la partida.
-  - **Vida de los jefes** (`BOSS_CURVE`, `RIFT_BOSS_HP`, `MAP_BOSS.hp`): la de su ficha × (0,06 × minuto + 0,01 ×
-    minuto²) × 2,1 en las grietas y × 0,8 en el mapa (Kurama, 1.200, en una grieta: ~400 al minuto 2, ~1.400 al 5,
-    ~4.000 al 10, ~13.100 al 20). Crece como el daño del personaje: la primera grieta, con la técnica inicial sola, dura ~25-30 s,
-    y las de mitad de partida 10-35 s según se pelee; hacia el final caen enseguida. Su daño, × 0,8 (`BOSS_DMG`) y con
-    la escala de los enemigos (más alta desde el 10-12-2026: ver **Más daño de los enemigos**); los de las grietas,
+  - **Vida de los jefes** (`BOSS_CURVE`, `RIFT_BOSS_HP`, `MAP_BOSS.hp`): la de su ficha × (0,05 × minuto + 0,004 ×
+    minuto²) × 2,1 en las grietas y × 0,8 en el mapa (Kurama, 1.200, en una grieta: ~290 al minuto 2, ~880 al 5,
+    ~2.270 al 10, ~6.550 al 20), y encima, lo de cada grieta y cada jefe del mapa (abajo). Hasta el 15-12-2026, 0,06 ×
+    minuto + 0,01 × minuto² (Kurama: ~400, ~1.400, ~4.000 y ~13.100; ver **Equilibrio del 15-12-2026**). Su daño, ×
+    0,65 (`BOSS_DMG`; hasta el 15-12-2026, 0,8) × su escala con el minuto, en línea (`BOSS_DMG_CURVE`, `bossDmgMul`:
+    1 + 0,04 × minuto, ×1,4 al minuto 10, ×1,8 al 20; hasta el 15-12-2026 usaban la de los enemigos, ×4,7 al 10 y
+    ×13,4 al 20); los de las grietas,
     además, según cuántas grietas llevas en la partida (`RIFT_BOSS_DMG`, 14-12-2026, Sergio: «sube el daño un x2 en la
     primera, un x4 en la segunda y un x6 en la tercera de los bosses en grieta»): la 1.ª × 2, la 2.ª × 4 y desde la 3.ª
     × 6 (un rato antes esa noche, × 1,5 en todas; los del mapa y los de la búsqueda de las bolas de dragón, igual que antes). Y la vida de los de las grietas, además, según cuántas grietas llevas en
     la partida (`RIFT_BOSS_VIDA`, 14-12-2026, Sergio): la 1.ª × 5, la 2.ª × 6, la 3.ª × 8 y desde la 4.ª × 10. Los del mapa, igual, según el que es en la partida (`MAP_BOSS.vida` y
     `MAP_BOSS.dano`, 14-12-2026, Sergio: «los jefes del mapa que vayan aumentando gradualmente al igual que los
     enemigos», y eligió «igual que las grietas»): vida × 5, × 6, × 8 y × 10 desde el 4.º, y daño × 2, × 4 y × 6 desde
-    el 3.º, además de la escala del minuto (los de la búsqueda de las bolas de dragón no cuentan ni cambian). Experiencia de los de las grietas: 60 + 14 × minuto.
+    el 3.º, además de la escala del minuto (los de la búsqueda de las bolas de dragón no cuentan ni cambian: tienen la
+    escala de vida y de daño de antes del 15-12-2026, guardada en `SS.BUSQUEDA.jefes.escala`). Experiencia de los de las grietas: 60 + 14 × minuto.
   - **Jefes más grandes y más duros** (28-11-2026, a petición): todos los jefes (los de las grietas, que son también
     los del mapa) se dibujan **la mitad más grandes** (`BOSS_SIZE` = 1,5, en `js/game.js`): Kurama, de 97 px del juego
     de alto a ~145, casi 3 veces el jugador; los demás, de ~100 (Laboon) a ~160 (Kokuō). Se escala al dibujar
