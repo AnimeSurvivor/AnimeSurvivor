@@ -613,7 +613,7 @@
   A.circulo = {
     name: 'Ataque en círculo bajo el jugador', who: 'jugador', tag: 'Área', color: '#b07aff',
     desc: 'Un círculo bajo tus pies que daña y aparta a los enemigos que están dentro.',
-    base: { dmg: 14, cd: 2.2, r: 38, life: 0.45 },
+    base: { dmg: 26, cd: 2.2, r: 38, life: 0.45 }, // (dmg 26 desde el 15-12-2026, equilibrio del juego entero: ver README; antes, 14)
     levels: [{}, { area: 0.15 }, { cast: 0.1 }, { area: 0.15 }, { dmg: 0.25 }],
     t: [
       'Cada pocos segundos, un círculo bajo tus pies daña y aparta a los enemigos que están dentro.',
@@ -645,7 +645,7 @@
   A.estallido = {
     name: 'Estallido de proyectiles', who: 'jugador', tag: 'Proyectiles', color: '#ff6a8a',
     desc: 'Muchos proyectiles a la vez en todas las direcciones.',
-    base: { dmg: 8, cd: 2.4, n: 6, spd: 160, range: 195, size: 3.5 }, // range: activación y alcance (+50 %, antes 130)
+    base: { dmg: 17, cd: 2.4, n: 6, spd: 160, range: 195, size: 3.5 }, // (dmg 17 desde el 15-12-2026: ver README; antes, 8) range: activación y alcance (+50 %, antes 130)
     levels: [{ n: 2 }, { cast: 0.1 }, { n: 2 }, { cast: 0.1 }, { dmg: 0.25 }],
     t: [
       'Lanza 8 proyectiles a la vez en todas las direcciones.',
@@ -708,7 +708,7 @@
     desc: 'Caen meteoritos sobre los enemigos de alrededor y dañan a todos los que alcanzan.',
     // lead: cuánto se adelanta a los enemigos que se mueven (1 = a donde estarán al caer, si siguen andando igual; 0 = a
     // donde están al lanzarlo)
-    base: { dmg: 18, cd: 3.0, n: 1, r: 20, fall: 1.0, open: 0.3, drop: 240, gap: 0.1, reach: 255, lead: 1 },
+    base: { dmg: 12, cd: 3.0, n: 1, r: 20, fall: 1.0, open: 0.3, drop: 240, gap: 0.1, reach: 255, lead: 1 }, // (dmg 12 desde el 15-12-2026: ver README; antes, 18)
     levels: [{ n: 3 }, { cast: 0.1 }, { area: 0.25 }, { n: 4 }, { dmg: 0.25 }],
     t: [
       'Hace caer 4 meteoritos sobre los enemigos de alrededor.',
@@ -795,7 +795,7 @@
   A.teledirigido = {
     name: 'Proyectil teledirigido', who: 'jugador', tag: 'Teledirigido', color: '#3ae0c8', gesture: true,
     desc: 'Un proyectil que persigue al enemigo más cercano, girando en el aire hasta alcanzarlo; si muere antes, busca otro.',
-    base: { dmg: 14, cd: 1.4, n: 1, spd: 170, seek: 300, turn: 4, life: 3.5, size: 6, spread: 0.55 },
+    base: { dmg: 19, cd: 1.4, n: 1, spd: 170, seek: 300, turn: 4, life: 3.5, size: 6, spread: 0.55 }, // (dmg 19 desde el 15-12-2026: ver README; antes, 14)
     levels: [{}, { n: 2 }, { cast: 0.1, spd: 0.2 }, { n: 2, seek: 0.25 }, { dmg: 0.25 }],
     t: [
       'Lanza un proyectil que persigue al enemigo más cercano hasta alcanzarlo; si muere antes, busca otro.',
@@ -1012,7 +1012,7 @@
   A.trampa = {
     name: 'Trampa sobre enemigo', who: 'jugador', tag: 'Trampa', color: '#a6e22e',
     desc: 'Una trampa que se pega a un enemigo al azar y le hace daño cada segundo; si muere antes, salta al más cercano.',
-    base: { dmg: 10, cd: 6, n: 1, dur: 5, range: 200, jump: 90, tick: 0.5 },
+    base: { dmg: 17, cd: 6, n: 1, dur: 5, range: 200, jump: 90, tick: 0.5 }, // (dmg 17 desde el 15-12-2026: ver README; antes, 10)
     levels: [{}, { n: 2 }, { dur: 0.25, cast: 0.1 }, { n: 2, jump: 0.25 }, { dmg: 0.25 }],
     t: [
       'Pone una trampa en un enemigo al azar que le hace daño cada segundo durante 5 segundos; si muere antes, salta al más cercano.',
@@ -1139,7 +1139,7 @@
   A.orbital = {
     name: 'Armas orbitales', who: 'jugador', tag: 'Orbital', color: '#7cd6ff',
     desc: 'Armas que giran alrededor del personaje y golpean a todos los enemigos que tocan.',
-    base: { dmg: 12, cd: 7, n: 2, dur: 5, orbit: 42, rot: 3.2, size: 10, every: 0.5, range: 160 },
+    base: { dmg: 18, cd: 7, n: 2, dur: 5, orbit: 42, rot: 3.2, size: 10, every: 0.5, range: 160 }, // (dmg 18 desde el 15-12-2026: ver README; antes, 12)
     levels: [{}, { n: 2 }, { rot: 0.2, cast: 0.1 }, { n: 2, size: 0.25 }, { dmg: 0.25 }],
     t: [
       'Invoca 2 armas que giran alrededor del personaje durante 5 segundos y golpean a todos los enemigos que tocan.',
@@ -1627,7 +1627,7 @@
   A.barrido = {
     name: 'Barrido horizontal', who: 'jugador', tag: 'Barrido', color: '#cfd6e6', gesture: true,
     desc: 'Una onda alargada que aparece delante del personaje y avanza en línea recta hacia el enemigo más cercano, dañando a todos los enemigos que atraviesa; con las mejoras, varias oleadas seguidas.',
-    base: { dmg: 20, cd: 2.6, n: 1, w: 120, thk: 26, len: 220, spd: 260, gap: 0.25 },
+    base: { dmg: 14, cd: 2.6, n: 1, w: 120, thk: 26, len: 220, spd: 260, gap: 0.25 }, // (dmg 14 desde el 15-12-2026: ver README; antes, 20)
     levels: [{}, { w: 0.25 }, { n: 1, cast: 0.1 }, { n: 1, len: 0.25 }, { dmg: 0.25 }],
     t: [
       'Lanza un barrido: una onda alargada que avanza en línea recta hacia el enemigo más cercano y daña a todos los enemigos que atraviesa.',
@@ -1895,7 +1895,7 @@
   A.zona = {
     name: 'Ataque en círculo a distancia', who: 'jugador', tag: 'Atracción', color: '#c8507a',
     desc: 'Un círculo lejos de ti que atrae a los enemigos cercanos hacia su centro, los atrapa y les hace daño cada segundo mientras están dentro.',
-    base: { dmg: 9, cd: 5, r: 44, reach: 2, pull: 90, dur: 3, range: 210, tick: 0.5 },
+    base: { dmg: 6, cd: 5, r: 44, reach: 2, pull: 90, dur: 3, range: 210, tick: 0.5 }, // (dmg 6 desde el 15-12-2026: ver README; antes, 9)
     levels: [{}, { area: 0.25 }, { cast: 0.1 }, { pull: 0.25, dur: 0.2 }, { dmg: 0.25 }],
     t: [
       'Crea un círculo a distancia que atrae a los enemigos cercanos hacia su centro, los atrapa y les hace daño cada segundo mientras están dentro.',
@@ -4209,7 +4209,7 @@
       for (const a of P.attacks) {
         const J = SS.JUTSU[a.id], pr = J && A[J.prof]; if (!pr || !pr.fire) continue;
         a.t -= dt; if (a.t > 0) continue;
-        const s = stats(pr, a.lvl, G.S, J.base, J.cat);
+        const s = stats(pr, a.lvl, G.S, J.base, G.catDe ? G.catDe(J) : J.cat);
         if (G.pasCast) G.pasCast(s, J); // (la habilidad pasiva del personaje: js/game.js)
         castMax = a.lvl >= (SS.JUTSU_MAX_LVL || 5); // (lo que lance ahora, con su borde blanco: ver tag)
         const ok = pr.fire(G, s, J) !== false;
@@ -4224,7 +4224,7 @@
     // resultados. Devuelve cuánto esperar hasta la siguiente (su recarga; si no había a quién, 0,25 s)
     castFrom(G, a, from, dmg, cast, src) {
       const J = SS.JUTSU[a.id], pr = J && A[J.prof]; if (!pr || !pr.fire) return 1;
-      const s = stats(pr, a.lvl, G.S, J.base, J.cat);
+      const s = stats(pr, a.lvl, G.S, J.base, G.catDe ? G.catDe(J) : J.cat);
       if (G.pasCast) G.pasCast(s, J);
       s.dmg *= dmg; s.cd /= cast; s.from = from;
       castMax = a.lvl >= (SS.JUTSU_MAX_LVL || 5);
@@ -4239,7 +4239,7 @@
     // técnicas pasivas, que no se lanzan, 0
     cdOf(G, a) {
       const J = SS.JUTSU[a.id], pr = J && A[J.prof]; if (!pr || !pr.fire) return 0;
-      const s = stats(pr, a.lvl, G.S, J.base, J.cat); if (G.pasCast) G.pasCast(s, J);
+      const s = stats(pr, a.lvl, G.S, J.base, G.catDe ? G.catDe(J) : J.cat); if (G.pasCast) G.pasCast(s, J);
       return s.cd;
     },
     // Al subir de nivel la técnica a (js/game.js, ya con su nivel nuevo): las que tienen algo que hacer en ese momento
@@ -4247,7 +4247,7 @@
     levelUp(G, a) {
       const J = SS.JUTSU[a.id], pr = J && A[J.prof]; if (!pr || !pr.onLevel) return;
       castMax = a.lvl >= (SS.JUTSU_MAX_LVL || 5);
-      const s = stats(pr, a.lvl, G.S, J.base, J.cat); if (G.pasCast) G.pasCast(s, J);
+      const s = stats(pr, a.lvl, G.S, J.base, G.catDe ? G.catDe(J) : J.cat); if (G.pasCast) G.pasCast(s, J);
       try { pr.onLevel(G, s, J); } finally { castMax = false; }
     },
   };

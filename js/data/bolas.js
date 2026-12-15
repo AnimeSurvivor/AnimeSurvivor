@@ -94,6 +94,11 @@
       vida: 8, rehacer: 1,
       defensa: { base: 0.35, min: 0.01, bola: 0.02, max: 0.6 },
       dano: { base: 1.6, min: 1.06, bola: 1.08, max: 10 },
+      // La vida y el daño «normales» de un jefe en un minuto, sobre los que van vida y dano: los de los jefes y los
+      // enemigos de la partida hasta el 15-12-2026 (vida: BOSS_CURVE; daño: base, BOSS_DMG, × 1 + dano[0] × minuto +
+      // dano[1] × minuto², la de FOE.dmgCurve). Ese día se equilibró la partida (más suave con el minuto: ver js/game.js)
+      // y aquí se guardan las de antes, para que la búsqueda siga igual que se dejó a petición
+      escala: { vida: [0.06, 0.01], base: 0.8, dano: [0.12, 0.025] },
     },
     // Guardián dimensional: uno de los jefes que están luchando (el más cercano; o el siguiente, si no hay ninguno)
     // guarda la bola, con su aura

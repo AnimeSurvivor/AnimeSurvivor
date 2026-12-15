@@ -4109,7 +4109,7 @@
       const where = on ? lvTag('k-nxon', 'La llevas ahora') : lvTag('k-res', 'Sin usar');
       // (las técnicas pasivas, con su nivel y lo que dan con él)
       if (T) return lvOpt(i, ic('j_' + id), J.name, lvTag('lv', 'Nv ' + a.lvl) + lvTag('k-tpas', '<b>Técnica pasiva</b>' + (J.el ? ' · ' + J.el : '')) + catHtml('pasiva') + where, T.fmt(T.at(a.lvl)), lvPips(SS.TEC_PASIVA_MAX || 5, a.lvl), 'tpas', J.color);
-      return lvOpt(i, ic('j_' + id), J.name, lvTag('lv', 'Nv ' + a.lvl) + lvTag('k-act', '<b>Activa</b>' + (J.el ? ' · ' + J.el : '')) + tiposHtml(jTipos(J)) + catHtml(jCat(J)) + where, J.t[0], lvPips(5, a.lvl), J.prof);
+      return lvOpt(i, ic('j_' + id), J.name, lvTag('lv', 'Nv ' + a.lvl) + lvTag('k-act', '<b>Activa</b>' + (J.el ? ' · ' + J.el : '')) + tiposHtml(jTipos(J)) + catHtml(G.catDe ? G.catDe(J) : jCat(J)) + where, J.t[0], lvPips(5, a.lvl), J.prof);
     };
     const inN = B.t;
     const m = modal(`<div class="panel mbox lvbox nxp" style="--nx:${N.color}"><div class="nxp-h"><img class="nxp-frag" src="${F.img}" alt="" draggable="false"><div><small>${hueco ? 'Nexo Dimensional' : F.name}</small><h2>${many ? `<span class="nxp-num">Nexo ${k + 1}</span>` : ''}<span>${L.name}</span> — <span>${L.sub}</span></h2></div></div>
@@ -4492,7 +4492,7 @@
     // habilidad activa (técnica): «Activa · <tipo>» (el `tag` de su perfil de ataque: Proyectil, Línea…), la etiqueta de
     // su tipo de la tabla de tipos (Fuego, Viento…) y la de su categoría (Física o Mágica: 11-12-2026)
     const kind = lvTag('k-act', '<b>Activa</b>' + (J.el ? ' · ' + J.el : ''));
-    return lvOpt(i, ic('j_' + c.id), J.name, lvStep(l) + kind + tiposHtml(jTipos(J)) + catHtml(jCat(J)) + nx, J.t[l], lvPips(5, l + 1), J.prof);
+    return lvOpt(i, ic('j_' + c.id), J.name, lvStep(l) + kind + tiposHtml(jTipos(J)) + catHtml(G.catDe ? G.catDe(J) : jCat(J)) + nx, J.t[l], lvPips(5, l + 1), J.prof);
   }
   UI.levelUp = (G, choices, cb) => {
     const render = (ch) => {
