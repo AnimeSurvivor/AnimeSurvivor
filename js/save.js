@@ -11,6 +11,22 @@
   };
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const pinHash = (name, pin) => (PX.strHash('ss:' + name.toLowerCase() + ':' + pin) >>> 0).toString(36);
+  // Revisión de seguridad (15-12-2026). El nombre de una cuenta sale en la interfaz dentro de HTML: sin < > & " ` ni
+  // caracteres de control, y como mucho 16 letras, también el que llega en un código de transferencia (antes, con un
+  // código preparado se podía meter código en la página: bastaba con importarlo)
+  const cleanName = (n) => String(n == null ? '' : n).replace(/[<>&"`\u0000-\u001f\u007f]/g, '').trim().slice(0, 16);
+  // y en el resto de un código de transferencia, ningún texto ni clave lleva < > " ` (ninguno de los del juego los
+  // tiene): si alguno los trae, el código está manipulado y no se importa. Salvo las teclas de Ajustes → Controles
+  // (settings.keys, que sí pueden ser esas: se enseñan escapadas), de las que solo se mira que sean teclas
+  const manipulado = (o, depth = 0) => {
+    if (typeof o === 'string') return /[<>"`]/.test(o);
+    if (!o || typeof o !== 'object') return false;
+    if (depth > 12) return true;
+    for (const k in o) if (/[<>"`]/.test(k) || manipulado(o[k], depth + 1)) return true;
+    return false;
+  };
+  const teclasOk = (K) => K == null || (typeof K === 'object' && !Array.isArray(K) && Object.keys(K).every((a) => /^[a-z]{1,12}$/.test(a)
+    && Array.isArray(K[a]) && K[a].length <= 2 && K[a].every((k) => k == null || (typeof k === 'string' && k.length <= 24))));
 
   function fresh(name) {
     return {
@@ -350,7 +366,7 @@
     current() { return ls.get(CKEY); },
     // Crea o inicia sesión con una cuenta local (nombre + PIN opcional)
     login(name, pin) {
-      name = (name || '').trim().slice(0, 16);
+      name = cleanName(name);
       if (!name) return { ok: false, msg: 'Escribe un nombre ninja.' };
       const list = this.profiles();
       let p = list.find((x) => x.name.toLowerCase() === name.toLowerCase());
@@ -399,7 +415,12 @@
         if (!m) return { ok: false, msg: 'El código no tiene el formato correcto.' };
         const json = decodeURIComponent(escape(atob(m[2])));
         if ((PX.strHash(json) >>> 0).toString(36) !== m[1]) return { ok: false, msg: 'El código está dañado o incompleto.' };
-        const d = migrate(JSON.parse(json));
+        const raw = JSON.parse(json), name = raw && typeof raw === 'object' && cleanName(raw.name);
+        const S = raw && raw.settings && typeof raw.settings === 'object' ? raw.settings : null;
+        if (!name || !teclasOk(S && S.keys) || manipulado(Object.assign({}, raw, { name: '', settings: S && Object.assign({}, S, { keys: null }) })))
+          return { ok: false, msg: 'El código está dañado o incompleto.' };
+        raw.name = name;
+        const d = migrate(raw);
         const list = this.profiles();
         if (!list.find((x) => x.name.toLowerCase() === d.name.toLowerCase())) { list.push({ name: d.name, pin: null, created: d.created || Date.now() }); this.setProfiles(list); }
         ls.set(DKEY + d.name.toLowerCase(), JSON.stringify(d));

@@ -10,6 +10,10 @@
   const setHTML = (el, html) => { if (el && el._html !== html) { el.innerHTML = html; el._html = html; } };
   const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
   const setAttr = (el, a, v) => { if (el && el.getAttribute(a) !== v) el.setAttribute(a, v); };
+  // el nombre de una cuenta, listo para ir dentro de HTML (15-12-2026, revisión de seguridad): lo escribe el jugador o
+  // llega en un código de transferencia, así que nunca va tal cual a innerHTML (un código preparado podía meter código
+  // en la página). Save.login y Save.importCode ya lo limpian; esto cubre los que se guardaron antes
+  const escN = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const fmt = (n) => Math.round(n).toLocaleString('es-ES');
   // tiempo de partida (segundos) como mm:ss
   const clock = (s) => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
@@ -585,7 +589,7 @@
     const pf = $('#hero-prof');
     if (pf) {
       const F = pfFoto(), mk = pfCur(null, true).marco;
-      setHTML(pf, `<span class="hp-av${F.id ? ' on' : ''}${F.gold ? ' gold' : ''}${mk !== 'sencillo' ? ' mk' : ''}">${F.id ? `<canvas class="hp-face" data-face="${F.id}"></canvas>` : ic('i_user')}${mk !== 'sencillo' ? `<canvas class="hp-mc" data-marco="${mk}"></canvas>` : ''}</span><span class="hp-nm">${d.name}</span>`);
+      setHTML(pf, `<span class="hp-av${F.id ? ' on' : ''}${F.gold ? ' gold' : ''}${mk !== 'sencillo' ? ' mk' : ''}">${F.id ? `<canvas class="hp-face" data-face="${F.id}"></canvas>` : ic('i_user')}${mk !== 'sencillo' ? `<canvas class="hp-mc" data-marco="${mk}"></canvas>` : ''}</span><span class="hp-nm">${escN(d.name)}</span>`);
       const pfc = F.id && $('canvas.hp-face', pf); if (pfc && !pfc._drawn) { pfc._drawn = true; drawFace(pfc, F.id); }
       const mc = $('canvas.hp-mc', pf); if (mc && SS.Perfil) SS.Perfil.marco(mc, mk, mc.parentElement.offsetWidth, true, 2);
       profInk(pf);
@@ -1390,7 +1394,7 @@
         + `</defs><path class="dk-fill"/><path class="dk-rim"/><g class="dk-px"></g></svg>`
         + `<div class="dk-items"></div><div class="dk-orb k-play" aria-hidden="true">`
         + `<svg class="dk-orb-px" aria-hidden="true" preserveAspectRatio="none"><defs><linearGradient id="dk-g-orb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="o-hi"/><stop offset=".55" class="o-c"/><stop offset="1" class="o-lo"/></linearGradient></defs><path class="dk-orb-fill"/><g class="dk-orb-g"></g></svg>`
-        + `<span class="dk-orb-ic"></span></div><i class="dk-home" aria-hidden="true"></i><div class="dk-tip" role="tooltip"></div>`;
+        + `<span class="dk-orb-ic"></span></div><i class="dk-home" aria-hidden="true"></i><div class="dk-tip" aria-hidden="true"></div>`;
       el._blur = el.querySelector('.dk-blur'); el._svg = el.querySelector('.dk-shape');
       el._fill = el.querySelector('.dk-fill'); el._rim = el.querySelector('.dk-rim');
       el._orb = el.querySelector('.dk-orb'); el._orbIc = el.querySelector('.dk-orb-ic'); el._tip = el.querySelector('.dk-tip');
@@ -1798,17 +1802,17 @@
       <h3>Bienvenido a la aldea</h3>
       <p class="muted">Crea tu cuenta ninja o entra con una existente. El progreso (colección de ninjas, ShuriKoins, llaves y misiones) se guarda en este dispositivo.</p>
       <input id="lg-name" type="text" maxlength="16" placeholder="Nombre ninja" autocomplete="off">
-      <input id="lg-pin" type="password" maxlength="8" placeholder="PIN (opcional, para proteger tu cuenta)" inputmode="numeric">
+      <input id="lg-pin" type="password" maxlength="8" placeholder="PIN opcional (no uses el de tu banco ni el de tu móvil)" inputmode="numeric">
       <div class="row" style="justify-content:center;margin-top:8px"><button class="btn big" id="lg-go">Entrar</button></div>
       <p id="lg-msg" class="yellow"></p>
-      ${list.length ? '<div class="muted">Cuentas en este dispositivo:</div><div class="plist">' + list.map((p) => `<button class="btn ghost small" data-n="${p.name}">${p.name}${p.pin ? ' 🔒' : ''}</button>`).join('') + '</div>' : ''}
+      ${list.length ? '<div class="muted">Cuentas en este dispositivo:</div><div class="plist">' + list.map((p) => `<button class="btn ghost small" data-n="${escN(p.name)}">${escN(p.name)}${p.pin ? ' 🔒' : ''}</button>`).join('') + '</div>' : ''}
       <hr style="border-color:rgba(240,190,255,.25)">
       <h3>¿Vienes de otro dispositivo?</h3>
       <p class="muted">Pega el código de transferencia que generaste en Ajustes → Cuenta.</p>
       <textarea id="lg-code" placeholder="SS1-…"></textarea>
       <button class="btn blue" id="lg-imp">Importar progreso</button>
     </div>`, true);
-    $('#lg-go').onclick = () => { const r = Save.login($('#lg-name').value, $('#lg-pin').value); if (!r.ok) { $('#lg-msg').textContent = r.msg; return; } SS.Audio.unlock(); applyVolume(); SS.Perf && SS.Perf.apply(D().settings); UI.home(); toast('¡Hola, ' + D().name + '!'); };
+    $('#lg-go').onclick = () => { const r = Save.login($('#lg-name').value, $('#lg-pin').value); if (!r.ok) { $('#lg-msg').textContent = r.msg; return; } SS.Audio.unlock(); applyVolume(); SS.Perf && SS.Perf.apply(D().settings); UI.home(); toast('¡Hola, ' + escN(D().name) + '!'); };
     $('#lg-name').onkeydown = (e) => { if (e.key === 'Enter') $('#lg-go').click(); };
     $$('.plist button').forEach((b) => (b.onclick = () => { $('#lg-name').value = b.dataset.n; $('#lg-pin').focus(); }));
     $('#lg-imp').onclick = () => { const r = Save.importCode($('#lg-code').value); toast(r.msg); if (r.ok) UI.home(); };
@@ -3634,7 +3638,7 @@
     box.innerHTML = `<div class="pf-bgw"><canvas class="pf-bg" data-fondo="${cur.fondo}"></canvas></div>
       <div class="pf-top">
         <div class="pf-av">${pfPhHtml(f, 'big')}<canvas class="pf-mc" data-marco="${cur.marco}"></canvas></div>
-        <div class="pf-name"><span>${d.name}</span></div>
+        <div class="pf-name"><span>${escN(d.name)}</span></div>
         ${cur.titulo ? `<div class="pf-tit${cur.titulo.g === 'maestro' ? ' mae' : ''}">${cur.titulo.name}</div>` : ''}
       </div>
       <div class="pf-fav">${c
@@ -3674,7 +3678,7 @@
       const L = SS.PF_MARCOS, n = L.filter((m) => !lockOf(m)).length;
       h += pfHead('Marcos', n, L.length) + `<div class="pf-grid g-marco">${L.map((m) => pfOpt('marco', m.id, cur.marco === m.id, lockOf(m), `<span class="pf-av sm">${pfPhHtml(me, 'sm')}<canvas class="pf-mc" data-marco="${m.id}"></canvas></span>`, m.name)).join('')}</div>`;
     } else if (pfTab === 'banner') {
-      h += pfHead('Banners de la píldora') + `<div class="pf-grid g-banner">${SS.PF_BANNERS.map((b) => pfOpt('banner', b.id, cur.banner === b.id, lockOf(b), `<span class="pf-name sm" data-bn="${b.id}"><span>${d.name}</span></span>`, b.name)).join('')}</div>`;
+      h += pfHead('Banners de la píldora') + `<div class="pf-grid g-banner">${SS.PF_BANNERS.map((b) => pfOpt('banner', b.id, cur.banner === b.id, lockOf(b), `<span class="pf-name sm" data-bn="${b.id}"><span>${escN(d.name)}</span></span>`, b.name)).join('')}</div>`;
     } else if (pfTab === 'titulo') {
       const T = SS.pfTitulos(x), n = T.filter((t) => !lockOf(t)).length;
       h += pfHead('Títulos', n, T.length) + `<div class="pf-grid g-tit">${pfOpt('titulo', '', !cur.titulo, '', '', 'Sin título', 'none')}</div>`;
@@ -3833,7 +3837,7 @@
       return (inGame ? '' : setRow('Idioma', 'El idioma de todo el juego.', setSeg('lang', LANGS, SS.I18N ? SS.I18N.lang : 'es')))
         + setRow('Apuntar con el ratón', fine ? 'Solo en ordenador. Tus técnicas dirigidas (el proyectil recto y el rayo en línea) salen hacia donde apunta el ratón.' : 'Solo en ordenador, con ratón.', fine ? setYN('mouseAim', s.mouseAim) : '<span class="set-tag">Sin ratón</span>');
     },
-    account: (s, d) => setRow('Apodo', 'Tu nombre en el juego.', `<b class="set-name">${d.name}</b>`)
+    account: (s, d) => setRow('Apodo', 'Tu nombre en el juego.', `<b class="set-name">${escN(d.name)}</b>`)
       + setRow('Tipo de cuenta', 'Por ahora, tu cuenta se guarda solo en este dispositivo. Más adelante podrás vincularla a Google o a tu correo.', '<span class="set-tag">Local · este dispositivo</span>')
       + setRow('Compartir tu nombre', 'Para que tus amigos te encuentren: cópialo o enséñales tu código QR.', '<button class="btn small blue" id="s-copyname">Copiar</button><button class="btn small ghost" id="s-qr">Código QR</button>')
       + `<div class="set-big"><button class="btn big" id="s-out">Cerrar sesión</button><button class="btn big red" id="s-del">Borrar cuenta</button></div>`
@@ -3905,7 +3909,7 @@
     const vol = (id, k) => { const r = $('#' + id, body); if (!r) return; r.oninput = () => { s[k] = +r.value; $('#' + id + '-v', body).textContent = Math.round(s[k] * 100) + '%'; applyVolume(); Save.persist(); topbar(); }; };
     vol('s-mus', 'music'); vol('s-sfx', 'sfx');
     const mute = $('#s-mute', body); if (mute) mute.onclick = () => { click(); s.muted = !s.muted; applyVolume(); Save.persist(); topbar(); renderSetTab(); };
-    const cn = $('#s-copyname', body); if (cn) cn.onclick = () => { click(); copyText(d.name, 'Nombre copiado: ' + d.name); };
+    const cn = $('#s-copyname', body); if (cn) cn.onclick = () => { click(); copyText(d.name, 'Nombre copiado: ' + escN(d.name)); };
     const qr = $('#s-qr', body); if (qr) qr.onclick = () => { click(); showNameQR(d.name); };
     const out = $('#s-out', body); if (out) out.onclick = () => { click(); Save.logout(); stack = []; openScreen('login', null, true); };
     const del = $('#s-del', body); if (del) del.onclick = () => { click(); confirmDelete(d.name); };
@@ -3967,7 +3971,7 @@
   function closeDialog() { const m = $('#dialog'); if (m) { m.classList.add('hidden'); m.innerHTML = ''; } }
   // Borrar la cuenta: hay que confirmarlo escribiendo su nombre (no se puede deshacer)
   function confirmDelete(name) {
-    const m = dialog(`<div class="panel mbox set-confirm"><h2>Borrar cuenta</h2><p>Se borrará <b>${name}</b> de este dispositivo con todo su progreso: personajes, ShuriKoins, llaves, récords y misiones. <b>No se puede deshacer.</b></p><p class="muted t12">Para confirmarlo, escribe tu apodo:</p><input type="text" id="del-name" autocomplete="off" placeholder="${name}"><div class="row" style="justify-content:center"><button class="btn ghost" id="del-no">Cancelar</button><button class="btn red" id="del-yes" disabled>Borrar para siempre</button></div></div>`);
+    const m = dialog(`<div class="panel mbox set-confirm"><h2>Borrar cuenta</h2><p>Se borrará <b>${escN(name)}</b> de este dispositivo con todo su progreso: personajes, ShuriKoins, llaves, récords y misiones. <b>No se puede deshacer.</b></p><p class="muted t12">Para confirmarlo, escribe tu apodo:</p><input type="text" id="del-name" autocomplete="off" placeholder="${escN(name)}"><div class="row" style="justify-content:center"><button class="btn ghost" id="del-no">Cancelar</button><button class="btn red" id="del-yes" disabled>Borrar para siempre</button></div></div>`);
     const inp = $('#del-name', m), yes = $('#del-yes', m);
     inp.oninput = () => { yes.disabled = inp.value.trim().toLowerCase() !== name.toLowerCase(); };
     $('#del-no', m).onclick = () => { click(); closeDialog(); };
@@ -3975,16 +3979,17 @@
     inp.focus();
   }
   // Código QR con el nombre (para compartirlo): se dibuja en pixel art, un módulo del QR = un número entero de píxeles.
-  // El generador (qrcode-generator, de Kazuhiko Arase, MIT) se pide a jsDelivr la primera vez que hace falta
+  // El generador (qrcode-generator 1.4.4, de Kazuhiko Arase, MIT) se pide la primera vez que hace falta; desde el
+  // 15-12-2026, de la propia web (js/lib/qrcode.js, el archivo del paquete npm tal cual) y no de jsDelivr
   let qrLib = null;
   function loadQR() {
     if (window.qrcode) return Promise.resolve(window.qrcode);
     if (qrLib) return qrLib;
-    qrLib = new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'; sc.onload = () => ok(window.qrcode); sc.onerror = () => { qrLib = null; ko(); }; document.head.append(sc); });
+    qrLib = new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'js/lib/qrcode.js'; sc.onload = () => ok(window.qrcode); sc.onerror = () => { qrLib = null; ko(); }; document.head.append(sc); });
     return qrLib;
   }
   function showNameQR(name) {
-    const m = dialog(`<div class="panel mbox set-qr"><h2>Tu código QR</h2><div class="qr-box" id="qr-box"><span class="muted">Generando…</span></div><p class="set-name">${name}</p><p class="muted t12">Que tus amigos lo escaneen con la cámara del móvil para ver tu nombre.</p><button class="btn" id="qr-ok">Cerrar</button></div>`);
+    const m = dialog(`<div class="panel mbox set-qr"><h2>Tu código QR</h2><div class="qr-box" id="qr-box"><span class="muted">Generando…</span></div><p class="set-name">${escN(name)}</p><p class="muted t12">Que tus amigos lo escaneen con la cámara del móvil para ver tu nombre.</p><button class="btn" id="qr-ok">Cerrar</button></div>`);
     $('#qr-ok', m).onclick = () => { click(); closeDialog(); };
     loadQR().then((qrcode) => {
       const q = qrcode(0, 'M'); q.addData(unescape(encodeURIComponent(name)), 'Byte'); q.make();

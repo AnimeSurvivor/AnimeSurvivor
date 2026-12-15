@@ -105,7 +105,7 @@ function paginaSinSw(html, n, propios, sha) {
     return x && del(x.rel) ? a + q + pref + encodeURI(x.rel) + x.resto + q : m;
   });
   const datos = (JSON.stringify(pref) + ', ' + JSON.stringify([...propios].sort())).replace(/</g, '\\u003c');
-  return alPrincipio(out, `<base href="../../">\n<script>${sinSwJs.replace(/^\/\/.*\n/gm, "").trim()}(${datos});</script>`);
+  return alPrincipio(out, `<meta name="robots" content="noindex">\n<base href="../../">\n<script>${sinSwJs.replace(/^\/\/.*\n/gm, "").trim()}(${datos});</script>`);
 }
 const prs = JSON.parse(fs.readFileSync(prsJson, 'utf8')).sort((a, b) => b.number - a.number);
 const publicados = [];
@@ -161,6 +161,7 @@ const filas = publicados.length
   : '<li>No hay ningún PR abierto.</li>';
 escribe(path.join(salida, 'pr', 'index.html'), `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
 <title>Vistas previas · Anime Survivor</title>
 <style>body{margin:0;padding:32px 20px;background:#10131c;color:#e8ecf5;font:16px/1.6 system-ui,sans-serif}
 main{max-width:760px;margin:auto}a{color:#8fc7ff}small{color:#8a93a8;font-family:ui-monospace,monospace}li{margin:6px 0}</style>

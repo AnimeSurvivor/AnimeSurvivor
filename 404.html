@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Página no encontrada · Anime Survivor</title>
+  <!-- PÁGINA 404 (15-12-2026, revisión de la web): la que sale con una dirección que no existe. GitHub Pages y
+       Cloudflare la sirven en cualquier carpeta, así que todo lo que pide va desde la raíz del juego, que se calcula aquí:
+       /AnimeSurvivor/ en GitHub Pages y / en tu dominio. Sin el resto del juego (ni su CSS ni su JavaScript): solo el
+       logo, la letra Jersey 10 y un botón para volver -->
+  <script>
+    // (los iconos y el logo se ponen desde aquí, ya con la raíz: escritos en el HTML, el navegador los pediría antes de
+    // tiempo desde la carpeta de la dirección que no existe)
+    (function () {
+      var m = /^\/AnimeSurvivor\//i.exec(location.pathname), base = document.createElement('base');
+      base.href = m ? m[0] : '/';
+      document.head.appendChild(base);
+      [['icon', 'favicon.ico'], ['apple-touch-icon', 'apple-touch-icon.png']].forEach(function (x) {
+        var l = document.createElement('link'); l.rel = x[0]; l.href = x[1]; document.head.appendChild(l);
+      });
+      document.addEventListener('DOMContentLoaded', function () { document.getElementById('logo').src = 'assets/ui/logo.png'; });
+    })();
+  </script>
+  <style>
+    @font-face { font-family: 'Jersey 10'; src: url(assets/fonts/jersey10-latin.woff2) format('woff2'); font-display: swap; }
+    html, body { height: 100%; margin: 0; }
+    body { display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box;
+      background: radial-gradient(120% 90% at 50% 10%, #3a1466 0%, #1c0634 55%, #10041e 100%); color: #f3eaff;
+      font: 22px/1.35 'Jersey 10', system-ui, sans-serif; text-align: center; letter-spacing: .02em; }
+    main { max-width: 640px; }
+    img { display: block; width: min(420px, 80vw); height: auto; margin: 0 auto 8px; image-rendering: pixelated; }
+    h1 { margin: 0 0 6px; font-size: 44px; font-weight: normal; color: #ffd66b; text-shadow: 0 3px 0 #1c0634; }
+    p { margin: 0 0 22px; color: #d9c8f2; }
+    a { display: inline-block; padding: 12px 26px; border: 3px solid #1c0634; border-radius: 4px; background: #ffb52e;
+      color: #1c0634; font-size: 26px; text-decoration: none; box-shadow: 0 4px 0 #1c0634; }
+    a:hover { background: #ffc85a; }
+    a:focus-visible { outline: 3px solid #8fc0ea; outline-offset: 3px; }
+    small { display: block; margin-top: 18px; color: #a993c9; font-size: 18px; }
+  </style>
+</head>
+<body>
+  <main>
+    <img id="logo" alt="Anime Survivor" width="1536" height="1024">
+    <h1>Página no encontrada</h1>
+    <p>Esta dirección no existe. Puede que el enlace esté mal escrito o que la página se haya movido.</p>
+    <a href="./">Volver al juego</a>
+    <small lang="en">Page not found · Back to the game</small>
+  </main>
+</body>
+</html>
