@@ -1,6 +1,6 @@
 // Saca del código los textos en español que se ven en el juego, para traducirlos (ver js/i18n.js).
 //   node tools/i18n-extract.js            → escribe tools/i18n-source.json (lista ordenada de textos únicos)
-// Lee js/**/*.js (menos js/i18n/) e index.html. Cada texto es lo que acabará siendo un nodo de texto de la página:
+// Lee js/**/*.js (menos js/i18n/ y js/lib/, el código de otros) e index.html. Cada texto es lo que acabará siendo un nodo de texto de la página:
 //  - las cadenas ('…', "…") y las plantillas (`…${…}…`), con lo que va dentro de ${…} como {} (un hueco que cambia);
 //  - las cadenas encadenadas con + ('Derrota a ' + n + ' enemigos' → «Derrota a {} enemigos»);
 //  - partidas por las etiquetas HTML (<b>, <div…>…: cada trozo, un texto) y por los huecos que ponen HTML (iconos:
@@ -10,7 +10,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const files = [];
-(function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) { if (f !== 'i18n') walk(p); } else if (/\.js$/.test(f)) files.push(p); } })(path.join(ROOT, 'js'));
+(function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) { if (f !== 'i18n' && f !== 'lib') walk(p); } else if (/\.js$/.test(f)) files.push(p); } })(path.join(ROOT, 'js'));
 
 // ---------- tokenizador de JavaScript (lo justo: comentarios, cadenas, plantillas, expresiones regulares) ----------
 function tokenize(src) {

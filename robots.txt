@@ -1,0 +1,4 @@
+# Anime Survivor: los buscadores pueden ver todo el juego (15-12-2026).
+# Solo cuenta en la raíz del dominio (en Cloudflare); en GitHub Pages el juego está en /AnimeSurvivor/ y no se lee.
+User-agent: *
+Allow: /

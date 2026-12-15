@@ -5,14 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Anime Survivor</title>
   <meta name="description" content="Anime Survivor: survivor roguelite de navegador con personajes de anime (Naruto, One Piece…). Proyecto fan sin ánimo de lucro.">
-  <!-- letra de toda la web: Galmuri (pixel art), de jsDelivr; las caras se declaran en css/style.css. Se piden ya las
-       dos que salen en la primera pantalla (normal y negrita de Galmuri11), así no se ve antes la del sistema -->
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="preload" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- el icono de la pestaña y el de la pantalla de inicio del móvil (15-12-2026): el shuriken de oro de los ShuriKoins
+       (assets/ui/icons/shurikoin.png); y el color de la barra del navegador en el móvil, el morado del juego -->
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#1c0634">
+  <!-- al compartir el enlace (WhatsApp, Discord, redes): el título y la descripción. La imagen y la dirección, cuando se
+       sepa la del dominio, porque tienen que ir completas (https://…) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Anime Survivor">
+  <meta property="og:title" content="Anime Survivor">
+  <meta property="og:description" content="Survivor roguelite de navegador con personajes de anime (Naruto, One Piece…). Proyecto fan sin ánimo de lucro.">
+  <!-- letra de toda la web: Galmuri (pixel art), desde assets/fonts/ (hasta el 15-12-2026, de jsDelivr); las caras se
+       declaran en css/style.css. Se piden ya las dos que salen en la primera pantalla (normal y negrita de Galmuri11),
+       así no se ve antes la del sistema -->
+  <link rel="preload" href="assets/fonts/galmuri11.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/galmuri11-bold.woff2" as="font" type="font/woff2" crossorigin>
   <!-- ESTILO GLASS (08-12-2026): la letra de la interfaz pasa a Nunito (redondeada, variable de 200 a 1000); Galmuri se
        queda para lo que se dibuja en pixel art. Encima de css/style.css va css/glass.css, que la viste entera -->
-  <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/nunito@5.1.0/files/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/glass.css">
   <!-- ESTILO PIXEL GLASS (13-12-2026): el cristal de glass.css con forma y letra de pixel art (esquinas en escalera, marcos

@@ -40,10 +40,12 @@
   --logofont: var(--galmuri11);
   --logo1: 12px; --logo2: 24px;
 }
-/* las caras, de jsDelivr (paquete npm «galmuri», versión fija). font-display: swap: mientras llegan, la del sistema */
-@font-face { font-family: 'Galmuri11'; font-weight: 400; font-display: swap; src: url('https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11.woff2') format('woff2'); }
-@font-face { font-family: 'Galmuri11'; font-weight: 700; font-display: swap; src: url('https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11-Bold.woff2') format('woff2'); }
-@font-face { font-family: 'Galmuri11 Regular'; font-weight: 100 900; font-display: swap; src: url('https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11.woff2') format('woff2'); unicode-range: U+0100-017F, U+2212, U+2248; }
+/* las caras, del paquete npm «galmuri» 2.40.3 (OFL; licencia en assets/fonts/galmuri-OFL.txt). Desde el 15-12-2026 se
+   sirven desde la propia web, en assets/fonts/ (antes, de jsDelivr: otro servidor veía la IP de cada jugador).
+   font-display: swap: mientras llegan, la del sistema */
+@font-face { font-family: 'Galmuri11'; font-weight: 400; font-display: swap; src: url('../assets/fonts/galmuri11.woff2') format('woff2'); }
+@font-face { font-family: 'Galmuri11'; font-weight: 700; font-display: swap; src: url('../assets/fonts/galmuri11-bold.woff2') format('woff2'); }
+@font-face { font-family: 'Galmuri11 Regular'; font-weight: 100 900; font-display: swap; src: url('../assets/fonts/galmuri11.woff2') format('woff2'); unicode-range: U+0100-017F, U+2212, U+2248; }
 /* LETRA DE LOS BOTONES (03-12-2026): la misma Galmuri11 (los mismos archivos), con otra altura de línea para que las
    letras queden en el centro EXACTO de su línea. La de serie deja más aire encima de las mayúsculas que debajo de la
    línea base (a 12 px, 3 px y 2: línea de 16 px, mayúsculas de 11), así que en un botón con el relleno igual arriba
@@ -52,9 +54,9 @@
    rejilla: 12 px → 3 y 3 (línea de 17); 24 → 5 y 5 (32); 36 → 8 y 8 (49); 48 → 10 y 10 (64). Las letras con
    rabito (g, j, p, y) cuelgan por debajo, como en cualquier botón: lo que se centra es la altura de las mayúsculas.
    Solo en los botones (ver «letra de los botones», más abajo): en el resto de la web, la línea de 16 de siempre */
-@font-face { font-family: 'Galmuri11 Btn'; font-weight: 400; font-display: swap; src: url('https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11.woff2') format('woff2'); ascent-override: 113%; descent-override: 21%; line-gap-override: 0%; }
-@font-face { font-family: 'Galmuri11 Btn'; font-weight: 700; font-display: swap; src: url('https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11-Bold.woff2') format('woff2'); ascent-override: 113%; descent-override: 21%; line-gap-override: 0%; }
-@font-face { font-family: 'Galmuri11 Btn Regular'; font-weight: 100 900; font-display: swap; src: url('https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11.woff2') format('woff2'); unicode-range: U+0100-017F, U+2212, U+2248; ascent-override: 113%; descent-override: 21%; line-gap-override: 0%; }
+@font-face { font-family: 'Galmuri11 Btn'; font-weight: 400; font-display: swap; src: url('../assets/fonts/galmuri11.woff2') format('woff2'); ascent-override: 113%; descent-override: 21%; line-gap-override: 0%; }
+@font-face { font-family: 'Galmuri11 Btn'; font-weight: 700; font-display: swap; src: url('../assets/fonts/galmuri11-bold.woff2') format('woff2'); ascent-override: 113%; descent-override: 21%; line-gap-override: 0%; }
+@font-face { font-family: 'Galmuri11 Btn Regular'; font-weight: 100 900; font-display: swap; src: url('../assets/fonts/galmuri11.woff2') format('woff2'); unicode-range: U+0100-017F, U+2212, U+2248; ascent-override: 113%; descent-override: 21%; line-gap-override: 0%; }
 * { box-sizing: border-box; }
 /* letra base: Galmuri11 a 12 px. Sin espaciado extra (la letra ya trae su píxel entre letras: con un espaciado en em,
    cada letra caería entre dos píxeles), sin negrita inventada (solo Galmuri11 tiene negrita de verdad) y, en Mac, sin

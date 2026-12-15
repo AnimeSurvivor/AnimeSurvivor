@@ -3,6 +3,8 @@
      worker __vista-previa-sw.js. La primera vez (o tras una recarga forzada) aún no manda: se registra, se para la carga
      y se recarga la página. Si el navegador no lo deja (el de la app de Claude, los de algunas apps del móvil…), se pasa
      a __sin-sw.html, la misma página preparada para ir sin él -->
+<!-- (15-12-2026) que los buscadores no guarden las vistas previas: el juego de verdad es el de la raíz -->
+<meta name="robots" content="noindex">
 <script>
 (function () {
   var sw = navigator.serviceWorker, CLAVE = 'vista-previa-intentos', hecho = false;
