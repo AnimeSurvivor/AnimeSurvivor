@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "dependencies": {
+    "pixelfx": "github:patch-gg/pixelfx"
+  }
+}

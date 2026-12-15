@@ -18,6 +18,13 @@ make good ones.
 
 ## Before anything
 
+> **In this repository (AnimeSurvivor)** pixelfx is installed as an npm dependency in `node_modules/pixelfx` (if that
+> folder is missing, run `npm install` at the repository root). Use it as your pixelfx checkout and run the tools from
+> there (`cd node_modules/pixelfx && node tools/render.mjs fire/torch`) instead of cloning another copy.
+> `node_modules/` is not committed and the game is plain JS with no build step, published as static files: anything
+> the game keeps (effect code it runs, sprite sheets, new effects you write) must be copied into the game's own
+> folders, never loaded from `node_modules/`.
+
 1. Work in a pixelfx checkout. If the working directory has no `tools/render.mjs`, clone one next to the
    project: `git clone https://github.com/patch-gg/pixelfx`. No install step: the tools use only Node.
 2. Check it runs: `node tools/render.mjs fire/torch` writes `records/fire/torch/contact.png`. Open that PNG with

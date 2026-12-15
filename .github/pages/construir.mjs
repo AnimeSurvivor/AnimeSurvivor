@@ -31,9 +31,12 @@ const git = (...args) => execFileSync('git', args, { maxBuffer: 1 << 30 });
 
 // lo que se publica (igual en main y en las vistas previas): nada oculto ni nada de una carpeta src/ dentro de assets/
 // (los originales; el juego nunca los pide), salvo assets/fotos/src/, que sí
+// (15-12-2026) ni package.json / package-lock.json: solo declaran pixelfx, que se instala en node_modules/ para
+// desarrollar (node_modules/ no está en el repositorio, así que tampoco se publica)
 const publica = (p) => {
   const trozos = p.split('/');
   if (trozos.some((s) => s.startsWith('.'))) return false;
+  if (p === 'package.json' || p === 'package-lock.json') return false;
   return !(trozos[0] === 'assets' && trozos.slice(0, -1).includes('src') && !p.startsWith('assets/fotos/src/'));
 };
 
