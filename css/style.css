@@ -185,8 +185,7 @@ code, kbd, samp, pre { font: inherit; }
 #topbar .pill.btn:hover { filter: none; background: linear-gradient(165deg, rgba(245,215,255,.32), rgba(245,215,255,.06) 55%), linear-gradient(var(--glass), var(--glass2)); border-color: rgba(245,215,255,.85); }
 #topbar .pill.btn.on { border-color: var(--gold); color: #fff6b0; }
 #topbar .pill.btn.unread::after { content: ''; position: absolute; top: -4px; right: -4px; width: 9px; height: 9px; background: #ff5a3a; border: 2px solid var(--ink); }
-#tb-news { position: relative; }
-#tb-news .caret { width: 14px; height: 8px; transition: transform .15s; } /* (a 2 × 2 por píxel de su dibujo, de 7 × 4; hasta el 03-12-2026 a 12 × 7, con los píxeles desiguales) */
+#tb-news { position: relative; } /* (sin la flecha desde el 15-12-2026: solo con su icono, css/glass.css) */
 /* sonido, fondo animado (pausa / reanudar) y guardar partida: botones de icono gemelos, del mismo tamaño fijo
    (40 × 37 px; 38 × 31 en móvil: de alto impar, como toda la barra, para que su texto, de 11 px, quede en el centro
    exacto) aunque su icono cambie */
@@ -201,7 +200,6 @@ code, kbd, samp, pre { font: inherit; }
    letra, contando el píxel que lleva cada letra a su derecha) */
 #topbar .pill img { margin: 0 -1px; }
 #tb-keys img { margin-left: -2px; }
-#tb-news.on .caret { transform: rotate(180deg); }
 /* Donaciones: botón de oro con brillo que late despacio */
 #topbar .pill.btn.gold {
   color: #2a0650; text-shadow: 0 1px 0 rgba(255,250,220,.6); border-color: #fff3b8;
@@ -1036,7 +1034,6 @@ table { border-collapse: collapse; }
 #topbar .pill.btn.on { border-color: var(--gold); }
 /* Donaciones: botón de oro liso (ya no late con un resplandor) */
 #topbar .pill.btn.gold { animation: none; border-color: #fff3b8; background: #ffd000; box-shadow: 0 0 0 2px var(--ink), 0 3px 0 2px var(--px-sh), inset 0 2px 0 #fff59a, inset 0 -2px 0 #e07a00; }
-#tb-news .caret { transition: none; }
 #news-drop { animation: none; }
 #news-drop .nd-head { border-bottom-color: var(--px-rim2); }
 #news-drop .nd-list { scrollbar-color: var(--px-rim2) var(--px-0); }
