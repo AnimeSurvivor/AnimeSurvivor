@@ -1017,8 +1017,8 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
   - **Su vida crece con el minuto** (desde el 21-11-2026; ver **Equilibrio de la partida**): la base de su rareza
     (`FOE.hp`: Común 12, Raro 17, Épico 24, Legendario 33, Único 45) × (1 + 0,2 × minuto + 0,009 × minuto²)
     (`FOE.hpCurve`, `foeHpMul`): ×3,9 al minuto 10, ×8,6 al 20, ×11,6 al 25, ×15,1 al 30. Un Común: 12 al empezar, 47
-    al minuto 10, 103 al 20, 139 al 25 (hasta el 15-12-2026, base 18 a 68 × (1 + 0,1 × minuto + 0,012 × minuto²): 18,
-    58, 140 y 189; esa mañana, 0,006 × minuto²: 18, 47, 97 y 131; antes del 21-11, un 10 % más cada minuto). El daño
+    al minuto 10, 103 al 20, 140 al 25 (hasta el 15-12-2026, base 18 a 68 × (1 + 0,1 × minuto + 0,012 × minuto²): 18,
+    58, 140 y 198; esa mañana, 0,006 × minuto²: 18, 47, 97 y 131; antes del 21-11, un 10 % más cada minuto). El daño
     (`FOE.dmg`: 4, 5,5, 7, 9 y 12,5 según la rareza) × (1 + 0,16 × minuto + 0,005 × minuto²) (`FOE.dmgCurve`,
     `foeDmgMul`: ×1,9 al minuto 5, ×3,1 al 10, ×6,2 al 20, ×8,1 al 25, ×10,3 al 30). Un Común: 4 al empezar, 12 al
     minuto 10, 25 al 20, 33 al 25 (hasta el 10-12-2026, 4 × (1 + 0,12 × minuto): 4, 9, 14 y 16; del 10 al 15-12, 6 ×
@@ -1205,7 +1205,7 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     - **Primeros minutos más suaves y final igual** (`js/game.js`): salen menos enemigos al principio (`FOE.rate`
       0,25 + 0,2 × minuto + 0,004 × minuto², antes 0,35 + 0,3 × minuto; `FOE.cap` 14 + 6 × minuto, antes 20), con menos
       vida y daño al empezar que crecen algo más con el minuto (`FOE.hp` 12 a 45 y `FOE.hpCurve` [0,2, 0,009]; `FOE.dmg`
-      4 a 12,5 y `FOE.dmgCurve` [0,16, 0,005]: un Común, 12 de vida y 4 de daño al empezar, 103 y 25 al minuto 20, 139 y
+      4 a 12,5 y `FOE.dmgCurve` [0,16, 0,005]: un Común, 12 de vida y 4 de daño al empezar, 103 y 25 al minuto 20, 140 y
       33 al 25, casi lo mismo que por la mañana desde el 15), las hordas de las oleadas más pequeñas al principio
       (`WAVES.horde` 6 + 1,8 × minuto, antes 12 + 1,6) y los jefes, más flojos los primeros minutos y algo más duros al
       final (`BOSS_CURVE` [0,03, 0,005] y `BOSS_DMG` 0,5 × (1 + 0,08 × minuto); ver **Enemigos**, **Oleadas** y **Vida de

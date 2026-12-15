@@ -712,7 +712,7 @@
     // ×15,1 al 30) · daño: × (1 + dmgCurve[0] × minuto + dmgCurve[1] × minuto²) (×1,9 al minuto 5, ×3,1 al 10, ×6,2 al
     // 20, ×8,1 al 25, ×10,3 al 30: poco al principio y algo más al final, para seguir el ritmo de la vida, la armadura y
     // la regeneración que gana el personaje). Un Común: 12 de vida y 4 de daño al empezar, 47 y 12 al minuto 10, 103 y 25
-    // al 20, 139 y 33 al 25 (desde la tarde del 15-12-2026, ver abajo; antes del 10-12, un 10 % más de vida cada minuto)
+    // al 20, 140 y 33 al 25 (desde la tarde del 15-12-2026, ver abajo; antes del 10-12, un 10 % más de vida cada minuto)
     // (Más daño desde el 10-12-2026, a petición: «ahora mismo es muy fácil aguantar». Antes, dmg 4, 5, 7, 9 y 12 y
     // dmgCurve 0,12 en línea: ×2,2 al minuto 10 y ×4 al 25. Aquel día se subió a dmg 6, 8, 10, 13 y 18 con dmgCurve
     // [0,12, 0,025] (×4,7 al minuto 10, ×13,4 al 20, ×19,6 al 25), y se pasó de largo: en partidas simuladas, desde el
