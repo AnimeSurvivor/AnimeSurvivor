@@ -736,6 +736,14 @@
     reach: 24,                // distancia a la que se paran a golpear (px del juego)
     below: 0.6,               // los que llegan por debajo se paran a reach / below (40 px): si no, tapan al jugador
     r: 10,                    // radio de su cuerpo: se apartan entre sí hasta 2 × r (rodean al jugador en vez de amontonarse)
+    // Cuando chocan con un muro (las mesetas, los elementos del mapa, el Muro de Tierra), lo rodean pegados a él (ver
+    // updateEnemies y wallSide): empiezan tras `delay` s contra él, van a lo largo del muro con `hug` de su paso hacia él
+    // (para no despegarse y doblar sus esquinas), y lo dejan cuando ya tienen vía libre hacia su objetivo (`mira` px, o
+    // hasta él, sin muros: viaLibre) o tras `suelta` s sin tocarlo. Su cara solo cambia si su paso de lado es más de
+    // `cara` de su velocidad, y la que miran al pegar, si estás a más de caraX px a un lado (15-12-2026, Sergio: «los
+    // personajes se chocan con las paredes … como que van hacia todos los lados muy rápido»: cambiaban de lado cada
+    // fotograma, ver updateEnemies)
+    rodeo: { delay: 0.12, hug: 0.3, mira: 32, suelta: 0.4, cara: 0.3, caraX: 4 },
     elite: [0.005, 0.0008],   // probabilidad de élite: [0] + [1] × minuto (×7 de vida, ×1,6 de daño, sombra dorada)
     ranged: 2,                // desde esta rareza (Épico) tienen además una técnica a distancia: el perfil de enemigo
                               // de js/attacks.js (el Tirador; ver SS.foeSkillOf)
@@ -2111,7 +2119,7 @@
         face: 1, an: 'idle', mv: spd < BASE_SPD * 0.7 && set.anims.walk ? 'walk' : 'run', at: Math.random(), act: null,
         flash: 0, elite, cd: rand(0.3, 0.8), rcd: rand(3, 7),
         set, dead: false, deadT: 0, deadDur: Math.min(1.4, dead ? dead.dur : 0.5) + 0.35,
-        hitCd: new Map(), wallT: 0, side: 0,
+        hitCd: new Map(), wallT: 0, side: 0, rodea: false, libreT: 0, wnx: 0, wny: 0, // (rodeando un muro: ver updateEnemies)
         rol, rcd2: rol ? rand(1.5, 3) : 0, // (su papel y cuándo puede usarlo por primera vez: ver rolAI)
       };
       if (this.dif.hp !== 1) e.hp = e.hpMax = e.hp * this.dif.hp; // (la dificultad: más vida)
@@ -2141,7 +2149,8 @@
         return 1;
       }
       const near = dn < FOE.reach;
-      if (near) e.face = dx >= 0 ? 1 : -1;
+      // (te mira, pegado a ti; justo encima o debajo, sigue mirando a donde miraba: si no, cambiaba de cara cada fotograma)
+      if (near && Math.abs(dx) > FOE.rodeo.caraX) e.face = dx > 0 ? 1 : -1;
       if (near && e.cd <= 0) {
         e.cd = rand(1.3, 1.9);
         if (A.punch) { e.act = { name: 'punch', a: A.punch, t: 0, ht: (A.punch.hit || 0) / A.punch.fps, hit: false }; e.at = 0; }
@@ -2161,7 +2170,7 @@
       if (!near && keep) mv = d < keep[0] ? -1 : d < keep[1] ? 1 : 0;
       const an = mv === 1 || e.held > this.time ? 'idle' : e.mv; // (inmovilizado por una trampa: quieto, ver updateEnemies)
       if (an !== e.an) { e.an = an; e.at = 0; }
-      if (mv === 1) e.face = dx >= 0 ? 1 : -1;
+      if (mv === 1 && Math.abs(dx) > FOE.rodeo.caraX) e.face = dx > 0 ? 1 : -1;
       return mv;
     }
     spawnPoint(minD) {
@@ -2396,9 +2405,20 @@
         if (e.leap) { this.leapTick(e, dt); continue; }
         if (d > far && !e.boss) { const [nx, ny] = this.spawnPoint(); e.x = nx; e.y = ny; continue; }
         const sp = e.spd * this.world.slowAt(e.x, e.y);
-        // si choca con un edificio, rodea el obstáculo hacia el lado más prometedor
+        // Si choca con un muro, lo rodea hacia el lado más prometedor (e.side, ver wallSide), pegado a él: a lo largo del
+        // muro (su tangente, según hacia dónde le aparta: e.wnx, e.wny) y un poco hacia él, hasta que tiene vía libre hacia
+        // su objetivo (viaLibre: así no vuelve de frente al rincón del que salía). (Hasta el 15-12-2026 giraba su paso
+        // 1,25 rad hacia ese lado mientras wallT pasara de 0,12: al girar se despegaba del muro, wallT bajaba de 0,12,
+        // volvía de frente, chocaba otra vez… y cambiaba de lado y de cara cada fotograma o dos, temblando contra la pared)
         let ux = dx / d, uy = dy / d;
-        if (e.wallT > 0.12 && e.side) { const c = Math.cos(e.side * 1.25), s = Math.sin(e.side * 1.25), rx = ux * c - uy * s; uy = ux * s + uy * c; ux = rx; }
+        const RD = FOE.rodeo;
+        if (e.rodea && e.side) {
+          if (this.viaLibre(e, ux, uy, Math.min(d, RD.mira), solids)) { e.rodea = false; e.side = 0; e.wallT = 0; }
+          else {
+            const nx = e.wnx, ny = e.wny, tx = e.side > 0 ? ny : -ny, ty = e.side > 0 ? -nx : nx, gx = tx - nx * RD.hug, gy = ty - ny * RD.hug, gl = Math.hypot(gx, gy) || 1;
+            ux = gx / gl; uy = gy / gl;
+          }
+        }
         let vx = ux * sp, vy = uy * sp;
         const st = this.foeAI(e, dt, d, dx, dy);
         if (st === -1) { vx = -vx * 0.8; vy = -vy * 0.8; } else if (st) { vx = 0; vy = 0; }
@@ -2413,7 +2433,7 @@
         if (e.push) { const [px, py] = this.pushStep(e, dt); if (!held) { mvx += px; mvy += py; } }
         // su paso ahora (px/s): los Meteoritos apuntan a donde estará y el Ataque frontal busca al que se acerca (js/attacks.js)
         e.vx = vx; e.vy = vy;
-        if (Math.abs(vx) > 1) e.face = vx > 0 ? 1 : -1;
+        if (Math.abs(vx) > Math.max(1, sp * RD.cara)) e.face = vx > 0 ? 1 : -1; // (yendo casi en vertical, mira a donde miraba)
         // separación (los cofres empujan con más fuerza: son sólidos)
         let sx = 0, sy = 0;
         this.query(e.x, e.y, 10, (o) => { if (o === e || o.prop) return; const ox = e.x - o.x, oy = e.y - o.y, od = ox * ox + oy * oy, rr = e.r + o.r; if (od < rr * rr && od > 0.01) { const q = Math.sqrt(od), f = o.chest ? 2 : 1; sx += (ox / q) * (rr - q) * f; sy += (oy / q) * (rr - q) * f; } });
@@ -2422,9 +2442,12 @@
         let stuck = this.world.move(e, mvx, mvy);
         if (solids.length && !e.boss && this.pushFromSolids(e, solids)) stuck = true; // (rodea el muro como un edificio)
         if (stuck) {
-          e.wallT += dt;
-          const nx = e.x - tx, ny = e.y - ty;
-          if (!e.side && (nx || ny)) { e.side = this.wallSide(e, nx, ny, dx, dy); e.wx = e.x; e.wy = e.y; }
+          e.wallT += dt; e.libreT = 0;
+          const nx = e.x - tx, ny = e.y - ty, nl = Math.hypot(nx, ny);
+          // hacia dónde le aparta el muro (su normal): la de ahora, si le ha apartado de verdad (al doblar una esquina va girando)
+          if (nl > 0.05) { e.wnx = nx / nl; e.wny = ny / nl; }
+          if (!e.side && nl > 0.05) { e.side = this.wallSide(e, nx, ny, dx, dy); e.wx = e.x; e.wy = e.y; }
+          if (e.side && e.wallT > RD.delay) e.rodea = true;
           // atascado en una esquina (en 1,5 s casi no ha avanzado a lo largo del muro): prueba por el otro lado. Si avanza,
           // sigue por el mismo (12-12-2026: con los muros largos de Konoha, cambiar de lado cada 1,6 s los dejaba yendo y
           // viniendo sin llegar nunca al final del muro)
@@ -2432,11 +2455,26 @@
             if (Math.hypot(e.x - (e.wx ?? e.x), e.y - (e.wy ?? e.y)) < 24) e.side = -e.side || 1;
             e.wx = e.x; e.wy = e.y; e.wallT = 0.13;
           }
-        } else { e.wallT = Math.max(0, e.wallT - dt * 0.6); if (e.wallT <= 0) e.side = 0; }
+        } else {
+          // (despegado del muro: lo deja tras RD.suelta s sin tocarlo)
+          e.wallT = Math.max(0, e.wallT - dt * 0.6); e.libreT = (e.libreT || 0) + dt;
+          if (e.wallT <= 0 || e.libreT > RD.suelta) { e.side = 0; e.rodea = false; e.wallT = 0; }
+        }
         if (this.vaults.length) this.pushFromVaults(e); // (los cofres normales ya apartan en la separación de arriba)
       }
     }
-    // Por qué lado rodea un enemigo el muro con el que acaba de chocar (1 o -1: hacia dónde gira su paso; ver arriba):
+    // ¿Tiene el enemigo e vía libre L px en la dirección (ux, uy)? Sin muros (las mesetas y los elementos del mapa:
+    // world.blocked, con 1 px de holgura) ni muros de técnicas (list: los de pushFromSolids) cada 8 px del camino
+    viaLibre(e, ux, uy, L, list) {
+      const W = this.world, r = Math.max(2, (e.r || 6) - 1), n = Math.max(1, Math.ceil(L / 8));
+      for (let k = 1; k <= n; k++) {
+        const x = e.x + ux * L * k / n, y = e.y + uy * L * k / n;
+        if (W.blocked(x, y, r)) return false;
+        if (list) for (const f of list) { const S = f.solid, px = Math.max(f.x - S.hw, Math.min(x, f.x + S.hw)); if ((x - px) ** 2 + (y - f.y) ** 2 < (S.r + r) ** 2) return false; }
+      }
+      return true;
+    }
+    // Por qué lado rodea un enemigo el muro con el que acaba de chocar (1 o -1: por qué tangente del muro va; ver arriba):
     // (nx, ny), hacia dónde le apartó el muro; (dx, dy), hacia su objetivo. Mira a lo largo del muro, a los dos lados, cuánto
     // falta para que se acabe (las mesetas: solidAt) y va por el más corto; si no lo sabe, por el que más le acerca
     wallSide(e, nx, ny, dx, dy) {
@@ -2449,7 +2487,9 @@
         const a = end(gx, gy), b = end(-gx, -gy);
         if (b < a) { gx = -gx; gy = -gy; }
       }
-      return dx * gy - dy * gx >= 0 ? 1 : -1;
+      // (1: la tangente (ny, −nx) de su normal; −1: la contraria. Hasta el 15-12-2026 era hacia dónde giraba su paso hacia
+      // su objetivo, dx · gy − dy · gx, que es lo mismo mientras su objetivo quede detrás del muro)
+      return gx * uy - gy * ux > 0 ? 1 : -1;
     }
     onScreen(e, m = 0) { return e.x > this.cam.x + m && e.x < this.cam.x + this.vw - m && e.y > this.cam.y + 18 && e.y < this.cam.y + this.vh + 4; }
     // ritmo de las habilidades: más lentas al principio, más frecuentes a medida que pasa el tiempo

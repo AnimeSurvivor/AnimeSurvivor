@@ -1085,6 +1085,14 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     destello blanco al recibir un golpe y, al
     caer, su animación `dead` (hasta 1,4 s) y se desvanecen. Se apartan entre sí (radio 10 px, `FOE.r`): rodean al
     jugador en vez de amontonarse en el mismo punto.
+  - **Muros** (desde el 15-12-2026, `FOE.rodeo`, `updateEnemies`, `wallSide` y `viaLibre` en `js/game.js`): el que
+    choca con una meseta, un elemento del mapa o el Muro de Tierra empuja contra él 0,12 s y luego lo rodea pegado a
+    él, por el lado por el que antes se acaba (o, si no se sabe, el que más le acerca a ti): va a lo largo del muro
+    con un 30 % de su paso hacia él, así dobla sus esquinas sin despegarse, y lo deja en cuanto tiene 32 px de camino
+    libre hacia ti. Si en 1,6 s apenas avanza (atascado en un rincón), prueba por el otro lado. Solo se da la vuelta
+    (su cara) cuando su paso de lado es más del 30 % de su velocidad, y pegado a ti, si estás a más de 4 px a un lado.
+    (Antes giraba su paso 1,25 rad mientras llevara 0,12 s contra el muro: al girar se despegaba, volvía de frente y
+    chocaba otra vez, y cambiaba de lado y de cara cada fotograma, como si temblara contra la pared.)
   - **Barra de vida** encima de la cabeza, fina y discreta (`drawFoeBars` en `js/game.js`): solo la llevan los que ya
     han recibido daño (los que están enteros, no), roja y de 14 px del juego de ancho; la de los élite, dorada y de 20.
     Mide 1,5 px de alto (como poco, 2 px de pantalla), sobre un fondo oscuro, al 85 % de opacidad, y va 3 px por encima
