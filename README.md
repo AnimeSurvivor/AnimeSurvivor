@@ -384,6 +384,12 @@ nivel. Datos en `js/data/categorias.js` y `js/data/jutsus.js`.
   tipo: un ataque de Fuego puede ser Físico o Mágico. Sus tipos, efectividades, animaciones y niveles no cambian. Daño de
   un golpe: daño de la técnica × el ataque de su categoría (`SS.catMul` en `SS.Weapons.stats`, `js/attacks.js`) × la
   efectividad, y luego críticos, armadura y lo demás, como antes.
+  - **Las técnicas iniciales usan el mejor ataque del personaje** (15-12-2026, Sergio eligió «Que use su mejor ataque»):
+    34 personajes empezaban con una técnica de la categoría de su ataque flojo (Zarzas o Cadena de Juicio, Físicas, en
+    personajes mágicos como Yamato o Grey), y con una sola técnica hasta ganar la 1.ª grieta se quedaban muy cortos. Ahora
+    las técnicas de `SS.CHARS[id].start` del personaje con el que se juega usan el mayor de sus dos ataques (`G.catDe` en
+    `js/game.js`). Las demás técnicas, y esas mismas en otro personaje, siguen con su categoría; `SS.ATTACK_CATS` y
+    `SS.REPARTOS` no cambian.
 - **Bonus de daño de antes** (rangos +7 %, Entrenamiento, pasivas, habilidad pasiva, objetos…): suben los dos (`recalc`
   en `js/game.js`: `S.atk` y `S.matk`). Las voluntades, desde las Voluntades 2.0, mueven uno u otro (ver **Voluntades y
   Sellos de Voluntad**). Lo que no es de una técnica con categoría (los especiales de
@@ -1002,18 +1008,22 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     juega** (`initFoes`). Y si al empezar ninguno puede salir aún por su rareza (`FOE.from`: los Únicos, como Naruto,
     salen desde el minuto 8), sale igualmente uno de ellos (`addFoe`): siempre hay enemigos desde el principio. (Con
     Naruto solo, todos los enemigos eran Narutos Únicos, con su vida, su daño y su Tirador, desde el primer minuto.)
-  - **Salen continuamente y cada vez más:** `FOE.rate` = 0,35 + 0,3 × minuto enemigos por segundo (0,35 al empezar,
-    3,3 al minuto 10, 7,9 al 25; ×0,4 mientras hay un jefe y ×2,5 justo después de una oleada; hasta el 30-11-2026, ×0,75 en el modo fácil, que se quitó),
+  - **Salen continuamente y cada vez más:** `FOE.rate` = 0,25 + 0,2 × minuto + 0,004 × minuto² enemigos por segundo
+    (0,25 al empezar, 1,35 al minuto 5, 2,65 al 10, 5,85 al 20, 7,75 al 25; hasta el 15-12-2026, 0,35 + 0,3 × minuto:
+    0,35, 1,85, 3,35, 6,35 y 7,85; ver **Equilibrio del 15-12-2026**; ×0,4 mientras hay un jefe y ×2,5 justo después de una oleada; hasta el 30-11-2026, ×0,75 en el modo fácil, que se quitó),
     por fuera de la pantalla y a partir del segundo 2. Desde el minuto 3 llegan en grupos del mismo personaje (de 1 a 3;
-    hasta 5 desde el minuto 8). Como mucho, `FOE.cap` = 20 + 6 × minuto vivos a la vez (hasta 160).
+    hasta 5 desde el minuto 8). Como mucho, `FOE.cap` = 14 + 6 × minuto vivos a la vez (hasta 160; hasta el 15-12-2026,
+    20 + 6 × minuto).
   - **Su vida crece con el minuto** (desde el 21-11-2026; ver **Equilibrio de la partida**): la base de su rareza
-    (`FOE.hp`: Común 18, Raro 26, Épico 36, Legendario 50, Único 68) × (1 + 0,1 × minuto + 0,006 × minuto²)
-    (`FOE.hpCurve`, `foeHpMul`): ×2,6 al minuto 10, ×5,4 al 20, ×7,3 al 25, ×9,4 al 30 (del 21-11 al 15-12-2026,
-    0,012 × minuto²: ×3,2, ×7,8, ×10,5 y ×14,8; antes crecía un 10 % cada minuto: ×17 al 30). El daño (`FOE.dmg`: 5,
-    6,5, 8,5, 11 y 15 según la rareza; hasta el 10-12-2026, 4 a 12, y hasta el 15-12, 6 a 18) × (1 + 0,12 × minuto +
-    0,004 × minuto²) (`FOE.dmgCurve`, `foeDmgMul`: ×1,7 al minuto 5, ×2,6 al 10, ×5 al 20, ×6,5 al 25, ×8,2 al 30;
-    hasta el 10-12-2026, 1 + 0,12 × minuto: ×2,2 al minuto 10, ×4 al 25; del 10 al 15-12, + 0,025 × minuto²: ×4,7 al
-    10, ×13,4 al 20, ×19,6 al 25; ver **Más daño de los enemigos** y **Equilibrio del 15-12-2026**). (Hasta el 29-11-2026 ambos se multiplicaban además por el del territorio, `mul`.) La experiencia que sueltan, de 1 a
+    (`FOE.hp`: Común 12, Raro 17, Épico 24, Legendario 33, Único 45) × (1 + 0,2 × minuto + 0,009 × minuto²)
+    (`FOE.hpCurve`, `foeHpMul`): ×3,9 al minuto 10, ×8,6 al 20, ×11,6 al 25, ×15,1 al 30. Un Común: 12 al empezar, 47
+    al minuto 10, 103 al 20, 139 al 25 (hasta el 15-12-2026, base 18 a 68 × (1 + 0,1 × minuto + 0,012 × minuto²): 18,
+    58, 140 y 189; esa mañana, 0,006 × minuto²: 18, 47, 97 y 131; antes del 21-11, un 10 % más cada minuto). El daño
+    (`FOE.dmg`: 4, 5,5, 7, 9 y 12,5 según la rareza) × (1 + 0,16 × minuto + 0,005 × minuto²) (`FOE.dmgCurve`,
+    `foeDmgMul`: ×1,9 al minuto 5, ×3,1 al 10, ×6,2 al 20, ×8,1 al 25, ×10,3 al 30). Un Común: 4 al empezar, 12 al
+    minuto 10, 25 al 20, 33 al 25 (hasta el 10-12-2026, 4 × (1 + 0,12 × minuto): 4, 9, 14 y 16; del 10 al 15-12, 6 ×
+    (1 + 0,12 × minuto + 0,025 × minuto²): 6, 28, 80 y 118; esa mañana, 5 × (1 + 0,12 × minuto + 0,004 × minuto²): 5,
+    13, 25 y 33; ver **Más daño de los enemigos** y **Equilibrio del 15-12-2026**). (Hasta el 29-11-2026 ambos se multiplicaban además por el del territorio, `mul`.) La experiencia que sueltan, de 1 a
     8 según la rareza, × (1 + 0,1 × minuto) (`FOE.xpCurve`: ×2 al minuto 10, ×3,5 al 25).
   - **Élite:** probabilidad 0,5 % + 0,08 % × minuto; ×7 de vida, ×1,6 de daño, ×12 de experiencia, algo más lentos y
     con la mancha dorada. Sueltan además su botín de élite: 10-25 ShuriKoins siempre, Ramen Ichiraku un 35 % de las
@@ -1146,7 +1156,8 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       6; y el entrenado que no esquiva baja al 60 % en el último tercio. Al entrenado al máximo le sigue costando poco:
       su regeneración cura más de lo que le llega, porque casi todos los enemigos caen antes de tocarle.
   - **Equilibrio del 15-12-2026** (a petición de Sergio: «haz muchas pruebas, todas las que tengas que hacer, para
-    ajustar los daños y la vida de los enemigos durante la partida, que esté todo balanceado»). Con lo que se fue
+    ajustar los daños y la vida de los enemigos durante la partida, que esté todo balanceado»; los números de este
+    apartado son los de esa mañana: por la tarde se volvieron a ajustar, ver **Equilibrio del juego entero**, debajo). Con lo que se fue
     sumando del 10 al 14-12 (el daño de arriba, las grietas y los jefes del mapa cada vez más fuertes, ×5 a ×10 de vida
     y ×2 a ×6 de daño), **nadie llegaba al minuto 30**: en 60 partidas simuladas, el recién conseguido caía entre el
     minuto 2 y el 6, el de nivel medio entre el 5 y el 12 y ni el entrenado al máximo pasaba del 23. Dos causas:
@@ -1187,6 +1198,44 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       cortas: Zarzas (Yamato y otros 9) y Cadena de Juicio (Grey y otros 12).
     - Las herramientas (`sim3.js`, `kite.js`, `run.js`, `agg.js`…) están en los archivos del proyecto, en
       `equilibrio/v2/`.
+  - **Equilibrio del juego entero** (tarde del 15-12-2026; Sergio: «míralo todo, equilibra el juego entero»). Con un bot
+    mejor (recoge ~75 % de la experiencia, cuando el de la mañana recogía un 5-30 %; huye de los jefes del mapa que no
+    puede matar en 40 s y solo entra en una grieta con al menos el 60 % de la vida), los valores de la mañana dejaban al
+    recién conseguido en el minuto 5 de mediana y al de nivel medio en el 12 (1 de 12 llegaba al 30). Lo que se cambió:
+    - **Primeros minutos más suaves y final igual** (`js/game.js`): salen menos enemigos al principio (`FOE.rate`
+      0,25 + 0,2 × minuto + 0,004 × minuto², antes 0,35 + 0,3 × minuto; `FOE.cap` 14 + 6 × minuto, antes 20), con menos
+      vida y daño al empezar que crecen algo más con el minuto (`FOE.hp` 12 a 45 y `FOE.hpCurve` [0,2, 0,009]; `FOE.dmg`
+      4 a 12,5 y `FOE.dmgCurve` [0,16, 0,005]: un Común, 12 de vida y 4 de daño al empezar, 103 y 25 al minuto 20, 139 y
+      33 al 25, casi lo mismo que por la mañana desde el 15), las hordas de las oleadas más pequeñas al principio
+      (`WAVES.horde` 6 + 1,8 × minuto, antes 12 + 1,6) y los jefes, más flojos los primeros minutos y algo más duros al
+      final (`BOSS_CURVE` [0,03, 0,005] y `BOSS_DMG` 0,5 × (1 + 0,08 × minuto); ver **Enemigos**, **Oleadas** y **Vida de
+      los jefes**). Los ×5/×6/×8/×10 y ×2/×4/×6 de Sergio no cambian, ni los jefes de las bolas de dragón.
+    - **La técnica inicial usa el mejor ataque del personaje** (`G.catDe`; ver **Ataque y Ataque Mágico**): Sergio lo
+      eligió entre tres opciones. La carta de subida de nivel enseña la categoría que usa de verdad.
+    - **Tipos de técnica más parejos** (`js/attacks.js`, el daño de la base de cada perfil): con el mismo personaje, sin
+      morir y la técnica a nivel fijo, el que más daño hacía a los enemigos (Zona) hacía ~9 veces lo del que menos
+      (Círculo). Ahora: Zona 6 (antes 9), Barrido 14 (20), Meteoritos 12 (18), Círculo 26 (14), Estallido 17 (8), Trampa
+      17 (10), Orbital 18 (12) y Teledirigido 19 (14); los demás, igual. Quedan a ~3 veces (sin contar Círculo, que el bot,
+      que huye de los enemigos, casi no sabe usar: su número sale con mucho ruido). Ninguna variante con nombre tenía
+      su propio daño en esos perfiles.
+    - **Resultados** (Normal, mismo bot y mismos personajes; 24 recién conseguidos, 36 de nivel medio y 12 entrenados
+      al máximo; el bot elige mejoras con cabeza y esquiva como una persona atenta):
+
+      | Perfil | Valores de la mañana | Ahora |
+      |---|---|---|
+      | Recién conseguido | mediana 5 min (del 1,7 al 16) | mediana 7 min (del 3 al 14) |
+      | Nivel medio | mediana 12 min, 1 de 12 llega al 30 | mediana 18 min, 11 de 36 llegan al 30 |
+      | Entrenado al máximo | 9 de 12 llegan al 30 | 11 de 12 |
+
+      En Difícil, el entrenado al máximo llega 4 de 6 veces (los otros caen en el 18 y el 22); en Pesadilla, 2 de 6
+      (los otros, del 20 al 24). El recién conseguido sigue cayendo pronto, sobre todo con el 2.º jefe del mapa (minuto
+      6, ×4 de daño: cada golpe le quita ~27 % de la vida): es la primera vez que se juega con él, y mejora mucho con el
+      Entrenamiento y el rango.
+    - **Después del minuto 30**: los jefes de la búsqueda de las bolas no cambian (Sergio los ajustó el 13-12: «aumenta
+      el daño de los enemigos»). El entrenado al máximo aguanta ahí de 30 s a 5 min (el bot no busca las bolas ni el
+      altar, solo esquiva): con varios jefes a la vez, cada golpe quita un 20-50 % de la vida.
+    - Las herramientas nuevas, en `equilibrio/v2/` de los archivos del proyecto: `resum.js` (resumen por grupo),
+      `labcmp.js` (comparar tipos de técnica: opción `lab` de `sim3.js`), `comprobar.js` (fórmulas de ahora).
   - **Niveles** (`xpNeed`, `XP_CURVE`): **5 + 2 × nivel + nivel² / 4** de experiencia por nivel desde el 14-12-2026
     (a petición: «que sea más fácil subir de experiencia en niveles más bajos y se vaya complicando conforme subes de
     nivel; ahora mismo es muy complicado subir de nivel»). Del 21-11 al 14-12-2026, 10 + 10 × nivel + 0,08 × nivel²
@@ -1208,8 +1257,8 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     - **Las grandes**, cada **6 minutos** (6, 12, 18 y 24): aparece de golpe un **anillo de enemigos** alrededor del
       personaje, justo fuera de la pantalla (18 + 8 × la grande que es: 26, 34, 42 y 50), con el aviso «¡Oleada de
       enemigos!»; y durante 20 s salen 2,5 veces más (y caben 1,5 veces más).
-    - **Las de en medio, hordas en fila** (11-12-2026; formas y números, elección de Claude): 12 + 1,6 × minuto enemigos
-      (15 al minuto 2, 28 al 10, 44 al 20, 57 al 28) en fila justo fuera de un borde de la pantalla, de punta a punta (en
+    - **Las de en medio, hordas en fila** (11-12-2026; formas y números, elección de Claude): 6 + 1,8 × minuto enemigos
+      (10 al minuto 2, 24 al 10, 42 al 20, 56 al 28; hasta el 15-12-2026, 12 + 1,6 × minuto: 15, 28, 44 y 57) en fila justo fuera de un borde de la pantalla, de punta a punta (en
       2 o 3 filas si no caben a 20 px), que van a por el personaje como todos. **Frente** (minutos 2, 8, 14, 20 y 26):
       todos por un lado al azar, con el aviso «¡Oleada por la izquierda!» (o derecha, arriba, abajo). **Pinza** (minutos
       4, 10, 16, 22 y 28): la mitad por cada uno de dos lados opuestos, «¡Oleada por los dos lados!». Durante 3 s, una
@@ -1229,13 +1278,14 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       grieta), se sueltan los fotogramas reducidos que había guardado (`SS.Anim.release`, que ahora suelta también los
       de sus 8 direcciones: antes, solo los de la columna de lado). Si vuelve a salir, se rehacen. Así, con 20 jefes,
       no se van acumulando a lo largo de la partida.
-  - **Vida de los jefes** (`BOSS_CURVE`, `RIFT_BOSS_HP`, `MAP_BOSS.hp`): la de su ficha × (0,05 × minuto + 0,004 ×
-    minuto²) × 2,1 en las grietas y × 0,8 en el mapa (Kurama, 1.200, en una grieta: ~290 al minuto 2, ~880 al 5,
-    ~2.270 al 10, ~6.550 al 20), y encima, lo de cada grieta y cada jefe del mapa (abajo). Hasta el 15-12-2026, 0,06 ×
-    minuto + 0,01 × minuto² (Kurama: ~400, ~1.400, ~4.000 y ~13.100; ver **Equilibrio del 15-12-2026**). Su daño, ×
-    0,65 (`BOSS_DMG`; hasta el 15-12-2026, 0,8) × su escala con el minuto, en línea (`BOSS_DMG_CURVE`, `bossDmgMul`:
-    1 + 0,04 × minuto, ×1,4 al minuto 10, ×1,8 al 20; hasta el 15-12-2026 usaban la de los enemigos, ×4,7 al 10 y
-    ×13,4 al 20); los de las grietas,
+  - **Vida de los jefes** (`BOSS_CURVE`, `RIFT_BOSS_HP`, `MAP_BOSS.hp`): la de su ficha × (0,03 × minuto + 0,005 ×
+    minuto², al menos 0,1) × 2,1 en las grietas y × 0,8 en el mapa (Kurama, 1.200, en una grieta: ~250 al minuto 2,
+    ~690 al 5, ~2.020 al 10, ~6.550 al 20), y encima, lo de cada grieta y cada jefe del mapa (abajo). Hasta el
+    15-12-2026, 0,06 × minuto + 0,01 × minuto² (Kurama: ~400, ~1.400, ~4.000 y ~13.100); esa mañana, 0,05 × minuto +
+    0,004 × minuto² (~290, ~880, ~2.270 y ~6.550; ver **Equilibrio del 15-12-2026**). Su daño, × 0,5 (`BOSS_DMG`;
+    hasta el 15-12-2026, 0,8; esa mañana, 0,65) × su escala con el minuto, en línea (`BOSS_DMG_CURVE`, `bossDmgMul`:
+    1 + 0,08 × minuto: en total, ×0,58 al minuto 2, ×0,9 al 10, ×1,3 al 20, ×1,58 al 27; hasta el 15-12-2026 usaban la
+    de los enemigos, 0,8 × 4,7 al 10 y × 13,4 al 20; esa mañana, 0,65 × (1 + 0,04 × minuto)); los de las grietas,
     además, según cuántas grietas llevas en la partida (`RIFT_BOSS_DMG`, 14-12-2026, Sergio: «sube el daño un x2 en la
     primera, un x4 en la segunda y un x6 en la tercera de los bosses en grieta»): la 1.ª × 2, la 2.ª × 4 y desde la 3.ª
     × 6 (un rato antes esa noche, × 1,5 en todas; los del mapa y los de la búsqueda de las bolas de dragón, igual que antes). Y la vida de los de las grietas, además, según cuántas grietas llevas en
@@ -5246,7 +5296,7 @@ suena (`xp`, `coin`, `ramen`; y `ticket`, hasta que se quitaron los tickets el 0
 - **Ataque en círculo bajo el jugador** (`circulo`): cada cierto tiempo aparece un círculo bajo los pies del jugador (le sigue
   mientras dura) que daña una vez a los enemigos que están dentro (hasta el 28-11-2026 también los apartaba); solo se
   lanza si hay alguno dentro. Base:
-  14 de daño cada 2,2 s, radio de 38 px.
+  26 de daño (desde el 15-12-2026, ver **Equilibrio del juego entero**; antes, 14) cada 2,2 s, radio de 38 px.
   - Mejoras **provisionales** (aún sin definir): Nv 1: el círculo · Nv 2: +15 % de área · Nv 3: +10 % de velocidad de
     lanzamiento · Nv 4: +15 % de área · Nv 5: +25 % de potencia.
   - Parte del diseño: `ring` (el círculo en el suelo, centrado en `ax`, `ay`; se ajusta al radio: la celda entera, o
@@ -5254,7 +5304,7 @@ suena (`xp`, `coin`, `ramen`; y `ticket`, hasta que se quitaron los tickets el 0
     Onda Explosiva (ver arriba).
 - **Estallido de proyectiles** (`estallido`): muchos proyectiles a la vez desde el jugador, repartidos por igual en
   todas las direcciones; solo se lanza si hay algún enemigo a 195 px o menos, y llegan hasta ahí. Base: 6 proyectiles (8 con la mejora del
-  nivel 1) de 8 de daño cada 2,4 s.
+  nivel 1) de 17 de daño (desde el 15-12-2026, ver **Equilibrio del juego entero**; antes, 8) cada 2,4 s.
   - Nv 1: +2 proyectiles (8) · Nv 2: +10 % de velocidad de lanzamiento · Nv 3: +2 proyectiles (10) · Nv 4: +10 % de
     velocidad de lanzamiento · Nv 5: +25 % de potencia.
   - Partes del diseño: `proj` (cada proyectil), `hit` (el impacto) y `burst` (destello al salir, opcional: debajo de
@@ -5263,7 +5313,7 @@ suena (`xp`, `coin`, `ramen`; y `ticket`, hasta que se quitaron los tickets el 0
 - **Meteoritos** (`meteoritos`): de 4 a 8 meteoritos caen, uno tras otro (0,1 s entre uno y el siguiente, `gap`),
   sobre los enemigos de alrededor (a 255 px como mucho; si hay menos enemigos que meteoritos, el resto cae cerca al azar,
   a ±135 × ±105 px) y al caer dañan a todos los que estén dentro de su círculo. Base: 1 meteorito (4 con la mejora del
-  nivel 1) de 18 de daño cada 3 s, radio de 20 px.
+  nivel 1) de 12 de daño (desde el 15-12-2026, ver **Equilibrio del juego entero**; antes, 18) cada 3 s, radio de 20 px.
   - Nv 1: +3 meteoritos (4) · Nv 2: +10 % de velocidad de lanzamiento · Nv 3: +25 % de área de impacto · Nv 4: +4
     meteoritos (8) · Nv 5: +25 % de potencia.
   - **Animación base** (la de todos sus diseños; 18-11-2026): cada meteorito tarda **1 s** (`fall`) desde que aparece
@@ -5310,7 +5360,7 @@ suena (`xp`, `coin`, `ramen`; y `ticket`, hasta que se quitaron los tickets el 0
   abanico, uno a cada lado (0,55 rad entre uno y el siguiente, `spread`), y se curvan hasta él. Da a lo primero que toca
   (normalmente su objetivo, también a quien se cruce) y se acaba ahí, con su impacto; lo paran los edificios. **Duración
   máxima**, 3,5 s (`life`): si no encuentra a quién, desaparece. Apuntando con el ratón (Ajustes → Accesibilidad), va a
-  por el enemigo más cercano al ratón. Base: 14 de daño cada 1,4 s, 170 px/s. Cada proyectil gira con `p.steer` (lo
+  por el enemigo más cercano al ratón. Base: 19 de daño (desde el 15-12-2026, ver **Equilibrio del juego entero**; antes, 14) cada 1,4 s, 170 px/s. Cada proyectil gira con `p.steer` (lo
   llama `updateProj`, en `js/game.js`, antes de moverlo: `homing`, en `js/attacks.js`). Sus mejoras de velocidad (`spd`)
   y de radio (`seek`) se suman en `stats`, como las demás.
   - Nv 1: un proyectil teledirigido · Nv 2: +2 proyectiles (3) · Nv 3: +10 % de velocidad de lanzamiento y +20 % de
@@ -5364,7 +5414,7 @@ suena (`xp`, `coin`, `ramen`; y `ticket`, hasta que se quitaron los tickets el 0
     Entrenamiento, su grupo va tras el de Teledirigido (`TECH_ORDER`).
 - **Trampa sobre enemigo** (`trampa`; DoT / Trampa sobre enemigo aleatorio, daño continuo y propagación; 04-12-2026, a
   petición): **una trampa o maldición que se pega a un enemigo al azar** de los que hay a 200 px del personaje (su radio
-  de alcance, `range`) y **le hace daño continuo**: 10 por segundo (`dmg`), en golpes de 5 cada 0,5 s (`tick`), durante
+  de alcance, `range`) y **le hace daño continuo**: 17 por segundo (`dmg`; desde el 15-12-2026, ver **Equilibrio del juego entero**; antes, 10), en golpes de 8,5 cada 0,5 s (`tick`), durante
   5 s (`dur`). **Le sigue a donde vaya**: es un efecto (`G.fx`, con `update: trapAI` en `js/attacks.js`) pegado a su
   enemigo (`host`), que se coloca en él cada fotograma.
   - **Si su enemigo muere antes de que acabe, salta** al enemigo más cercano a él, a 90 px como mucho (`jump`, su radio
@@ -5418,7 +5468,7 @@ suena (`xp`, `coin`, `ramen`; y `ticket`, hasta que se quitaron los tickets el 0
     encima (`ORB_H`), a la altura de la cintura: las de detrás del personaje se dibujan detrás de él (van entre los
     personajes, por su altura, `ysort`). Cada arma mira hacia donde gira y deja detrás su estela, un trozo de la órbita
     del color del ataque que se apaga.
-  - **Golpe**: 12 de daño (`dmg`) a cada enemigo que toca (10 px de radio de golpe, `size`, más el suyo), con un chispazo
+  - **Golpe**: 18 de daño (`dmg`; desde el 15-12-2026, ver **Equilibrio del juego entero**; antes, 12) a cada enemigo que toca (10 px de radio de golpe, `size`, más el suyo), con un chispazo
     en él y su dibujo de golpe (`hit`) 0,15 s. **Cada arma no vuelve a golpear al mismo enemigo hasta pasados 0,5 s**
     (`every`; lo lleva cada arma en `hits`), para que el contacto prolongado no haga un daño excesivo. Con 2 armas, un
     enemigo pegado a la órbita recibe un golpe cada ~1 s.
@@ -5507,7 +5557,7 @@ suena (`xp`, `coin`, `ramen`; y `ticket`, hasta que se quitaron los tickets el 0
     todos los que atraviesa, sin detenerse ni desviarse. No va pegada al personaje, no gira ni crece, no deja rastro y
     los edificios no la paran: al recorrer su distancia, desaparece. Golpea una franja de 120 px de anchura (`w`, de un
     extremo al otro; crece con el área de las pasivas) y 26 px de grosor (`thk`, de delante atrás; crece con la anchura).
-    20 de daño (`dmg`) cada 2,6 s (`cd`).
+    14 de daño (`dmg`; desde el 15-12-2026, ver **Equilibrio del juego entero**; antes, 20) cada 2,6 s (`cd`).
   - **Varias seguidas**: con más barridos (`n`), salen uno tras otro cada 0,25 s (`gap`), cada uno con su sonido y el
     gesto del personaje, y cada uno busca de nuevo al enemigo más cercano antes de salir (sin nadie, va hacia donde fue
     el anterior). Si el clon que las lanzaba se va, las que faltaban ya no salen.
@@ -5650,7 +5700,7 @@ suena (`xp`, `coin`, `ramen`; y `ticket`, hasta que se quitaron los tickets el 0
     (`ZONE_CORE`): así se quedan repartidos dentro y no en un punto. Chocan con las mesetas como al andar
     (`world.move`). Cada enemigo, de un solo círculo a la vez (`e._zone`). **Los jefes** (también Shenron) ni se mueven
     ni se quedan: solo reciben el daño.
-  - **Daño**: 9 por segundo (`dmg`), en golpes cada 0,5 s, a los que están dentro del círculo (los de fuera que se
+  - **Daño**: 6 por segundo (`dmg`; desde el 15-12-2026, ver **Equilibrio del juego entero**; antes, 9), en golpes cada 0,5 s, a los que están dentro del círculo (los de fuera que se
     acercan, aún no). Radio 44 px (`r`), dura 3 s (`dur`) y se lanza cada 5 s (`cd`). Mientras se deshace (`vanish`) ya
     no atrae ni daña: los suelta.
   - **Niveles** (los del usuario): 1, el círculo con atracción y daño continuo; 2, +25 % de radio (`area`; con él crece
