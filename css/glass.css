@@ -231,12 +231,12 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
 #topbar .pill img { width: 20px; height: 20px; margin: 0; }
 #tb-keys img { margin: 0; }
 #topbar .pill .gi { width: 18px; height: 18px; margin: 0; }
-/* los botones de icono, redondos */
-#topbar #tb-sound, #topbar #tb-bg, #topbar #tb-save, #topbar #tb-full { width: 40px; padding: 0; justify-content: center; }
+/* los botones de icono, redondos; también Novedades, solo con su campana desde el 15-12-2026 (a petición: «la burbuja
+   de novedades ponla solo en formato icono»; hasta entonces, con «Novedades» y una flecha que giraba al abrirla), y
+   Ajustes, solo con su engranaje (ese mismo día: «cambia también el de ajustes»; antes, con «Ajustes») */
+#topbar #tb-sound, #topbar #tb-bg, #topbar #tb-save, #topbar #tb-full, #topbar #tb-news, #topbar #tb-set { width: 40px; padding: 0; justify-content: center; }
 #tb-save { margin-left: auto; }
 #tb-bg svg, #tb-full svg, #tb-save svg { width: 18px; height: 18px; }
-#tb-news .caret { width: 14px; height: 14px; stroke-width: 2.2; transition: transform .35s var(--ease); }
-#tb-news.on .caret { transform: rotate(180deg); }
 #tb-exit { padding: 0 16px 0 13px; }
 #tb-exit:hover { color: #ffb3b6; border-color: rgba(255,140,146,.4); }
 /* aviso de algo nuevo: un punto */
@@ -998,7 +998,7 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
   #topbar { gap: 6px; }
   #topbar .pill, #topbar .pill.btn { height: 36px; padding: 0 11px; font-size: 12px; }
   #topbar #tb-sound, #topbar #tb-bg, #topbar #tb-save, #topbar #tb-full, #topbar #tb-news, #topbar #tb-donate, #topbar #tb-exit { width: 36px; padding: 0; justify-content: center; }
-  #topbar .tb-t, #tb-news .caret { display: none; }
+  #topbar .tb-t { display: none; }
   #tb-save { margin-left: 0; }
   /* --mfr: el lado del marco del protagonista, cuadrado como en escritorio (desde la noche del 08-12-2026; antes, 340 px
      de ancho y min(78vw, 46vh, 400px) de alto, más ancho que alto), y el ancho de la columna: hasta 340 px, sin pasar del
@@ -1051,7 +1051,7 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
   #topbar { grid-column: 1; grid-row: 1; flex-wrap: nowrap; gap: 6px; margin: 0; min-width: 0; }
   #topbar .pill, #topbar .pill.btn { height: 36px; padding: 0 11px; font-size: 12px; flex: none; }
   #topbar #tb-sound, #topbar #tb-bg, #topbar #tb-save, #topbar #tb-full, #topbar #tb-news, #topbar #tb-donate, #topbar #tb-exit { width: 36px; padding: 0; justify-content: center; }
-  #topbar .tb-t, #tb-news .caret { display: none; }
+  #topbar .tb-t { display: none; }
   #tb-save { margin-left: auto; }
   /* el protagonista y sus récords, en fila */
   /* (#side llega hasta abajo del todo, con lo suyo centrado a lo alto en lo que queda por encima del dock, su relleno
@@ -1804,14 +1804,11 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   .mae-dd-l { display: none; }
 }
 /* (escritorio algo estrecho: para que la barra superior siga en una fila con la dificultad y la Maestría, se quedan solo
-   con su icono, por orden, el multiplicador de la dificultad y la Maestría; luego Novedades; y luego el Desafío semanal y
-   Donaciones. Por debajo de 1101 px la barra ya iba en dos filas) */
+   con su icono, por orden, el multiplicador de la dificultad y la Maestría; y luego el Desafío semanal y Donaciones
+   (Novedades, desde el 15-12-2026, solo con su icono siempre). Por debajo de 1101 px la barra ya iba en dos filas) */
 @media (max-width: 1440px) and (min-width: 721px) {
   #tb-dif .dif-mul { display: none; }
   #topbar #tb-mae { width: 40px; padding: 0; justify-content: center; } #topbar #tb-mae .tb-t { display: none; } #topbar #tb-mae img { margin: 0; }
-}
-@media (max-width: 1320px) and (min-width: 1101px) {
-  #topbar #tb-news { width: 40px; padding: 0; justify-content: center; } #topbar #tb-news .tb-t, #tb-news .caret { display: none; }
 }
 @media (max-width: 1220px) and (min-width: 1101px) {
   #topbar #tb-reto, #topbar #tb-donate { width: 40px; padding: 0; justify-content: center; } #topbar #tb-reto .tb-t, #topbar #tb-donate .tb-t { display: none; }
@@ -2092,8 +2089,8 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 /* ======================================================================================================================
    BARRA SUPERIOR Y PÍLDORA DEL PERFIL (14-12-2026, a petición: «vamos a modificar la barra superior del menú y sus
    píldoras»)
-   - A la izquierda de la barra, por este orden: Ajustes (#tb-set, nueva: el engranaje y «Ajustes»; abre Ajustes),
-     ShuriKoins, llaves, Desafío semanal, Maestría y dificultad (index.html).
+   - A la izquierda de la barra, por este orden: Ajustes (#tb-set, nueva: el engranaje y «Ajustes», y desde el 15-12-2026
+     solo el engranaje; abre Ajustes), ShuriKoins, llaves, Desafío semanal, Maestría y dificultad (index.html).
    - Los colores de la dificultad (js/data/dificultad.js): Normal, verde; Difícil, naranja; Pesadilla, rojo ennegrecido.
      Y el botón Jugar del dock, del color de la elegida: el dibujo lo cambia js/ui.js (Dock.dif); aquí, el círculo que
      lo lleva, su brillo y la luz al pasar el ratón (#mainnav[data-dif]; Difícil, el naranja de siempre).
