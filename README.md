@@ -999,7 +999,7 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     - En el Santuario Celestial, el Coliseo Final y las grietas (mundos cerrados) no hay mesetas ni charcos.
   - La dificultad sube un escalón cada 2 minutos (`WAVE_T` y `wave()` en `js/game.js`: 1 al empezar, 16 al minuto 30):
     el ritmo de las técnicas de los enemigos y el botín (la vida, el daño y el ritmo de aparición de
-    los enemigos crecen por minuto: ver **Enemigos**). Además, **oleadas** cada 2 minutos (las grandes, cada 6) y **jefes en el mapa** cada 3
+    los enemigos crecen por minuto: ver **Enemigos**). Además, **hordas** de uno o dos tipos cada 2 minutos (las grandes, cada 6) y **jefes en el mapa** cada 3
     (ver **Equilibrio de la partida**). (Los jefes por minuto de cada territorio, `bosses`, se quitaron con ellos el
     29-11-2026; ninguno tenía.)
 - **Enemigos: de momento, los personajes de la Colección** (todos los que tienen hoja de animación, **menos el que se
@@ -1009,8 +1009,13 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     salen desde el minuto 8), sale igualmente uno de ellos (`addFoe`): siempre hay enemigos desde el principio. (Con
     Naruto solo, todos los enemigos eran Narutos Únicos, con su vida, su daño y su Tirador, desde el primer minuto.)
   - **Salen continuamente y cada vez más:** `FOE.rate` = 0,25 + 0,2 × minuto + 0,004 × minuto² enemigos por segundo
-    (0,25 al empezar, 1,35 al minuto 5, 2,65 al 10, 5,85 al 20, 7,75 al 25; hasta el 15-12-2026, 0,35 + 0,3 × minuto:
-    0,35, 1,85, 3,35, 6,35 y 7,85; ver **Equilibrio del 15-12-2026**; ×0,4 mientras hay un jefe y ×2,5 justo después de una oleada; hasta el 30-11-2026, ×0,75 en el modo fácil, que se quitó),
+    (1,35 al minuto 5, 2,65 al 10, 5,85 al 20, 7,75 al 25; hasta el 15-12-2026, 0,35 + 0,3 × minuto:
+    0,35, 1,85, 3,35, 6,35 y 7,85; ver **Equilibrio del 15-12-2026**; ×0,4 mientras hay un jefe y ×0,5 mientras llega una horda; hasta el 16-12-2026, ×2,5 justo después de una oleada grande; hasta el 30-11-2026, ×0,75 en el modo fácil, que se quitó),
+    y **al principio, muchos más** (16-12-2026, a petición de Sergio, con el vídeo de otro juego de referencia: «salen
+    muy pocos enemigos al principio; debes tener que estar todo el rato en movimiento»): `FOE.rateIni` [0,6, 8], 0,6 por
+    segundo más al empezar, que se van quitando hasta el minuto 8 (`foeRate`): 0,85 al empezar (antes, 0,25: casi nunca
+    había más de uno en pantalla y, quieto, los enemigos se morían solos), 1,1 al minuto 2, 1,6 al 5 y desde el 8, lo de
+    siempre. En el bot de pruebas, quieto se muere en 30 s a 2,5 min según el personaje; moviéndose, aguanta.
     por fuera de la pantalla y a partir del segundo 2. Desde el minuto 3 llegan en grupos del mismo personaje (de 1 a 3;
     hasta 5 desde el minuto 8). Como mucho, `FOE.cap` = 14 + 6 × minuto vivos a la vez (hasta 160; hasta el 15-12-2026,
     20 + 6 × minuto).
@@ -1259,20 +1264,32 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     esquiva), nivel ~7 al minuto 1, ~10 al 2, ~21 al 5, ~42 al 10, ~83 al 20 y 100-140 al 30 (antes: 2, 5, 12, 30, 95 y
     ~155); recién conseguido, ~5 al minuto 1 y ~10 al 5 (antes, 2 y 5). Con las técnicas de la build (4 desde el
     28-11-2026; antes, 5) al máximo hacia el minuto 10-12, desde ahí todo lo que se sube son pasivas.
-  - **Oleadas** (`WAVES`, `startWave`, `startHorde`): una cada **2 minutos** desde el 11-12-2026 (a petición: «añadir
-    oleadas»; antes, solo las grandes), del minuto 2 al 28 (al 30 llega el jefe final). Ninguna cuenta para el máximo de
-    enemigos. Si los enemigos aún se están preparando, en cuanto estén.
-    - **Las grandes**, cada **6 minutos** (6, 12, 18 y 24): aparece de golpe un **anillo de enemigos** alrededor del
-      personaje, justo fuera de la pantalla (18 + 8 × la grande que es: 26, 34, 42 y 50), con el aviso «¡Oleada de
-      enemigos!»; y durante 20 s salen 2,5 veces más (y caben 1,5 veces más).
-    - **Las de en medio, hordas en fila** (11-12-2026; formas y números, elección de Claude): 6 + 1,8 × minuto enemigos
-      (10 al minuto 2, 24 al 10, 42 al 20, 56 al 28; hasta el 15-12-2026, 12 + 1,6 × minuto: 15, 28, 44 y 57) en fila justo fuera de un borde de la pantalla, de punta a punta (en
-      2 o 3 filas si no caben a 20 px), que van a por el personaje como todos. **Frente** (minutos 2, 8, 14, 20 y 26):
-      todos por un lado al azar, con el aviso «¡Oleada por la izquierda!» (o derecha, arriba, abajo). **Pinza** (minutos
-      4, 10, 16, 22 y 28): la mitad por cada uno de dos lados opuestos, «¡Oleada por los dos lados!». Durante 3 s, una
-      **flecha roja parpadeante** con un «!» en el borde por el que vienen (arriba y abajo, dos, a los lados del reloj y
-      de la barra de técnicas: `drawWaveWarn`). Donde hay un obstáculo salen un poco más lejos, y si ese lado se sale del
-      mapa, los que no caben salen por fuera de la pantalla como los demás.
+  - **Hordas** (`WAVES`, `hordaPlan`, `startWave`, `hordaTick`, `hordaPunto`, `hordaFin`; 16-12-2026, a petición de
+    Sergio: «quiero que aparezca una horda de un tipo en concreto o de dos tipos y que los enemigos que salgan tengan
+    ese tipo tanto de primero como de secundario, y que las hordas signifiquen que vienen muchos más enemigos; no quiero
+    que aparezcan las flechas y de repente aparezcan un montón de enemigos, quiero que aparezcan más lejos y vayan
+    llegando hacia ti»; los números, elección de Claude): una cada **2 minutos**, del minuto 2 al 28 (al 30 llega el jefe
+    final). Si los enemigos aún se están preparando, en cuanto estén.
+    - **De uno o dos tipos**: cada horda es de un tipo (o de dos, un 40 % de las veces; las grandes, siempre de dos), si
+      se puede distinto(s) de los de la anterior, y sus enemigos son personajes que tienen ese tipo **como primero o como
+      segundo**: de cada tipo, hasta 3 personajes distintos de los que pueden salir en ese minuto por su rareza
+      (`FOE.from`; un tipo vale si tiene al menos 2). Se eligen **25 s antes** (`hordaPlan`) y sus hojas se preparan
+      como las de los demás enemigos (en el grupo `foes`, marcados `horda`: no salen como enemigos normales ni cuentan
+      para el relevo; al acabar la horda se retiran). Si a los 8 s aún no hay ninguno listo, salen de los del grupo
+      normal que tengan alguno de sus tipos.
+    - **Muchos más enemigos, que llegan andando**: durante 30 s van apareciendo en grupos de 3 a 6, **lejos**, de 110 a
+      230 px más allá del borde de la pantalla, y van llegando hacia el personaje: 24 + 3,5 × minuto en total (31 al
+      minuto 2, 59 al 10, 94 al 20, 122 al 28) y las grandes, ×1,5 (68 al 6, 99 al 12, 131 al 18, 162 al 24). No
+      cuentan para el máximo de enemigos; mientras llegan, los normales salen a la mitad de su ritmo. Como mucho 140 de
+      la horda vivos a la vez y 230 enemigos en total (si no, esperan a que caigan algunos). Los de la horda que se
+      quedan muy lejos tardan más en volver a salir por fuera de la pantalla que los demás.
+    - **Por dónde vienen**: **frente** (minutos 2, 8, 14, 20 y 26), por un lado al azar; **pinza** (4, 10, 16, 22 y
+      28), por dos lados opuestos; y **las grandes** (6, 12, 18 y 24), por los cuatro lados.
+    - **Sin flechas**: solo el aviso, del color de su (primer) tipo: «¡Horda de tipo Fuego!», «¡Horda de tipo Fuego y
+      Agua!» o «¡Gran horda de tipo Fuego y Agua!».
+    - (Del 11 al 16-12-2026: las grandes, un anillo de 18 + 8 × n enemigos de golpe justo fuera de la pantalla y 20 s
+      con 2,5 veces más; las de en medio, 6 + 1,8 × minuto enemigos de cualquier tipo en fila justo fuera de un borde,
+      todos de golpe, con una flecha roja parpadeante en ese borde, `drawWaveWarn`.)
   - **Jefes en el mapa** (`MAP_BOSS`, `callMapBoss`): cada **3 minutos** (3, 6… 27) aparece un jefe en el mapa (uno de
     los de las grietas con hoja, al azar; hoy, los 20), con su aviso «¡JEFE!» y su barra, si no queda otro vivo. Dan
     experiencia (30 + 9 × minuto), su botín y a veces una llave de la Tienda (desde el 01-12-2026: normal 15 %, rara

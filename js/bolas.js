@@ -316,7 +316,7 @@
     Q.debil = { n: 0, lento: 0, fragil: 0, debil: 0, herida: 0, next: Infinity };
     this.fade = { snap: this.snapshot(), t: 0, dur: 1.2 };
     for (const f of this.enemies) if (!f.dead) f.dead = true;
-    this.enemies = []; this.eproj = []; this.sh = []; this.surgeT = 0; this.waveWarnT = 0;
+    this.enemies = []; this.eproj = []; this.sh = []; if (this.horda) this.hordaFin();
     this.tele = this.tele.filter((q) => q.type === 'timer');
     if (this.boss) { this.freeBoss(this.boss); this.boss = null; }
     this.bqQuitaJefes();

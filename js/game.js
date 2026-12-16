@@ -556,17 +556,25 @@
   // los 2 últimos minutos.)
   const RIFT_GAPS = [90, 120, 150];
   const riftGap = () => RIFT_GAPS[Math.floor(Math.random() * RIFT_GAPS.length)];
-  // Oleadas: cada `every` s (2 minutos desde el 11-12-2026, a petición de Sergio: «añadir oleadas»; antes, solo las
-  // grandes, cada 6), hasta el minuto 28 (al 30 llega el jefe final). Una de cada `big` (la del 6, 12, 18 y 24) es la
-  // grande (21-11-2026): un anillo de ring[0] + ring[1] × n enemigos (n: 1, 2…, la grande que es) que aparece rodeando
-  // al personaje justo fuera de la pantalla, y durante `surge` s después salen rate veces más enemigos (y caben cap
-  // veces más). Las de en medio (11-12-2026; las formas y los números, elección de Claude), una horda de horde[0] +
-  // horde[1] × minuto enemigos en fila (10 al minuto 2, 24 al 10, 42 al 20, 56 al 28; hasta el 15-12-2026, horde 12 +
-  // 1,6 × minuto: 15, 28, 44 y 57, más pequeñas al principio desde entonces) justo fuera de un borde de la
-  // pantalla, que se lanza a por el personaje: «frente», por un lado al azar (la del 2, 8, 14, 20 y 26), y «pinza», la
-  // mitad por cada uno de dos lados opuestos (la del 4, 10, 16, 22 y 28). Ninguna cuenta para el máximo de enemigos.
-  // Al llegar, su aviso y, durante `warn` s, una flecha roja parpadeante en el borde por el que vienen
-  const WAVES = { every: 120, big: 3, ring: [18, 8], surge: 20, rate: 2.5, cap: 1.5, horde: [6, 1.8], warn: 3 };
+  // Hordas: una cada `every` s (cada 2 minutos: al 2, 4… 28; al 30 llega el jefe final). Desde el 16-12-2026, a petición
+  // de Sergio: «quiero que aparezca una horda de un tipo en concreto o de dos tipos y que los enemigos que salgan tengan
+  // ese tipo tanto de primero como de secundario y que las hordas signifiquen que vienen muchos más enemigos; no quiero
+  // que aparezcan las flechas y de repente aparezcan un montón de enemigos, quiero que estos aparezcan más lejos y vayan
+  // llegando hacia ti». Cada horda es de un tipo (o de dos, con probabilidad `dos`; la grande, siempre de dos): sus
+  // enemigos son personajes que tienen ese tipo como primero o como segundo (de cada tipo, hasta `chars` personajes
+  // distintos, de los que pueden salir en ese minuto por su rareza: FOE.from). Se eligen `prep` s antes, para que sus
+  // hojas ya estén preparadas al llegar (hordaPlan). Durante `dur` s van apareciendo, en grupos de grupo[0] a grupo[1],
+  // lejos, de out[0] a out[1] px más allá del borde de la pantalla, y van llegando andando hacia el personaje: en total
+  // n[0] + n[1] × minuto (31 al minuto 2, 59 al 10, 94 al 20, 122 al 28; la grande, × bigK: 68 al 6, 99 al 12, 131 al
+  // 18 y 162 al 24), sin contar para el máximo de enemigos; mientras, los normales salen a `normal` × su ritmo. Por dónde
+  // vienen: «frente», todos por un lado al azar (la del 2, 8, 14, 20 y 26); «pinza», por dos lados opuestos (la del 4,
+  // 10, 16, 22 y 28); y la grande (una de cada `big`: la del 6, 12, 18 y 24), por todos los lados. Sin flechas: solo su
+  // aviso, con su tipo. Como mucho `vivos` de la horda a la vez y `tope` enemigos en total (si no, espera a que caigan
+  // algunos). Los números, elección de Claude.
+  // (Del 11 al 16-12-2026, cada 2 minutos una horda en fila de 6 + 1,8 × minuto enemigos de cualquier tipo, todos de
+  // golpe justo fuera de un borde de la pantalla, con flechas rojas en ese borde; y en la del 6, 12, 18 y 24, un anillo
+  // de 18 + 8 × n enemigos alrededor y 20 s con 2,5 veces más enemigos)
+  const WAVES = { every: 120, big: 3, prep: 25, dur: 30, n: [24, 3.5], bigK: 1.5, dos: 0.4, chars: 3, grupo: [3, 6], out: [110, 230], normal: 0.5, vivos: 140, tope: 230 };
   // Jefes del mapa (21-11-2026): cada `every` s (3 minutos: 3, 6… 27) aparece un jefe en el mapa (uno de los de las
   // grietas, con su hoja), si no queda otro vivo. Se pueden derrotar, dan experiencia y botín, pero NO habilidad especial
   // (solo los de las grietas). Su vida: hp × la de su ficha × la escala de vida de los jefes en ese minuto (bossHpMul);
@@ -707,6 +715,12 @@
     // 10, 5,85 al 20, 7,75 al 25; hasta el 15-12-2026, 0,35 + 0,3 × minuto: 0,35, 1,85, 3,35, 6,35 y 7,85: menos al
     // principio, para que el personaje recién conseguido, con una sola técnica, pueda con ellos, y casi igual al final)
     rate: [0.25, 0.2, 0.004],
+    // y al principio, además, rateIni[0] enemigos por segundo más, que se van quitando poco a poco hasta el minuto
+    // rateIni[1] (16-12-2026, a petición de Sergio, con el vídeo de otro juego de referencia: «salen muy pocos enemigos
+    // al principio; debes tener que estar todo el rato en movimiento, porque si no es muy aburrido que te quedes quieto y
+    // los enemigos se vayan muriendo»). En total: 0,85 al empezar (antes, 0,25: uno cada 4 s, y casi nunca había más de
+    // uno en pantalla), 1,1 al minuto 2, 1,6 al 5 y, desde el minuto 8, lo mismo que antes. Quieto, te rodean
+    rateIni: [0.6, 8],
     cap: [14, 6, 160],        // como mucho a la vez: cap[0] + cap[1] × minuto, hasta cap[2] (74 al minuto 10; hasta el 15-12-2026, 20 + 6 × minuto)
     xpCurve: 0.1,             // experiencia que sueltan: × (1 + xpCurve × minuto) (×2 al minuto 10, ×3,5 al 25)
     // vida: × (1 + hpCurve[0] × minuto + hpCurve[1] × minuto²) (×2,2 al minuto 5, ×3,9 al 10, ×8,6 al 20, ×11,6 al 25,
@@ -893,9 +907,10 @@
       // jefe final
       // (riftT: lo que falta para la siguiente grieta; la cuenta empieza a los 2 s de respiro del principio, ver updateTime)
       this.spawnAcc = 0; this.mark = 0; this.riftT = riftGap() - 2;
-      this.waveMark = 0; this.surgeT = 0; this.mapBossMark = 0; // oleadas (WAVES) y jefes del mapa (MAP_BOSS) ya salidos
+      this.waveMark = 0; this.mapBossMark = 0; // hordas (WAVES) y jefes del mapa (MAP_BOSS) ya salidos
       this.mapBossN = 0; // (los jefes del mapa que han salido: cada uno, más fuerte, MAP_BOSS.vida y .dano)
-      this.waveDirs = []; this.waveWarnT = 0; // por dónde viene la última horda (WAVES; su flecha en el borde, drawWaveWarn)
+      this.horda = null; this.hordaSig = null; // la horda que está llegando y la siguiente, ya elegida (WAVES, hordaPlan)
+      this.hordaTipos = []; // (los tipos de la última, para que la siguiente sea de otros)
       // el primer jefe del mapa ya elegido, para que su hoja se vaya descargando (28-11-2026: antes se pedían al empezar
       // las de todos los jefes; con 20, unos 70 MB)
       this.nextMapBoss = this.pickMapBoss();
@@ -1837,13 +1852,16 @@
         this.riftT -= dt;
         if (this.riftT <= 0) { this.riftT = riftGap(); if (!this.portal && this.rifts().length) this.openRift(); }
       }
-      // oleadas cada 2 minutos y jefes del mapa cada 3, hasta el minuto 30 (si una marca pasó dentro de una grieta, sale
-      // al volver)
-      this.surgeT = Math.max(0, this.surgeT - dt); this.waveWarnT = Math.max(0, this.waveWarnT - dt);
-      // (y en la búsqueda de las bolas de dragón, tampoco: ni oleadas ni jefes del mapa; sus jefes, los de js/bolas.js)
+      // hordas cada 2 minutos y jefes del mapa cada 3, hasta el minuto 30 (si una marca pasó dentro de una grieta, sale
+      // al volver). La horda se elige WAVES.prep s antes (hordaPlan: sus personajes se van preparando) y llega en su
+      // minuto (startWave); después, hordaTick la va trayendo
+      // (y en la búsqueda de las bolas de dragón, tampoco: ni hordas ni jefes del mapa; sus jefes, los de js/bolas.js)
       if (t < FINAL_T) {
-        const wv = Math.floor(t / WAVES.every); if (wv > this.waveMark && this.foeTypes().length) { this.waveMark = wv; this.startWave(wv); } // (si los enemigos aún se preparan, en cuanto estén)
+        const wv = Math.floor(t / WAVES.every);
+        if (!this.hordaSig && (wv + 1) * WAVES.every - t <= WAVES.prep && (wv + 1) * WAVES.every < FINAL_T) this.hordaPlan(wv + 1);
+        if (wv > this.waveMark && this.foeTypes().length) { this.waveMark = wv; this.startWave(wv); } // (si los enemigos aún se preparan, en cuanto estén)
       }
+      if (this.horda) this.hordaTick(dt);
       if (t < FINAL_T) {
         const mb = Math.floor(t / MAP_BOSS.every); if (mb > this.mapBossMark) { this.mapBossMark = mb; if (!this.boss) this.callMapBoss(); }
       }
@@ -1872,64 +1890,102 @@
       if (got && this.cfg.ui.keyFlash) for (const k in SS.DESAFIO.premio) this.cfg.ui.keyFlash(k, SS.DESAFIO.premio[k]);
       this.addFx({ type: 'ring', x: this.P.x, y: this.P.y - 14, r0: 6, r1: 60, c: '#ffc531', life: 0.7 });
     }
-    // Oleada k (WAVES; 1 al minuto 2, 2 al 4…): una de cada WAVES.big, la grande (el anillo); las demás, una horda en fila
+    // ================= HORDAS (WAVES; 16-12-2026) =================
+    // Elige la horda k (la del minuto 2k) WAVES.prep s antes de que llegue: sus tipos (uno, o dos con probabilidad
+    // WAVES.dos; la grande, siempre dos; si se puede, distintos de los de la anterior) y, de cada tipo, hasta WAVES.chars
+    // personajes que lo tienen como primero o como segundo, de los que pueden salir en ese minuto (FOE.from; los de rareza
+    // baja, más a menudo, como en addFoe). Los que no están ya en el grupo de enemigos entran en él marcados como de la
+    // horda (f.horda): se preparan como los demás, pero no salen como enemigos normales (foeTypes) ni cuentan para el
+    // relevo; al acabar la horda se retiran (hordaFin). Un tipo solo vale si tiene al menos 2 personajes así
+    hordaPlan(k) {
+      if (!this.foes || !this.foePool) return null;
+      const big = k % WAVES.big === 0, min = (k * WAVES.every) / 60;
+      const T = SS.TIPO_ORDER || Object.keys(SS.TIPOS || {}), rar = (id) => SS.CHARS[id].rarity || 0;
+      const de = (t, todos) => this.foePool.filter((id) => (SS.CHARS[id].tipos || []).includes(t) && (todos || FOE.from[rar(id)] <= min) && !((this.foeSkip || {})[id] > this.time));
+      let ok = T.filter((t) => de(t).length >= 2), todos = false;
+      if (!ok.length) { ok = T.filter((t) => de(t, true).length); todos = true; } // (con muy pocos personajes: los que haya)
+      if (!ok.length) return null;
+      const nT = Math.min(ok.length, big || Math.random() < WAVES.dos ? 2 : 1), tipos = [];
+      const nuevos = ok.filter((t) => !this.hordaTipos.includes(t)), bolsa = nuevos.length >= nT ? nuevos : ok;
+      while (tipos.length < nT) { const t = bolsa[Math.floor(Math.random() * bolsa.length)]; if (!tipos.includes(t)) tipos.push(t); }
+      const ids = [], w = (id) => FOE.weight[rar(id)] * (1 + min * FOE.bias[rar(id)]);
+      for (const t of tipos) {
+        const L = de(t, todos).filter((id) => !ids.includes(id));
+        for (let i = 0; i < WAVES.chars && L.length; i++) { const id = pickW(L, w); ids.push(id); L.splice(L.indexOf(id), 1); }
+      }
+      for (const id of ids) {
+        const f = this.foes.get(id);
+        if (f && f.retired) { f.retired = false; f.horda = true; } // (uno del grupo que se estaba retirando: vuelve, para la horda)
+        if (f) continue; // (ya está en el grupo: sirve tal cual)
+        this.foes.set(id, { id, job: SS.Anim.prepare(id, FOE_ANIMS, this.rs * FOE.scale, this.foeOutline(this.rs)), jobRs: this.rs, drawRs: 0, retired: false, horda: true });
+      }
+      return (this.hordaSig = { k, big, tipos, ids });
+    }
+    // Llega la horda k (WAVES): la elegida antes (hordaPlan) o, si no hubo tiempo (p. ej. dentro de una grieta), una
+    // ahora. Por dónde viene (form): «frente», un lado al azar; «pinza», dos opuestos; la grande, «cerco», por todos.
+    // Su aviso, con su tipo o sus dos tipos (del color del primero). Los enemigos los va trayendo hordaTick
     startWave(k) {
-      if (k % WAVES.big) { this.startHorde(k % WAVES.big === 1 ? 'frente' : 'pinza'); return; }
-      const n = k / WAVES.big;
-      // la grande: aviso, un anillo de enemigos alrededor del personaje (justo fuera de la pantalla, repartidos por igual;
-      // de los tipos que hay ahora) y un rato con más enemigos (surgeT)
-      const ids = this.foeTypes(); if (!ids.length) return;
-      const P = this.P, N = WAVES.ring[0] + WAVES.ring[1] * n, D = Math.hypot(this.vw, this.vh) / 2 + 14, a0 = Math.random() * TAU;
-      for (let i = 0; i < N; i++) {
-        const a = a0 + (i / N) * TAU; let x = P.x + Math.cos(a) * D, y = P.y + Math.sin(a) * D * 0.85;
-        if (this.world.blocked(x, y, 7)) { x = P.x + Math.cos(a) * (D + 30); y = P.y + Math.sin(a) * (D + 30) * 0.85; }
-        if (!this.world.blocked(x, y, 7)) this.spawnFoe(ids[Math.floor(Math.random() * ids.length)], x, y);
-      }
-      this.surgeT = WAVES.surge;
-      this.banner('¡Oleada de enemigos!', '#ff6a4a', 2.2, true);
+      if (this.horda) this.hordaFin(); // (la anterior, si aún no había acabado de llegar)
+      const H = this.hordaSig && this.hordaSig.k === k ? this.hordaSig : this.hordaPlan(k);
+      this.hordaSig = null;
+      if (!H) return;
+      const min = this.escMin(), form = H.big ? 'cerco' : k % WAVES.big === 1 ? 'frente' : 'pinza';
+      const SIDES = [[-1, 0], [1, 0], [0, -1], [0, 1]], s0 = Math.floor(Math.random() * 4); // izquierda, derecha, arriba, abajo
+      const dirs = form === 'cerco' ? SIDES : form === 'pinza' ? [SIDES[s0 & 2], SIDES[(s0 & 2) + 1]] : [SIDES[s0]];
+      const N = Math.round((WAVES.n[0] + WAVES.n[1] * min) * (H.big ? WAVES.bigK : 1) * (this.regla.spawn || 1));
+      this.horda = Object.assign({}, H, { form, dirs, N, left: N, acc: WAVES.grupo[1], t: 0 });
+      this.hordaTipos = H.tipos.slice();
+      const nom = H.tipos.map((t) => (SS.TIPOS[t] || {}).name || t), col = (SS.TIPOS[H.tipos[0]] || {}).dot || '#ff6a4a';
+      const txt = H.big ? '¡Gran horda de tipo {} y {}!' : nom.length > 1 ? '¡Horda de tipo {} y {}!' : '¡Horda de tipo {}!';
+      this.banner(txt.replace('{}', nom[0]).replace('{}', nom[1] || nom[0]), col, 2.6, true);
       SS.Audio && SS.Audio.sfx('warn');
     }
-    // Horda (WAVES; 11-12-2026): horde[0] + horde[1] × minuto enemigos en fila justo fuera de un borde de la pantalla
-    // (forma 'frente': todos por un lado al azar; 'pinza': la mitad por cada uno de dos lados opuestos), de los tipos que
-    // hay ahora, que van a por el personaje como todos. La fila cubre ese borde de punta a punta (en 2 o 3 filas si no
-    // caben a 20 px uno de otro). Donde hay un obstáculo, un poco más lejos; y si un lado se sale del mapa (los mundos
-    // cerrados), los que no caben salen por fuera de la pantalla como los demás (spawnPoint)
-    startHorde(form) {
-      const ids = this.foeTypes(); if (!ids.length) return;
-      const P = this.P, min = this.escMin(), N = Math.round(WAVES.horde[0] + WAVES.horde[1] * min);
-      const SIDES = [[-1, 0], [1, 0], [0, -1], [0, 1]]; // izquierda, derecha, arriba, abajo
-      const s0 = Math.floor(Math.random() * 4), dirs = form === 'pinza' ? [SIDES[s0 & 2], SIDES[(s0 & 2) + 1]] : [SIDES[s0]];
-      let left = 0;
-      dirs.forEach(([dx, dy], j) => {
-        const cnt = Math.floor(N / dirs.length) + (j < N % dirs.length ? 1 : 0);
-        const along = dx ? this.vh : this.vw, out = (dx ? this.vw : this.vh) / 2 + 16; // largo del borde · distancia hasta fuera
-        const rows = clamp(Math.ceil((cnt * 20) / (along * 1.1)), 1, 3), per = Math.ceil(cnt / rows);
-        for (let i = 0; i < cnt; i++) {
-          const r = Math.floor(i / per), c = i % per, u = ((c + 0.5) / per - 0.5) * along * 1.1 + rand(-4, 4);
-          let ok = false;
-          for (let k = 0; k < 3 && !ok; k++) {
-            const o = out + r * 22 + k * 24 + rand(-3, 3), x = P.x + dx * o + (dx ? 0 : u), y = P.y + dy * o + (dy ? 0 : u);
-            if (!this.world.blocked(x, y, 7)) { this.spawnFoe(ids[Math.floor(Math.random() * ids.length)], x, y); ok = true; }
-          }
-          if (!ok) left++;
+    // La horda que está llegando: cada segundo salen N / WAVES.dur enemigos de media, en grupos de WAVES.grupo, de sus
+    // personajes ya preparados (si aún no hay ninguno, espera; a los 8 s, si sigue sin haber, salen de los del grupo
+    // normal que tengan alguno de sus tipos y, si tampoco, de cualquiera). No salen más si ya hay WAVES.vivos de la horda
+    // o WAVES.tope enemigos en total: esperan a que caigan algunos. Acaba al salir todos (o a las 3 duraciones)
+    hordaTick(dt) {
+      const H = this.horda; H.t += dt;
+      if (H.left <= 0 || H.t > WAVES.dur * 3) { this.hordaFin(); return; }
+      let ids = H.ids.filter((id) => { const f = this.foes.get(id); return f && f.drawRs; });
+      if (!ids.length && H.t > 8) { const nor = this.foeTypes(); ids = nor.filter((id) => (SS.CHARS[id].tipos || []).some((t) => H.tipos.includes(t))); if (!ids.length) ids = nor; }
+      if (!ids.length) return;
+      H.acc += (H.N / WAVES.dur) * dt;
+      let mios = 0, todos = 0; for (const e of this.enemies) if (!e.dead) { todos++; if (e.horda === H.k) mios++; } // (los de esta horda)
+      let guard = 0;
+      while (H.left > 0 && guard++ < 4) {
+        const g = Math.min(H.left, Math.round(rand(WAVES.grupo[0], WAVES.grupo[1])));
+        if (H.acc < g && H.left > g) break;
+        if (mios >= WAVES.vivos || todos >= WAVES.tope) { H.acc = Math.min(H.acc, WAVES.grupo[1]); break; }
+        const p = this.hordaPunto(H); if (!p) break;
+        const id = ids[Math.floor(Math.random() * ids.length)];
+        for (let i = 0; i < g; i++) {
+          let x = p[0] + rand(-16, 16), y = p[1] + rand(-16, 16);
+          if (this.world.blocked(x, y, 7)) { x = p[0]; y = p[1]; }
+          const e = this.spawnFoe(i && Math.random() < 0.35 ? ids[Math.floor(Math.random() * ids.length)] : id, x, y);
+          if (e) { e.horda = H.k; mios++; todos++; } // (e.horda: de qué horda es)
         }
-      });
-      for (let i = 0; i < left; i++) { const [x, y] = this.spawnPoint(); this.spawnFoe(ids[Math.floor(Math.random() * ids.length)], x, y); }
-      this.waveDirs = dirs; this.waveWarnT = WAVES.warn;
-      const SIDE_TXT = ['¡Oleada por la izquierda!', '¡Oleada por la derecha!', '¡Oleada por arriba!', '¡Oleada por abajo!'];
-      this.banner(form === 'pinza' ? '¡Oleada por los dos lados!' : SIDE_TXT[s0], '#ff6a4a', 2.2, true);
-      SS.Audio && SS.Audio.sfx('warn');
-    }
-    // Las flechas rojas parpadeantes en el borde de la pantalla por el que viene la última horda (WAVES.warn s; con un
-    // «!»): una en medio de un lado; arriba y abajo, dos, a los lados del reloj y de la barra de técnicas (en medio las
-    // taparían)
-    drawWaveWarn(ctx, cx, cy) {
-      if (this.waveWarnT <= 0 || this.inRift || Math.floor(this.realTime * 5) % 2) return;
-      const P = this.P, X = this.vw * 0.2;
-      for (const [dx, dy] of this.waveDirs) {
-        if (dx) this.drawArrow(ctx, P.x + dx * 4000, P.y - 12, '#ff6a4a', cx, cy, '!');
-        else for (const k of [-1, 1]) this.drawArrow(ctx, P.x + k * X, P.y + dy * 4000, '#ff6a4a', cx, cy, '!');
+        H.acc -= g; H.left -= g;
       }
+    }
+    // Dónde sale el siguiente grupo de la horda H: lejos, de WAVES.out[0] a out[1] px más allá del borde de la pantalla,
+    // por uno de sus lados (H.dirs), en cualquier punto a lo largo de ese borde (un poco más allá de sus esquinas). Si
+    // ahí hay un obstáculo, prueba en otro punto; si no hay ninguno libre, más lejos por cualquier lado (spawnPoint)
+    hordaPunto(H) {
+      const P = this.P;
+      for (let i = 0; i < 6; i++) {
+        const [dx, dy] = H.dirs[Math.floor(Math.random() * H.dirs.length)];
+        const along = (dx ? this.vh : this.vw) * 0.6, o = (dx ? this.vw : this.vh) / 2 + rand(WAVES.out[0], WAVES.out[1]), u = rand(-along, along);
+        const x = P.x + dx * o + (dx ? 0 : u), y = P.y + dy * o + (dy ? 0 : u);
+        if (!this.world.blocked(x, y, 7) && !(this.world.outside && this.world.outside(x, y, 10))) return [x, y];
+      }
+      return this.spawnPoint(Math.hypot(this.vw, this.vh) / 2 + WAVES.out[0]);
+    }
+    // Acaba la horda: sus personajes que solo estaban por ella se retiran (dejan de salir; sus fotogramas se sueltan
+    // cuando ya no queda ninguno vivo, en updateFoes)
+    hordaFin() {
+      this.horda = null;
+      if (this.foes) for (const f of this.foes.values()) if (f.horda && !(this.hordaSig && this.hordaSig.ids.includes(f.id))) f.retired = true;
     }
     // Jefe del mapa (MAP_BOSS): uno al azar de los que tienen hoja, con su aviso; aparece 1,6 s después cerca del personaje.
     // Se elige con antelación (nextMapBoss: al empezar y al salir el anterior) para que su hoja ya esté descargada
@@ -2038,8 +2094,8 @@
       const O = FOE.outline, k = '_ol' + rs;
       return this[k] || (this[k] = { c: O.c, w: Math.max(1, Math.round(rs * O.w)), a: O.a });
     }
-    // Tipos que pueden salir ahora (preparados y no retirados)
-    foeTypes() { const out = []; if (this.foes) for (const f of this.foes.values()) if (!f.retired && f.drawRs) out.push(f.id); return out; }
+    // Tipos que pueden salir ahora (preparados y no retirados; los de una horda, solo con ella: hordaTick)
+    foeTypes() { const out = []; if (this.foes) for (const f of this.foes.values()) if (!f.retired && !f.horda && f.drawRs) out.push(f.id); return out; }
     // Resolución con la que dibujar a un enemigo de ese tipo: a la que tiene preparados sus fotogramas
     foeRsOf(id) { const f = this.foes && this.foes.get(id); return (f && f.drawRs) || this.rs; }
     updateFoes(dt) {
@@ -2060,7 +2116,7 @@
       const live = [];
       for (const f of this.foes.values()) {
         if (f.job.state === 'ready') f.drawRs = f.jobRs;
-        if (!f.retired && f.drawRs) live.push(f);
+        if (!f.retired && !f.horda && f.drawRs) live.push(f); // (los de una horda no cuentan: hordaFin los retira)
       }
       for (let i = 0; i < live.length - FOE.roster; i++) live[i].retired = true;
       // y se sueltan sus fotogramas cuando ya no queda ninguno de ellos (una vez por segundo)
@@ -2075,11 +2131,11 @@
     spawnTick(dt) {
       const ids = this.foeTypes(); if (!ids.length) return; // aún preparándose
       const min = this.escMin(); // (hasta el 30-11-2026, con el modo fácil de los ajustes, × 0,75: se quitó)
-      const surge = this.surgeT > 0; // (justo después de una oleada: más enemigos, ver WAVES)
+      const hor = this.horda ? WAVES.normal : 1; // (mientras llega una horda, menos de los normales: WAVES)
       // (la regla Horda del Desafío semanal: más enemigos, y caben más a la vez)
       const horda = this.regla.spawn || 1;
-      this.spawnAcc += (FOE.rate[0] + FOE.rate[1] * min + (FOE.rate[2] || 0) * min * min) * (this.boss ? 0.4 : 1) * (surge ? WAVES.rate : 1) * horda * dt;
-      const cap = Math.min(FOE.cap[2], FOE.cap[0] + FOE.cap[1] * min) * (surge ? WAVES.cap : 1) * horda;
+      this.spawnAcc += this.foeRate(min) * (this.boss ? 0.4 : 1) * hor * horda * dt;
+      const cap = Math.min(FOE.cap[2], FOE.cap[0] + FOE.cap[1] * min) * horda;
       let alive = 0; for (const e of this.enemies) if (!e.dead) alive++;
       let guard = 0;
       while (this.spawnAcc >= 1 && guard++ < 6) {
@@ -2106,6 +2162,8 @@
       return J.cat;
     }
     foeHpMul(min) { return 1 + FOE.hpCurve[0] * min + FOE.hpCurve[1] * min * min; }
+    // enemigos normales por segundo en el minuto min (FOE.rate, y al principio, además, FOE.rateIni)
+    foeRate(min) { const I = FOE.rateIni || [0, 1]; return FOE.rate[0] + FOE.rate[1] * min + (FOE.rate[2] || 0) * min * min + I[0] * Math.max(0, 1 - min / I[1]); }
     foeDmgMul(min) { return 1 + FOE.dmgCurve[0] * min + FOE.dmgCurve[1] * min * min; }
     // y la de daño de los jefes del mapa y de las grietas (BOSS_DMG_CURVE; desde el 15-12-2026, ver BOSS_CURVE)
     bossDmgMul(min) { return 1 + BOSS_DMG_CURVE[0] * min + BOSS_DMG_CURVE[1] * min * min; }
@@ -2411,7 +2469,8 @@
         }
         // (saltando hacia ti, un enemigo de salto: lo lleva leapTick, por el aire, sin chocar ni apartarse)
         if (e.leap) { this.leapTick(e, dt); continue; }
-        if (d > far && !e.boss) { const [nx, ny] = this.spawnPoint(); e.x = nx; e.y = ny; continue; }
+        // (muy lejos, vuelve a salir por fuera de la pantalla; los de una horda, que salen más lejos, a más distancia aún)
+        if (d > (e.horda ? far + WAVES.out[1] + 60 : far) && !e.boss) { const [nx, ny] = this.spawnPoint(); e.x = nx; e.y = ny; e.horda = false; continue; }
         const sp = e.spd * this.world.slowAt(e.x, e.y);
         // Si choca con un muro, lo rodea hacia el lado más prometedor (e.side, ver wallSide), pegado a él: a lo largo del
         // muro (su tangente, según hacia dónde le aparta: e.wnx, e.wny) y un poco hacia él, hasta que tiene vía libre hacia
@@ -3184,7 +3243,7 @@
       // en la batalla final solo está él (09-12-2026, a petición): los enemigos que quedaban, el jefe del mapa y el que
       // iba a salir se desvanecen en humo (sin botín), y sus proyectiles desaparecen
       for (const f of this.enemies) if (!f.dead && this.onScreen(f, -40)) this.addFx({ type: 'smoke', x: f.x, y: f.y - 14, life: 0.5, size: 1 });
-      this.enemies = []; this.eproj = []; this.surgeT = 0;
+      this.enemies = []; this.eproj = []; if (this.horda) this.hordaFin();
       this.tele = this.tele.filter((q) => q.type !== 'spawnBoss');
       if (this.boss) { this.addFx({ type: 'smoke', x: this.boss.x, y: this.boss.y - 30, life: 0.6, size: 1.6 }); this.freeBoss(this.boss); this.boss = null; this.cfg.ui.bossBar(null); }
       // aparece al norte del personaje, a CINE.dist (dentro de la arena), mirando hacia la cámara (abajo); hasta que se
@@ -4487,7 +4546,6 @@
       // (y las habilidades especiales, con la del color de cada una: SPECIAL_DROP)
       for (const p of this.picks) if (p.type === 'special' && !p.mag) this.drawArrow(ctx, p.x, p.y, (SS.SPECIALS[p.id] || {}).color || '#ffd84a', cx, cy, null, true);
       if (this.finalBoss && !this.inRift && !this.cine && P.hp > 0) this.drawArrow(ctx, this.finalBoss.x, this.finalBoss.y - 60, '#ff3a4a', cx, cy, '!'); // por dónde viene
-      this.drawWaveWarn(ctx, cx, cy); // (por dónde viene la última horda: WAVES)
       if (this.bq && !this.reunion) this.bqDrawGuia(ctx, cx, cy); // (las flechas de la búsqueda de las bolas de dragón)
       // viñeta de vida baja / destello
       ctx.setTransform(rs, 0, 0, rs, 0, 0);
