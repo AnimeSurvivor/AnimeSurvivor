@@ -29,7 +29,7 @@ const SIZES = {
   l: { k: 8, cut: [5, 3, 2, 1, 1] },
 };
 
-function build(name, { k, cut }, sunk, rim, lit) {
+function build(name, { k, cut }, sunk, rim, lit, M = 400) {
   const W = 2 * k + T, H = 2 * k + T; // una caja de muestra: las esquinas y un trozo de lado
   const inside = (x, y) => {
     if (x < 0 || y < 0 || x >= W || y >= H) return false;
@@ -107,7 +107,7 @@ function build(name, { k, cut }, sunk, rim, lit) {
     if (!sunk && outline(x, y)) continue;
     holes.push([x, y]);
   }
-  const M = 400; // lo que se deja ver alrededor (sombras y lo que sobresale)
+  // M: lo que se deja ver alrededor (sombras y lo que sobresale): 400 px; en el móvil, 64 (ver MÓVIL, abajo)
   const px = (n) => `${n * U}px`;
   const fromR = (n) => n ? `calc(100% - ${n * U}px)` : '100%';
   let sh = `shape(evenodd from -${M}px -${M}px, line to calc(100% + ${M}px) -${M}px, line to calc(100% + ${M}px) calc(100% + ${M}px), line to -${M}px calc(100% + ${M}px), close`;
@@ -144,6 +144,16 @@ for (const n of ['s', 'm', 'l']) RAR.forEach((c, i) => { out += `  --pg-bi-${n}-
 for (const n of ['xs', 's', 'm']) out += `  --pg-bi-${n}-lit: ${build(n, SIZES[n], false, null, true).bi};\n`;
 RAR.forEach((c, i) => { out += `  --pg-bi-m-r${i}-lit: ${build('m', SIZES.m, false, c, true).bi};\n`; });
 out += '}\n';
+// MÓVIL (16-12-2026, Sergio: en su móvil Android, en horizontal, se dejaban de ver iconos, píldoras, la placa del nombre y
+// el dock, a ratos). Lo que la tarjeta gráfica pinta aparte (lo que desenfoca lo de detrás, lo que se anima…) lleva su
+// recorte en una máscara del tamaño del recorte entero: con 400 px de margen por cada lado, cada píldora de 36 px
+// era una máscara de 836 × 836 px (a la densidad del móvil, ~2.350 × 2.350 píxeles de verdad, 22 MB), y entre todas
+// pasaban de 500 MB: el móvil se quedaba sin memoria de gráficos y dejaba de pintar trozos. En móviles y tabletas (y
+// en ventanas de móvil), 64 px de margen: las sombras caben igual y las máscaras ocupan 50 veces menos
+out += '@media (hover: none) and (pointer: coarse), (max-width: 720px), (max-height: 500px) {\n  :root {\n';
+for (const [n, s] of Object.entries(SIZES)) out += `    --pg-cut-${n}: ${build(n, s, false, null, false, 64).sh};\n`;
+for (const n of ['s', 'm']) out += `    --pg-cut-sunk-${n}: ${build(n, SIZES[n], true, null, false, 64).sh};\n`;
+out += '  }\n}\n';
 
 const file = path.join(__dirname, '..', 'css', 'pixelglass.css');
 const css = fs.readFileSync(file, 'utf8');
