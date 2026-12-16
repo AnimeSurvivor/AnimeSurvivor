@@ -4053,9 +4053,10 @@ todo el 02-12-2026). El empujón de la onda de los jefes, que usaba lo mismo, si
 >   todos) y matas de hierba de cada mapa (se pisan; el Palacio Negro no tiene). Las técnicas rompen las rocas y la
 >   hierba, que a veces sueltan un objeto (`PROP_BREAK` en `js/game.js`).
 > - **Charcos**: agua (frena) en Konoha, Wano, Namek y Shibuya; lava (quema) en el Palacio Negro; lava y agua en el
->   Continente Oscuro. **Baldosas de curación**: en los seis mapas de la partida; encima, cada segundo se recupera un 4 %
->   de la vida máxima (`ZONES.heal` en `js/game.js`); brillan con un halo verde que late y chispas que suben
->   (`drawHealGlow`).
+>   Continente Oscuro. **Baldosas de curación**: en los seis mapas de la partida; encima, cada segundo se recupera
+>   **+5 de vida**, siempre lo mismo (`ZONES.heal` en `js/game.js`; desde el 16-12-2026, Sergio: «los recuadros que hay
+>   en el suelo que suben la vida solo subirán un +5»; antes, un 4 % de la vida máxima, que con mucha vida eran +10 o
+>   +20); brillan con un halo verde que late y chispas que suben (`drawHealGlow`).
 > - **Luz del personaje**: en los mapas oscuros (`dark` en `MAPS`: el Palacio Negro y la Grieta Dimensional) el
 >   personaje ilumina su alrededor con una luz cálida y lo lejano queda en penumbra (`drawPlayerLight` y `LIGHT` en
 >   `js/game.js`).

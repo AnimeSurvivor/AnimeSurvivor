@@ -193,13 +193,15 @@
   // la electricidad acelera al personaje mientras la pisa (spd); la lava le quema: mientras la pisa y burn.dur s
   // después, cada burn.every s pierde burn.pct de su vida máxima (al menos burn.min), sin que le valga la armadura
   // Baldosas de curación (09-12-2026, js/terrain.js): mientras el personaje está encima, cada heal.every s recupera
-  // heal.pct de su vida máxima (al menos heal.min)
+  // heal.v de vida, siempre lo mismo (desde el 16-12-2026, Sergio: «los recuadros que hay en el suelo que suben la vida
+  // solo subirán un +5»; antes, un 4 % de su vida máxima, al menos 2: con mucha vida, +10 o +20 cada segundo). Lo que
+  // sume a las curaciones su habilidad pasiva se suma también aquí (heal)
   // Luz del personaje en los mapas oscuros (drawPlayerLight): radio en px del juego, cuánto aclara su centro (glow),
   // cuánto se oscurece lo lejano (dark) y en cuántos s aparece o se va (fade)
   const LIGHT = { r: 150, glow: 0.35, dark: 0.45, fade: 0.8 };
   // (la de la regla Noche cerrada del Desafío semanal, 10-12-2026: la misma luz, con lo lejano mucho más oscuro)
   const NIGHT = Object.assign({}, LIGHT, { r: 140, dark: 0.82 });
-  const ZONES = { spd: 1.4, burn: { dur: 3, every: 0.5, pct: 0.03, min: 2 }, heal: { every: 1, pct: 0.04, min: 2 } };
+  const ZONES = { spd: 1.4, burn: { dur: 3, every: 0.5, pct: 0.03, min: 2 }, heal: { every: 1, v: 5 } };
   // Elementos pequeños y medianos del mapa (js/terrain.js, def.brk; 02-12-2026; los medianos, desde esa noche): las
   // técnicas los rompen de un golpe y, al romperse, con probabilidad chance sueltan un objeto (drops: sus pesos). Se
   // tienen en cuenta los que hay a menos de near px del personaje (se miran cada scan s); los del borde de la arena del
@@ -1657,7 +1659,7 @@
       else { const sp = S.spd * this.world.slowAt(P.x, P.y) * (zone === 'elec' ? ZONES.spd : 1); this.world.move(P, mx * sp * dt, my * sp * dt); }
       if (zone === 'lava' && P.hp > 0) { if (!(P.burnT > 0)) P.burnTick = 0; P.burnT = ZONES.burn.dur * (1 - Math.min(0.9, this.pasSum('debuffIn'))); } // (menos con Sello Mágico, la pasiva de Nero)
       if (P.burnT > 0) { P.burnT -= dt; P.burnTick -= dt; if (P.burnTick <= 0) { P.burnTick += ZONES.burn.every; this.burnPlayer(); } }
-      if (zone === 'heal' && P.hp > 0) { P.healTick = (P.healTick || 0) - dt; if (P.healTick <= 0) { P.healTick = ZONES.heal.every; this.heal(Math.max(ZONES.heal.min, P.hpMax * ZONES.heal.pct)); } }
+      if (zone === 'heal' && P.hp > 0) { P.healTick = (P.healTick || 0) - dt; if (P.healTick <= 0) { P.healTick = ZONES.heal.every; this.heal(ZONES.heal.v); } }
       else P.healTick = 0;
       this.pushFromChests(P);
       // hacia dónde mira (ver facingLocked): tras lanzar una técnica, hacia donde la lanzó; si no, hacia donde se mueve
