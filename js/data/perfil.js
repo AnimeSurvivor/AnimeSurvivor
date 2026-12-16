@@ -75,7 +75,7 @@
     { id: 'noche', name: 'Noche estrellada' },
     { id: 'bosque', name: 'Bosque' },
     { id: 'grieta', name: 'Grieta dimensional', ok: (x) => (x.st.riftsEntered || 0) >= 1, how: 'Entra en una grieta dimensional' },
-    { id: 'shenron', name: 'Cielo de Shenron', ok: (x) => (x.st.cleared || 0) >= 1, how: 'Aguanta 30 minutos en una partida' },
+    { id: 'shenron', name: 'Cielo de Shenlong', ok: (x) => (x.st.cleared || 0) >= 1, how: 'Aguanta 30 minutos en una partida' },
     { id: 'pesadilla', name: 'Pesadilla', ok: (x) => x.pes10, how: 'Aguanta 10 minutos en Pesadilla' },
     { id: 'maestro', name: 'Aura de maestro', ok: (x) => x.mae.aura.length > 0, how: 'Consigue el Aura de maestro de un personaje (100.000 puntos)' },
   ];
@@ -85,7 +85,7 @@
     const out = [{ id: 'aspirante', name: 'Aspirante', g: 'base' }, { id: 'superviviente-novato', name: 'Superviviente novato', g: 'base' }];
     for (const a of SS.ACHIEVEMENTS) out.push({ id: 'logro:' + a.id, name: a.name, g: 'logro', ok: (c) => c.ach(a.id), how: a.desc });
     out.push(
-      { id: 'elegido', name: 'Elegido por Shenron', g: 'hazana', ok: (c) => c.bolas7, how: 'Reúne las 7 bolas de dragón en una partida' },
+      { id: 'elegido', name: 'Elegido por Shenlong', g: 'hazana', ok: (c) => c.bolas7, how: 'Reúne las 7 bolas de dragón en una partida' },
       { id: 'pesadilla', name: 'Pesadilla viviente', g: 'hazana', ok: (c) => c.pesWin, how: 'Aguanta 30 minutos en Pesadilla' },
       { id: 'retador', name: 'Retador semanal', g: 'hazana', ok: (c) => c.desafio, how: 'Aguanta 10 minutos en el Desafío semanal' },
       { id: 'cazagrietas', name: 'Cazagrietas', g: 'hazana', ok: (c) => (c.st.riftWins || 0) >= 1, how: 'Derrota a un jefe de grieta' },
