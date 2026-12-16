@@ -362,3 +362,15 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
     6px 0 0 color-mix(in srgb, var(--wc) 40%, transparent), -6px 0 0 color-mix(in srgb, var(--wc) 40%, transparent), 0 6px 0 color-mix(in srgb, var(--wc) 40%, transparent), 0 -6px 0 color-mix(in srgb, var(--wc) 40%, transparent);
   animation-name: pgCoTw; animation-timing-function: steps(1, end); }
 @keyframes pgCoTw { 0%, 100% { opacity: 0; transform: none; } 22% { opacity: .55; transform: none; } 38%, 56% { opacity: 1; transform: scale(2); } 72% { opacity: .55; transform: none; } }
+
+/* ---------- Prestigio (16-12-2026; ver css/glass.css → PRESTIGIO): el recuadro con el canto morado (el de la rareza épica),
+   las misiones y el cajón de la derecha hundidos, las barras con su marco hundido pequeño y el botón, encendido cuando se
+   puede prestigiar ---------- */
+#screen .panel.prest { border-image: var(--pg-bi-m-r2); }
+.pr-m, .pr-side, .pr-cf-warn { clip-path: var(--pg-cut-sunk-m); border-image: var(--pg-bi-sunk-m); }
+.pr-m.done { border-image: var(--pg-bi-m-r2); clip-path: var(--pg-cut-m); }
+.pr-bar { clip-path: var(--pg-cut-sunk-s); border-image: var(--pg-bi-sunk-s); }
+.pr-badge { clip-path: var(--pg-cut-xs); border-image: var(--pg-bi-xs); box-shadow: none; }
+.pr-go.on, .pr-yes { border-image: var(--pg-bi-s-lit); }
+.res-prest.new { border-image: var(--pg-bi-m-r2); }
+.pr-face { clip-path: var(--pg-cut-xs); }

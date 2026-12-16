@@ -371,6 +371,44 @@ Desde el 10-12-2026 (a petición del usuario, con capturas de otro juego como ej
   puntos ganados.
 - Iconos en `js/sprites/icons.js`: `i_maestria`, `m_foto`, `m_titulo`, `m_marco` y `m_aura`.
 
+## Prestigio: Voluntad legendaria
+
+Desde el 16-12-2026 (a petición del usuario, con su propuesta escrita y dos capturas del Entrenamiento de otro juego de
+supervivientes: «añade esto tal y como lo ves, cámbialo un poco, pero déjalo todo tal y como lo tengo puesto») hay
+**Prestigio**, una progresión de toda la cuenta de hasta **50 prestigios** (la propuesta decía 100, con +0,2 % cada
+uno; el mismo día el usuario lo cambió: «que se suba 0,4 y sea máximo 50 niveles de prestigio»).
+
+- **Qué da** (`js/data/prestigio.js`, `SS.PRESTIGIO`, `SS.prestBonus`): +0,4 % por prestigio, acumulado (+20 % con los
+  50), a las seis estadísticas de **todos** los personajes: vida máxima, velocidad, daño (Ataque y Ataque Mágico),
+  armadura y regeneración, multiplicando, y el crítico, +0,4 puntos (como Puntos Vitales, que también suma puntos). Lo
+  aplica `recalc` en `js/game.js`, encima de todo lo demás; no en el Desafío semanal (el personaje va prestado y sin
+  mejoras).
+- **Misiones** (`SS.PREST_MIS`), cuatro para cada prestigio: 1. Dominio absoluto, **todas las mejoras del Entrenamiento
+  de un personaje al máximo** (las 21, 78 niveles, unas 162.740 ShuriKoins; se mira en el momento, `Save.prestMejoras`:
+  el personaje que más niveles tiene, el escogido si empata); 2. Cazador de jefes, derrota jefes (del mapa y de las
+  grietas) con un personaje; 3. Exterminador, derrota enemigos con otro; 4. Superviviente, llega a un minuto de una
+  partida con un tercero. Los personajes de la 2, la 3 y la 4 salen al azar de los que tienes, distintos siempre que se
+  pueda (`SS.prestElige`), y cambian en cada prestigio (si se puede, por otros). Jefes y enemigos se acumulan entre
+  partidas; el minuto, en una sola. Las metas suben cada 5 prestigios (`SS.PREST_TRAMOS`: los diez tramos de la propuesta,
+  que eran de 10 en 10: de 3 a 12 jefes, de 1.000 a 5.500 enemigos y del minuto 6 al 15). Lo de cada partida se suma al acabarla
+  (`Save.prestRun` desde `Save.applyRun`), salvo en el Desafío semanal y en las partidas de prueba.
+- **Prestigiar** (`Save.prestigiar`, tras una ventana de confirmación, `prestConfirm`): el personaje de la misión 1
+  vuelve a tener su Entrenamiento a 0 (decisión del usuario del 16-12-2026: solo ese personaje; lo elegido en él, como el
+  Movimiento Inicial o los sellos, se recuerda para cuando lo vuelva a comprar), +1 prestigio y cuatro misiones nuevas.
+  Se conserva todo lo demás: personajes, ShuriKoins, reliquias, llaves, cosméticos, rangos, maestría y el Entrenamiento
+  de los demás. Todo se guarda de una vez.
+- **Guardado**: `d.prest = { n, at, m: { jefes: { id, n }, kills: { id, n }, min: { id, ok } } }` en `js/save.js`
+  (`Save.prest` pone las misiones la primera vez que hacen falta y las guarda ya). La bonificación sale de `n`: nada que
+  se pueda cobrar dos veces.
+- **Dónde**: arriba del todo del Entrenamiento (`prestHtml` en `js/ui.js`), como en la captura de referencia: a la
+  izquierda, el emblema (`pr_emb`, una estrella tallada de píxel, morada con su número; apagada sin ninguno, `pr_emb0`),
+  con halo y chispas moradas; en medio, las cuatro misiones con su icono (los del juego: `i_pasivas`, `i_kurama`,
+  `i_skull`, `i_clock`), la cara y el nombre del personaje, su barra y su contador; a la derecha, el siguiente prestigio
+  (`pr_next` / `pr_next_on`), las misiones hechas, la bonificación permanente y el botón («Prestigio bloqueado» hasta
+  tener las cuatro). Se adapta al ancho de la pantalla con `@container` (`.prest-c`). En los resultados de la partida,
+  las misiones que han avanzado (`resPrestHtml`). Estilos: «PRESTIGIO» en `css/glass.css` y en `css/pixelglass.css`.
+  Novedades: «¡Llega el Prestigio: Voluntad legendaria!». Traducciones: `tools/i18n/<idioma>.part204.json`.
+
 ## Ataque, Ataque Mágico y técnicas pasivas
 
 Desde el 11-12-2026 (el sistema que propuso el usuario, con sus tablas y su lista) el Daño de cada personaje se divide en
@@ -6027,6 +6065,8 @@ js/data/desafio.js     Desafío semanal: climas, reglas, premio y el desafío de
 js/data/dificultad.js  dificultades: Normal, Difícil y Pesadilla con sus multiplicadores (SS.DIFICULTADES, SS.difOf)
 js/data/maestria.js    Maestría: puntos por partida y recompensas de cada personaje (SS.MAESTRIA, SS.maePts,
                        SS.MAE_TIERS)
+js/data/prestigio.js   Prestigio, Voluntad legendaria: hasta 100, +0,2 % a todo cada uno, sus cuatro misiones y
+                       las metas cada 10 (SS.PRESTIGIO, SS.PREST_TRAMOS, SS.PREST_MIS, SS.prestBonus)
 js/logotext.js         letra del menú principal al estilo del logo (títulos dibujados en pixel art: SS.LogoText)
 js/input.js            controles: teclas de cada acción (cambiables en Ajustes → Controles) y mando (SS.Input)
 js/perf.js             contador de FPS y ping de arriba a la derecha (Ajustes → Gráficos: SS.Perf)
