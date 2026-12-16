@@ -1627,7 +1627,9 @@
   A.barrido = {
     name: 'Barrido horizontal', who: 'jugador', tag: 'Barrido', color: '#cfd6e6', gesture: true,
     desc: 'Una onda alargada que aparece delante del personaje y avanza en línea recta hacia el enemigo más cercano, dañando a todos los enemigos que atraviesa; con las mejoras, varias oleadas seguidas.',
-    base: { dmg: 14, cd: 2.6, n: 1, w: 120, thk: 26, len: 220, spd: 260, gap: 0.25 }, // (dmg 14 desde el 15-12-2026: ver README; antes, 20)
+    // (dmg 14 desde el 15-12-2026: ver README; antes, 20. cd 4,6 desde el 16-12-2026, Sergio: «los ataques de barrido en
+    // horizontal del jugador tendrán más cooldown, añádele 2 segundos»; antes, 2,6)
+    base: { dmg: 14, cd: 4.6, n: 1, w: 120, thk: 26, len: 220, spd: 260, gap: 0.25 },
     levels: [{}, { w: 0.25 }, { n: 1, cast: 0.1 }, { n: 1, len: 0.25 }, { dmg: 0.25 }],
     t: [
       'Lanza un barrido: una onda alargada que avanza en línea recta hacia el enemigo más cercano y daña a todos los enemigos que atraviesa.',

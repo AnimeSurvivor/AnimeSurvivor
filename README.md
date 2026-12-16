@@ -1566,6 +1566,15 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
         `SS.JEFES_GRIETA.especiales`) matan de un golpe si te pillan fuera de una cobertura (`hurtPlayer` mortal: sin
         armadura ni tipos; en la grieta, eso te expulsa, como siempre que caes). Los paran, como cualquier golpe, la
         invulnerabilidad de después de otro y las habilidades que bloquean. El aviso dice «¡Escóndete o caerás!».
+      - **Y después, el estallido final** (16-12-2026, Sergio: «los bosses, aparte de lanzar sus ataques cuando se vayan
+        al centro del mapa, lanzarán una especie de explosión y si no estás detrás de algún bloque de los que salen,
+        mueres también»): en cada cambio de fase, cuando acaba su especial, el jefe junta energía otra vez 1,3 s (una
+        esfera sobre él que late cada vez más deprisa; aviso «¡Va a estallar! ¡Detrás de un bloque o caerás!») y estalla
+        (`gjEstallido`, `SS.JEFES_GRIETA.estallido`): un destello de toda la zona en peligro y una onda gruesa y rápida
+        (620 px/s) que barre la arena. Solo pasa por donde ve el jefe, como los especiales: detrás de un pilar de
+        refugio, un árbol, una roca o un muro no pasa nada; al descubierto, mata (te expulsa de la grieta). La zona en
+        peligro, las sombras y el escudo sobre tu cabeza cuando estás a cubierto siguen a la vista hasta que estalla. El
+        cambio de fase dura así unos 2 s más.
     - **Shenlong**, el jefe final (16-12-2026, Sergio: «rediseña también los de Shenron, pero estos deben de ser
       EXCLUSIVOS suyos; que el ataque en el que usa las bolas de dragón las siga usando, pero con una mejor animación, y
       cámbiale el nombre por Shenlong»). Se llama **Shenlong** en todo lo que se ve (su id sigue siendo `shenron`). Sus
@@ -5659,7 +5668,8 @@ suena (`xp`, `coin`, `ramen`; y `ticket`, hasta que se quitaron los tickets el 0
     todos los que atraviesa, sin detenerse ni desviarse. No va pegada al personaje, no gira ni crece, no deja rastro y
     los edificios no la paran: al recorrer su distancia, desaparece. Golpea una franja de 120 px de anchura (`w`, de un
     extremo al otro; crece con el área de las pasivas) y 26 px de grosor (`thk`, de delante atrás; crece con la anchura).
-    14 de daño (`dmg`; desde el 15-12-2026, ver **Equilibrio del juego entero**; antes, 20) cada 2,6 s (`cd`).
+    14 de daño (`dmg`; desde el 15-12-2026, ver **Equilibrio del juego entero**; antes, 20) cada 4,6 s (`cd`; desde el 16-12-2026, a petición de Sergio: «tendrá más cooldown, añádele 2 segundos»;
+    antes, 2,6).
   - **Varias seguidas**: con más barridos (`n`), salen uno tras otro cada 0,25 s (`gap`), cada uno con su sonido y el
     gesto del personaje, y cada uno busca de nuevo al enemigo más cercano antes de salir (sin nadie, va hacia donde fue
     el anterior). Si el clon que las lanzaba se va, las que faltaban ya no salen.

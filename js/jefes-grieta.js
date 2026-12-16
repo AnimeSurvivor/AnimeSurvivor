@@ -14,7 +14,8 @@
      peligro, del color del jefe; las sombras de los obstáculos, oscurecidas y con un borde claro discontinuo. Las
      explosiones de los meteoritos se tapan también entre ellas y tú (gjTapado). Si no hay refugio a tu alcance, o un
      cuarto de la arena no tiene nada que tape, la grieta levanta Pilares de refugio (gjRefugios), que se hunden al
-     acabar el ataque.
+     acabar el ataque. Desde el 16-12-2026 (Sergio), al acabar el especial, el jefe junta energía otra vez y estalla
+     (gjEstallido, D.estallido): una onda que barre la arena y mata a quien no esté a cubierto.
    - Ataques normales (proyectil, impacto, rayo, onda, descargas, pinchos, remolino, anillos): cada uno con su aviso,
      su duración, su alcance, su daño y su recarga (js/data/jefes-grieta.js). Uno cada vez: mientras lo lanza, el jefe
      se queda quieto (e.pat), y el siguiente espera a que el anterior acabe del todo (gjBoss); solo los remolinos siguen
@@ -59,6 +60,8 @@
     explosion: '¡Explosión dimensional! ¡Escóndete o caerás!',
     barrido: '¡Barrido dimensional! ¡Escóndete o caerás!',
     meteoritos: '¡Lluvia de meteoritos! ¡Escóndete o caerás!',
+    // (16-12-2026: el estallido final de cada transición, gjEstallido)
+    estallido: '¡Va a estallar! ¡Detrás de un bloque o caerás!',
   };
 
   // ================= FICHA Y FASES =================
@@ -227,7 +230,18 @@
       while (R.pt <= 0) { R.pt += 0.025; R.par.push({ a: rand(0, TAU), d: rand(50, 110), v: rand(70, 140), c: Math.random() < 0.5 }); }
       if (R.t >= T.carga) { R.etapa = 'ataque'; R.t = 0; R.par.length = 0; this.gjEspecial(e); }
     } else if (R.etapa === 'ataque') {
-      if (!R.fx || R.fx.fin) { R.etapa = 'pausa'; R.t = 0; }
+      if (!R.fx || R.fx.fin) {
+        // (16-12-2026: y después, el estallido final; sin él, la pausa)
+        if (D.estallido) { R.etapa = 'estalla'; R.t = 0; R.boom = null; this.banner(AVISO.estallido, J.pal.claro, D.estallido.aviso + 0.6); SS.Audio && SS.Audio.sfx('warn'); }
+        else { R.etapa = 'pausa'; R.t = 0; }
+      }
+    } else if (R.etapa === 'estalla') {
+      // junta energía (más deprisa que en la carga) y, a los aviso s, estalla; cuando la onda ha barrido la arena, la pausa
+      if (!R.boom) {
+        R.pt -= dt;
+        while (R.pt <= 0) { R.pt += 0.015; R.par.push({ a: rand(0, TAU), d: rand(60, 130), v: rand(110, 200), c: Math.random() < 0.5 }); }
+        if (R.t >= D.estallido.aviso) { R.par.length = 0; R.boom = this.gjEstallido(e, D.estallido); }
+      } else if (R.boom.fin) { R.etapa = 'pausa'; R.t = 0; }
     } else if (R.t >= T.pausa) this.gjSigueFase(e);
   };
   // al empezar la carga: hacia dónde saldrán los rayos del barrido (entre ti y el primero, medio hueco) y las marcas de
@@ -422,6 +436,47 @@
     this.addFx({ type: 'ring', x: ox, y: oy - e.body, r0: 10, r1: 60, c: pal.nucleo, life: 0.35 });
     // (con aspecto: lo suyo, en grande, a sus pies, con su golpe justo al salir la primera onda)
     const v = ver(e, 'explosion'); if (v) this.gjVe(v, ox, oy + 2, { t0: golpeDe(v), esc: 1.7 });
+    return f;
+  };
+  // Estallido final (16-12-2026, a petición de Sergio; D.estallido): después del especial de cada transición, una sola
+  // onda, rápida y gruesa, que sale del jefe y barre la arena. Solo pasa por lo que ve (recortada por la zona en
+  // peligro, como la explosión): a cubierto, nada; si no, con mata, caes. Al salir, un destello de la zona en peligro
+  // entera y la pantalla tiembla
+  G.gjEstallido = function (e, E) {
+    const M = this.gjMapa, pal = e.gj.pal, ox = e.x, oy = e.y, lim = (M ? M.rmax : 500) + E.grosor;
+    const W = this.world, o = W.origin || { x: 0, y: 0 }, b = W.bound || 328, FL = 0.4;
+    const tocan = (this.gjPil || []).map((p) => ({ x: p.x, y: p.y, d: Math.hypot(p.x - ox, p.y - oy) - p.r }));
+    const f = {
+      e, pal, esp: true, t: 0, rp: 0, golpe: false,
+      upd(G, f) {
+        const P = G.P, d = Math.hypot(P.x - ox, P.y - oy), r = E.vel * f.t;
+        if (!f.golpe && r < lim && d >= f.rp - E.grosor / 2 - 4 && d <= r + E.grosor / 2 + 4 && !G.gjSeguro(P.x, P.y)) { f.golpe = G.gjEspGolpe(e, E); if (!G.gjActivo(e)) return false; }
+        for (const q of tocan) if (!q.ok && r >= q.d) { q.ok = true; G.choque(q.x, q.y - 10, pal.claro); }
+        f.rp = r;
+        return r < lim || f.t < FL;
+      },
+      suelo(G, ctx, f, cx, cy) {
+        const r = E.vel * f.t, fl = clamp(1 - f.t / FL, 0, 1);
+        G.gjClip(ctx, cx, cy, () => {
+          // (el destello: toda la zona en peligro, muy clara, que se apaga enseguida)
+          if (fl > 0) { ctx.fillStyle = hexA(pal.nucleo, 0.55 * fl * fl); ctx.fillRect(o.x - b - cx, o.y - b - cy, 2 * b, 2 * b); }
+          // (lo ya barrido, aún brillando detrás de la onda)
+          if (r < lim) {
+            const g = ctx.createRadialGradient(ox - cx, oy - cy, Math.max(0, r - 140), ox - cx, oy - cy, r);
+            g.addColorStop(0, hexA(pal.vivo, 0)); g.addColorStop(1, hexA(pal.vivo, 0.4));
+            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ox - cx, oy - cy, r, 0, TAU); ctx.fill();
+            anillo(ctx, ox - cx, oy - cy, r, E.grosor, pal, 1, 0, TAU);
+          }
+        });
+      },
+    };
+    this.gjFx.push(f);
+    this.addFx({ type: 'ring', x: ox, y: oy - e.body, r0: 12, r1: 90, c: pal.nucleo, life: 0.4 });
+    const v = ver(e, 'explosion'); if (v) this.gjVe(v, ox, oy + 2, { t0: golpeDe(v), esc: 2.2 });
+    const a = e.set && e.set.anims && e.set.anims.punch;
+    e.act = { t: 0, ht: 1e9, dur: a ? a.dur : 0.6, fired: true };
+    this.cam.shake = Math.max(this.cam.shake, 14);
+    SS.Audio && SS.Audio.sfx('boom');
     return f;
   };
   // B. Barrido dimensional: rayos repartidos alrededor del jefe que giran; cada uno llega hasta lo primero que tapa en su
@@ -1557,7 +1612,7 @@
   // barrido, por dónde saldrán los rayos y hacia dónde girarán
   G.gjZona = function (ctx, cx, cy, e) {
     const M = this.gjMapa, J = e.gj, R = J.tr, pal = J.pal, W = this.world, o = W.origin || { x: 0, y: 0 }, b = W.bound || 328, t = this.realTime || 0;
-    const k = R.etapa === 'ida' ? 0 : R.etapa === 'carga' ? clamp(R.t / 0.35, 0, 1) : R.etapa === 'ataque' ? 1 : clamp(1 - R.t / D.trans.pausa, 0, 1);
+    const k = R.etapa === 'ida' ? 0 : R.etapa === 'carga' ? clamp(R.t / 0.35, 0, 1) : R.etapa === 'ataque' || R.etapa === 'estalla' ? 1 : clamp(1 - R.t / D.trans.pausa, 0, 1);
     if (k <= 0) return;
     ctx.save();
     ctx.beginPath(); poly(ctx, M, cx, cy);
@@ -1603,17 +1658,18 @@
       ctx.restore();
     }
     const R = J.tr; if (!R) return;
-    if (R.etapa === 'carga') {
-      const k = clamp(R.t / D.trans.carga, 0, 1), sy = e.y - e.top - 14 - cy;
+    if (R.etapa === 'carga' || (R.etapa === 'estalla' && !R.boom)) {
+      // (en el estallido, más grande y latiendo cada vez más deprisa)
+      const st = R.etapa === 'estalla', k = st ? clamp(R.t / D.estallido.aviso, 0, 1) : clamp(R.t / D.trans.carga, 0, 1), sy = e.y - e.top - 14 - cy;
       for (const p of R.par) { const px = x + Math.cos(p.a) * p.d, py = sy + Math.sin(p.a) * p.d * 0.7; ctx.fillStyle = p.c ? pal.claro : pal.vivo; ctx.fillRect(Math.round(px - 1), Math.round(py - 1), 2, 2); }
-      esfera(ctx, x, sy, 3 + 11 * ease(k), pal, 1);
+      esfera(ctx, x, sy, st ? (6 + 16 * ease(k)) * (1 + 0.12 * Math.sin(R.t * (10 + 30 * k))) : 3 + 11 * ease(k), pal, 1);
       ctx.save(); ctx.strokeStyle = hexA(pal.claro, 0.7); ctx.lineWidth = 1.5;
       for (let i = 0; i < 3; i++) { const a = t * 4 + (i * TAU) / 3, rr = 8 + 12 * ease(k); ctx.beginPath(); ctx.arc(x, sy, rr, a, a + 1.2); ctx.stroke(); }
       ctx.restore();
     }
     // (a cubierto: un escudo blanco con una marca verde sobre la cabeza del personaje)
     const P = this.P;
-    if ((R.etapa === 'carga' || R.etapa === 'ataque') && P.hp > 0 && this.gjSeguro(P.x, P.y)) {
+    if ((R.etapa === 'carga' || R.etapa === 'ataque' || R.etapa === 'estalla') && P.hp > 0 && this.gjSeguro(P.x, P.y)) {
       const X = Math.round(P.x - cx), Y = Math.round(P.y - 52 - cy + Math.sin(t * 5) * 1.5);
       ctx.save();
       ctx.fillStyle = '#14121e'; ctx.beginPath(); ctx.moveTo(X - 7, Y - 8); ctx.lineTo(X + 7, Y - 8); ctx.lineTo(X + 7, Y); ctx.lineTo(X, Y + 8); ctx.lineTo(X - 7, Y); ctx.closePath(); ctx.fill();
