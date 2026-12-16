@@ -223,7 +223,7 @@
     uraume: ['agua', 'oscuro'], gakuganji: ['electrico'],
     // Black Clover
     charlotte: ['natural'], dorothy: ['psiquico', 'fantasmal'], jack: ['fisico'], langris: ['psiquico'],
-    leopold: ['fuego'], licht: ['luz'], mimosa: ['natural', 'luz'], nozel: ['tierra'],
+    leopold: ['fuego'], licht: ['luz'], mimosa: ['natural', 'luz'], nozel: ['agua'], // Nozel: Agua desde el 16-12-2026, a petición (antes, Tierra)
     rill: ['psiquico', 'natural'], vetto: ['fisico', 'oscuro'],
     // Hunter x Hunter
     knov: ['psiquico'], knuckle: ['fisico', 'psiquico'], machi: ['natural', 'psiquico'], morel: ['viento', 'natural'],

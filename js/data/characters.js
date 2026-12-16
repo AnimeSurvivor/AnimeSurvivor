@@ -3581,7 +3581,9 @@
       desc: 'Capitán de las Águilas Plateadas, serio, frío y hermano mayor de Noelle. Su magia de mercurio se vuelve escudo, lanza o una lluvia de plata que atraviesa todo lo que hay debajo.',
       // reparto 80 % / 120 % (tabla del usuario) sobre un Daño de 1.15
       stats: { hp: 145, spd: 1, atk: 0.92, matk: 1.38, armor: 3, regen: 0.5, crit: 0.1 },
-      pool: [], start: ['jupiter'],
+      // empieza con la Lluvia de Hielo (Agua, mágica, la misma forma de atacar que su Júpiter de antes: lluvias sobre los
+      // enemigos de alrededor) desde que es de Agua (16-12-2026, a petición; antes, de Tierra)
+      pool: [], start: ['lluviadehielo'],
       foeSkill: 'tirador', foeShot: 'agua',
       sheet: {
         k: PL_K,

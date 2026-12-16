@@ -232,7 +232,7 @@
     leopold: { name: 'León Rugiente', desc: '+2 % de daño de Fuego por ronda superada, máximo 30 %.', fx: [{ k: 'dmg', v: 0.02, tipo: ['fuego'], per: 'wave', max: 0.3 }] },
     licht: { name: 'Juicio de la Luz', desc: '+25 % de daño de Luz y +10 % de velocidad de lanzamiento.', fx: [{ k: 'dmg', v: 0.25, tipo: ['luz'] }, { k: 'cast', v: 0.1 }] },
     mimosa: { name: 'Flor de la Sanación', desc: '+30 % de curación recibida y regenera un 0,15 % de vida máxima por segundo.', fx: [{ k: 'heal', v: 0.3 }, { k: 'regen', v: 0.0015 }] },
-    nozel: { name: 'Armadura de Mercurio', desc: '−15 % de daño recibido y +15 % de área en ataques de Tierra.', fx: [{ k: 'dmgIn', v: 0.15 }, { k: 'area', v: 0.15, tipo: ['tierra'] }] },
+    nozel: { name: 'Armadura de Mercurio', desc: '−15 % de daño recibido y +15 % de área en ataques de Agua.', fx: [{ k: 'dmgIn', v: 0.15 }, { k: 'area', v: 0.15, tipo: ['agua'] }] }, // de Agua desde el 16-12-2026 (antes, Tierra)
     rill: { name: 'Lienzo Viviente', desc: '+15 % de área y +15 % de duración de los ataques.', fx: [{ k: 'area', v: 0.15 }, { k: 'dur', v: 0.15 }] },
     vetto: { name: 'Magia de Bestia', desc: '+20 % de vida máxima y +15 % de daño Normal con menos del 50 % de vida.', fx: [{ k: 'hp', v: 0.2 }, { k: 'dmg', v: 0.15, tipo: ['fisico'], hp: 'half' }] },
     // Hunter x Hunter
