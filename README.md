@@ -961,6 +961,9 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     más** y se le enciende un **contorno rojo**, con un chasquido por cada segundo. Al alejarse, lo ganado baja el doble
     de deprisa (`drain`). Al abrirse se rompe como el normal (algo más lento, con más humo), con un anillo rojo y un
     temblor de cámara.
+  - **Siempre sube un nivel** (16-12-2026, Sergio, que los llama «baúles»: «cuando se abra un baúl se debe subir
+    siempre de nivel»; `nivelRegalo`): al abrirse, el personaje sube un nivel entero, con su elección de mejora y
+    «+1 nivel» sobre él, sin perder la experiencia que llevaba hacia el siguiente. Los cofres normales, no.
   - **Botín**: lo de un cofre normal de su tipo (normal, mejor o raro, con las mismas probabilidades), a veces una
     **llave de la Tienda** (desde el 01-12-2026: normal 40 %, rara 15 %, legendaria 4 %, única 0,3 %; ver **Tienda**).
     (El hueco para un objeto especial, `VAULT_SPECIALS`, que nunca tuvo ninguno, se quitó el 02-12-2026.) Hasta el
@@ -1069,6 +1072,12 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     (hacia el segundo 1), 10 enemigos rodeando al personaje justo fuera de la pantalla, que entran enseguida. Antes, el
     primero salía hacia el segundo 3 y casi nunca había más de uno en pantalla en los 15 primeros; ahora hay 7-9 desde el segundo 2 y
     unos 13 al 15. En partidas simuladas, el personaje recién conseguido dura lo mismo que antes (mediana, 7 min).
+    **Esa noche, menos** (Sergio: «haz que aparezcan menos enemigos al principio», con los enemigos ya más fuertes y
+    los personajes con menos vida desde las PRs #109 y #111): `FOE.rateIni` [0,35, 8] (0,6 por segundo al empezar,
+    0,85 al minuto 2, 1,4 al 5), sin los de `FOE.capIni` (14 a la vez al empezar) y una emboscada de 5 (`FOE.ini.n`).
+    En partidas simuladas del personaje recién conseguido (24 con cada opción, bot que esquiva), a los 15-30 s hay 4-5
+    vivos y 2-3 en pantalla (antes, 13-14 y 9), mueren 3 de 24 antes del minuto 2 (antes, 6) y la mediana sube de 4 a
+    7 min. Va junto con los niveles más baratos (ver **Niveles**).
     Desde el minuto 3 llegan en grupos del mismo personaje (de 1 a 3;
     hasta 5 desde el minuto 8). Como mucho, `FOE.cap` = 14 + 6 × minuto vivos a la vez (hasta 160; hasta el 15-12-2026,
     20 + 6 × minuto).
@@ -1351,15 +1360,22 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
 
       El recién conseguido cae ahora sobre todo con los jefes del mapa (5 de 12) y los proyectiles (3 de 12), no con los
       golpes de los enemigos normales.
-  - **Niveles** (`xpNeed`, `XP_CURVE`): **5 + 2 × nivel + nivel² / 4** de experiencia por nivel desde el 14-12-2026
-    (a petición: «que sea más fácil subir de experiencia en niveles más bajos y se vaya complicando conforme subes de
-    nivel; ahora mismo es muy complicado subir de nivel»). Del 21-11 al 14-12-2026, 10 + 10 × nivel + 0,08 × nivel²
-    (y antes, 4 + 3,6 × nivel + nivel^1,65, que con tantos enemigos se quedaba corta al final).
+  - **Niveles** (`xpNeed`, `XP_CURVE`): **1,5 + 0,75 × nivel + nivel² / 10** de experiencia por nivel desde la noche
+    del 16-12-2026 (Sergio: «que se suba de nivel mucho más rápido»): menos de la mitad que antes en todos los niveles.
+    En partidas simuladas del personaje recién conseguido (con menos enemigos al principio), el nivel 5 llega hacia el
+    segundo 20 (antes, hacia el 60; en el otro juego de referencia, a los 26 s), el 10 hacia el minuto 1,5 (antes, 2,5)
+    y el 20 hacia el 4 (antes, el 7); al minuto 5, nivel ~17 (antes, ~7). Del 14 al 16-12-2026, **5 + 2 × nivel +
+    nivel² / 4** (a petición: «que sea más fácil subir de experiencia en niveles más bajos y se vaya complicando
+    conforme subes de nivel; ahora mismo es muy complicado subir de nivel»). Del 21-11 al 14-12-2026, 10 + 10 × nivel +
+    0,08 × nivel² (y antes, 4 + 3,6 × nivel + nivel^1,65, que con tantos enemigos se quedaba corta al final).
 
     | Nivel | 1 | 5 | 10 | 20 | 30 | 40 | 50 | 60 | 80 | 100 |
     |---|---|---|---|---|---|---|---|---|---|---|
-    | Experiencia para pasar al siguiente | 7 | 21 | 50 | 145 | 290 | 485 | 730 | 1.025 | 1.765 | 2.705 |
+    | Experiencia para pasar al siguiente | 2 | 8 | 19 | 57 | 114 | 192 | 289 | 407 | 702 | 1.077 |
+    | Del 14 al 16-12-2026 | 7 | 21 | 50 | 145 | 290 | 485 | 730 | 1.025 | 1.765 | 2.705 |
     | Hasta el 14-12-2026 | 20 | 62 | 118 | 242 | 382 | 538 | 710 | 898 | 1.322 | 1.810 |
+
+    Lo que sigue, de la curva del 14-12-2026:
 
     Hasta el nivel ~50 cada nivel cuesta menos que antes (al principio, un tercio) y desde ahí, más; en total, llegar a
     un nivel es más barato que antes hasta el ~70. En partidas simuladas con Naruto entrenado al máximo (un bot que
@@ -1396,7 +1412,8 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     los de las grietas con hoja, al azar; hoy, los 20), con su aviso «¡JEFE!» y su barra, si no queda otro vivo. Dan
     experiencia (30 + 9 × minuto), su botín y a veces una llave de la Tienda (desde el 01-12-2026: normal 15 %, rara
     4 %, legendaria 1 %, única 0,05 %; hasta entonces, 2 tickets de invocación, `TICKETS.map`), **pero no habilidad especial** (solo los de las grietas), y en su barra solo sale la primera parte de su
-    título. Si se entra en una grieta con uno vivo, se guarda y vuelve al salir.
+    título. Si se entra en una grieta con uno vivo, se guarda y vuelve al salir (hasta el 16-12-2026: desde entonces
+    no puede pasar, ver «Jefe del mapa o grieta, nunca a la vez» en **Grietas dimensionales**).
     - **Su hoja, ya descargada** (28-11-2026; `nextMapBoss`, `pickMapBoss`): el siguiente jefe del mapa se elige al
       empezar la partida y cada vez que sale uno (otro distinto del que acaba de salir), y su hoja empieza a descargarse
       entonces. Antes se pedían al empezar las hojas de todos los jefes: con uno daba igual, pero con 20 eran unos
@@ -1453,7 +1470,13 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     desde el minuto 25 los que se mueven ya no bajan del 94 % de vida. (El jefe final no se simuló: su contacto mata.)
 - **Grietas dimensionales** (desde el 21-11-2026): se abre una **cada 1:30, 2:00 o 2:30 minutos**, una de las tres
   esperas al azar cada vez (`RIFT_GAPS` y `riftGap`, al principio de `js/game.js`), también la primera (justo al 1:30,
-  2:00 o 2:30 del reloj de la partida); la cuenta se para mientras estás dentro de una grieta. **Sin límite por
+  2:00 o 2:30 del reloj de la partida); la cuenta se para mientras estás dentro de una grieta. **Jefe del mapa o
+  grieta, nunca a la vez** (16-12-2026, Sergio: «no pueden aparecer bosses en el mapa y una grieta al mismo tiempo: o
+  uno u otra; si hay un boss, en cuanto muera aparecerá una grieta»; `jefeMapa`, `riftEspera`, `RIFT_TRAS_JEFE`): si
+  a la grieta le toca abrirse con un jefe en el mapa (vivo o con su aviso de llegada), espera y se abre 1,5 s después
+  de que caiga; y si al jefe del mapa le toca salir con el portal abierto, espera a que se cierre o, si entras, a que
+  vuelvas de la grieta. Antes coincidían a menudo (en una prueba de 12 minutos, casi un minuto entero con los dos a la
+  vez). **Sin límite por
   partida** y **hasta el minuto 30**: desde ahí ya no se abren más, y si al llegar el jefe final quedaba un portal
   abierto sin entrar, se cierra (`summonFinal`). En una partida de 30 minutos salen unas 15 (en una simulada:
   1:30, 4:00, 6:00, 7:30, 9:30… 28:31). Antes, la primera siempre al minuto 1:30 y las siguientes cada 2,5 a 4
@@ -4030,9 +4053,10 @@ todo el 02-12-2026). El empujón de la onda de los jefes, que usaba lo mismo, si
 >   todos) y matas de hierba de cada mapa (se pisan; el Palacio Negro no tiene). Las técnicas rompen las rocas y la
 >   hierba, que a veces sueltan un objeto (`PROP_BREAK` en `js/game.js`).
 > - **Charcos**: agua (frena) en Konoha, Wano, Namek y Shibuya; lava (quema) en el Palacio Negro; lava y agua en el
->   Continente Oscuro. **Baldosas de curación**: en los seis mapas de la partida; encima, cada segundo se recupera un 4 %
->   de la vida máxima (`ZONES.heal` en `js/game.js`); brillan con un halo verde que late y chispas que suben
->   (`drawHealGlow`).
+>   Continente Oscuro. **Baldosas de curación**: en los seis mapas de la partida; encima, cada segundo se recupera
+>   **+5 de vida**, siempre lo mismo (`ZONES.heal` en `js/game.js`; desde el 16-12-2026, Sergio: «los recuadros que hay
+>   en el suelo que suben la vida solo subirán un +5»; antes, un 4 % de la vida máxima, que con mucha vida eran +10 o
+>   +20); brillan con un halo verde que late y chispas que suben (`drawHealGlow`).
 > - **Luz del personaje**: en los mapas oscuros (`dark` en `MAPS`: el Palacio Negro y la Grieta Dimensional) el
 >   personaje ilumina su alrededor con una luz cálida y lo lejano queda en penumbra (`drawPlayerLight` y `LIGHT` en
 >   `js/game.js`).

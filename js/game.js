@@ -193,13 +193,15 @@
   // la electricidad acelera al personaje mientras la pisa (spd); la lava le quema: mientras la pisa y burn.dur s
   // después, cada burn.every s pierde burn.pct de su vida máxima (al menos burn.min), sin que le valga la armadura
   // Baldosas de curación (09-12-2026, js/terrain.js): mientras el personaje está encima, cada heal.every s recupera
-  // heal.pct de su vida máxima (al menos heal.min)
+  // heal.v de vida, siempre lo mismo (desde el 16-12-2026, Sergio: «los recuadros que hay en el suelo que suben la vida
+  // solo subirán un +5»; antes, un 4 % de su vida máxima, al menos 2: con mucha vida, +10 o +20 cada segundo). Lo que
+  // sume a las curaciones su habilidad pasiva se suma también aquí (heal)
   // Luz del personaje en los mapas oscuros (drawPlayerLight): radio en px del juego, cuánto aclara su centro (glow),
   // cuánto se oscurece lo lejano (dark) y en cuántos s aparece o se va (fade)
   const LIGHT = { r: 150, glow: 0.35, dark: 0.45, fade: 0.8 };
   // (la de la regla Noche cerrada del Desafío semanal, 10-12-2026: la misma luz, con lo lejano mucho más oscuro)
   const NIGHT = Object.assign({}, LIGHT, { r: 140, dark: 0.82 });
-  const ZONES = { spd: 1.4, burn: { dur: 3, every: 0.5, pct: 0.03, min: 2 }, heal: { every: 1, pct: 0.04, min: 2 } };
+  const ZONES = { spd: 1.4, burn: { dur: 3, every: 0.5, pct: 0.03, min: 2 }, heal: { every: 1, v: 5 } };
   // Elementos pequeños y medianos del mapa (js/terrain.js, def.brk; 02-12-2026; los medianos, desde esa noche): las
   // técnicas los rompen de un golpe y, al romperse, con probabilidad chance sueltan un objeto (drops: sus pesos). Se
   // tienen en cuenta los que hay a menos de near px del personaje (se miran cada scan s); los del borde de la arena del
@@ -556,6 +558,13 @@
   // los 2 últimos minutos.)
   const RIFT_GAPS = [90, 120, 150];
   const riftGap = () => RIFT_GAPS[Math.floor(Math.random() * RIFT_GAPS.length)];
+  // Jefe del mapa o grieta, nunca los dos a la vez (16-12-2026, Sergio: «no pueden aparecer bosses en el mapa y una
+  // grieta al mismo tiempo: o uno u otra; si hay un boss, en cuanto muera aparecerá una grieta»). Si a la grieta le toca
+  // abrirse mientras hay un jefe en el mapa (o llegando, con su aviso), espera a que caiga y se abre RIFT_TRAS_JEFE s
+  // después (lo que dura su derrota y el «derrotado»). Y al revés: el jefe del mapa al que le toca salir mientras el
+  // portal de una grieta está abierto espera a que se cierre o, si entras, a que vuelvas (ver updateTime). Antes, la
+  // grieta se abría igual y el jefe del mapa se guardaba mientras estabas dentro
+  const RIFT_TRAS_JEFE = 1.5;
   // Hordas: una cada `every` s (cada 2 minutos: al 2, 4… 28; al 30 llega el jefe final). Desde el 16-12-2026, a petición
   // de Sergio: «quiero que aparezca una horda de un tipo en concreto o de dos tipos y que los enemigos que salgan tengan
   // ese tipo tanto de primero como de secundario y que las hordas signifiquen que vienen muchos más enemigos; no quiero
@@ -629,7 +638,13 @@
   // 145 (242); el 30, 290 (382); el 40, 485 (538); el 50, 730 (710); el 60, 1.025 (898); el 80, 1.765 (1.322); el 100,
   // 2.705 (1.810). Hasta el nivel ~50 cada nivel cuesta menos que antes (al principio, un tercio) y desde ahí, más; en
   // total, llegar a un nivel es más barato que antes hasta el ~70. (Del 21-11 al 14-12-2026, [10, 10, 0.08])
-  const XP_CURVE = [5, 2, 0.25];
+  // Desde la noche del 16-12-2026, a petición de Sergio («que se suba de nivel mucho más rápido»): 1,5 + 0,75 × nivel +
+  // nivel² / 10, menos de la mitad en todos los niveles: el 1 cuesta 2 (antes, 7); el 5, 8 (21); el 10, 19 (50); el 20,
+  // 57 (145); el 30, 114 (290); el 50, 289 (730). En partidas simuladas del personaje recién conseguido (con menos
+  // enemigos al principio, ver FOE.rateIni), el nivel 5 llega hacia el segundo 20 (antes, hacia el 60; en el otro juego
+  // de referencia, a los 26 s), el 10 hacia el minuto 1,5 (antes, 2,5) y el 20 hacia el 4 (antes, el 7). (Del 14 al
+  // 16-12-2026, [5, 2, 0.25])
+  const XP_CURVE = [1.5, 0.75, 0.1];
   // Cambio de terreno: el terreno anterior se desvanece y se difumina durante FADE_T segundos mientras aparece el nuevo
   // (al entrar o salir de una grieta, la imagen de antes durante RIFT_FADE_T)
   const FADE_T = 1.6, RIFT_FADE_T = 0.9;
@@ -724,14 +739,18 @@
     // 0,9, 1,15 por segundo al empezar, 1,3 al minuto 2, 1,7 al 5; y caben capIni[0] más a la vez, que también se van
     // quitando hasta el minuto capIni[1]; y la emboscada del principio, ini. Con 1,15 en vez de 0,9 y 8 más en vez de 6,
     // en partidas simuladas el personaje recién conseguido duraba un minuto menos)
-    rateIni: [0.9, 8],
+    // (Esa noche, con los enemigos ya más fuertes y los personajes con menos vida, Sergio: «haz que aparezcan menos
+    // enemigos al principio»: de 0,9 a 0,35, 0,6 por segundo al empezar, 0,85 al minuto 2, 1,4 al 5; sin los de capIni
+    // y con una emboscada de 5. En partidas simuladas, a los 15-30 s hay 4-5 vivos y 2-3 en pantalla (antes, 13-14 y
+    // 9) y el personaje recién conseguido dura 7 min de mediana (antes, 4))
+    rateIni: [0.35, 8],
     cap: [14, 6, 160],        // como mucho a la vez: cap[0] + cap[1] × minuto, hasta cap[2] (74 al minuto 10; hasta el 15-12-2026, 20 + 6 × minuto)
-    capIni: [6, 8],           // y al principio, capIni[0] más, que se van quitando hasta el minuto capIni[1] (20 al empezar, 30 al minuto 2)
+    capIni: [0, 8],           // y al principio, capIni[0] más, que se van quitando hasta el minuto capIni[1] (de la tarde a la noche del 16-12-2026, 6: 20 al empezar, 30 al minuto 2; ahora, ninguno)
     // La emboscada del principio (16-12-2026, ver rateIni): nada más empezar, en cuanto hay enemigos preparados (desde
     // el segundo t), n enemigos rodeando al personaje justo fuera de la pantalla (de out[0] a out[1] px más allá de su
     // borde, repartidos por todos los lados), que entran enseguida a por él (emboscada). Antes, el primero salía hacia el
-    // segundo 4 y no se veía ninguno hasta el 8
-    ini: { t: 0.4, n: 10, out: [8, 40] },
+    // segundo 4 y no se veía ninguno hasta el 8. (n: 5 desde la noche del 16-12-2026, ver rateIni; antes, 10)
+    ini: { t: 0.4, n: 5, out: [8, 40] },
     xpCurve: 0.1,             // experiencia que sueltan: × (1 + xpCurve × minuto) (×2 al minuto 10, ×3,5 al 25)
     // vida: × (1 + hpCurve[0] × minuto + hpCurve[1] × minuto²) (×2,2 al minuto 5, ×3,9 al 10, ×8,6 al 20, ×11,6 al 25,
     // ×15,1 al 30) · daño: × (1 + dmgCurve[0] × minuto + dmgCurve[1] × minuto²) (×1,2 al minuto 5, ×1,5 al 10, ×2,2 al
@@ -940,7 +959,7 @@
       // reloj (this.time, segundos sobrevividos): aparición de enemigos, grietas, avisos cada 5 minutos (mark) y el
       // jefe final
       // (riftT: lo que falta para la siguiente grieta; la cuenta empieza a los 2 s de respiro del principio, ver updateTime)
-      this.spawnAcc = 0; this.mark = 0; this.riftT = riftGap() - 2;
+      this.spawnAcc = 0; this.mark = 0; this.riftT = riftGap() - 2; this.riftEspera = false;
       this.waveMark = 0; this.mapBossMark = 0; // hordas (WAVES) y jefes del mapa (MAP_BOSS) ya salidos
       this.iniHecho = false; // (la emboscada del principio, FOE.ini, ya salió)
       this.mapBossN = 0; // (los jefes del mapa que han salido: cada uno, más fuerte, MAP_BOSS.vida y .dano)
@@ -1640,7 +1659,7 @@
       else { const sp = S.spd * this.world.slowAt(P.x, P.y) * (zone === 'elec' ? ZONES.spd : 1); this.world.move(P, mx * sp * dt, my * sp * dt); }
       if (zone === 'lava' && P.hp > 0) { if (!(P.burnT > 0)) P.burnTick = 0; P.burnT = ZONES.burn.dur * (1 - Math.min(0.9, this.pasSum('debuffIn'))); } // (menos con Sello Mágico, la pasiva de Nero)
       if (P.burnT > 0) { P.burnT -= dt; P.burnTick -= dt; if (P.burnTick <= 0) { P.burnTick += ZONES.burn.every; this.burnPlayer(); } }
-      if (zone === 'heal' && P.hp > 0) { P.healTick = (P.healTick || 0) - dt; if (P.healTick <= 0) { P.healTick = ZONES.heal.every; this.heal(Math.max(ZONES.heal.min, P.hpMax * ZONES.heal.pct)); } }
+      if (zone === 'heal' && P.hp > 0) { P.healTick = (P.healTick || 0) - dt; if (P.healTick <= 0) { P.healTick = ZONES.heal.every; this.heal(ZONES.heal.v); } }
       else P.healTick = 0;
       this.pushFromChests(P);
       // hacia dónde mira (ver facingLocked): tras lanzar una técnica, hacia donde la lanzó; si no, hacia donde se mueve
@@ -1904,9 +1923,15 @@
       if (!this.prueba && t < FINAL_T) this.spawnTick(dt);
       // grietas dimensionales: una cada 1:30, 2:00 o 2:30 al azar (RIFT_GAPS; la cuenta se para dentro de una grieta),
       // hasta el minuto 30 (la primera, justo al 1:30, 2:00 o 2:30 del reloj de la partida)
+      // (si hay un jefe del mapa, la grieta espera a que caiga: riftEspera; ver RIFT_TRAS_JEFE)
       if (t < FINAL_T) {
+        const jefe = this.jefeMapa();
+        if (this.riftEspera && !jefe) { this.riftEspera = false; this.riftT = RIFT_TRAS_JEFE; }
         this.riftT -= dt;
-        if (this.riftT <= 0) { this.riftT = riftGap(); if (!this.portal && this.rifts().length) this.openRift(); }
+        if (this.riftT <= 0) {
+          if (jefe) { this.riftEspera = true; this.riftT = 0; }
+          else { this.riftT = riftGap(); if (!this.portal && this.rifts().length) this.openRift(); }
+        }
       }
       // hordas cada 2 minutos y jefes del mapa cada 3, hasta el minuto 30 (si una marca pasó dentro de una grieta, sale
       // al volver). La horda se elige WAVES.prep s antes (hordaPlan: sus personajes se van preparando) y llega en su
@@ -1919,7 +1944,8 @@
       }
       if (this.horda) this.hordaTick(dt);
       if (t < FINAL_T) {
-        const mb = Math.floor(t / MAP_BOSS.every); if (mb > this.mapBossMark) { this.mapBossMark = mb; if (!this.boss) this.callMapBoss(); }
+        // (con el portal de una grieta abierto, el jefe espera a que se cierre o a que vuelvas de ella: ver RIFT_TRAS_JEFE)
+        const mb = Math.floor(t / MAP_BOSS.every); if (mb > this.mapBossMark && !this.portal) { this.mapBossMark = mb; if (!this.boss) this.callMapBoss(); }
       }
       // cada 5 minutos: cambia el terreno (con su aviso)
       // (en el Desafío semanal, no: toda la partida en el mapa de la semana; ni en la partida de prueba de un mapa)
@@ -2060,6 +2086,8 @@
     }
     // Jefe del mapa (MAP_BOSS): uno al azar de los que tienen hoja, con su aviso; aparece 1,6 s después cerca del personaje.
     // Se elige con antelación (nextMapBoss: al empezar y al salir el anterior) para que su hoja ya esté descargada
+    // ¿Hay un jefe en el mapa, vivo o llegando (su aviso, tele spawnBoss)? Mientras lo hay, no se abre ninguna grieta
+    jefeMapa() { return !!((this.boss && !this.boss.dead) || this.tele.some((q) => q.type === 'spawnBoss')); }
     callMapBoss() {
       const id = SS.BOSSES[this.nextMapBoss] ? this.nextMapBoss : this.pickMapBoss();
       if (!id) return;
@@ -4086,10 +4114,12 @@
       cells.set(k, out);
       return out;
     }
-    // Se abre el cofre maldito: deja de ser un obstáculo, se rompe como el normal (openChests) y suelta lo de un cofre
-    // normal de su tipo (hasta el 01-12-2026, también un ticket y a veces un lote de 10)
+    // Se abre el cofre maldito (el «baúl» de Sergio): deja de ser un obstáculo, se rompe como el normal (openChests) y
+    // suelta lo de un cofre normal de su tipo (hasta el 01-12-2026, también un ticket y a veces un lote de 10) y, desde
+    // el 16-12-2026, siempre sube un nivel (nivelRegalo)
     openVault(v) {
       const i = this.vaults.indexOf(v); if (i >= 0) this.vaults.splice(i, 1);
+      this.nivelRegalo(); // (16-12-2026: siempre un nivel, ver nivelRegalo)
       if (v.world) (v.world.chestsOpen || (v.world.chestsOpen = new Set())).add(v.key); // abierto: ya no vuelve
       v.openT = 0; v.prog = 0; this.openChests.push(v);
       this.addFx({ type: 'ring', x: v.x, y: v.y - 14, r0: 6, r1: 54, c: '#ff3048', life: 0.5 });
@@ -4240,6 +4270,14 @@
       ctx.drawImage(cv, dx, dy, w, h);
       if (c.flash > 0) { ctx.globalAlpha *= 0.85; ctx.drawImage(silOf(cv, '#ffffff'), dx, dy, w, h); }
       ctx.restore();
+    }
+    // Un nivel entero de regalo (16-12-2026, Sergio: «cuando se abra un baúl se debe subir siempre de nivel»): sube uno,
+    // sin tocar la experiencia que ya llevaba hacia el siguiente (cabe: cada nivel cuesta más que el anterior), con su
+    // elección de mejora (queue) y «+1 nivel» sobre el personaje
+    nivelRegalo() {
+      const P = this.P; if (!P) return;
+      P.lvl++; P.xpNext = this.xpNeed(P.lvl); this.queue++; this.stats.maxLvl = Math.max(this.stats.maxLvl || 0, P.lvl);
+      this.num(P.x, P.y - 52, '+1 nivel', '#7ff0ff', true);
     }
     gainXp(v) {
       const P = this.P;
