@@ -236,7 +236,7 @@
     leopold: { name: 'Llama del león', txt: 'Elimina {} enemigos con ataques de Fuego.', k: 'kills', t: ['fuego'] },
     licht: { name: 'Espada de la luz', txt: 'Inflige {} de daño con ataques de Luz.', k: 'dmg', t: ['luz'] },
     mimosa: { name: 'Bendición del trébol', txt: 'Recupera {} de vida.', k: 'cura' },
-    nozel: { name: 'Plata imparable', txt: 'Elimina {} enemigos con ataques de Tierra.', k: 'kills', t: ['tierra'] },
+    nozel: { name: 'Plata imparable', txt: 'Elimina {} enemigos con ataques de Agua.', k: 'kills', t: ['agua'] }, // de Agua desde el 16-12-2026 (antes, Tierra)
     rill: { name: 'Arte de la creación', txt: 'Lleva {} técnicas distintas al nivel máximo.', k: 'tecnicas' },
     vetto: { name: 'Bestia de la desesperación', txt: 'Derrota a {} jefes dándoles el golpe final con ataques Normales u Oscuros.', k: 'jefes', t: ['fisico', 'oscuro'] },
     // Hunter x Hunter
