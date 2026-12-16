@@ -1020,6 +1020,12 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     segundo más al empezar, que se van quitando hasta el minuto 8 (`foeRate`): 0,85 al empezar (antes, 0,25: casi nunca
     había más de uno en pantalla y, quieto, los enemigos se morían solos), 1,1 al minuto 2, 1,6 al 5 y desde el 8, lo de
     siempre. En el bot de pruebas, quieto se muere en 30 s a 2,5 min según el personaje; moviéndose, aguanta.
+    Esa misma tarde, más aún «nada más empezar» (Sergio): `FOE.rateIni` [0,9, 8] (1,15 por segundo al empezar, 1,3 al
+    minuto 2, 1,7 al 5), caben 6 más a la vez al principio (`FOE.capIni` [6, 8]: 20 al empezar, 30 al minuto 2, lo de
+    siempre desde el 8) y **la emboscada** (`FOE.ini`, `emboscada`): en cuanto hay 3 personajes enemigos preparados
+    (hacia el segundo 1), 10 enemigos rodeando al personaje justo fuera de la pantalla, que entran enseguida. Antes, el
+    primero salía hacia el segundo 4 y no se veía ninguno hasta el 8; ahora hay 8-10 en pantalla desde el segundo 2 y
+    unos 14 al 15. En partidas simuladas, el personaje recién conseguido dura lo mismo que antes (mediana, 7 min).
     por fuera de la pantalla y a partir del segundo 2. Desde el minuto 3 llegan en grupos del mismo personaje (de 1 a 3;
     hasta 5 desde el minuto 8). Como mucho, `FOE.cap` = 14 + 6 × minuto vivos a la vez (hasta 160; hasta el 15-12-2026,
     20 + 6 × minuto).
