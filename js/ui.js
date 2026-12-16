@@ -140,14 +140,33 @@
   const noArt = (cls = '') => `<span class="emblem ${cls}">${ic('i_user')}</span>`;
   const art = (id, cls = '') => (hasPortrait(id) ? portrait(id, cls) : noArt(cls));
   // ---------- Su cara (el retrato del HUD de la partida, desde el 20-11-2026; antes, el personaje entero) ----------
-  // Un cuadrado con su cabeza, recortado de su retrato (el personaje entero de pie, 288 × 288) en cuanto se descarga:
-  // lo que ocupa el dibujo (alfa > 40) va de y0 a y1 (alto H); la cabeza es el cuadrado de H × FACE_K de lado que empieza
-  // justo encima de y0, centrado de lado en lo que hay entre el 6 y el 34 % de su alto (el pelo y la cara, sin los
-  // brazos). FACE_FIX: los que no siguen esa proporción (cabeza más grande, gorro enorme…): [dx, dy, escala], en partes
-  // del lado del cuadrado (dy 0,3: un 30 % más abajo; escala 1,2: un 20 % más grande).
-  const FACE_K = 0.42;
-  // (revisadas las 40 el 20-11-2026: solo estas tres llevan el gorro o el pelo tan alto que la cara quedaba abajo)
-  const FACE_FIX = { brook: [0, 0.22, 1.05], chopper: [0, 0.78, 1.1], franky: [0, 0.18, 1] };
+  // Un cuadrado con su cara, recortado de su retrato (el personaje entero de pie, 288 × 288) en cuanto se descarga:
+  // lo que ocupa el dibujo (alfa > 40) va de y0 a y1 (alto H); la cabeza mide unos H × FACE_K y empieza justo encima de
+  // y0; de lado, centrada en lo que hay entre el 6 y el 34 % de su alto (el pelo y la cara, sin los brazos).
+  // Desde el 16-12-2026 (a petición de Sergio: en las fotos del Perfil, que son redondas, de algunos solo se veía la
+  // parte de arriba de la cabeza) el cuadrado ya no empieza en lo alto del pelo: va centrado en la cara, a FACE_CY del
+  // alto de la cabeza, y mide FACE_D de ella, para que en un círculo quepan los ojos, la boca y la barbilla. Los 180,
+  // revisados uno a uno: FACE_FIX, los que no siguen esa proporción (gorro o sombrero enorme, pelo muy alto, personaje
+  // muy grande…): [dx, dy, escala], en partes del lado del cuadrado (dy 0,1: un 10 % más abajo; escala 0,8: un 20 % más
+  // cerca). Hasta entonces (FACE_FIX solo de brook, chopper y franky) el cuadrado empezaba en lo alto del pelo.
+  const FACE_K = 0.42, FACE_CY = 0.66, FACE_D = 1.08;
+  const FACE_FIX = {
+    akainu: [0, 0.13, 1], androide17: [0, 0.04, 1], androide18: [0, 0.03, 1], asta: [0, 0.04, 1],
+    bardock: [0, 0.08, 0.95], brook: [0, 0.08, 0.9], buggy: [0, 0.06, 1], cell: [0, 0.08, 1], chaoz: [0, 0.1, 1],
+    charlotte: [0, 0.1, 1], choji: [0, 0.06, 1], chopper: [0, 0.38, 1], diamante: [0, 0.2, 0.9], dorothy: [0, 0.15, 1],
+    finral: [0, 0.04, 1], franky: [0, 0.12, 1], gauche: [0, 0.05, 1], gohan: [0, 0.04, 1], gojo: [0, 0.04, 1],
+    goku: [0, 0.06, 1], gon: [0, 0.06, 1], gordon: [0, 0.04, 1], gotenks: [0, 0.06, 1], grey: [0, 0.04, 1],
+    guy: [0, 0.03, 1], henry: [0, 0.12, 1], hiruzen: [0, 0.03, 1], hisoka: [0, 0.04, 1], ino: [0, 0.05, 1],
+    jimbei: [0, 0.04, 1], jiraiya: [0, 0.04, 1], kakashi: [0, 0.04, 1], kashimo: [0, 0.03, 1], katakuri: [0, -0.08, 1],
+    kiba: [0, 0.04, 1], killua: [0, 0.05, 1], kite: [0, 0.15, 1], kuma: [0, -0.25, 0.72], kurapika: [0, 0.04, 1],
+    langris: [0, 0.03, 1], law: [0, 0.04, 1], leopold: [0, 0.06, 1], leorio: [0, 0.04, 1], luck: [0, 0.04, 1],
+    luffy: [0, 0.03, 1], machi: [0, 0.04, 1], madara: [0, 0.06, 1], magna: [0, 0.06, 1], megumi: [0, 0.06, 1],
+    mereoleona: [0, 0.04, 1], meruem: [0, 0.03, 1], mihawk: [0, 0.14, 1], minato: [0, 0.04, 1], naruto: [0, 0.03, 1],
+    nozel: [0, 0.03, 1], pain: [0, 0.03, 1], perona: [0, 0.04, 1], pica: [0, -0.18, 0.8], raditz: [0, 0.06, 1],
+    recoome: [0, -0.03, 1], rill: [0, 0.04, 1], sabo: [0, 0.14, 1], sasuke: [0, 0.04, 1], shikamaru: [0, 0.03, 1],
+    shin: [0, 0.06, 1], shoot: [-0.08, 0.05, 1], trebol: [0, -0.12, 1], vanessa: [0, 0.16, 1], vegeta: [0, 0.06, 1],
+    vegetto: [0, 0.06, 1], yamcha: [0, 0.04, 1], youpi: [0, -0.15, 0.8]
+  };
   const faceRects = {};
   // Ventanas que están creciendo al abrirse (winPopIn, ver «Animación al abrir las ventanas»). Lo que se mide dentro de
   // una mientras crece, getBoundingClientRect lo da con su escala de ese momento (al 90 %, al 95 %…): trueRect da lo que
@@ -172,8 +191,9 @@
     if (y1 < 0) return (faceRects[id] = [0, 0, W]);
     const H = y1 - y0 + 1; let sx = 0, sn = 0;
     for (let y = Math.round(y0 + H * 0.06); y < y0 + H * 0.34; y++) for (let i = 0; i < W; i++) { const a = d[(y * W + i) * 4 + 3]; if (a > 40) { sx += i * a; sn += a; } }
-    const f = FACE_FIX[id] || [0, 0, 1], s = H * FACE_K * f[2], cx = (sn ? sx / sn : W / 2) + f[0] * s;
-    return (faceRects[id] = [cx - s / 2, y0 - H * 0.02 + f[1] * s, s]);
+    const f = FACE_FIX[id] || [0, 0, 1], k = H * FACE_K, d0 = k * FACE_D, s = d0 * f[2];
+    const cx = (sn ? sx / sn : W / 2) + f[0] * d0, cy = y0 - H * 0.02 + k * FACE_CY + f[1] * d0;
+    return (faceRects[id] = [cx - s / 2, cy - s / 2, s]);
   }
   // dibuja la cara del personaje id en el lienzo cv (a su tamaño en pantalla); sin retrato, nada
   function drawFace(cv, id) {
@@ -3752,26 +3772,178 @@
   // (el título de un grupo y, si hace falta, cuántas tiene: «4/11», como en la Tienda)
   const pfOf = (n, of) => n + '/' + of;
   const pfHead = (t, n, of) => `<div class="pf-h"><b>${t}</b>${of !== undefined ? `<small>${pfOf(n, of)}</small>` : ''}</div>`;
-  // los personajes que tiene, en el orden de la Colección
-  const pfChars = () => (SS.CHAR_ORDER || Object.keys(SS.CHARS)).filter((id) => pfOwned(id));
+  // la cara de un personaje en su círculo (sin id o sin retrato: el icono de una persona)
+  const pfFace = (id, cls = '') => `<span class="pf-ph ${cls}${id ? ' on' : ''}">${id && hasPortrait(id) ? `<canvas class="pf-face" data-face="${id}"></canvas>` : ic('i_user')}</span>`;
+  // ---- Filtros de personajes en Foto y Favorito (16-12-2026, a petición de Sergio: «añade para filtrar por personajes
+  // como en el apartado de colección») ----
+  // Encima de los personajes, una barra como la de la Colección: el buscador, la serie y el tipo (dos desplegables, como
+  // el «Tipo» de la Colección, sin rótulo delante: las seis series no caben como pestañas a lo ancho del panel), los
+  // favoritos (★) y las rarezas. Filtran las fotos de maestría y tus personajes; las básicas («Personaje escogido», «Sin foto» y «Ninguno») se
+  // ven siempre. Los números («4/30») cuentan solo los que encajan. Se quedan al cambiar de pestaña y al volver a entrar,
+  // hasta «Quitar filtros». Al bajar por la lista, la barra se queda arriba
+  const pfF = { q: '', anime: '', tipo: '', rar: new Set(), fav: false };
+  const pfFActive = () => !!(pfF.q.trim() || pfF.anime || pfF.tipo || pfF.rar.size || pfF.fav);
+  function pfFits(id) {
+    const c = SS.CHARS[id], q = norm(pfF.q.trim());
+    return !!c && (!pfF.anime || c.anime === pfF.anime) && (!pfF.tipo || (c.tipos || []).includes(pfF.tipo)) && (!pfF.rar.size || pfF.rar.has(c.rarity))
+      && (!pfF.fav || Save.isFav(id)) && (!q || norm(c.name).includes(q) || norm(c.short).includes(q));
+  }
+  // los dos desplegables: su título (al pasar el ratón), lo que pone sin elegir nada, las opciones, cómo se ve cada una y su color (el de la
+  // serie o el del tipo elegido, como el «Tipo» de la Colección)
+  const pfAnime = (v) => SS.ANIMES.find((a) => a.id === v);
+  const PF_DD = {
+    anime: { tit: 'Filtrar por serie', all: 'Todas las series', none: 'Series', allIc: () => ic(ALL_ANIME.icon, 'pf-ddic'), list: () => SS.ANIMES.map((a) => a.id),
+      html: (v) => { const A = pfAnime(v); return A ? `${ic(A.icon, 'pf-ddic')}<span class="cx-dd-nm">${A.name}</span>` : ''; },
+      color: (v) => { const A = pfAnime(v); return A ? A.color : ''; } },
+    tipo: { tit: 'Filtrar por tipo', all: 'Todos los tipos', none: 'Tipos', allIc: () => tipoAllIc(), list: () => SS.TIPO_ORDER || [],
+      html: (v) => tipoHtml(v), color: (v) => (SS.TIPOS && SS.TIPOS[v] ? SS.TIPOS[v].color : '') },
+  };
+  const pfDdAll = (k, t = PF_DD[k].all) => `${PF_DD[k].allIc()}<span class="cx-dd-nm">${t}</span>`;
+  // (cerrado y sin elegir nada, más corto, «Series» y «Tipos»: así caben en una fila con el buscador y ★ Favoritos)
+  const pfDdCur = (k) => (pfF[k] && PF_DD[k].html(pfF[k])) || pfDdAll(k, PF_DD[k].none);
+  function pfDdHtml(k) {
+    const Q = PF_DD[k], tc = Q.color(pfF[k]), t = Q.tit;
+    return `<div class="cx-dd pf-dd" data-dd="${k}">`
+      + `<button type="button" class="cx-dd-btn${tc ? ' on' : ''}" aria-haspopup="listbox" aria-expanded="false" aria-label="${t}" title="${t}"${tc ? ` style="--tc:${tc}"` : ''}><span class="cx-dd-cur">${pfDdCur(k)}</span>${gi('chevron', 'cx-dd-chev')}</button>`
+      + `<div class="cx-dd-list" role="listbox" aria-label="${t}" hidden></div></div>`;
+  }
+  function pfBarHtml() {
+    const chip = (attr, label, on, cls = '') => `<button type="button" class="chip ${cls} ${on ? 'on' : ''}" ${attr}>${label}</button>`;
+    return `<div class="cx-bar pf-fbar" id="pf-fbar">
+      <div class="cx-row">
+        <label class="cx-search">${SVG_FIND}<input type="text" id="pf-q" placeholder="Buscar personaje…" value="${esc(pfF.q)}" autocomplete="off" spellcheck="false" aria-label="Buscar personaje"><button class="cx-x" type="button" title="Borrar la búsqueda" ${pfF.q ? '' : 'hidden'}>✕</button></label>
+        ${pfDdHtml('anime')}${pfDdHtml('tipo')}${chip('data-f="fav"', '★ Favoritos', pfF.fav)}
+      </div>
+      <div class="cx-row">
+        <div class="cx-chips">${SS.RARITY.map((R) => chip(`data-rar="${R.id}"`, `<span class="cx-dot"></span>${R.name}`, pfF.rar.has(R.id), 'rar' + R.id)).join('')}</div>
+        <span class="sp"></span><button type="button" class="chip clear" data-clear ${pfFActive() ? '' : 'hidden'}>✕ Quitar filtros</button>
+      </div>
+    </div>`;
+  }
+  // la barra, tal como están los filtros (tras tocar uno), y la lista
+  function pfFilt() {
+    const bar = $('#pf-fbar'); if (!bar) return;
+    $$('[data-rar]', bar).forEach((b) => b.classList.toggle('on', pfF.rar.has(+b.dataset.rar)));
+    $$('[data-f="fav"]', bar).forEach((b) => b.classList.toggle('on', pfF.fav));
+    for (const dd of $$('.cx-dd', bar)) {
+      const k = dd.dataset.dd, b = $('.cx-dd-btn', dd), tc = PF_DD[k].color(pfF[k]);
+      b.classList.toggle('on', !!tc);
+      if (tc) b.style.setProperty('--tc', tc); else b.style.removeProperty('--tc');
+      $('.cx-dd-cur', b).innerHTML = pfDdCur(k);
+    }
+    $('[data-clear]', bar).hidden = !pfFActive();
+    $('.cx-x', bar).hidden = !pfF.q;
+    pfList();
+  }
+  let pfDdOff = null; // (con una lista abierta: lo que la cierra al tocar fuera)
+  function pfDdClose(focus) {
+    if (pfDdOff) { document.removeEventListener('pointerdown', pfDdOff, true); pfDdOff = null; }
+    const dd = $('#pf-fbar .cx-dd.open'); if (!dd) return;
+    const L = $('.cx-dd-list', dd), b = $('.cx-dd-btn', dd);
+    L.hidden = true; b.setAttribute('aria-expanded', 'false'); dd.classList.remove('open'); $('#pf-fbar').classList.remove('dd-open');
+    if (focus) b.focus();
+  }
+  function pfDdOpen(dd) {
+    pfDdClose();
+    const k = dd.dataset.dd, Q = PF_DD[k], L = $('.cx-dd-list', dd), b = $('.cx-dd-btn', dd);
+    L.innerHTML = [''].concat(Q.list()).map((v) => {
+      const on = pfF[k] === v;
+      return `<button type="button" class="cx-dd-it${on ? ' on' : ''}" role="option" aria-selected="${on}" data-v="${v}">${v ? Q.html(v) : pfDdAll(k)}</button>`;
+    }).join('');
+    for (const it of $$('.cx-dd-it', L)) it.onclick = () => {
+      const v = it.dataset.v; pfDdClose(true);
+      if (v === pfF[k]) return;
+      click(); pfF[k] = v; pfFilt();
+    };
+    L.hidden = false; b.setAttribute('aria-expanded', 'true'); dd.classList.add('open'); $('#pf-fbar').classList.add('dd-open');
+    // (que no se meta debajo del dock ni se salga de la ventana: como en la Colección, en ventanas bajas se recorre)
+    const nav = $('#mainnav'), navTop = nav && nav.getClientRects().length ? nav.getBoundingClientRect().top : innerHeight;
+    L.style.maxHeight = ''; const room = Math.min(innerHeight, navTop) - L.getBoundingClientRect().top - 12;
+    if (room < L.offsetHeight) L.style.maxHeight = Math.max(140, room) + 'px';
+    const on = $('.cx-dd-it.on', L) || $('.cx-dd-it', L);
+    if (on) { if (on.offsetTop + on.offsetHeight > L.clientHeight) L.scrollTop = on.offsetTop - 6; on.focus({ preventScroll: true }); }
+    winAnim(L, { opacity: 0, transform: 'translateY(-6px)' }, 180);
+    pfDdOff = (e) => { if (!e.target.closest || !e.target.closest('#pf-fbar .cx-dd.open')) pfDdClose(); };
+    document.addEventListener('pointerdown', pfDdOff, true);
+  }
+  function pfBarBind() {
+    const bar = $('#pf-fbar'); if (!bar) return;
+    // (se queda arriba justo debajo de la cabecera de la pantalla, que también se queda arriba)
+    const hd = $('#screen .screen-head'); bar.style.setProperty('--pf-st', (hd ? Math.round(hd.getBoundingClientRect().height) : 0) + 'px');
+    if (pfDdOff) { document.removeEventListener('pointerdown', pfDdOff, true); pfDdOff = null; } // (la de una barra anterior)
+    for (const dd of $$('.cx-dd', bar)) {
+      const b = $('.cx-dd-btn', dd), L = $('.cx-dd-list', dd);
+      b.onclick = () => { click(); if (L.hidden) pfDdOpen(dd); else pfDdClose(); };
+      b.onkeydown = (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); pfDdOpen(dd); } };
+      L.onkeydown = (e) => {
+        const its = $$('.cx-dd-it', L), i = its.indexOf(document.activeElement);
+        const go = (n) => { const t = its[Math.max(0, Math.min(its.length - 1, n))]; if (t) t.focus(); };
+        if (e.key === 'ArrowDown') { e.preventDefault(); go(i + 1); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); go(i - 1); }
+        else if (e.key === 'Home') { e.preventDefault(); go(0); }
+        else if (e.key === 'End') { e.preventDefault(); go(its.length - 1); }
+        else if (e.key === 'Escape' || e.key === 'Tab') { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); } pfDdClose(e.key === 'Escape'); }
+      };
+    }
+    $$('[data-rar]', bar).forEach((b) => (b.onclick = () => { click(); const r = +b.dataset.rar; if (pfF.rar.has(r)) pfF.rar.delete(r); else pfF.rar.add(r); pfFilt(); }));
+    $$('[data-f="fav"]', bar).forEach((b) => (b.onclick = () => { click(); pfF.fav = !pfF.fav; pfFilt(); }));
+    $('[data-clear]', bar).onclick = () => { click(); pfDdClose(); pfF.q = ''; pfF.anime = ''; pfF.tipo = ''; pfF.rar.clear(); pfF.fav = false; $('#pf-q').value = ''; pfFilt(); };
+    const q = $('#pf-q'), qx = $('.cx-x', bar);
+    q.oninput = () => { pfF.q = q.value; pfFilt(); };
+    q.onkeydown = (e) => { if (e.key === 'Escape' && q.value) { e.stopPropagation(); q.value = ''; pfF.q = ''; pfFilt(); } };
+    qx.onclick = (e) => { e.preventDefault(); click(); q.value = ''; pfF.q = ''; pfFilt(); q.focus(); };
+  }
+  // al tocar una opción: se elige (y se guarda) o, si está bloqueada, cómo se consigue
+  function pfBindOpts(root) {
+    const box = $('#pf-body');
+    $$('.pf-opt', root).forEach((b) => (b.onclick = () => {
+      if (b.classList.contains('lock')) { click(); toast(ic('i_lock') + ' ' + ($('.pf-how span', b) || b).textContent, 2600); return; }
+      if (b.classList.contains('on')) return;
+      click();
+      const k = b.dataset.k, v = b.dataset.v;
+      Save.setPerfil(k, k === 'titulo' || k === 'fav' ? v || null : v);
+      for (const o of $$(`.pf-opt[data-k="${k}"]`, box)) { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', String(o === b)); }
+      pfCardFill(); topbar();
+    }));
+  }
+  // los personajes de la pestaña abierta (Foto o Favorito), con los filtros
+  function pfList() {
+    const box = $('#pf-list'); if (!box) return;
+    const d = D(), p = d.perfil, x = SS.perfilCtx(d), cur = pfCur(x);
+    // (los que encajan con los filtros, en el orden de la Colección, y de ellos, los que tiene; para la foto, con retrato)
+    const all = (SS.CHAR_ORDER || Object.keys(SS.CHARS)).filter(pfFits), mine = all.filter(pfOwned), own = pfTab === 'foto' ? mine.filter(hasPortrait) : mine;
+    const none = `<p class="pf-note">${ic('i_user')}<span>${pfFActive() ? 'Ningún personaje tuyo encaja con estos filtros.' : 'Aún no tienes ningún personaje.'}</span></p>`;
+    let h = '';
+    if (pfTab === 'foto') {
+      const sel = d.selected && hasPortrait(d.selected) ? d.selected : null, golds = x.mae.foto.filter(hasPortrait), gold = golds.filter(pfFits);
+      h += pfHead('Básicas') + `<div class="pf-grid g-face">`
+        + pfOpt('foto', 'auto', p.foto === 'auto', '', pfFace(sel), 'Personaje escogido')
+        + pfOpt('foto', 'icono', p.foto === 'icono', '', pfFace(null), 'Sin foto') + '</div>';
+      h += pfHead('Fotos de maestría', gold.length, mine.length) + (gold.length
+        ? `<div class="pf-grid g-face">${gold.map((id) => pfOpt('foto', 'mae:' + id, p.foto === 'mae:' + id, '', pfFace(id, 'gold'), SS.CHARS[id].short)).join('')}</div>`
+        : golds.length ? `<p class="pf-note">${ic('m_foto')}<span>Ninguna foto dorada encaja con estos filtros.</span></p>`
+          : `<p class="pf-note">${ic('m_foto')}<span>Sube la maestría de un personaje a 10.000 puntos para conseguir su foto dorada.</span></p>`);
+      h += pfHead('Tus personajes', own.length, all.length) + (own.length ? `<div class="pf-grid g-face">${own.map((id) => pfOpt('foto', id, p.foto === id, '', pfFace(id), SS.CHARS[id].short)).join('')}</div>` : none);
+    } else {
+      h += pfHead('Personaje favorito') + `<div class="pf-grid g-face">${pfOpt('fav', '', !cur.fav, '', pfFace(null), 'Ninguno')}</div>`;
+      h += pfHead('Tus personajes', own.length, all.length) + (own.length ? `<div class="pf-grid g-face">${own.map((id) => pfOpt('fav', id, cur.fav === id, '', pfFace(id), SS.CHARS[id].short)).join('')}</div>` : none);
+    }
+    box.innerHTML = h;
+    pfDraw(box); pfBindOpts(box);
+  }
   // lo de la pestaña abierta
   function pfFill() {
     const box = $('#pf-body'); if (!box) return;
-    const d = D(), p = d.perfil, x = SS.perfilCtx(d), cur = pfCur(x), me = pfFoto();
+    pfDdClose();
+    if (pfTab === 'foto' || pfTab === 'fav') {
+      box.innerHTML = pfBarHtml() + '<div id="pf-list"></div>';
+      pfBarBind(); pfList();
+      return;
+    }
+    const d = D(), x = SS.perfilCtx(d), cur = pfCur(x), me = pfFoto();
     const lockOf = (it) => (it.ok && !it.ok(x) ? it.how : '');
-    const face = (id, cls = '') => `<span class="pf-ph ${cls}${id ? ' on' : ''}">${id && hasPortrait(id) ? `<canvas class="pf-face" data-face="${id}"></canvas>` : ic('i_user')}</span>`;
     let h = '';
-    if (pfTab === 'foto') {
-      const sel = d.selected && hasPortrait(d.selected) ? d.selected : null, gold = x.mae.foto.filter(hasPortrait);
-      h += pfHead('Básicas') + `<div class="pf-grid g-face">`
-        + pfOpt('foto', 'auto', p.foto === 'auto', '', face(sel), 'Personaje escogido')
-        + pfOpt('foto', 'icono', p.foto === 'icono', '', face(null), 'Sin foto') + '</div>';
-      h += pfHead('Fotos de maestría', gold.length, x.owned.length) + (gold.length
-        ? `<div class="pf-grid g-face">${gold.map((id) => pfOpt('foto', 'mae:' + id, p.foto === 'mae:' + id, '', face(id, 'gold'), SS.CHARS[id].short)).join('')}</div>`
-        : `<p class="pf-note">${ic('m_foto')}<span>Sube la maestría de un personaje a 10.000 puntos para conseguir su foto dorada.</span></p>`);
-      const own = pfChars().filter(hasPortrait);
-      h += pfHead('Tus personajes', own.length, (SS.CHAR_ORDER || []).length || own.length) + `<div class="pf-grid g-face">${own.map((id) => pfOpt('foto', id, p.foto === id, '', face(id), SS.CHARS[id].short)).join('')}</div>`;
-    } else if (pfTab === 'marco') {
+    if (pfTab === 'marco') {
       const L = SS.PF_MARCOS, n = L.filter((m) => !lockOf(m)).length;
       h += pfHead('Marcos', n, L.length) + `<div class="pf-grid g-marco">${L.map((m) => pfOpt('marco', m.id, cur.marco === m.id, lockOf(m), `<span class="pf-av sm">${pfPhHtml(me, 'sm')}<canvas class="pf-mc" data-marco="${m.id}"></canvas></span>`, m.name)).join('')}</div>`;
     } else if (pfTab === 'banner') {
@@ -3788,22 +3960,11 @@
     } else if (pfTab === 'fondo') {
       const L = SS.PF_FONDOS, n = L.filter((f) => !lockOf(f)).length;
       h += pfHead('Fondos', n, L.length) + `<div class="pf-grid g-fondo">${L.map((f) => pfOpt('fondo', f.id, cur.fondo === f.id, lockOf(f), `<span class="pf-fthumb"><canvas data-fondo="${f.id}"></canvas></span>`, f.name)).join('')}</div>`;
-    } else {
-      const own = pfChars();
-      h += pfHead('Personaje favorito') + `<div class="pf-grid g-face">${pfOpt('fav', '', !cur.fav, '', face(null), 'Ninguno')}${own.map((id) => pfOpt('fav', id, cur.fav === id, '', face(id), SS.CHARS[id].short)).join('')}</div>`;
     }
     box.innerHTML = h;
     pfDraw(box);
     $$('.pf-name[data-bn]', box).forEach((el) => pfBanner(el, el.dataset.bn));
-    $$('.pf-opt', box).forEach((b) => (b.onclick = () => {
-      if (b.classList.contains('lock')) { click(); toast(ic('i_lock') + ' ' + ($('.pf-how span', b) || b).textContent, 2600); return; }
-      if (b.classList.contains('on')) return;
-      click();
-      const k = b.dataset.k, v = b.dataset.v;
-      Save.setPerfil(k, k === 'titulo' || k === 'fav' ? v || null : v);
-      for (const o of $$(`.pf-opt[data-k="${k}"]`, box)) { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', String(o === b)); }
-      pfCardFill(); topbar();
-    }));
+    pfBindOpts(box);
   }
   SCREENS.perfil = () => {
     setScreen('Perfil', `<div class="pf-scr"><section class="pf-card" id="pf-card"></section>

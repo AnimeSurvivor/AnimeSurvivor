@@ -106,6 +106,10 @@ DIRFIX = {
     'gemelos': {'idle/south-west': '~south-east', 'idle/west': '~east', 'idle/north-west': '~north-east'},
     'naamah': {'dead/north-east': 'north', 'dead/north-west': 'north'},
     'zagred': {'dead/north-east': 'north', 'dead/north-west': 'north'},
+    # Personajes (16-12-2026). Gakuganji: PixelLab le hizo el este y el oeste al revés en todo (quieto, al correr, al
+    # atacar, al recibir y al caer): en su carpeta east mira a la izquierda y en west, a la derecha. Corriendo hacia la
+    # derecha miraba hacia la izquierda (lo vio el usuario). Las diagonales están bien
+    'gakuganji': {'east': 'west', 'west': 'east'},
 }
 # Fotogramas con algo que sobra, que se borra al leerlos ('<id>' = {'<animación>/<carpeta de la exportación>': ...}):
 # en las filas y0..y1 de su lienzo, los píxeles claros (los tres colores por encima de `claro`) toman el color del
@@ -314,9 +318,20 @@ def pack_portrait(pid, d):
 ROT_ORDER = ['south', 'south-east', 'east', 'north-east', 'north', 'north-west', 'west', 'south-west']
 
 
+def photo_frame(pid, rot, r):
+    # su imagen quieta en la dirección r, con los cambios de DIRFIX ('idle/<dirección>' o '<dirección>'; 16-12-2026, por
+    # Gakuganji: si no, su foto, que gira, se daba la vuelta al pasar por el este y el oeste)
+    fix = DIRFIX.get(pid) or {}
+    spec = fix.get('idle/' + r) or fix.get(r) or r
+    if spec == '-':
+        return None
+    im = Image.open(os.path.join(rot, spec.lstrip('~') + '.png')).convert('RGBA')
+    return im.transpose(Image.FLIP_LEFT_RIGHT) if spec.startswith('~') else im
+
+
 def pack_photo(pid, d):
     rot = find_rotations(d)
-    frames = [Image.open(os.path.join(rot, r + '.png')).convert('RGBA') for r in ROT_ORDER]
+    frames = [photo_frame(pid, rot, r) for r in ROT_ORDER]
     W, H = frames[0].size
     strip = Image.new('RGBA', (W * len(frames), H), (0, 0, 0, 0))
     boxes = []

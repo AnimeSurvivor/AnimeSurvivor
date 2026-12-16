@@ -1,7 +1,8 @@
 {
- "¡Horda de tipo {}!": "{}属性敌潮来袭！",
- "¡Horda de tipo {} y {}!": "{}与{}属性敌潮来袭！",
- "¡Gran horda de tipo {} y {}!": "{}与{}属性超大敌潮来袭！",
- "Hordas por tipos y más acción desde el principio": "按属性来袭的敌潮，开局就更激烈",
- "Las hordas cambian: cada 2 minutos llega una horda de un tipo o de dos (las de los minutos 6, 12, 18 y 24, siempre de dos y por todos los lados), y todos sus enemigos son personajes que tienen ese tipo, como primero o como segundo. Traen muchos más enemigos que antes y ya no aparecen de golpe a tu lado: salen lejos y van llegando poco a poco. Ya no hay flechas: un aviso te dice de qué tipo es, para que aproveches tus técnicas eficaces. Y la partida empieza con muchos más enemigos desde el primer momento: si te quedas quieto, te rodean, así que tendrás que moverte.": "敌潮改版了：每 2 分钟会来一波一种或两种属性的敌潮（第 6、12、18、24 分钟的敌潮总是两种属性，并且从四面八方涌来），其中的敌人都是以该属性为第一或第二属性的角色。敌人比以前多得多，但不会再突然出现在你身边：它们在远处出现，一点点逼近。箭头取消了：会有提示告诉你这波敌潮的属性，好让你发挥克制技能的优势。另外，开局一开始敌人就多了很多：站着不动就会被包围，所以你得不停移动。"
+ "Aún no tienes ningún personaje.": "你还没有任何角色。",
+ "Filtrar por serie": "按系列筛选",
+ "Ningún personaje tuyo encaja con estos filtros.": "没有符合这些筛选条件的角色。",
+ "Ninguna foto dorada encaja con estos filtros.": "没有符合这些筛选条件的金色照片。",
+ "Series": "系列",
+ "Todas las series": "全部系列"
 }
