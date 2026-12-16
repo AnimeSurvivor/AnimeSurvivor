@@ -32,9 +32,9 @@
   // txt: el del nombre escrito (en el desplegable, en la partida y en el resumen), si es otro: el rojo ennegrecido, tal
   // cual, apenas se lee sobre el cristal oscuro, así que el texto lleva el mismo rojo algo más claro
   SS.DIFICULTADES = {
-    normal: { name: 'Normal', mul: 1, hp: 1, dmg: 1, premio: 1, color: '#3fca5e', objetos: 1, desc: 'La partida de siempre. Solo puedes llevar 1 objeto a la vez.' },
-    dificil: { name: 'Difícil', mul: 1.5, hp: 1.5, dmg: 1.5, premio: 1.5, objetos: 2, abre: { dif: 'normal', min: 30 }, color: '#ffae3a', desc: 'Los enemigos y los jefes tienen un 50 % más de vida y hacen un 50 % más de daño. Ganas un 50 % más de ShuriKoins y de puntos de maestría. Puedes llevar hasta 2 objetos a la vez, con el Segundo objeto del Entrenamiento.' },
-    pesadilla: { name: 'Pesadilla', mul: 2, hp: 2, dmg: 2, premio: 2, objetos: 3, abre: { dif: 'dificil', min: 30 }, color: '#8a1520', txt: '#cf3a40', desc: 'Los enemigos y los jefes tienen el doble de vida y hacen el doble de daño. Ganas el doble de ShuriKoins y de puntos de maestría. Puedes llevar hasta 3 objetos a la vez, con el Segundo y el Tercer objeto del Entrenamiento.' },
+    normal: { name: 'Normal', mul: 1, hp: 1, dmg: 1, premio: 1, color: '#3fca5e', objetos: 1, desc: 'La partida de siempre. Solo puedes llevar 1 reliquia a la vez.' },
+    dificil: { name: 'Difícil', mul: 1.5, hp: 1.5, dmg: 1.5, premio: 1.5, objetos: 2, abre: { dif: 'normal', min: 30 }, color: '#ffae3a', desc: 'Los enemigos y los jefes tienen un 50 % más de vida y hacen un 50 % más de daño. Ganas un 50 % más de ShuriKoins y de puntos de maestría. Puedes llevar hasta 2 reliquias a la vez, con la Segunda reliquia del Entrenamiento.' },
+    pesadilla: { name: 'Pesadilla', mul: 2, hp: 2, dmg: 2, premio: 2, objetos: 3, abre: { dif: 'dificil', min: 30 }, color: '#8a1520', txt: '#cf3a40', desc: 'Los enemigos y los jefes tienen el doble de vida y hacen el doble de daño. Ganas el doble de ShuriKoins y de puntos de maestría. Puedes llevar hasta 3 reliquias a la vez, con la Segunda y la Tercera reliquia del Entrenamiento.' },
   };
   SS.DIF_ORDER = ['normal', 'dificil', 'pesadilla'];
   // la dificultad id (la normal, si no existe)

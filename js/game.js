@@ -3078,7 +3078,7 @@
       if (this.reto && this.reto.regla === 'sinObjetos') {
         const P = this.P, v = Math.round(150 + this.wave() * 25);
         this.picks.push({ type: 'ryo', icon: 'ryo', v, x: P.x, y: P.y - 10, t: 0, pop: 0.35, vx: rand(-20, 20), vy: -70, mag: true });
-        this.banner('Sin objetos: +' + v + ' ShuriKoins', '#ffd84a', 1.8);
+        this.banner('Sin reliquias: +' + v + ' ShuriKoins', '#ffd84a', 1.8);
         if (done) done();
         return;
       }

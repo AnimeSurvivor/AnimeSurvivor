@@ -617,7 +617,8 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
-    { img: 'assets/ui/icons/i_cerrajero.png', t: 'Nueva mejora: Cerrajero', p: 'En el Entrenamiento llega Cerrajero, justo después de Codicia de Nami: tiene 5 niveles y cada uno hace que las llaves de la Tienda caigan un 10 % más a menudo en la partida, de los jefes, los cofres y los enemigos élite. Además, las mejoras están ahora en dos partes: arriba las pasivas, hasta Mil Técnicas, y debajo, desde Movimiento Inicial, las demás, en tarjetas como las otras. Toca la de Movimiento Inicial, Segundo movimiento inicial, Fūinjutsu u Objeto inicial para desplegar lo que puedes elegir.' },
+    { ic: 'i_objeto', t: 'Los objetos ahora son reliquias', p: 'Los objetos de la Tienda se llaman ahora reliquias, y todos son de la misma clase: ya no hay Transformaciones ni Compañeros. La pestaña de la Tienda es Reliquias y sellos, y en el Entrenamiento, el Objeto inicial, el Segundo objeto y el Tercer objeto son ahora Reliquia inicial, Segunda reliquia y Tercera reliquia. Siguen funcionando igual y conservas todas las que tenías.' },
+    { img: 'assets/ui/icons/i_cerrajero.png', t: 'Nueva mejora: Cerrajero', p: 'En el Entrenamiento llega Cerrajero, justo después de Codicia de Nami: tiene 5 niveles y cada uno hace que las llaves de la Tienda caigan un 10 % más a menudo en la partida, de los jefes, los cofres y los enemigos élite. Además, las mejoras están ahora en dos partes: arriba las pasivas, hasta Mil Técnicas, y debajo, desde Movimiento Inicial, las demás, en tarjetas como las otras. Toca la de Movimiento Inicial, Segundo movimiento inicial, Fūinjutsu o Reliquia inicial para desplegar lo que puedes elegir.' },
     { img: 'assets/bosses/shenron-icono.png', t: 'Shenlong: ataques rediseñados', p: 'El jefe final cambia de nombre: ahora es Shenlong. Y todos sus ataques estrenan efectos que solo usa él, en verde esmeralda y dorado: estrellas doradas, gemas de jade y cristales que salen de su boca, una lluvia de estrellas fugaces, un aliento de relámpagos, el Rayo Celestial, columnas de luz que caen del cielo, un torbellino con tornados de hojas de jade y oro, y su embestida contra el suelo. En Siete Esferas, las bolas de dragón salen de su pecho, giran a su alrededor, se unen en una estrella de siete puntas y salen disparadas hacia ti, girando y con su estela. Y los avisos del suelo de todos sus ataques son ahora verdes.' },
     { ic: 'i_skull', t: 'Ataques nuevos para todos los jefes', p: 'Los 27 jefes estrenan ataques, distintos en cada uno y del color de su tipo: llamaradas, garras, picos de hielo y estacas de arena que brotan del suelo, tentáculos, géiseres, tornados, agujeros negros, lluvias de rocas o de carámbanos... Y hay cinco ataques nuevos: el aliento, un cono que sale de su boca; el sismo, una fila de pinchos o grietas desde el jefe hasta más allá de ti; los charcos, zonas que te hacen daño mientras estés dentro; el zarpazo, un golpe delante de él si estás cerca, y el orbe, una esfera lenta que estalla donde estabas. Los jefes que salen en el mapa usan ahora estos mismos ataques, todos desde el principio y más deprisa cuando se enfurecen.' },
     { img: 'assets/bosses/lucifero-icono.png', t: '¡7 jefes nuevos de Black Clover!', p: 'Siete diablos de Black Clover llegan a las grietas dimensionales, a los jefes del mapa y a la búsqueda de las bolas de dragón, en pixel art animado en las 8 direcciones: Lucifero, el rey supremo del Inframundo; Adramelech, uno de los tres reyes del Inframundo; Megicula, la diablesa de las maldiciones; Zagred, el diablo que engañó a los elfos; Lilith, la diablesa del hielo; Naamah, la diablesa del fuego, y los Demonios Gemelos, la fusión de las dos. Como los demás jefes de las grietas, tienen sus tipos, luchan en tres fases con sus propios ataques y su ataque especial al cambiar de fase, y al derrotarlos ganas una habilidad especial.' },
@@ -1397,7 +1398,7 @@
         + `</defs><path class="dk-fill"/><path class="dk-rim"/><g class="dk-px"></g></svg>`
         + `<div class="dk-items"></div><div class="dk-orb k-play" aria-hidden="true">`
         + `<svg class="dk-orb-px" aria-hidden="true" preserveAspectRatio="none"><defs><linearGradient id="dk-g-orb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="o-hi"/><stop offset=".55" class="o-c"/><stop offset="1" class="o-lo"/></linearGradient></defs><path class="dk-orb-fill"/><g class="dk-orb-g"></g></svg>`
-        + `<span class="dk-orb-ic"></span></div><i class="dk-home" aria-hidden="true"></i><div class="dk-tip" aria-hidden="true"></div>`;
+        + `<span class="dk-orb-ic"></span></div><div class="dk-tip" aria-hidden="true"></div>`; // (sin la rayita de abajo, en el centro: fuera el 16-12-2026, a petición)
       el._blur = el.querySelector('.dk-blur'); el._svg = el.querySelector('.dk-shape');
       el._fill = el.querySelector('.dk-fill'); el._rim = el.querySelector('.dk-rim');
       el._orb = el.querySelector('.dk-orb'); el._orbIc = el.querySelector('.dk-orb-ic'); el._tip = el.querySelector('.dk-tip');
@@ -2725,15 +2726,15 @@
     const have = SS.objList().filter((o) => Save.objCount(o) > 0 || o === cur || trObjSeen.has(o));
     for (const o of have) trObjSeen.add(o);
     const n = cur ? Save.objCount(cur) : 0;
-    const note = !on ? 'Desbloquéalo para que ' + ch.short + ' empiece la partida con uno de tus objetos de la Tienda ya puesto.'
-      : !have.length ? 'Aún no tienes objetos: cómpralos en la Tienda con ShuriKoins.'
-        : cur && !n ? 'No te queda ninguno: cómpralo en la Tienda o elige otro.'
-          : 'Toca un objeto para empezar la partida con él. Cada partida gasta uno.';
+    const note = !on ? 'Desbloquéalo para que ' + ch.short + ' empiece la partida con una de tus reliquias de la Tienda ya puesta.'
+      : !have.length ? 'Aún no tienes reliquias: cómpralas en la Tienda con ShuriKoins.'
+        : cur && !n ? 'No te queda ninguna: cómprala en la Tienda o elige otra.'
+          : 'Toca una reliquia para empezar la partida con ella. Cada partida gasta una.';
     return trDsp(id, t, 'tr-obj' + (on ? '' : ' locked'),
-      (on ? `<div class="sk-start"><span>Empieza con:</span> <b class="yellow">${cur ? SS.SPECIALS[cur].name : 'Ninguno'}</b>${cur ? ` <span class="tr-obj-n${n ? '' : ' none'}">${n === 1 ? 'te queda 1' : 'te quedan ' + fmt(n)}</span> <button type="button" class="btn ghost small tr-none">Ninguno</button>` : ''}</div>` : '')
+      (on ? `<div class="sk-start"><span>Empieza con:</span> <b class="yellow">${cur ? SS.SPECIALS[cur].name : 'Ninguna'}</b>${cur ? ` <span class="tr-obj-n${n ? '' : ' none'}">${n === 1 ? 'te queda 1' : 'te quedan ' + fmt(n)}</span> <button type="button" class="btn ghost small tr-none">Ninguna</button>` : ''}</div>` : '')
       + (have.length ? `<div class="sk-grid obj-grid">${have.map((o) => { const c = Save.objCount(o), X = SS.SPECIALS[o]; return `<button type="button" class="sk-ic obj-ic${o === cur ? ' start' : ''}${c ? '' : ' none'}" data-obj="${o}" style="--oc:${X.color}" aria-label="${X.name}" aria-pressed="${o === cur}">${ic('s_' + o)}<b class="obj-n">${fmt(c)}</b></button>`; }).join('')}</div>` : '')
       + `<p class="muted t12">${note}</p>`
-      + `<button type="button" class="btn small ghost tr-toshop">${ic('i_objeto')}<span>Comprar objetos en la Tienda</span></button>`);
+      + `<button type="button" class="btn small ghost tr-toshop">${ic('i_objeto')}<span>Comprar reliquias en la Tienda</span></button>`);
   }
   function trBindObj(id) {
     const box = $('.tr-obj'); if (!box) return;
@@ -2743,7 +2744,7 @@
     const set = (o) => {
       const ch = SS.CHARS[id];
       click(); Save.setStartObj(id, o);
-      toast(o ? ch.short + ' empezará con ' + SS.SPECIALS[o].name : ch.short + ' empezará sin objeto');
+      toast(o ? ch.short + ' empezará con ' + SS.SPECIALS[o].name : ch.short + ' empezará sin reliquia');
       trRenderObj(id);
     };
     // (al pasar por encima, lo que hace; en pantallas táctiles, el primer toque lo enseña y el segundo lo elige)
@@ -2936,7 +2937,8 @@
   // sellos», desde la noche del 10-12-2026, el pergamino con lazo rojo del usuario (i_objsellos; antes, el de los objetos)
   // El de «Técnicas», desde el 11-12-2026, el pergamino con gema azul del usuario en un círculo azul (i_tecnicas; antes,
   // el pergamino del tipo Oscuro), también en la cabecera de sus Pergaminos de Técnicas (shopPergHtml)
-  const SHOP_TABS = [['cajas', 'Cajas'], ['objetos', 'Objetos y sellos'], ['tecnicas', 'Técnicas']];
+  // (desde el 16-12-2026, «Reliquias y sellos»: los objetos se llaman reliquias)
+  const SHOP_TABS = [['cajas', 'Cajas'], ['objetos', 'Reliquias y sellos'], ['tecnicas', 'Técnicas']];
   let shopTab = 'cajas';
   const shopTabIcon = (k) => (k === 'cajas' ? `<img class="mic" src="${SS.boxImg('naruto', 'legendaria', true)}" alt="" draggable="false">`
     : k === 'tecnicas' ? ic('i_tecnicas') : ic('i_objsellos'));
@@ -3004,19 +3006,18 @@
   // los filtros de su clase (Reliquias, Transformaciones, Compañeros). Cada uno, una tarjeta pequeña con su icono, su
   // nombre, su clase, cuántos tienes y su precio (el botón, apagado si no te llega); al tocarla, su ventana con lo que hace
   // y los botones de comprar 1 o 5 y de llevarlo. Se acumulan, y con el Objeto inicial del Entrenamiento el personaje
-  // empieza la partida con el que elijas puesto: cada partida gasta uno
-  const shopObjF = { kind: 'all' }; // (el filtro, que se recuerda mientras el juego está abierto)
+  // empieza la partida con el que elijas puesto: cada partida gasta uno. Desde el 16-12-2026, «Reliquias»: todas de la
+  // misma clase, así que sin filtros (eran Reliquias, Transformaciones y Compañeros)
   function shopObjTile(o) {
     const X = SS.SPECIALS[o], n = Save.objCount(o), price = SS.objPrice(o), eq = Save.startObj(D().selected) === o;
     return `<div class="ob${n ? ' own' : ''}${eq ? ' eq' : ''}" data-oinfo="${o}" tabindex="0" style="--oc:${X.color}">`
       + `<div class="ob-art">${ic('s_' + o)}${n ? `<b class="ob-n">x${fmt(n)}</b>` : ''}</div>`
-      + `<div class="ob-t"><b class="ob-name">${X.name}</b><small class="ob-k">${SS.objKindTxt(o)}</small>${eq ? '<span class="ob-eq">Equipado</span>' : ''}</div>`
+      + `<div class="ob-t"><b class="ob-name">${X.name}</b><small class="ob-k">${SS.objKindTxt(o)}</small>${eq ? '<span class="ob-eq">Equipada</span>' : ''}</div>`
       + `<button class="btn ob-buy${D().ryo < price ? ' off' : ''}" data-obuy="${o}">${ic('ryo')}<b>${fmt(price)}</b></button></div>`;
   }
   function shopObjHtml() {
-    const list = SS.objList().filter((o) => shopObjF.kind === 'all' || SS.objKind(o) === shopObjF.kind);
-    return `<section class="panel shop-obj" id="shop-obj"><div class="sk-h">${ic('i_objeto')}<h3>Objetos</h3><span class="muted">Empieza la partida con el objeto que quieras ya puesto, como si se lo hubieras ganado a un jefe de grieta. Se acumulan y cada partida con uno gasta uno. Elige cuál llevas en el Entrenamiento → Objeto inicial.</span><span class="sw-have">${ic('i_objeto')}<span>Tienes</span><b>${fmt(Save.objCount())}</b></span></div>`
-      + `<div class="cx-chips ob-kinds">${[{ id: 'all', name: 'Todos' }].concat(SS.OBJ_KINDS).map((K) => `<button class="chip ${shopObjF.kind === K.id ? 'on' : ''}" data-okind="${K.id}">${K.name}</button>`).join('')}</div>`
+    const list = SS.objList();
+    return `<section class="panel shop-obj" id="shop-obj"><div class="sk-h">${ic('i_objeto')}<h3>Reliquias</h3><span class="muted">Empieza la partida con la reliquia que quieras ya puesta, como si se la hubieras ganado a un jefe de grieta. Se acumulan y cada partida con una gasta una. Elige cuál llevas en el Entrenamiento → Reliquia inicial.</span><span class="sw-have">${ic('i_objeto')}<span>Tienes</span><b>${fmt(Save.objCount())}</b></span></div>`
       + `<div class="ob-list">${list.map(shopObjTile).join('')}</div></section>`;
   }
   // compra n del objeto o: los que tienes, la tarjeta y los botones (apagados si ya no te llega) se ponen al día sin
@@ -3049,11 +3050,6 @@
   }
   function shopBindObj() {
     const box = $('.shop .shop-obj'); if (!box) return;
-    for (const b of $$('[data-okind]', box)) b.onclick = () => {
-      if (shopObjF.kind === b.dataset.okind) return;
-      click(); shopObjF.kind = b.dataset.okind;
-      const tmp = document.createElement('div'); tmp.innerHTML = shopObjHtml(); box.replaceWith(tmp.firstElementChild); shopBindObj();
-    };
     shopBindObjTiles(box);
   }
   // Ventana de un objeto: su icono, su nombre, su clase y lo que hace; cuántos tienes; comprar 1 o 5 (con su precio) y
@@ -3064,7 +3060,7 @@
     const m = dialog(`<div class="panel mbox ob-info" data-o="${o}" style="--oc:${X.color}">
       <div class="oi-h"><div class="oi-art">${ic('s_' + o)}</div><div class="oi-t"><small>${SS.objKindTxt(o)}</small><h2>${X.name}</h2><span>Tienes <b>${fmt(n)}</b></span></div></div>
       <p class="oi-d">${X.desc}</p>
-      <p class="muted t12 oi-note">${!ch ? '' : eq ? ch.short + ' ya empieza la partida con él. Cada partida gasta uno.' : has ? 'Ponlo y ' + ch.short + ' empezará la partida con él. Cada partida gasta uno.' : 'Para empezar la partida con él, desbloquea el Objeto inicial en el Entrenamiento de ' + ch.short + '.'}</p>
+      <p class="muted t12 oi-note">${!ch ? '' : eq ? ch.short + ' ya empieza la partida con ella. Cada partida gasta una.' : has ? 'Ponla y ' + ch.short + ' empezará la partida con ella. Cada partida gasta una.' : 'Para empezar la partida con ella, desbloquea la Reliquia inicial en el Entrenamiento de ' + ch.short + '.'}</p>
       <div class="row oi-btns"><button class="btn ghost" id="oi-close">Cerrar</button>`
       + [1, 5].map((k) => `<button class="btn ob-buy${D().ryo < price * k ? ' off' : ''}" data-obuy-n="${k}">${k > 1 ? '<span>x' + k + '</span>' : ''}${ic('ryo')}<b>${fmt(price * k)}</b></button>`).join('')
       + (ch && has && !eq ? `<button class="btn green" id="oi-eq">Llevar con ${ch.short}</button>` : '')
@@ -4138,7 +4134,7 @@
     // gasta ya, al empezar (también al «Jugar otra vez»)
     // (en el Desafío semanal, no: el personaje va prestado y sin mejoras)
     const want = reto ? null : Save.startObj(cid), special = reto ? null : Save.useStartObj(cid);
-    if (want && !special) toast('No te queda ningún objeto «' + SS.SPECIALS[want].name + '»: empiezas sin él. Cómpralo en la Tienda.', 3500);
+    if (want && !special) toast('No te queda ninguna reliquia «' + SS.SPECIALS[want].name + '»: empiezas sin ella. Cómprala en la Tienda.', 3500);
     // (dif: la dificultad elegida en la barra superior, 10-12-2026; el Desafío semanal, siempre en Normal)
     game = new SS.Game({ canvas: $('#game'), save: d, charId: cid, loadout, special, reto: reto || null, dif: reto ? 'normal' : Save.dif(), ui: UI, onEnd: (res) => showResults(res, loadout) });
     // joystick táctil (tamaño y sitio de Ajustes → Controles) y, en el botón del dash, su tecla; apuntando con el ratón
@@ -4625,8 +4621,8 @@
   UI.specialGain = (G, id, cur, cb) => {
     G.paused = true;
     cur = Array.isArray(cur) ? cur : cur ? [cur] : [];
-    // (con su clase, si la tiene: «Reliquia», la Arena Protectora de Gaara; 10-12-2026)
-    const card = (k, tag, i) => { const X = SS.SPECIALS[k]; return `<div class="panel lvc spc" style="border-color:${X.color}"${i !== undefined ? ` data-i="${i}"` : ''}><div class="h">${ic('s_' + k)}<div><div class="n" style="color:${X.color}">${X.name}</div><div class="k">${tag}${X.kind ? ' · ' + X.kind : ''}</div></div></div><p>${X.desc}</p>${i !== undefined ? `<button class="btn small sp-out" data-i="${i}">Cambiarla</button>` : ''}</div>`; };
+    // (con su clase: «Reliquia», la Arena Protectora de Gaara; 10-12-2026; desde el 16-12-2026, todas «Reliquia»)
+    const card = (k, tag, i) => { const X = SS.SPECIALS[k]; return `<div class="panel lvc spc" style="border-color:${X.color}"${i !== undefined ? ` data-i="${i}"` : ''}><div class="h">${ic('s_' + k)}<div><div class="n" style="color:${X.color}">${X.name}</div><div class="k">${tag} · ${SS.objKindTxt(k)}</div></div></div><p>${X.desc}</p>${i !== undefined ? `<button class="btn small sp-out" data-i="${i}">Cambiarla</button>` : ''}</div>`; };
     const S = SS.SPECIALS[id], C = cur.length === 1 && SS.SPECIALS[cur[0]], slots = (G.P && G.P.slots) || 1, have = G.spIds ? G.spIds().length : 1;
     const m = modal(cur.length > 1
       ? `<div class="panel mbox sp-multi"><h2 style="color:${S.color}">Nueva habilidad especial</h2><div class="muted">Puedes llevar ${cur.length}. ¿Te quedas con las tuyas o cambias una por la nueva?</div><div class="sp-all"><div class="lvcards sp-new">${card(id, 'Nueva')}</div><div class="sp-mine-w"><div class="sp-mine-t">Las tuyas</div><div class="lvcards sp-mine">${cur.map((k, i) => card(k, 'La tuya', i)).join('')}</div></div></div><div class="row" style="justify-content:center"><button class="btn big" id="sp-keep">Quedarme con las mías</button></div></div>`

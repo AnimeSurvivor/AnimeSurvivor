@@ -72,7 +72,10 @@
     // habilidades especiales de los jefes de las grietas: SS.OBJ_* en js/data/shop.js) ya puesto, como si se lo hubiera
     // ganado a un jefe. Cada partida que empieza con él gasta uno (Save.useStartObj, al empezarla). Va aparte (obj), con
     // los objetos que tienes para elegir cuál (d.chars[id].objeto)
-    { id: 'objeto', name: 'Objeto inicial', desc: 'Empiezas con el objeto que elijas (se gasta uno)', max: 1, base: 2000, obj: true, icon: 'i_objeto' },
+    // (desde el 16-12-2026, los objetos se llaman reliquias, a petición: «los objetos ahora pasarán a llamarse reliquias…
+    // En el menú de entrenamiento cambia por tanto, el nombre de Objeto Inicial por Reliquia Inicial, y así con todos».
+    // Los ids, objeto, objeto2 y objeto3, siguen igual: son los de las partidas guardadas)
+    { id: 'objeto', name: 'Reliquia inicial', desc: 'Empiezas con la reliquia que elijas (se gasta una)', max: 1, base: 2000, obj: true, icon: 'i_objeto' },
     // Segundo y Tercer objeto (10-12-2026, a petición): un hueco más cada uno para llevar objetos (habilidades
     // especiales) en la partida. No se elige ningún objeto ni se empieza con él: solo se desbloquea el hueco, y se llena
     // con lo que le toque durante la partida (los de los jefes de las grietas: js/game.js → grantSpecial, P.slots). Van
@@ -82,8 +85,8 @@
     // dificultad (js/data/dificultad.js → objetos): en Normal no sirven, el Segundo vale en Difícil y en Pesadilla, y el
     // Tercero solo en Pesadilla. (Desde el 16-12-2026, lo que hacen, más corto, para que quepa en dos líneas de su
     // tarjeta, del tamaño de las demás: «Solo hace que puedas llevar un segundo o tercer objeto más en partida»)
-    { id: 'objeto2', name: 'Segundo objeto', desc: '+1 objeto en partida (Difícil y Pesadilla)', max: 1, base: 3000, extra: true, icon: 'i_objeto' },
-    { id: 'objeto3', name: 'Tercer objeto', desc: '+1 objeto en partida (solo en Pesadilla)', max: 1, base: 5000, extra: true, need: 'objeto2', icon: 'i_objeto' },
+    { id: 'objeto2', name: 'Segunda reliquia', desc: '+1 reliquia en partida (Difícil y Pesadilla)', max: 1, base: 3000, extra: true, icon: 'i_objeto' },
+    { id: 'objeto3', name: 'Tercera reliquia', desc: '+1 reliquia en partida (solo en Pesadilla)', max: 1, base: 5000, extra: true, need: 'objeto2', icon: 'i_objeto' },
   ]);
   // las que van aparte, cada una en su apartado, y no en la rejilla de las mejoras (js/ui.js → trRender)
   SS.trainApart = (t) => !!(t.pick || t.pick2 || t.seal || t.obj || t.extra);

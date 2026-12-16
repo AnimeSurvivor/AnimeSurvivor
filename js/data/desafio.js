@@ -41,7 +41,8 @@
   // Reglas: una por semana, además del clima. desc: lo que se ve en la ventana del desafío. (noDark: no sale si el mapa
   // de la semana ya es oscuro)
   SS.REGLAS = {
-    sinObjetos: { name: 'Sin objetos', desc: 'Los jefes de las grietas no dan habilidades especiales: en su lugar, una bolsa de ShuriKoins.' },
+    sinObjetos: { name: 'Sin reliquias', // (hasta el 16-12-2026, «Sin objetos»: ahora se llaman reliquias)
+      desc: 'Los jefes de las grietas no dan habilidades especiales: en su lugar, una bolsa de ShuriKoins.' },
     horda: { name: 'Horda', desc: 'Salen un 50 % más de enemigos.', spawn: 1.5 },
     noche: { name: 'Noche cerrada', desc: 'El mapa está a oscuras: solo ves bien lo que ilumina tu personaje.', noDark: true },
     sinCura: { name: 'Sin curación', desc: 'Nada te cura: ni el ramen, ni las baldosas de curación, ni la regeneración.' },
