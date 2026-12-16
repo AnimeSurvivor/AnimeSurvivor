@@ -1069,6 +1069,12 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     (hacia el segundo 1), 10 enemigos rodeando al personaje justo fuera de la pantalla, que entran enseguida. Antes, el
     primero salía hacia el segundo 3 y casi nunca había más de uno en pantalla en los 15 primeros; ahora hay 7-9 desde el segundo 2 y
     unos 13 al 15. En partidas simuladas, el personaje recién conseguido dura lo mismo que antes (mediana, 7 min).
+    **Esa noche, menos** (Sergio: «haz que aparezcan menos enemigos al principio», con los enemigos ya más fuertes y
+    los personajes con menos vida desde las PRs #109 y #111): `FOE.rateIni` [0,35, 8] (0,6 por segundo al empezar,
+    0,85 al minuto 2, 1,4 al 5), sin los de `FOE.capIni` (14 a la vez al empezar) y una emboscada de 5 (`FOE.ini.n`).
+    En partidas simuladas del personaje recién conseguido (24 con cada opción, bot que esquiva), a los 15-30 s hay 4-5
+    vivos y 2-3 en pantalla (antes, 13-14 y 9), mueren 3 de 24 antes del minuto 2 (antes, 6) y la mediana sube de 4 a
+    7 min. Va junto con los niveles más baratos (ver **Niveles**).
     Desde el minuto 3 llegan en grupos del mismo personaje (de 1 a 3;
     hasta 5 desde el minuto 8). Como mucho, `FOE.cap` = 14 + 6 × minuto vivos a la vez (hasta 160; hasta el 15-12-2026,
     20 + 6 × minuto).
@@ -1351,15 +1357,22 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
 
       El recién conseguido cae ahora sobre todo con los jefes del mapa (5 de 12) y los proyectiles (3 de 12), no con los
       golpes de los enemigos normales.
-  - **Niveles** (`xpNeed`, `XP_CURVE`): **5 + 2 × nivel + nivel² / 4** de experiencia por nivel desde el 14-12-2026
-    (a petición: «que sea más fácil subir de experiencia en niveles más bajos y se vaya complicando conforme subes de
-    nivel; ahora mismo es muy complicado subir de nivel»). Del 21-11 al 14-12-2026, 10 + 10 × nivel + 0,08 × nivel²
-    (y antes, 4 + 3,6 × nivel + nivel^1,65, que con tantos enemigos se quedaba corta al final).
+  - **Niveles** (`xpNeed`, `XP_CURVE`): **1,5 + 0,75 × nivel + nivel² / 10** de experiencia por nivel desde la noche
+    del 16-12-2026 (Sergio: «que se suba de nivel mucho más rápido»): menos de la mitad que antes en todos los niveles.
+    En partidas simuladas del personaje recién conseguido (con menos enemigos al principio), el nivel 5 llega hacia el
+    segundo 20 (antes, hacia el 60; en el otro juego de referencia, a los 26 s), el 10 hacia el minuto 1,5 (antes, 2,5)
+    y el 20 hacia el 4 (antes, el 7); al minuto 5, nivel ~17 (antes, ~7). Del 14 al 16-12-2026, **5 + 2 × nivel +
+    nivel² / 4** (a petición: «que sea más fácil subir de experiencia en niveles más bajos y se vaya complicando
+    conforme subes de nivel; ahora mismo es muy complicado subir de nivel»). Del 21-11 al 14-12-2026, 10 + 10 × nivel +
+    0,08 × nivel² (y antes, 4 + 3,6 × nivel + nivel^1,65, que con tantos enemigos se quedaba corta al final).
 
     | Nivel | 1 | 5 | 10 | 20 | 30 | 40 | 50 | 60 | 80 | 100 |
     |---|---|---|---|---|---|---|---|---|---|---|
-    | Experiencia para pasar al siguiente | 7 | 21 | 50 | 145 | 290 | 485 | 730 | 1.025 | 1.765 | 2.705 |
+    | Experiencia para pasar al siguiente | 2 | 8 | 19 | 57 | 114 | 192 | 289 | 407 | 702 | 1.077 |
+    | Del 14 al 16-12-2026 | 7 | 21 | 50 | 145 | 290 | 485 | 730 | 1.025 | 1.765 | 2.705 |
     | Hasta el 14-12-2026 | 20 | 62 | 118 | 242 | 382 | 538 | 710 | 898 | 1.322 | 1.810 |
+
+    Lo que sigue, de la curva del 14-12-2026:
 
     Hasta el nivel ~50 cada nivel cuesta menos que antes (al principio, un tercio) y desde ahí, más; en total, llegar a
     un nivel es más barato que antes hasta el ~70. En partidas simuladas con Naruto entrenado al máximo (un bot que

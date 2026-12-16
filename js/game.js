@@ -629,7 +629,13 @@
   // 145 (242); el 30, 290 (382); el 40, 485 (538); el 50, 730 (710); el 60, 1.025 (898); el 80, 1.765 (1.322); el 100,
   // 2.705 (1.810). Hasta el nivel ~50 cada nivel cuesta menos que antes (al principio, un tercio) y desde ahí, más; en
   // total, llegar a un nivel es más barato que antes hasta el ~70. (Del 21-11 al 14-12-2026, [10, 10, 0.08])
-  const XP_CURVE = [5, 2, 0.25];
+  // Desde la noche del 16-12-2026, a petición de Sergio («que se suba de nivel mucho más rápido»): 1,5 + 0,75 × nivel +
+  // nivel² / 10, menos de la mitad en todos los niveles: el 1 cuesta 2 (antes, 7); el 5, 8 (21); el 10, 19 (50); el 20,
+  // 57 (145); el 30, 114 (290); el 50, 289 (730). En partidas simuladas del personaje recién conseguido (con menos
+  // enemigos al principio, ver FOE.rateIni), el nivel 5 llega hacia el segundo 20 (antes, hacia el 60; en el otro juego
+  // de referencia, a los 26 s), el 10 hacia el minuto 1,5 (antes, 2,5) y el 20 hacia el 4 (antes, el 7). (Del 14 al
+  // 16-12-2026, [5, 2, 0.25])
+  const XP_CURVE = [1.5, 0.75, 0.1];
   // Cambio de terreno: el terreno anterior se desvanece y se difumina durante FADE_T segundos mientras aparece el nuevo
   // (al entrar o salir de una grieta, la imagen de antes durante RIFT_FADE_T)
   const FADE_T = 1.6, RIFT_FADE_T = 0.9;
@@ -724,14 +730,18 @@
     // 0,9, 1,15 por segundo al empezar, 1,3 al minuto 2, 1,7 al 5; y caben capIni[0] más a la vez, que también se van
     // quitando hasta el minuto capIni[1]; y la emboscada del principio, ini. Con 1,15 en vez de 0,9 y 8 más en vez de 6,
     // en partidas simuladas el personaje recién conseguido duraba un minuto menos)
-    rateIni: [0.9, 8],
+    // (Esa noche, con los enemigos ya más fuertes y los personajes con menos vida, Sergio: «haz que aparezcan menos
+    // enemigos al principio»: de 0,9 a 0,35, 0,6 por segundo al empezar, 0,85 al minuto 2, 1,4 al 5; sin los de capIni
+    // y con una emboscada de 5. En partidas simuladas, a los 15-30 s hay 4-5 vivos y 2-3 en pantalla (antes, 13-14 y
+    // 9) y el personaje recién conseguido dura 7 min de mediana (antes, 4))
+    rateIni: [0.35, 8],
     cap: [14, 6, 160],        // como mucho a la vez: cap[0] + cap[1] × minuto, hasta cap[2] (74 al minuto 10; hasta el 15-12-2026, 20 + 6 × minuto)
-    capIni: [6, 8],           // y al principio, capIni[0] más, que se van quitando hasta el minuto capIni[1] (20 al empezar, 30 al minuto 2)
+    capIni: [0, 8],           // y al principio, capIni[0] más, que se van quitando hasta el minuto capIni[1] (de la tarde a la noche del 16-12-2026, 6: 20 al empezar, 30 al minuto 2; ahora, ninguno)
     // La emboscada del principio (16-12-2026, ver rateIni): nada más empezar, en cuanto hay enemigos preparados (desde
     // el segundo t), n enemigos rodeando al personaje justo fuera de la pantalla (de out[0] a out[1] px más allá de su
     // borde, repartidos por todos los lados), que entran enseguida a por él (emboscada). Antes, el primero salía hacia el
-    // segundo 4 y no se veía ninguno hasta el 8
-    ini: { t: 0.4, n: 10, out: [8, 40] },
+    // segundo 4 y no se veía ninguno hasta el 8. (n: 5 desde la noche del 16-12-2026, ver rateIni; antes, 10)
+    ini: { t: 0.4, n: 5, out: [8, 40] },
     xpCurve: 0.1,             // experiencia que sueltan: × (1 + xpCurve × minuto) (×2 al minuto 10, ×3,5 al 25)
     // vida: × (1 + hpCurve[0] × minuto + hpCurve[1] × minuto²) (×2,2 al minuto 5, ×3,9 al 10, ×8,6 al 20, ×11,6 al 25,
     // ×15,1 al 30) · daño: × (1 + dmgCurve[0] × minuto + dmgCurve[1] × minuto²) (×1,2 al minuto 5, ×1,5 al 10, ×2,2 al
