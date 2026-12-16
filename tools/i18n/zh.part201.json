@@ -1,7 +1,7 @@
 {
- "¡Horda de tipo {}!": "{}属性敌潮来袭！",
- "¡Horda de tipo {} y {}!": "{}与{}属性敌潮来袭！",
- "¡Gran horda de tipo {} y {}!": "{}与{}属性超大敌潮来袭！",
- "Hordas por tipos y más acción desde el principio": "按属性来袭的敌潮，开局就更激烈",
- "Las hordas cambian: cada 2 minutos llega una horda de un tipo o de dos (las de los minutos 6, 12, 18 y 24, siempre de dos y por todos los lados), y todos sus enemigos son personajes que tienen ese tipo, como primero o como segundo. Traen muchos más enemigos que antes y ya no aparecen de golpe a tu lado: salen lejos y van llegando poco a poco. Ya no hay flechas: un aviso te dice de qué tipo es, para que aproveches tus técnicas eficaces. Y la partida empieza con muchos más enemigos desde el primer momento: si te quedas quieto, te rodean, así que tendrás que moverte.": "敌潮改版了：每 2 分钟会来一波一种或两种属性的敌潮（第 6、12、18、24 分钟的敌潮总是两种属性，并且从四面八方涌来），其中的敌人都是以该属性为第一或第二属性的角色。敌人比以前多得多，但不会再突然出现在你身边：它们在远处出现，一点点逼近。箭头取消了：会有提示告诉你这波敌潮的属性，好让你发挥克制技能的优势。另外，开局一开始敌人就多了很多：站着不动就会被包围，所以你得不停移动。"
+ "¡Explosión dimensional! ¡Escóndete o caerás!": "次元爆炸!不躲就会倒下!",
+ "¡Barrido dimensional! ¡Escóndete o caerás!": "次元横扫!不躲就会倒下!",
+ "¡Lluvia de meteoritos! ¡Escóndete o caerás!": "流星雨!不躲就会倒下!",
+ "Jefes: ataques nuevos y más tornados": "首领:新攻击与更多龙卷风",
+ "Los jefes de las grietas estrenan seis ataques: la embestida, en la que se lanza contra ti por un carril que se ilumina antes; las sombras, copias suyas que aparecen a tu alrededor y cargan contra ti; la espiral, esferas que salen girando a su alrededor; las cadenas, filas de esferas que cruzan el campo en diagonal; la muralla, una barrera que barre el suelo hacia ti, y las medias lunas, que te persiguen un rato. Los jefes con dos tipos atacan también con el segundo, con su color y su daño, y los tornados salen más a menudo y de dos en dos. Además, los ataques especiales que hace el jefe desde el centro al cambiar de fase te matan de un golpe si no te escondes, y los jefes de las grietas sueltan siempre una llave rara.": "裂隙首领推出六种新攻击:冲锋,沿着先亮起的路线向你猛扑;暗影,在你周围出现并冲向你的分身;螺旋,绕着首领旋转飞出的球;锁链,斜穿场地的一排排球;城墙,扫过地面向你推进的屏障;还有半月,会追你一段时间。拥有两种属性的首领也会用第二种属性攻击,带着它的颜色和伤害;龙卷风出现得更频繁,而且成对出现。此外,首领在切换阶段时从中央发动的特殊攻击,不躲起来就会一击毙命;裂隙首领一定会掉落一把稀有钥匙。"
 }

@@ -1,7 +1,7 @@
 {
- "¡Horda de tipo {}!": "{}タイプの大群！",
- "¡Horda de tipo {} y {}!": "{}と{}タイプの大群！",
- "¡Gran horda de tipo {} y {}!": "{}と{}タイプの超大群！",
- "Hordas por tipos y más acción desde el principio": "タイプ別の大群と、序盤からもっと激しい戦い",
- "Las hordas cambian: cada 2 minutos llega una horda de un tipo o de dos (las de los minutos 6, 12, 18 y 24, siempre de dos y por todos los lados), y todos sus enemigos son personajes que tienen ese tipo, como primero o como segundo. Traen muchos más enemigos que antes y ya no aparecen de golpe a tu lado: salen lejos y van llegando poco a poco. Ya no hay flechas: un aviso te dice de qué tipo es, para que aproveches tus técnicas eficaces. Y la partida empieza con muchos más enemigos desde el primer momento: si te quedas quieto, te rodean, así que tendrás que moverte.": "大群が変わりました。2分ごとに1つか2つのタイプの大群がやって来ます（6・12・18・24分の大群は必ず2タイプで、四方八方から来ます）。敵はすべて、そのタイプを第1または第2タイプに持つキャラクターです。以前よりはるかに多くの敵が来ますが、もう突然そばに現れることはありません。遠くに現れて、少しずつ近づいてきます。矢印はなくなり、どのタイプの大群かを知らせる表示が出るので、効果抜群の技を活かしましょう。さらに、ゲーム開始直後から敵がずっと多くなりました。立ち止まっていると囲まれるので、動き続けましょう。"
+ "¡Explosión dimensional! ¡Escóndete o caerás!": "次元爆発!隠れないとやられる!",
+ "¡Barrido dimensional! ¡Escóndete o caerás!": "次元掃射!隠れないとやられる!",
+ "¡Lluvia de meteoritos! ¡Escóndete o caerás!": "流星群!隠れないとやられる!",
+ "Jefes: ataques nuevos y más tornados": "ボス:新しい攻撃と竜巻の増加",
+ "Los jefes de las grietas estrenan seis ataques: la embestida, en la que se lanza contra ti por un carril que se ilumina antes; las sombras, copias suyas que aparecen a tu alrededor y cargan contra ti; la espiral, esferas que salen girando a su alrededor; las cadenas, filas de esferas que cruzan el campo en diagonal; la muralla, una barrera que barre el suelo hacia ti, y las medias lunas, que te persiguen un rato. Los jefes con dos tipos atacan también con el segundo, con su color y su daño, y los tornados salen más a menudo y de dos en dos. Además, los ataques especiales que hace el jefe desde el centro al cambiar de fase te matan de un golpe si no te escondes, y los jefes de las grietas sueltan siempre una llave rara.": "裂け目のボスに6つの新しい攻撃が登場:先に光るレーンに沿ってこちらへ突っ込む突進、周りに現れて襲いかかる分身の影、ボスの周りを回りながら飛び出す球のらせん、フィールドを斜めに横切る球の列の鎖、地面を掃くようにこちらへ迫る壁、そしてしばらく追いかけてくる半月。2つのタイプを持つボスは2つ目のタイプでも、その色とダメージで攻撃し、竜巻はより多く、2つずつ出るようになった。さらに、フェーズが変わるときにボスが中央から放つ特殊攻撃は、隠れないと一撃でやられる。裂け目のボスは必ずレアの鍵を落とす。"
 }

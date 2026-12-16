@@ -29,13 +29,18 @@
   // legendarias y ~0,03 únicas (una cada ~33 partidas enteras), además de la única segura del minuto 30; en una de 10
   // minutos, ~2 normales, ~0,6 raras y ~0,13 legendarias. Se tiran con SS.keyDrop (js/game.js: killBoss, openVault,
   // breakChest y la muerte de un élite)
+  // (16-12-2026, Sergio: «que los bosses de grieta den siempre una llave rara»: los jefes de las grietas sueltan siempre una
+  // rara, KEY_SIEMPRE, y además, a veces, una legendaria o una única, como antes. Hasta entonces, en esa tirada: normal 25,
+  // rara 8, legendaria 2 y única 0,15; las medias de arriba son de entonces: ahora, ~11 raras más en una partida entera)
   SS.KEY_DROPS = {
-    riftBoss: { normal: 25, rara: 8, legendaria: 2, unica: 0.15 },
+    riftBoss: { legendaria: 2, unica: 0.15 },
     mapBoss: { normal: 15, rara: 4, legendaria: 1, unica: 0.05 },
     vault: { normal: 40, rara: 15, legendaria: 4, unica: 0.3 },
     chest: { normal: 3, rara: 0.8, legendaria: 0.1 },
     elite: { normal: 1, rara: 0.2 },
   };
+  // Llaves que da siempre una fuente, además de su tirada de KEY_DROPS (rollKey, js/game.js)
+  SS.KEY_SIEMPRE = { riftBoss: 'rara' };
   // la llave que suelta una fuente de KEY_DROPS (o null): se mira de la más valiosa a la menos
   SS.keyDrop = (src, rnd = Math.random) => {
     const T = SS.KEY_DROPS[src]; if (!T) return null;

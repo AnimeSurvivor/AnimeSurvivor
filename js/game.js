@@ -1715,9 +1715,11 @@
       }
       ctx.globalCompositeOperation = op;
     }
-    // src: quién golpea, para la tabla de tipos: un enemigo o un jefe (su tipo principal, el primero de `tipos`) o el
-    // tipo del golpe (un proyectil, que lo lleva en q.tipo); sin tipo, ×1 · lethal: golpe mortal (el jefe final): sin
-    // armadura ni tipos; solo lo evita ser invulnerable (los instantes tras recibir un golpe o al empezar)
+    // src: quién golpea, para la tabla de tipos: un enemigo o un jefe (su tipo principal, el primero de `tipos`; o, en un
+    // ataque de su segundo tipo, ese, src.tipoGolpe: js/jefes-grieta.js) o el tipo del golpe (un proyectil, que lo lleva en
+    // q.tipo); sin tipo, ×1 · lethal: golpe mortal (el jefe final; los ataques especiales de las transiciones de los jefes
+    // de las grietas): sin armadura ni tipos; solo lo evita ser invulnerable (los instantes tras recibir un golpe o al
+    // empezar)
     hurtPlayer(dmg, src, lethal) {
       const P = this.P, S = this.S;
       if (P.inv > 0 || P.warp || P.hp <= 0 || this.over) return; // (P.warp: en mitad de un teletransporte encadenado, invulnerable)
@@ -1726,7 +1728,7 @@
       // instante de invulnerable que tras un golpe (así el que sigue tocándole no vuelve a probar en cada fotograma). Los
       // golpes mortales (el jefe final) no se esquivan
       // tabla de tipos: el tipo del golpe contra los del personaje (con dos, la media; js/data/tipos.js)
-      const tp = typeof src === 'string' ? src : src && src.tipos ? src.tipos[0] : null, tm = lethal || !tp ? 1 : SS.tipoMulVs(tp, P.tipos);
+      const tp = typeof src === 'string' ? src : src && src.tipoGolpe ? src.tipoGolpe : src && src.tipos ? src.tipos[0] : null, tm = lethal || !tp ? 1 : SS.tipoMulVs(tp, P.tipos);
       // (y la esquiva de su habilidad pasiva: la de cualquier golpe ya va en S.dodge; la de solo unos tipos, aquí)
       const dodge = Math.min(0.5, S.dodge + (this.pas && this.pas.dodge && tp ? this.pasSum('dodge', (f) => !!f.from && f.from.includes(tp)) : 0));
       if (!lethal && dodge > 0 && Math.random() < dodge) {
@@ -3868,7 +3870,8 @@
     }
     // tirada de llave de una fuente de SS.KEY_DROPS (jefes, cofres, élites): suelta la que toque, o nada
     // (y con el Cerrajero del Entrenamiento, 16-12-2026, cada nivel un 10 % más a menudo: S.llaves)
-    rollKey(src, x, y) { const L = (1 + ((this.S && this.S.luck) || 0)) * (1 + ((this.S && this.S.llaves) || 0)), k = SS.keyDrop ? SS.keyDrop(src, () => Math.random() / L) : null; if (k) this.dropKey(k, x, y); } // (con suerte, más a menudo)
+    // (SS.KEY_SIEMPRE: la que suelta siempre, antes de su tirada: la rara de los jefes de las grietas, 16-12-2026)
+    rollKey(src, x, y) { const S0 = SS.KEY_SIEMPRE && SS.KEY_SIEMPRE[src]; if (S0) this.dropKey(S0, x - 10, y); const L = (1 + ((this.S && this.S.luck) || 0)) * (1 + ((this.S && this.S.llaves) || 0)), k = SS.keyDrop ? SS.keyDrop(src, () => Math.random() / L) : null; if (k) this.dropKey(k, x, y); } // (con suerte, más a menudo)
     // tirada de habilidad especial de un cofre, un cofre maldito o un jefe del mapa (SPECIAL_DROP[src]): si toca, cae una
     // al azar de las que no lleva ni están ya en el suelo, y salta como los demás objetos
     rollSpecial(src, x, y) {
@@ -5631,7 +5634,7 @@
       const vw = this.vw, vh = this.vh;
       ctx.save(); ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.setLineDash([5, 5]);
       for (const q of this.eproj) {
-        const sp = Math.hypot(q.vx, q.vy); if (sp < 20) continue;
+        const sp = Math.hypot(q.vx, q.vy); if (sp < 20 || q.sinRuta) continue; // (sinRuta: los muchos a la vez, como la espiral de un jefe)
         const L = Math.min(sp * 0.7, sp * Math.max(0, q.life), 170); if (L < 12) continue;
         const ux = q.vx / sp, uy = q.vy / sp, s0 = (q.r || 4) + 5, x0 = q.x - cx + ux * s0, y0 = q.y - cy + uy * s0, x1 = x0 + ux * L, y1 = y0 + uy * L;
         if (Math.max(x0, x1) < -10 || Math.min(x0, x1) > vw + 10 || Math.max(y0, y1) < -10 || Math.min(y0, y1) > vh + 10) continue;
