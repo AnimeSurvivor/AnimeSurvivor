@@ -1,0 +1,15 @@
+{
+ "+0,1 de vida por segundo por nivel": "+0,1 de vie par seconde par niveau",
+ "+1,5% de daño por nivel": "+1,5 % de dégâts par niveau",
+ "+1,5% de velocidad por nivel": "+1,5 % de vitesse par niveau",
+ "+1% crítico": "+1 % critique",
+ "+12% de radio de recogida por nivel": "+12 % de rayon de collecte par niveau",
+ "+2% de experiencia por nivel": "+2 % d'expérience par niveau",
+ "+3 de vida por nivel": "+3 de vie par niveau",
+ "+5% de daño de los críticos": "+5 % de dégâts critiques",
+ "−0,75% de daño recibido por nivel": "−0,75 % de dégâts subis par niveau",
+ "−1% de recarga por nivel": "−1 % de recharge par niveau",
+ "Cada nivel que compres mejora a {} en todas sus partidas.": "Chaque niveau acheté rend {} plus fort dans toutes ses parties.",
+ "Cada personaje tiene ahora la vida según su rareza: los Comunes, entre 80 y 90; los Raros, entre 90 y 100; los Épicos, entre 100 y 115; los Legendarios, entre 115 y 120, y los Únicos, entre 120 y 135. Y cada nivel de las mejoras del Entrenamiento da ahora un poco: Vitalidad, +3 de vida; Potencia, +1,5 % de daño; Agilidad, +1,5 % de velocidad; Manos ágiles, −1 % de recarga; Armadura, −0,75 % de daño recibido; Regeneración, +0,1 de vida por segundo; Bolsa imantada, +12 % de radio de recogida; Sabelotodo, +2 % de experiencia; Puntos Vitales, +1 % de crítico, y Destello Negro, +5 % de daño de los críticos. Ya no empiezas la partida con esas pasivas: te salen al subir de nivel, como siempre. Lo que ya habías comprado se queda.": "Chaque personnage a désormais une vie selon sa rareté : les Communs entre 80 et 90, les Rares entre 90 et 100, les Épiques entre 100 et 115, les Légendaires entre 115 et 120 et les Uniques entre 120 et 135. Et chaque niveau des améliorations de l'Entraînement donne maintenant un peu : Vitalité +3 de vie ; Puissance +1,5 % de dégâts ; Agilité +1,5 % de vitesse ; Mains agiles −1 % de recharge ; Armure −0,75 % de dégâts subis ; Régénération +0,1 de vie par seconde ; Bourse aimantée +12 % de rayon de collecte ; Je-sais-tout +2 % d'expérience ; Points vitaux +1 % critique ; et Éclair noir +5 % de dégâts critiques. Tu ne commences plus la partie avec ces passifs : tu les obtiens en montant de niveau, comme toujours. Ce que tu avais déjà acheté reste.",
+ "Vida de los personajes y Entrenamiento reajustados": "Vie des personnages et Entraînement rééquilibrés"
+}

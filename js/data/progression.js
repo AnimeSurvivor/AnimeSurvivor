@@ -27,16 +27,37 @@
   // Desde el 23-11-2026, otra vez hasta 5 niveles base cada una (y Puntos Vitales, hasta 5: +10 % de crítico), menos la
   // Bolsa imantada, que sigue en 2. Cada nivel sigue costando un 45 % más que el anterior (Potencia: 700, 1.020, 1.470,
   // 2.130 y 3.090).
+  // Desde el 16-12-2026 (a petición, con dos capturas de las mejoras del otro juego: «pongas los valores parecidos, que
+  // no sea con porcentajes»), estas ocho ya NO son los niveles base de las pasivas de la partida: cada nivel suma lo
+  // suyo (s), pequeño, como allí (Vitalidad +3 de vida, Fuerza +1,5 % de daño, Rapidez +1,5 % de velocidad, Reflejos
+  // −1 % de recarga, Coraza +0,75 % de defensa, Síntesis +0,1 de vida por segundo, Imán +12 % de recogida, Sabiduría +2 %
+  // de experiencia), y la partida empieza sin ninguna pasiva (las de las cartas, con lo de siempre: SS.PASSIVES). La
+  // vida, en puntos (s.hp, que va antes de los porcentajes: js/game.js → recalc), no en %. Mismos ids, nombres, iconos,
+  // niveles y precios: lo ya comprado se queda. (Hasta entonces, cada nivel era un nivel de la pasiva: +10 % de vida, +10 %
+  // de potencia, +20 % de velocidad de casteo…)
   const TRAIN_MAX = 5, IMAN_MAX = 2;
-  const PASSIVE_TRAINING = [['potencia', TRAIN_MAX, 700], ['velocidad', TRAIN_MAX, 800], ['iman', IMAN_MAX, 750], ['regeneracion', TRAIN_MAX, 880], ['vitalidad', TRAIN_MAX, 500], ['aprendizaje', TRAIN_MAX, 700], ['armadura', TRAIN_MAX, 800], ['casteo', TRAIN_MAX, 1650]];
-  SS.TRAINING = PASSIVE_TRAINING.filter(([id]) => SS.PASSIVES[id]).map(([id, max, base]) => {
+  const PASSIVE_TRAINING = [
+    ['potencia', TRAIN_MAX, 700, { dmg: 0.015 }, '+1,5% de daño por nivel'],
+    ['velocidad', TRAIN_MAX, 800, { spd: 0.015 }, '+1,5% de velocidad por nivel'],
+    ['iman', IMAN_MAX, 750, { magnet: 0.12 }, '+12% de radio de recogida por nivel'],
+    ['regeneracion', TRAIN_MAX, 880, { regen: 0.1 }, '+0,1 de vida por segundo por nivel'],
+    ['vitalidad', TRAIN_MAX, 500, { hp: 3 }, '+3 de vida por nivel'],
+    ['aprendizaje', TRAIN_MAX, 700, { xp: 0.02 }, '+2% de experiencia por nivel'],
+    // (la Coraza de allí, +0,75 % de defensa: aquí, un 0,75 % menos de daño en cada golpe, después de la armadura: dmgIn)
+    ['armadura', TRAIN_MAX, 800, { dmgIn: 0.0075 }, '−0,75% de daño recibido por nivel'],
+    // (los Reflejos de allí, −1 % de recarga: cdr, como el de los Seis Ojos)
+    ['casteo', TRAIN_MAX, 1650, { cdr: 0.01 }, '−1% de recarga por nivel'],
+  ];
+  SS.TRAINING = PASSIVE_TRAINING.filter(([id]) => SS.PASSIVES[id]).map(([id, max, base, s, desc]) => {
     const p = SS.PASSIVES[id];
-    return { id, passive: id, name: p.name, desc: p.fmt(p.at ? p.at(1) : p.s) + ' por nivel', max: Math.min(max, p.max), base, icon: 'p_' + id };
+    return { id, name: p.name, desc, max, base, s, icon: 'p_' + id };
   }).concat([
-    { id: 'crit', name: 'Puntos Vitales', desc: '+2% crítico', max: TRAIN_MAX, base: 450, s: { crit: 0.02 }, icon: 'i_vital' }, // (su icono, el Rinnegan del usuario desde el 07-12-2026; antes, un Sharingan pixelado)
+    // (Puntos Vitales y Destello Negro, desde el 16-12-2026, como el Golpe Crítico y el Crítico Potente de las capturas:
+    // +1 % de crítico y +5 % de daño de los críticos por nivel; antes, +2 % y +10 %)
+    { id: 'crit', name: 'Puntos Vitales', desc: '+1% crítico', max: TRAIN_MAX, base: 450, s: { crit: 0.01 }, icon: 'i_vital' }, // (su icono, el Rinnegan del usuario desde el 07-12-2026; antes, un Sharingan pixelado)
     // Destello Negro (09-12-2026, a petición, idea del «Crítico Potente» de otro juego; el Kokusen de Jujutsu Kaisen):
-    // los críticos hacen más daño. Sin él, ×1,5; +10 % por nivel, hasta ×2 (js/game.js → hitEnemy)
-    { id: 'critdmg', name: 'Destello Negro', desc: '+10% de daño de los críticos', max: TRAIN_MAX, base: 650, s: { critDmg: 0.1 }, icon: 'i_destello' },
+    // los críticos hacen más daño. Sin él, ×1,5; +5 % por nivel (hasta el 16-12-2026, +10 %), hasta ×1,75 (js/game.js → hitEnemy)
+    { id: 'critdmg', name: 'Destello Negro', desc: '+5% de daño de los críticos', max: TRAIN_MAX, base: 650, s: { critDmg: 0.05 }, icon: 'i_destello' },
     // Ultra Instinto (09-12-2026, idea de los «Reflejos»): esquivas golpes. +2 % por nivel, hasta un 10 %: el golpe no
     // hace daño y salta «¡Esquiva!» (js/game.js → hurtPlayer). Los golpes mortales del jefe final no se esquivan
     { id: 'esquiva', name: 'Ultra Instinto', desc: '+2% de esquivar un golpe', max: TRAIN_MAX, base: 900, s: { dodge: 0.02 }, icon: 'i_instinto' },

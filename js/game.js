@@ -1144,10 +1144,9 @@
       // (solo si es de su tipo: SS.jutsuFits, desde el 05-12-2026)
       // (todas a las adquiridas, P.owned: con el Nexo Dimensional, solo la primera empieza activa; ver abajo)
       for (const id of this.cfg.loadout) if (SS.jutsuReady(id) && (!SS.jutsuFits || SS.jutsuFits(ch, id))) this.P.owned.push({ id, lvl: 1, t: rand(0.2, 0.8), st: {} });
-      // los niveles base de sus habilidades pasivas, comprados en su Entrenamiento: empieza la partida con ellas ya a ese
-      // nivel (salen en el HUD y al subir de nivel se siguen mejorando desde ahí)
+      // (hasta el 16-12-2026, el Entrenamiento compraba los niveles base de sus habilidades pasivas y empezaba la partida
+      // con ellas ya a ese nivel; desde entonces, cada mejora suma lo suyo, pequeño, en recalc, y empieza sin pasivas)
       const tr = cs.training || {};
-      for (const t of SS.TRAINING) if (t.passive && SS.PASSIVES[t.passive] && tr[t.id] > 0) this.P.passives[t.passive] = Math.min(tr[t.id], SS.PASSIVES[t.passive].max);
       // sin ninguna: la gratis de su ficha (Save.freeStart, que es de su tipo) o, si tampoco, START_JUTSU
       if (!this.P.owned.length) {
         const j0 = SS.Save && SS.Save.freeStart && this.cfg.charId ? SS.Save.freeStart(this.cfg.charId) : START_JUTSU;
@@ -1202,7 +1201,7 @@
       const P = this.P, ch = P.ch, b = ch.stats, add = {};
       const put = (s, m = 1) => { for (const k in s) add[k] = (add[k] || 0) + s[k] * m; };
       const tr = (this.cs && this.cs.training) || {};
-      for (const t of SS.TRAINING) { const l = tr[t.id] || 0; if (l && t.s) put(t.s, l); } // (los niveles base de las pasivas ya van en P.passives)
+      for (const t of SS.TRAINING) { const l = tr[t.id] || 0; if (l && t.s) put(t.s, l); } // (su Entrenamiento: SS.TRAINING, js/data/progression.js)
       for (const pid in P.passives) { const pp = SS.PASSIVES[pid], l = P.passives[pid]; put(pp.s, l); if (pp.top && l >= pp.max) put(pp.top); }
       for (const k of this.spIds()) put(SS.SPECIALS[k].s); // sus habilidades especiales (con el Segundo y el Tercer objeto, varias)
       // sus técnicas pasivas (11-12-2026: Impulso, Robustez, Concentración y Frenesí; js/data/jutsus.js): las que lleve
@@ -1214,7 +1213,9 @@
       const rk = 1 + P.rank * SS.RANK_BONUS;
       const W = SS.willBase ? SS.willBase(P.charId, P.rank, P.will) : { hp: b.hp * rk, spd: b.spd || 1, atk: (b.atk || 1) * rk, matk: (b.matk || 1) * rk, dmg: ((b.atk || 1) + (b.matk || 1)) / 2 * rk, armor: b.armor || 0, regen: b.regen || 0, crit: b.crit || 0.05 };
       const S = {};
-      S.hpMax = Math.round(W.hp * (1 + (add.hpPct || 0)));
+      // (hp: vida en puntos, la Vitalidad del Entrenamiento desde el 16-12-2026, +3 por nivel: se suma a la de su ficha
+      // antes de los porcentajes, como si la tuviera de serie)
+      S.hpMax = Math.round((W.hp + (add.hp || 0)) * (1 + (add.hpPct || 0)));
       // Ataque y Ataque Mágico (11-12-2026, js/data/categorias.js): el daño de las técnicas Físicas (atk) y el de las Mágicas
       // (matk). Lo que daba más daño (la Potencia, las habilidades especiales, el Entrenamiento: add.dmg) sube los dos; el
       // Frenesí, solo el Ataque (add.atk), y la Concentración, solo el Ataque Mágico (add.matk). Todo se suma, no se

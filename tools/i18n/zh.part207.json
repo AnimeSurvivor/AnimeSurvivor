@@ -1,0 +1,15 @@
+{
+ "+0,1 de vida por segundo por nivel": "每级每秒生命恢复+0.1",
+ "+1,5% de daño por nivel": "每级伤害+1.5%",
+ "+1,5% de velocidad por nivel": "每级速度+1.5%",
+ "+1% crítico": "+1%暴击",
+ "+12% de radio de recogida por nivel": "每级拾取半径+12%",
+ "+2% de experiencia por nivel": "每级经验+2%",
+ "+3 de vida por nivel": "每级生命+3",
+ "+5% de daño de los críticos": "+5%暴击伤害",
+ "−0,75% de daño recibido por nivel": "每级受到的伤害−0.75%",
+ "−1% de recarga por nivel": "每级冷却−1%",
+ "Cada nivel que compres mejora a {} en todas sus partidas.": "每购买一级，{}在所有对局中都会变强。",
+ "Cada personaje tiene ahora la vida según su rareza: los Comunes, entre 80 y 90; los Raros, entre 90 y 100; los Épicos, entre 100 y 115; los Legendarios, entre 115 y 120, y los Únicos, entre 120 y 135. Y cada nivel de las mejoras del Entrenamiento da ahora un poco: Vitalidad, +3 de vida; Potencia, +1,5 % de daño; Agilidad, +1,5 % de velocidad; Manos ágiles, −1 % de recarga; Armadura, −0,75 % de daño recibido; Regeneración, +0,1 de vida por segundo; Bolsa imantada, +12 % de radio de recogida; Sabelotodo, +2 % de experiencia; Puntos Vitales, +1 % de crítico, y Destello Negro, +5 % de daño de los críticos. Ya no empiezas la partida con esas pasivas: te salen al subir de nivel, como siempre. Lo que ya habías comprado se queda.": "现在每个角色的生命值取决于稀有度：普通80～90，稀有90～100，史诗100～115，传说115～120，独特120～135。修炼的强化现在每级只加一点：体力 生命+3；威力 伤害+1.5%；俊敏 速度+1.5%；巧手 冷却−1%；护甲 受到的伤害−0.75%；再生 每秒生命恢复+0.1；磁力袋 拾取半径+12%；博学 经验+2%；要害 暴击+1%；黑闪 暴击伤害+5%。开局时不再自带这些被动：和以往一样，升级时获得。已经购买的保留不变。",
+ "Vida de los personajes y Entrenamiento reajustados": "角色生命值与修炼重新调整"
+}
