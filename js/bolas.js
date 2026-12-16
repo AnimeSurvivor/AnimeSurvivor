@@ -946,16 +946,23 @@
         }
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 + 0.15 * Math.sin(rt * 3); ctx.drawImage(bolaHalo(), X - 30, Y - 16, 60, 30); ctx.restore();
       } else if (o.tipo === 'portal') {
-        // la brecha por la que llega o se va un guardián (el portal de las grietas, FX.drawRift): se abre y se cierra
+        // la brecha por la que llega o se va un guardián (el portal de las grietas, FX.drawRift): se abre y se cierra. Aquí,
+        // su sombra; el desgarro, por profundidad con los personajes (bqDepth y bqDrawObj: tapa al que está detrás)
         if (o.gone) continue;
-        const RC = FX.RIFT ? FX.RIFT.close : 0.4, closing = o.t > o.life - RC ? o.t - (o.life - RC) : undefined;
-        if (!FX.drawRift(ctx, X, Y + 6, o.t, closing, this.rs)) { const s = FX.rift(B.guardian.color, Math.floor(o.t * 10)); ctx.drawImage(s, Math.round(X - s.width / 2), Math.round(Y - s.height + 6)); }
+        FX.drawRift(ctx, X, Y + 6, o.t, portalCierre(o), this.rs, 'sombra');
       }
     }
   };
+  // (cuánto lleva cerrándose la brecha de un guardián, o undefined si aún no se cierra)
+  const portalCierre = (o) => { const RC = FX.RIFT ? FX.RIFT.close : 0.4; return o.t > o.life - RC ? o.t - (o.life - RC) : undefined; };
   // lo que tiene altura (con los personajes, por profundidad): los cofres y el altar
   G.bqDrawObj = function (ctx, o, cx, cy) {
     if (o.altar) { this.bqDrawParte(ctx, o, cx, cy); return; }
+    if (o.tipo === 'portal') { // (la brecha de un guardián: el desgarro; su sombra, en bqDrawSuelo)
+      const X = o.x - cx, Y = o.y - cy;
+      if (!FX.drawRift(ctx, X, Y + 6, o.t, portalCierre(o), this.rs, 'cuerpo')) { const s = FX.rift(B.guardian.color, Math.floor(o.t * 10)); ctx.drawImage(s, Math.round(X - s.width / 2), Math.round(Y - s.height + 6)); }
+      return;
+    }
     const rt = this.realTime || 0, X = o.x - cx, Y = o.y - cy, C = o.tipo === 'cofreDim' ? K.VAULT : K.CHEST;
     if (o.tipo === 'cofre' || o.tipo === 'cofreDim') {
       if (!(C.img.complete && C.img.naturalWidth)) return;
@@ -1070,7 +1077,7 @@
   }
   // ¿(x, y) está en la plataforma del altar (su elipse, zona)?
   G.bqEnAltar = function (o, x, y) { const E = B.eventos.altar, rx = E.zona[0] * E.img.k, ry = E.zona[1] * E.img.k, dx = (x - o.x) / rx, dy = (y - o.y) / ry; return dx * dx + dy * dy <= 1; };
-  // lo que va por profundidad con los personajes (desde render, en js/game.js): los cofres y el artilugio, y del altar,
+  // lo que va por profundidad con los personajes (desde render, en js/game.js): los cofres, el artilugio y la brecha de un guardián, y del altar,
   // cada parte alta (sus columnas y braseros, cada una por su base)
   G.bqDepth = function (add, inView) {
     const cx = this.cam.x, cy = this.cam.y, vw = this.vw, vh = this.vh;
@@ -1078,6 +1085,7 @@
       if (o.gone) continue;
       if (o.partes) { if (Math.abs(o.x - cx - vw / 2) < vw / 2 + 120 && o.y > cy - 120 && o.y < cy + vh + 160) for (const p of o.partes) add(p.y, 10, p); }
       else if (o.alto && inView(o)) add(o.y, 10, o);
+      else if (o.tipo === 'portal' && inView(o)) add(o.y + 6, 10, o); // (la brecha de un guardián, por su base)
     }
   };
   // una parte alta del altar: lo suyo de la imagen y, si es un brasero, su fuego

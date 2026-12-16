@@ -87,18 +87,25 @@
     return { sx: 0.06 + 0.94 * back(clamp01((u - 0.35) / 0.65)), sy: out3(clamp01(u / 0.4)) };
   }
   // Dibuja la grieta con su suelo en (x, y) (px del juego, el lienzo ya escalado a rs). Devuelve false si la imagen aún no ha
-  // cargado (entonces se dibuja la de pixel art, rift()).
-  function drawRift(ctx, x, y, at, closing, rs) {
+  // cargado (entonces se dibuja la de pixel art, rift()). parte (16-12-2026, Sergio: «los personajes no deben de verse a
+  // través de los objetos… si hay una grieta y el personaje está detrás se verá la grieta, no el personaje»): 'sombra',
+  // solo su sombra en el suelo (con el suelo, bajo los personajes); 'cuerpo', solo el desgarro (por profundidad, con los
+  // personajes: tapa al que está detrás); sin ella, las dos
+  function drawRift(ctx, x, y, at, closing, rs, parte) {
     if (!ready(RIFT)) return false;
     const { sx, sy } = riftShape(at, closing);
     if (sy <= 0.01) return true;
+    if (parte !== 'cuerpo') {
+      ctx.save();
+      // sombra en el suelo (morada oscura), del ancho del desgarro
+      ctx.globalAlpha *= 0.32 * Math.min(1, sx * 1.5) * sy; ctx.fillStyle = '#1c0830';
+      ctx.beginPath(); ctx.ellipse(x, y, 17 * Math.max(sx, 0.3), 4.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    if (parte === 'sombra') return true;
     const S = RIFT.cell / RIFT.k, c = pixCell(RIFT, Math.floor(at * RIFT.fps) % RIFT.n, rs / RIFT.k);
     const cy = y - RIFT.lift - (RIFT.gy - RIFT.cell / 2) / RIFT.k; // centro del desgarro
     ctx.save();
-    // sombra en el suelo (morada oscura), del ancho del desgarro
-    ctx.globalAlpha *= 0.32 * Math.min(1, sx * 1.5) * sy; ctx.fillStyle = '#1c0830';
-    ctx.beginPath(); ctx.ellipse(x, y, 17 * Math.max(sx, 0.3), 4.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.restore(); ctx.save();
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.translate(x, cy); ctx.scale(sx, sy);
     ctx.drawImage(c, -S / 2, -S / 2, S, S);
