@@ -2,5 +2,8 @@
   "private": true,
   "dependencies": {
     "pixelfx": "github:patch-gg/pixelfx"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12"
   }
 }

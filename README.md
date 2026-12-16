@@ -1490,6 +1490,31 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     se enfurecen (más rápidos, más ataques y un aura roja que late detrás). Al caer, su derrota (`dead`) y se
     desvanecen. Su tamaño en el suelo (`r`), dónde les dan los proyectiles (`body`), dónde salen los números de daño
     (`top`) y desde dónde lanzan (`mouth`), en su ficha.
+  - **Sus ataques, con los efectos de pixelfx** (15-12-2026, Sergio: «cambiar los ataques de los bosses del juego,
+    excepto de Shenron; utiliza los efectos nuevos y la skill para crear sus ataques; si son diferentes entre los
+    distintos bosses, mejor, y deben ser del color de su tipo»). Los 27 jefes, en las grietas, en el mapa y en la búsqueda
+    de las bolas de dragón, usan los ataques de `js/jefes-grieta.js` (los del mapa, todos desde el principio, sin fases,
+    con su ritmo de siempre y más deprisa al enfurecerse; antes, los patrones de `pats`, que ya no usan). Cada ataque de
+    cada jefe se dibuja con un efecto de la librería **pixelfx** (https://github.com/patch-gg/pixelfx, MIT; la skill, en
+    `.claude/skills/pixelfx/`): su **aspecto** (`fx` de su ficha en `SS.JEFES_GRIETA.jefes`, de los de `SS.JEFES_FX` en
+    `js/data/jefes-fx.js`: el efecto, sus opciones, su escala, su punto de apoyo, cuándo da el golpe y hasta dónde se usa).
+    Ningún jefe lleva la misma combinación: Kurama, garras, bolas de fuego, una Bijūdama oscura, aliento de fuego y
+    pilares de llamas; Shukaku, estacas de arena, sismos y tornados; Lilith, carámbanos, lanzas y filas de picos de hielo;
+    Megicula, calaveras que te siguen, llamas espectrales y tentáculos... Además de los 11 de antes (proyectil, impacto,
+    rayo, onda, descargas, pinchos, remolino, anillos y los de las bolas) hay **cinco ataques nuevos**: **aliento** (un
+    cono desde su boca que te da mientras estés dentro), **sismo** (una fila de lo suyo saliendo del suelo desde él hasta
+    más allá de ti), **charco** (zonas que hacen daño mientras se está dentro), **zarpazo** (de cerca, un sector delante
+    de él) y **orbe** (una esfera lenta que estalla donde estabas). Los avisos del suelo siguen siendo los de siempre.
+    - **Del color de su tipo**: cada efecto se recolorea con una rampa de 8 tonos hecha con el color de su tipo principal
+      (`SS.PFX.rampa`, `js/pfx.js`), también sus chispas, polvo, piedras y rocas (`rampas` y `tonos` de cada aspecto).
+    - **Horneado**: dibujar un efecto de pixelfx cuesta de 0,2 a 3 ms por fotograma, así que cada efecto con su rampa se
+      dibuja una sola vez (a 24 fotogramas por segundo, recortado) en un **hilo aparte** (un Web Worker), en cuanto se
+      sabe qué jefe viene (el portal de la grieta, el aviso del jefe del mapa), y en la partida solo se pintan esas
+      imágenes. Hasta que está listo, el ataque se dibuja como antes (con código). Memoria: hasta 160 MB (70 en el
+      móvil); pasado eso, se vacía lo que hace más que no se usa.
+    - **La librería** va empaquetada en `js/lib/pixelfx.js` con solo los efectos que se usan (unos 65 de 244):
+      `npm install` y `node tools/pack-pixelfx.mjs` al añadir o cambiar un efecto en `js/data/jefes-fx.js`.
+      `node_modules/` no se sube a ningún sitio.
   - **Kurama** (`kurama`, el primero; exportación de PixelLab en `assets/bosses/src/kurama/`, original en
     `PERSONAJES/JEFES DE LAS GRIETAS/KURAMA/`): el Zorro de Nueve Colas, de unos 94 px del juego de alto (algo menos
     del doble que el jugador). Quieto (la exportación no trae reposo animado: la imagen de cada dirección), caminando

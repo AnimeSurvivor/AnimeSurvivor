@@ -1525,6 +1525,10 @@
       if (this.dyingBoss) { const d = this.dyingBoss; d.deadT += dt; d.flash = Math.max(0, d.flash - dt); if (d.deadT > d.deadDur) { this.dyingBoss = null; this.freeBoss(d); } }
       if (this.jefesX.length) for (const e of this.jefesX.slice()) if (!e.dead) this.updateBoss(dt, e);
       for (let i = this.muertosX.length - 1; i >= 0; i--) { const d = this.muertosX[i]; d.deadT += dt; d.flash = Math.max(0, d.flash - dt); if (d.deadT > d.deadDur) { this.muertosX.splice(i, 1); this.freeBoss(d); } }
+      // (lo que queda en marcha de los ataques de los jefes, aunque ya no haya jefe que lo mueva: js/jefes-grieta.js; y los
+      // efectos de pixelfx que faltan por hornear, poco a poco: js/pfx.js)
+      if (this.gjFx && this.gjFx.length && this.gjPaso !== this.time) { this.gjPaso = this.time; this.gjTick(dt); }
+      if (SS.PFX) SS.PFX.paso(this.pfxMs || 3);
       if (this.finalBoss && !this.inRift) this.updateFinal(dt);
       if (SS.Weapons) SS.Weapons.update(this, dt); // técnicas del jugador (perfiles de ataque: js/attacks.js)
       this.updateProj(dt);
@@ -1933,6 +1937,7 @@
       this.banner('¡JEFE! ' + SS.BOSSES[id].name, '#ff5a5a', 2.4);
       this.cfg.ui.bossIntro(SS.BOSSES[id]);
       this.tele.push({ type: 'spawnBoss', t: 1.6, id });
+      if (this.gjPre) this.gjPre(id); // (sus ataques se van preparando: js/jefes-grieta.js)
       SS.Audio && SS.Audio.sfx('boss');
     }
     // El siguiente jefe del mapa: uno al azar de los que tienen hoja (si hay más de uno, otro que no sea not), y su hoja
@@ -2992,6 +2997,9 @@
       if (this.dif.hp !== 1) e.hp = e.hpMax = e.hp * this.dif.hp; // (la dificultad: más vida)
       e.t0 = this.time; e.low = this.P.hp / this.P.hpMax; // (Pruebas de Dominio: cuándo empezó la pelea y su vida más baja en ella)
       if (riftBoss && this.gjInit) this.gjInit(e); // (los de las grietas: tres fases y sus ataques, js/jefes-grieta.js)
+      // (los del mapa, desde el 15-12-2026, con los mismos ataques que en las grietas, todos desde el principio y sin sus
+      // fases: su ritmo, el de siempre, BOSS_PACE, más deprisa al enfurecerse. Los de la búsqueda de las bolas, en js/bolas.js)
+      else if (!extra && this.gjInit) this.gjInit(e, { mapa: true, ritmo: (b) => BOSS_PACE[b.phase === 2 ? 1 : 0] });
       this.addFx({ type: 'smoke', x, y: y - 20, life: 0.7, size: 2 });
       if (extra) { e.extra = true; this.jefesX.push(e); if (this.onScreen(e, 20)) this.cam.shake = Math.max(this.cam.shake, 3); return e; }
       this.boss = e;
@@ -3093,7 +3101,7 @@
       if (e.nuc && this.bqNucJefe(e, dt)) return; // (va a por el artilugio de la búsqueda de las bolas de dragón: js/bolas.js)
       // aturdido por la explosión de Potclean (potBoom): quieto, sin atacar (lo que estaba haciendo se corta)
       if (e.stunT > this.time) { e.act = null; e.dashT = 0; e.pat = null; if (e.an !== 'idle') { e.an = 'idle'; e.wt = 0; } this.world.collide(e); return; }
-      if (e.phase === 1 && !e.gj && e.hp < e.hpMax * 0.5) { e.phase = 2; this.banner(e.B.name + ' se enfurece', '#ff5a5a', 1.4); this.addFx({ type: 'ring', x: e.x, y: e.y - e.body, r0: 10, r1: 90, c: '#ff3a3a', life: 0.5 }); }
+      if (e.phase === 1 && (!e.gj || e.gj.mapa) && e.hp < e.hpMax * 0.5) { e.phase = 2; this.banner(e.B.name + ' se enfurece', '#ff5a5a', 1.4); this.addFx({ type: 'ring', x: e.x, y: e.y - e.body, r0: 10, r1: 90, c: '#ff3a3a', life: 0.5 }); }
       const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
       e.face = dx > 0 ? 1 : -1;
       let an = 'idle';
@@ -3445,6 +3453,7 @@
       for (let i = 0; i < 10; i++) { const a = Math.random() * TAU, dd = rand(110, 170); x = P.x + Math.cos(a) * dd; y = P.y + Math.sin(a) * dd; if (!this.world.blocked(x, y, 14)) break; }
       this.portal = { x, y, t: 30, def, boss, at: 0 };
       SS.Anim.need('boss:' + boss); // su hoja se descarga mientras el portal está abierto
+      if (this.gjPre) this.gjPre(boss); // (y sus ataques se van preparando: js/jefes-grieta.js)
       this.riftsThisRun++;
       this.banner('¡' + def.name + '!', def.color, 2.2); // (las grietas ya no tienen nombre propio: «¡Grieta Dimensional!»)
       SS.Audio && SS.Audio.sfx('rift');

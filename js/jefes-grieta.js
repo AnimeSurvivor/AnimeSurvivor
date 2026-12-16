@@ -24,6 +24,15 @@
      uno claro y uno casi blanco para el núcleo, y dos oscuros para los bordes. Los avisos del suelo son los de siempre
      (drawTele, con el color del tipo, su borde claro parpadeante y su contorno oscuro), para que se vean sobre cualquier
      suelo.
+   - Aspecto (15-12-2026, Sergio: «cambiar los ataques de los bosses con los efectos nuevos y la skill, distintos entre los
+     bosses y del color de su tipo»): cada ataque de cada jefe se dibuja con un efecto de pixelfx (su aspecto: fx de su
+     ficha, en js/data/jefes-grieta.js, de los de SS.JEFES_FX en js/data/jefes-fx.js), recoloreado con la rampa de su tipo
+     principal y horneado de antemano (js/pfx.js). Cada jefe lleva los suyos: sus proyectiles, lo que sale del suelo, lo
+     que cae del cielo, sus rayos, sus remolinos... Y cinco ataques nuevos: aliento (un cono desde su boca), sismo (una
+     fila de lo que sale del suelo, desde él hasta más allá de ti), charco (zonas que hacen daño mientras se está dentro),
+     zarpazo (de cerca, delante de él) y orbe (una esfera grande y lenta que estalla donde estabas). Lo que no tiene
+     aspecto se dibuja como antes, con código. Desde ese día también los jefes del mapa usan estos ataques (sin fases ni
+     especiales: gjInit con o.mapa, desde spawnBoss en js/game.js).
    Lo que está en marcha va en this.gjFx (gjTick lo mueve desde updateBoss; gjSuelo lo dibuja bajo los personajes y
    gjAire encima de todo, también de la penumbra de la grieta); los proyectiles, en this.eproj (con q.gj y su dibujo);
    los pilares, en this.fx (por orden de altura, con los personajes). Todo se quita al ganar o salir de la grieta
@@ -60,8 +69,26 @@
     const lista = mas ? J.ataques.concat(mas.filter((k, i) => !J.ataques.includes(k) && mas.indexOf(k) === i)) : J.ataques;
     for (const k of lista) if (D.ataques[k]) at[k] = Object.assign({}, D.ataques[k], aj[k]);
     for (const k of J.especiales) if (D.especiales[k]) es[k] = Object.assign({}, D.especiales[k], aj[k]);
-    return { ataques: lista.filter((k) => at[k]), especiales: J.especiales.filter((k) => es[k]), at, es };
+    return { ataques: lista.filter((k) => at[k]), especiales: J.especiales.filter((k) => es[k]), at, es, fx: J.fx || {} };
   }
+  // Los aspectos de los ataques de un jefe (vis[ataque]: { A: el aspecto, c: su clip con la rampa de su tipo, tipo }), que
+  // se empiezan a hornear ya (js/pfx.js)
+  function aspectos(fx, tipo) {
+    const L = SS.JEFES_FX && SS.JEFES_FX.aspectos, vis = {};
+    if (!L || !SS.PFX) return vis;
+    for (const k in fx) { const A = L[fx[k]]; if (!A) continue; const c = SS.PFX.pre(A, tipo); if (c) vis[k] = { A, c, tipo }; }
+    return vis;
+  }
+  // (los ataques de la búsqueda de las bolas que no tienen el suyo usan el de otro con su misma forma)
+  const COMO = { zona: 'impacto', estela: 'impacto', abanico: 'rayo', linea: 'rayo' };
+  // el aspecto del ataque k del jefe e, si ya está horneado entero; si no (aún se está horneando, o se vació para dejar
+  // memoria y vuelve a hornearse), null: ese ataque se dibuja como antes
+  const ver = (e, k) => {
+    const V = e && e.gj && e.gj.vis, v = V ? V[k] || (COMO[k] && V[COMO[k]]) || null : null;
+    if (!v || SS.PFX.listo(v.c)) return v;
+    SS.PFX.pre(v.A, v.tipo);
+    return null;
+  };
   // al salir el jefe de una grieta (spawnBoss): su ficha, su paleta (la de su tipo principal) y la fase 1. Su color de
   // siempre (e.col: su aura y sus proyectiles) pasa a ser el de su tipo
   // o (13-12-2026, los jefes de la etapa 2 de la búsqueda de las bolas de dragón, varios a la vez: js/bolas.js): sin fases
@@ -69,11 +96,17 @@
   // (o.ritmo(): los segundos hasta el siguiente). Lo que hay en marcha (gjFx) es de todos: no se vacía al salir otro
   G.gjInit = function (e, o) {
     const pal = SS.tipoPaleta ? SS.tipoPaleta(e.tipos && e.tipos[0]) : null; if (!pal) return;
-    e.gj = { f: ficha(e.id, o && o.mas), pal, fase: 1, umbral: o ? 0 : (e.hpMax * (D.fases - 1)) / D.fases, cd: {}, tr: null, ultimo: null, inmT: 0, spd0: e.spd };
-    if (o) { e.gj.usa = 99; e.gj.extra = 0; e.gj.ritmo = o.ritmo; }
+    const f = ficha(e.id, o && o.mas);
+    e.gj = { f, pal, fase: 1, umbral: o ? 0 : (e.hpMax * (D.fases - 1)) / D.fases, cd: {}, tr: null, ultimo: null, inmT: 0, spd0: e.spd, vis: aspectos(f.fx, e.tipos && e.tipos[0]) };
+    if (o) { e.gj.usa = 99; e.gj.extra = 0; e.gj.ritmo = o.ritmo; e.gj.mapa = !!o.mapa; }
     e.col = pal.color;
     if (o && this.gjFx) return;
     this.gjFx = []; this.gjMapa = null; this.gjCob = null; this.gjPil = [];
+  };
+  // En cuanto se sabe qué jefe viene (el portal de su grieta, el aviso del jefe del mapa), sus aspectos se van horneando
+  G.gjPre = function (id) {
+    const B = SS.BOSSES[id], J = D.jefes[id] || D.porDefecto; if (!B || !J.fx) return;
+    aspectos(J.fx, B.tipos && B.tipos[0]);
   };
   // ¿Sigue en pie este jefe y su combate? (el de la grieta, this.boss; o uno de los de más, jefesX). Si no, lo suyo que
   // estaba en marcha se acaba
@@ -104,7 +137,7 @@
         // (su siguiente ataque espera a que acabe del todo el anterior suyo: nunca dos suyos a la vez. Los de otros
         // jefes no cuentan: cada uno va a lo suyo. Tampoco los remolinos, que se quedan persiguiéndote un rato, ni los
         // proyectiles ya lanzados)
-        if (e.pt < 0.2 && this.gjFx.some((f) => f.e === e && !f.esp && !f.rem)) e.pt = 0.2;
+        if (e.pt < 0.2 && this.gjFx.some((f) => f.e === e && !f.esp && !f.rem && !f.deco && !f.queda)) e.pt = 0.2;
         return false;
       }
     }
@@ -354,12 +387,14 @@
     };
     this.gjFx.push(f);
     this.addFx({ type: 'ring', x: ox, y: oy - e.body, r0: 10, r1: 60, c: pal.nucleo, life: 0.35 });
+    // (con aspecto: lo suyo, en grande, a sus pies, con su golpe justo al salir la primera onda)
+    const v = ver(e, 'explosion'); if (v) this.gjVe(v, ox, oy + 2, { t0: golpeDe(v), esc: 1.7 });
     return f;
   };
   // B. Barrido dimensional: rayos repartidos alrededor del jefe que giran; cada uno llega hasta lo primero que tapa en su
   // dirección (con chispas ahí). Cada rayo le da una vez como mucho
   G.gjBarrido = function (e, E, a0, dir) {
-    const M = this.gjMapa, pal = e.gj.pal, ox = e.x, oy = e.y;
+    const M = this.gjMapa, pal = e.gj.pal, ox = e.x, oy = e.y, v = ver(e, 'barrido');
     const ang = (t, i) => a0 + (i * TAU) / E.rayos + dir * E.giro * ease(clamp(t / E.dura, 0, 1));
     const largo = (t, a) => { const b = binOf(a); return Math.min(M.depth[b], M.edge[b]) * clamp(t / E.crece, 0, 1); };
     const f = {
@@ -375,9 +410,15 @@
         return f.t < E.dura + 0.3;
       },
       suelo(G, ctx, f, cx, cy) {
+        if (v) return;
         const al = f.t > E.dura ? 1 - (f.t - E.dura) / 0.3 : 1;
         for (let i = 0; i < E.rayos; i++) { const a = ang(Math.min(f.t, E.dura), i), L = largo(f.t, a); haz(ctx, ox - cx, oy - cy, ox + Math.cos(a) * L - cx, oy + Math.sin(a) * L - cy, E.ancho, pal, al, G.realTime); }
       },
+      // (con aspecto: sus rayos, el suyo, a la altura del pecho)
+      aire: v ? (G, ctx, f, cx, cy) => {
+        const al = f.t > E.dura ? clamp(1 - (f.t - E.dura) / 0.3, 0, 1) : 1;
+        for (let i = 0; i < E.rayos; i++) { const a = ang(Math.min(f.t, E.dura), i), L = largo(f.t, a); rayoVe(G, ctx, v, f.t, ox - cx, oy - 8 - cy, ox + Math.cos(a) * L - cx, oy + Math.sin(a) * L - 8 - cy, al); }
+      } : null,
     };
     this.gjFx.push(f);
     return f;
@@ -386,7 +427,7 @@
   // y explota. Los que irían a la sombra de algo chocan con él (caen delante: desde el jefe, lo que hay detrás queda a
   // salvo), y la explosión no pasa a través de lo que tapa (gjTapado). t0: su reloj al crearse (empieza en la carga)
   G.gjMeteoritos = function (e, E, t0) {
-    const pal = e.gj.pal, W = this.world, o = W.origin || { x: 0, y: 0 }, b = W.bound || 328, ox = e.x, oy = e.y;
+    const pal = e.gj.pal, W = this.world, o = W.origin || { x: 0, y: 0 }, b = W.bound || 328, ox = e.x, oy = e.y, v = ver(e, 'meteoritos');
     const f = {
       e, pal, esp: true, t: t0, met: [], ola: 0,
       upd(G, f) {
@@ -408,14 +449,16 @@
         let quedan = f.ola < E.oleadas;
         for (const m of f.met) {
           if (m.hecho) continue;
-          if (f.t >= m.at) { m.hecho = true; G.gjBoom(e, m.x, m.y, E.r, E.dmg, 'cob'); if (!G.gjActivo(e)) return false; if (m.tope) G.choque(m.x, m.y - 6, pal.claro); }
+          // (con aspecto: lo suyo cae en la marca, desde el lado del jefe, con su golpe justo al estallar)
+          sale(G, v, m, f.t, m.at, { flip: m.ux < 0 });
+          if (f.t >= m.at) { m.hecho = true; G.gjBoom(e, m.x, m.y, E.r, E.dmg, 'cob', !!v); if (!G.gjActivo(e)) return false; if (m.tope) G.choque(m.x, m.y - 6, pal.claro); }
           else quedan = true;
         }
         return quedan;
       },
       suelo(G, ctx, f, cx, cy) { for (const m of f.met) if (!m.hecho && f.t >= m.at - E.aviso) { m.av.t = m.at - f.t; m.av.tMax = E.aviso; G.drawTele(ctx, m.av, cx, cy); } },
       // (cayendo en sus últimos E.cae s: desde arriba y desde el lado del jefe)
-      aire(G, ctx, f, cx, cy) { for (const m of f.met) if (!m.hecho && f.t >= m.at - E.cae) { const k = clamp(1 - (m.at - f.t) / E.cae, 0, 1); meteoro(ctx, m.x - m.ux * 70 * (1 - k) - cx, m.y - 150 * (1 - k) - cy, m.ux * 70, 150, 6, pal); } },
+      aire: v ? null : (G, ctx, f, cx, cy) => { for (const m of f.met) if (!m.hecho && f.t >= m.at - E.cae) { const k = clamp(1 - (m.at - f.t) / E.cae, 0, 1); meteoro(ctx, m.x - m.ux * 70 * (1 - k) - cx, m.y - 150 * (1 - k) - cy, m.ux * 70, 150, 6, pal); } },
     };
     this.gjFx.push(f);
     return f;
@@ -427,7 +470,9 @@
   G.gjAtaque = function (e) {
     const J = e.gj; if (!J || J.tr || e.inv) return;
     const at = J.f.at, rem = this.gjFx.filter((f) => f.rem).length;
-    const lista = J.f.ataques.slice(0, J.usa || D.usa[J.fase - 1] || 99).filter((k) => !(k === 'remolino' && rem >= at.remolino.max));
+    // (el zarpazo, solo si estás cerca; los charcos, como mucho los suyos de una vez)
+    const P = this.P, dP = Math.hypot(P.x - e.x, P.y - e.y), charcos = this.gjFx.filter((f) => f.charco && f.e === e).length;
+    const lista = J.f.ataques.slice(0, J.usa || D.usa[J.fase - 1] || 99).filter((k) => !(k === 'remolino' && rem >= at.remolino.max) && !(k === 'zarpazo' && dP > e.r + at.zarpazo.cerca) && !(k === 'charco' && charcos));
     if (!lista.length) return;
     let ok = lista.filter((k) => (J.cd[k] || 0) <= this.time && k !== J.ultimo);
     if (!ok.length) ok = lista.filter((k) => (J.cd[k] || 0) <= this.time);
@@ -448,6 +493,12 @@
       case 'abanico': f = abanico(this, e, A); ocupa = A.aviso + A.dura; break;
       case 'linea': f = linea(this, e, A); ocupa = 0.5; break;
       case 'estela': f = estela(this, e, A); ocupa = 0.4; break;
+      // (15-12-2026, con los efectos de pixelfx: aliento, sismo, charco, zarpazo y orbe)
+      case 'aliento': f = aliento(this, e, A); ocupa = A.aviso + A.dura; break;
+      case 'sismo': f = sismo(this, e, A); ocupa = A.aviso + 0.2; break;
+      case 'charco': f = charco(this, e, A, A.n + x); ocupa = 0.5; break;
+      case 'zarpazo': f = zarpazo(this, e, A); ocupa = A.aviso + 0.35; break;
+      case 'orbe': f = orbe(this, e, A); ocupa = A.aviso + 0.2; break;
     }
     if (!f) { J.cd[id] = this.time + 1; e.pt = 0.3; return; } // (no ha podido: p. ej. la estela, con un muro delante)
     this.gjFx.push(f);
@@ -458,19 +509,65 @@
   };
   // una explosión en (x, y) de radio r: le da si está dentro y nada la tapa (tapa: 'cob', los muros, los elementos y los
   // pilares, gjTapado; true, solo los muros, como las de siempre; false, nada); k × el daño del jefe
-  G.gjBoom = function (e, x, y, r, k, tapa) {
+  // (sin: sin su dibujo de siempre, porque ya se ve el del aspecto del ataque)
+  G.gjBoom = function (e, x, y, r, k, tapa, sin) {
     if (!this.gjActivo(e)) return;
     const P = this.P, pal = e.gj.pal;
-    this.gjFx.push({ e, pal, t: 0, x, y, r, upd: (G, f) => f.t < 0.45, aire: dibujaBoom, rnd: Math.random() * TAU });
+    if (!sin) this.gjFx.push({ e, pal, t: 0, x, y, r, upd: (G, f) => f.t < 0.45, aire: dibujaBoom, rnd: Math.random() * TAU, deco: true });
     this.cam.shake = Math.max(this.cam.shake, 4);
     SS.Audio && SS.Audio.sfx('boom');
     if (Math.hypot(P.x - x, P.y - y) < r + 4 && (!tapa || (tapa === 'cob' ? !this.gjTapado(x, y, P.x, P.y) : this.vista(x, y, P.x, P.y)))) this.hurtPlayer(e.dmg * k, e);
   };
+  // ================= ASPECTOS (pixelfx) =================
+  // Un efecto que solo se ve (un adorno: no hace daño ni hace esperar al siguiente ataque): el aspecto v (ver) en (x, y),
+  // desde su instante o.t0 (s) hasta que acaba (los que se repiten, o.dura s). o: ang, flip, esc (× la suya), suelo (bajo
+  // los personajes; si no, encima de todo), alpha, entra (lo que tarda en aparecer, s)
+  G.gjVe = function (v, x, y, o) {
+    if (!v || !this.gjFx) return null;
+    o = o || {};
+    const f = { deco: true, t: o.t0 || 0, v, x, y, o, upd: veUpd };
+    if (o.suelo) f.suelo = veDibuja; else f.aire = veDibuja;
+    this.gjFx.push(f);
+    return f;
+  };
+  const veFin = (f) => (f.v.c.loop ? f.o.dura || 1 : f.v.c.dur);
+  function veUpd(G, f) { return f.t < veFin(f); }
+  function veDibuja(G, ctx, f, cx, cy) {
+    const c = f.v.c, fin = veFin(f), fu = (SS.JEFES_FX && SS.JEFES_FX.funde) || 0.35;
+    // (se desvanece al final si se corta antes de que acabe el efecto, o si se repite)
+    let al = f.o.alpha === undefined ? 1 : f.o.alpha;
+    if ((c.loop || c.dur < (c.meta.duration || 0) - 0.01) && f.t > fin - fu) al *= clamp((fin - f.t) / fu, 0, 1);
+    if (f.o.entra && f.t < f.o.entra) al *= clamp(f.t / f.o.entra, 0, 1);
+    pinta(G, ctx, f.v, f.t, f.x - cx, f.y - cy, { ang: f.o.ang, flip: f.o.flip, esc: (f.v.A.esc || 1) * (f.o.esc || 1), alpha: al });
+  }
+  // dibuja el aspecto v en su instante t en (x, y) de la pantalla (lo que se mueve: proyectiles, remolinos, rayos)
+  function pinta(G, ctx, v, t, x, y, o) { return SS.PFX.draw(ctx, v.c, t, x, y, Object.assign({ esc: v.A.esc || 1, ancla: v.A.ancla, rs: G.rs }, o)); }
+  // hacia el ángulo a: los que se giran, girados; los demás, volteados si va hacia la izquierda
+  const hacia = (v, a) => (v.A.gira ? { ang: a } : { flip: Math.cos(a) < 0 });
+  // lo que sale en un instante (at, en el reloj del ataque) empieza su golpe antes; si no da tiempo, ya empezado
+  const golpeDe = (v) => (v && v.A.golpe) || 0;
+  function sale(G, v, p, t, at, o) { if (v && !p.ve && t >= at - golpeDe(v)) p.ve = G.gjVe(v, p.x, p.y, Object.assign({ t0: t - (at - golpeDe(v)) }, o)); }
+  // un rayo con su aspecto, de (x1, y1) a (x2, y2) (en pantalla): su punta, donde acaba (largo); al: su opacidad
+  function rayoVe(G, ctx, v, t, x1, y1, x2, y2, al) {
+    const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return;
+    pinta(G, ctx, v, t, x1, y1, { ang: a, largo: L, tramo: v.A.tramo, alpha: al });
+  }
   // la marca del suelo de un aviso (la de siempre, drawTele, del color de su tipo), con su objeto para guardarla
   const marca = (type, x, y, r, col, o) => Object.assign({ type, x, y, r, col }, o || {});
-  // 1. Proyectil dimensional
+  // un sector en el suelo (el aviso del aliento y del zarpazo): del color del tipo, que se llena según k (de 0 a 1)
+  function sector(ctx, x, y, r0, r1, a, abre, k, pal, t) {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, r1, a - abre / 2, a + abre / 2); ctx.arc(x, y, r0, a + abre / 2, a - abre / 2, true); ctx.closePath();
+    ctx.fillStyle = hexA(pal.vivo, 0.18 + 0.16 * k); ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = Math.floor((t || 0) * 12) % 2 ? pal.claro : pal.nucleo; ctx.stroke();
+    ctx.lineWidth = 1; ctx.strokeStyle = '#120818'; ctx.beginPath(); ctx.arc(x, y, r1 + 1.5, a - abre / 2, a + abre / 2); ctx.stroke();
+    if (k > 0) { ctx.beginPath(); ctx.arc(x, y, r0 + (r1 - r0) * k, a - abre / 2, a + abre / 2); ctx.arc(x, y, r0, a + abre / 2, a - abre / 2, true); ctx.closePath(); ctx.fillStyle = hexA(pal.vivo, 0.28); ctx.fill(); }
+    ctx.restore();
+  }
+
+  // 1. Proyectil dimensional (con aspecto: su efecto, girado hacia donde va, y al deshacerse, el de fin)
   function proyectil(e, A, n) {
-    const pal = e.gj.pal, tp = e.tipos && e.tipos[0];
+    const pal = e.gj.pal, tp = e.tipos && e.tipos[0], v = ver(e, 'proyectil'), fin = ver(e, 'fin');
     return {
       e, pal, t: 0, k: 0,
       upd(G, f) {
@@ -478,7 +575,7 @@
         while (f.k < n && f.t >= A.aviso + f.k * A.cada) {
           // (el primero, justo hacia ti; los demás, abiertos un poco al azar)
           const P = G.P, sx = e.x, sy = e.y - e.mouth, a = Math.atan2(P.y - 10 - sy, P.x - sx) + (f.k ? rand(-A.abre, A.abre) : 0);
-          G.enemyShot(sx, sy, a, A.vel, e.dmg * A.dmg, { h: e.mouth, tipo: tp, col: pal.color, r: A.r, life: A.alcance / A.vel, gj: true, pal, draw: dibujaEsfera });
+          G.enemyShot(sx, sy, a, A.vel, e.dmg * A.dmg, { h: e.mouth, tipo: tp, col: pal.color, r: A.r, life: A.alcance / A.vel, gj: true, pal, vis: v, draw: v ? dibujaProy : dibujaEsfera, onEnd: fin ? (G2, q) => G2.gjVe(fin, q.x, q.y, hacia(fin, Math.atan2(q.vy, q.vx))) : null });
           f.k++;
         }
         return f.k < n;
@@ -487,23 +584,26 @@
       aire(G, ctx, f, cx, cy) { const k = ease(clamp(f.t / A.aviso, 0, 1)); esfera(ctx, e.x - cx, e.y - e.mouth - cy, (2 + A.r * 0.9 * k) * (0.9 + 0.1 * Math.sin(f.t * 30)), pal, 0.95); },
     };
   }
-  // 2. Golpe de impacto
+  function dibujaProy(G, ctx, q, cx, cy) { pinta(G, ctx, q.vis, q.t || 0, q.x - cx, q.y - cy, hacia(q.vis, Math.atan2(q.vy, q.vx))); }
+  // 2. Golpe de impacto (con aspecto: lo que sale del suelo o cae, con su golpe justo al estallar)
   function impacto(G, e, A, n) {
-    const P = G.P, pal = e.gj.pal, pts = [];
+    const P = G.P, pal = e.gj.pal, pts = [], v = ver(e, A.fn === 'impacto' && ver(e, 'zona') ? 'zona' : 'impacto');
     for (let i = 0; i < n; i++) {
       let x = P.x, y = P.y;
       if (i) for (let k = 0; k < 10; k++) { const a = rand(0, TAU), d = rand(A.r * 0.9, A.alcance + A.r); x = P.x + Math.cos(a) * d; y = P.y + Math.sin(a) * d; if (pts.every((p) => Math.hypot(p.x - x, p.y - y) > A.r)) break; }
       pts.push({ x, y, at: A.aviso + i * A.cada, av: marca('circle', x, y, A.r, pal.vivo) });
     }
+    // (la zona, grande: su aspecto, más grande)
+    const esc = v ? clamp(A.r / 36, 1, 2.2) : 1;
     return {
       e, pal, t: 0,
-      upd(G, f) { let q = false; for (const p of pts) { if (p.hecho) continue; if (f.t >= p.at) { p.hecho = true; G.gjBoom(e, p.x, p.y, A.r, A.dmg, true); if (!G.gjActivo(e)) return false; } else q = true; } return q; },
+      upd(G, f) { let q = false; for (const p of pts) { sale(G, v, p, f.t, p.at, { esc }); if (p.hecho) continue; if (f.t >= p.at) { p.hecho = true; G.gjBoom(e, p.x, p.y, A.r, A.dmg, true, !!v); if (!G.gjActivo(e)) return false; } else q = true; } return q; },
       suelo(G, ctx, f, cx, cy) { for (const p of pts) if (!p.hecho) { p.av.t = p.at - f.t; p.av.tMax = p.at; G.drawTele(ctx, p.av, cx, cy); } },
     };
   }
-  // 3. Rayo horizontal (hacia ti; lo corta un muro, con su choque)
+  // 3. Rayo horizontal (hacia ti; lo corta un muro, con su choque). Con aspecto, su rayo (a la altura del pecho)
   function rayo(G, e, A) {
-    const P = G.P, pal = e.gj.pal, a = Math.atan2(P.y - e.y, P.x - e.x), ox = e.x, oy = e.y;
+    const P = G.P, pal = e.gj.pal, a = Math.atan2(P.y - e.y, P.x - e.x), ox = e.x, oy = e.y, v = ver(e, 'rayo');
     const L = Math.max(30, A.alcance * G.world.rayClip(ox, oy, ox + Math.cos(a) * A.alcance, oy + Math.sin(a) * A.alcance)), x2 = ox + Math.cos(a) * L, y2 = oy + Math.sin(a) * L;
     const av = marca('line', ox, oy, 0, pal.vivo, { x2, y2, w: A.ancho });
     return {
@@ -518,34 +618,47 @@
       },
       suelo(G, ctx, f, cx, cy) {
         if (f.t < A.aviso) { av.t = A.aviso - f.t; av.tMax = A.aviso; G.drawTele(ctx, av, cx, cy); return; }
+        if (v) return;
         const k = (f.t - A.aviso) / A.dura, al = k > 1 ? 1 - (f.t - A.aviso - A.dura) / 0.15 : 1, w = A.ancho * (k < 0.15 ? 0.5 + k * 3.3 : 1);
         haz(ctx, ox - cx, oy - cy, x2 - cx, y2 - cy, w, pal, al, G.realTime);
       },
+      aire: v ? (G, ctx, f, cx, cy) => {
+        if (f.t < A.aviso) return;
+        const T = f.t - A.aviso, al = T > A.dura ? clamp(1 - (T - A.dura) / 0.15, 0, 1) : 1;
+        rayoVe(G, ctx, v, T, ox - cx, oy - 8 - cy, x2 - cx, y2 - 8 - cy, al);
+      } : null,
     };
   }
-  // 4. Onda expansiva (sale de donde estaba el jefe al lanzarla; la paran los muros)
+  // 4. Onda expansiva (sale de donde estaba el jefe al lanzarla; la paran los muros). Con aspecto, el suyo a sus pies al
+  //    soltarla; y con borde, lo de ese aspecto salpicando por donde pasa la onda
   function onda(e, A) {
-    const pal = e.gj.pal, ox = e.x, oy = e.y, r0 = e.r, av = marca('circle', ox, oy, A.alcance, pal.vivo);
+    const pal = e.gj.pal, ox = e.x, oy = e.y, r0 = e.r, av = marca('circle', ox, oy, A.alcance, pal.vivo), v = ver(e, 'onda'), bo = ver(e, 'borde'), c = { x: ox, y: oy };
     return {
-      e, pal, t: 0, r: r0, rp: r0, golpe: false, sale: false,
-      upd(G, f) {
+      e, pal, t: 0, r: r0, rp: r0, golpe: false, sale: false, bT: 0, rb: 0,
+      upd(G, f, dt) {
+        sale(G, v, c, f.t, A.aviso, { esc: 1.3 });
         if (f.t < A.aviso) return true;
         if (!f.sale) { f.sale = true; G.cam.shake = Math.max(G.cam.shake, 6); }
         const k = clamp((f.t - A.aviso) / A.dura, 0, 1), r = r0 + (A.alcance - r0) * (1 - (1 - k) * (1 - k)), P = G.P, d = Math.hypot(P.x - ox, P.y - oy);
         if (!f.golpe && G.gjActivo(e) && d >= f.rp - A.grosor / 2 - 4 && d <= r + A.grosor / 2 + 4 && G.vista(ox, oy, P.x, P.y)) { f.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
+        // (el borde: cada 56 px que avanza, una vuelta de lo suyo, cada 52 px, donde no lo tapa un muro)
+        if (bo && r - f.rb >= 56 && k < 0.95) {
+          f.rb = r; const m = Math.max(6, Math.round((TAU * r) / 52)), a0 = rand(0, TAU);
+          for (let i = 0; i < m; i++) { const a = a0 + (i * TAU) / m, x = ox + Math.cos(a) * r, y = oy + Math.sin(a) * r; if (G.vista(ox, oy, x, y)) G.gjVe(bo, x, y, Object.assign({ suelo: false }, hacia(bo, a))); }
+        }
         f.rp = f.r = r;
         return k < 1;
       },
       suelo(G, ctx, f, cx, cy) {
         if (f.t < A.aviso) { av.t = A.aviso - f.t; av.tMax = A.aviso; G.drawTele(ctx, av, cx, cy); return; }
         const k = clamp((f.t - A.aviso) / A.dura, 0, 1);
-        anillo(ctx, ox - cx, oy - cy, f.r, A.grosor * (1 - 0.4 * k), pal, 1 - 0.6 * k, 0, TAU);
+        anillo(ctx, ox - cx, oy - cy, f.r, A.grosor * (1 - 0.4 * k), pal, (1 - 0.6 * k) * (bo ? 0.75 : 1), 0, TAU);
       },
     };
   }
-  // 5. Descargas eléctricas (rayos del cielo: no los para nada)
+  // 5. Descargas eléctricas (rayos del cielo: no los para nada). Con aspecto, lo suyo cae en cada marca
   function descargas(G, e, A, n) {
-    const P = G.P, pal = e.gj.pal, pts = [];
+    const P = G.P, pal = e.gj.pal, pts = [], v = ver(e, 'descargas');
     for (let i = 0; i < n; i++) {
       let x = P.x, y = P.y;
       if (i) for (let k = 0; k < 12; k++) { const a = rand(0, TAU), d = rand(A.r * 1.2, A.alcance); x = P.x + Math.cos(a) * d; y = P.y + Math.sin(a) * d; if (pts.every((p) => Math.hypot(p.x - x, p.y - y) > A.r * 1.3)) break; }
@@ -556,6 +669,7 @@
       upd(G, f) {
         let q = false;
         for (const p of pts) {
+          sale(G, v, p, f.t, p.at, { flip: Math.random() < 0.5 });
           if (p.hecho) { if (f.t < p.at + 0.3) q = true; continue; }
           if (f.t < p.at) { q = true; continue; }
           p.hecho = true; p.zz = zigzag(p.x, p.y); q = true;
@@ -565,7 +679,7 @@
         return q;
       },
       suelo(G, ctx, f, cx, cy) { for (const p of pts) if (!p.hecho) { p.av.t = p.at - f.t; p.av.tMax = p.at; G.drawTele(ctx, p.av, cx, cy); } },
-      aire(G, ctx, f, cx, cy) {
+      aire: v ? null : (G, ctx, f, cx, cy) => {
         for (const p of pts) if (p.hecho && f.t < p.at + 0.3) {
           const k = (f.t - p.at) / 0.3; if (Math.floor(f.t * 30) % 3 === 0) p.zz = zigzag(p.x, p.y); // (parpadea y cambia de forma)
           rayoQuebrado(ctx, p.zz, cx, cy, pal, 1 - k);
@@ -574,9 +688,9 @@
       },
     };
   }
-  // 6. Pinchos dimensionales (donde estás y alrededor, uno tras otro)
+  // 6. Pinchos dimensionales (donde estás y alrededor, uno tras otro). Con aspecto, lo suyo sale en cada uno
   function pinchos(G, e, A, n) {
-    const P = G.P, pal = e.gj.pal, pts = [];
+    const P = G.P, pal = e.gj.pal, pts = [], v = ver(e, 'pinchos');
     for (let i = 0; i < n; i++) {
       let x = P.x, y = P.y;
       if (i) for (let k = 0; k < 10; k++) { const a = i * 2.4 + rand(-0.4, 0.4), d = Math.min(A.alcance, A.r * 1.5 * Math.sqrt(i) + rand(0, 8)); x = P.x + Math.cos(a) * d; y = P.y + Math.sin(a) * d; if (pts.every((p) => Math.hypot(p.x - x, p.y - y) > A.r * 1.2)) break; }
@@ -587,23 +701,27 @@
       e, pal, t: 0, golpe: false,
       upd(G, f) {
         const P = G.P;
+        for (const p of pts) sale(G, v, p, f.t, p.at, { flip: p.s < 0 });
         if (!f.golpe && G.gjActivo(e)) for (const p of pts) if (f.t >= p.at && f.t < p.at + A.dura * 0.75 && Math.hypot(P.x - p.x, P.y - p.y) < A.r + 3) { f.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; break; }
         return f.t < fin;
       },
       suelo(G, ctx, f, cx, cy) {
         for (const p of pts) {
           if (f.t < p.at) { p.av.t = p.at - f.t; p.av.tMax = A.aviso; if (f.t >= p.at - A.aviso) G.drawTele(ctx, p.av, cx, cy); continue; }
+          if (v) continue;
           const T = f.t - p.at, k = T < 0.08 ? ease(T / 0.08) : T > A.dura - 0.15 ? clamp((A.dura - T) / 0.15, 0, 1) : 1;
           if (k > 0) pincho(ctx, p.x - cx, p.y - cy, A.r, k, p.s, pal);
         }
       },
     };
   }
-  // 7. Remolino dimensional (se forma junto al jefe y te sigue; rodea lo que no puede atravesar)
+  // 7. Remolino dimensional (se forma junto al jefe y te sigue; rodea lo que no puede atravesar). Con aspecto, lo suyo
+  //    (un tornado, un remolino de agua...) sobre un círculo del color de su tipo, lo que hace daño
   function remolino(G, e, A) {
-    const P = G.P, pal = e.gj.pal, a = Math.atan2(P.y - e.y, P.x - e.x);
+    const P = G.P, pal = e.gj.pal, a = Math.atan2(P.y - e.y, P.x - e.x), v = ver(e, 'remolino');
     const w = { x: e.x + Math.cos(a) * (e.r + A.r), y: e.y + Math.sin(a) * (e.r + A.r), r: Math.max(6, A.r * 0.45) };
     G.world.collide(w);
+    const s = (f) => { const T = f.t - A.aviso; return T < 0 ? ease(clamp(f.t / A.aviso, 0, 1)) : T > A.dura ? clamp(1 - (T - A.dura) / 0.35, 0, 1) : 1; };
     return {
       e, pal, t: 0, w, a, cdT: 0, rem: true,
       upd(G, f, dt) {
@@ -620,10 +738,22 @@
         return T < A.dura + 0.35;
       },
       suelo(G, ctx, f, cx, cy) {
-        const T = f.t - A.aviso, s = T < 0 ? ease(clamp(f.t / A.aviso, 0, 1)) : T > A.dura ? clamp(1 - (T - A.dura) / 0.35, 0, 1) : 1;
-        if (s > 0) torbellino(ctx, f.w.x - cx, f.w.y - cy, A.r * s, f.t * 7, pal, T < 0 ? 0.6 + 0.4 * s : 1);
+        const k = s(f); if (k <= 0) return;
+        if (!v) { torbellino(ctx, f.w.x - cx, f.w.y - cy, A.r * k, f.t * 7, pal, f.t < A.aviso ? 0.6 + 0.4 * k : 1); return; }
+        circuloSuelo(ctx, f.w.x - cx, f.w.y - cy, A.r * (0.6 + 0.4 * k), pal, k, G.realTime);
       },
+      // (su aspecto, a la medida de su círculo: los de SS.JEFES_FX, para uno de radio 26)
+      aire: v ? (G, ctx, f, cx, cy) => { const k = s(f); if (k > 0) pinta(G, ctx, v, f.t, f.w.x - cx, f.w.y - cy, { alpha: k, flip: Math.cos(f.a) < 0, esc: (v.A.esc || 1) * (A.r / 26) }); } : null,
     };
+  }
+  // un círculo en el suelo del color del tipo, con el borde discontinuo que gira (lo que hace daño de un remolino o de un
+  // charco con aspecto)
+  function circuloSuelo(ctx, x, y, r, pal, k, t) {
+    ctx.save();
+    ctx.globalAlpha = 0.22 * k; ctx.fillStyle = pal.vivo; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.75 * k; ctx.lineWidth = 1.5; ctx.strokeStyle = pal.claro; ctx.setLineDash([4, 3]); ctx.lineDashOffset = -(t || 0) * 14; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 0.5 * k; ctx.lineWidth = 1; ctx.strokeStyle = '#120818'; ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, TAU); ctx.stroke();
+    ctx.restore();
   }
   // 8. Anillos de energía (con su hueco por donde pasar, cerca de donde estás, a un lado y al otro; o arcos hacia ti)
   function anillos(G, e, A, n) {
@@ -664,7 +794,7 @@
   // 9. Abanico de rayos (13-12-2026, búsqueda de las bolas): n rayos que salen de él, repartidos en abre rad alrededor de
   //    la dirección hacia ti; cada uno avisa con su línea y lo corta un muro, como el rayo. Un golpe como mucho
   function abanico(G, e, A) {
-    const P = G.P, pal = e.gj.pal, ox = e.x, oy = e.y, a0 = Math.atan2(P.y - oy, P.x - ox), n = Math.max(1, A.n), rs = [];
+    const P = G.P, pal = e.gj.pal, ox = e.x, oy = e.y, a0 = Math.atan2(P.y - oy, P.x - ox), n = Math.max(1, A.n), rs = [], v = ver(e, 'abanico');
     for (let i = 0; i < n; i++) {
       const a = a0 + (n > 1 ? (i / (n - 1) - 0.5) * A.abre : 0) + rand(-0.04, 0.04);
       const L = Math.max(30, A.alcance * G.world.rayClip(ox, oy, ox + Math.cos(a) * A.alcance, oy + Math.sin(a) * A.alcance));
@@ -683,9 +813,15 @@
       },
       suelo(G, ctx, f, cx, cy) {
         if (f.t < A.aviso) { for (const r of rs) { r.av.t = A.aviso - f.t; r.av.tMax = A.aviso; G.drawTele(ctx, r.av, cx, cy); } return; }
+        if (v) return;
         const k = (f.t - A.aviso) / A.dura, al = k > 1 ? 1 - (f.t - A.aviso - A.dura) / 0.15 : 1, w = A.ancho * (k < 0.15 ? 0.5 + k * 3.3 : 1);
         for (const r of rs) haz(ctx, ox - cx, oy - cy, r.x2 - cx, r.y2 - cy, w, pal, al, G.realTime);
       },
+      aire: v ? (G, ctx, f, cx, cy) => {
+        if (f.t < A.aviso) return;
+        const T = f.t - A.aviso, al = T > A.dura ? clamp(1 - (T - A.dura) / 0.15, 0, 1) : 1;
+        for (const r of rs) rayoVe(G, ctx, v, T, ox - cx, oy - 8 - cy, r.x2 - cx, r.y2 - 8 - cy, al);
+      } : null,
     };
   }
   // 10. Línea que cruza (13-12-2026): n rayos largos (largo px) que atraviesan el escenario por donde estás, en
@@ -693,7 +829,7 @@
   //     uno cada `cada` s. Todos avisan con su línea desde el principio. Bajan del cielo: no los para nada
   const DIRS = [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4];
   function linea(G, e, A) {
-    const P = G.P, pal = e.gj.pal, ls = [], h = A.largo / 2;
+    const P = G.P, pal = e.gj.pal, ls = [], h = A.largo / 2, v = ver(e, 'linea');
     let prev = -1;
     for (let i = 0; i < A.n; i++) {
       let j = Math.floor(Math.random() * DIRS.length); if (j === prev) j = (j + 1 + Math.floor(Math.random() * (DIRS.length - 1))) % DIRS.length; prev = j;
@@ -716,17 +852,24 @@
       suelo(G, ctx, f, cx, cy) {
         for (const l of ls) {
           if (f.t < l.at) { l.av.t = l.at - f.t; l.av.tMax = l.at; G.drawTele(ctx, l.av, cx, cy); continue; }
+          if (v) continue;
           const T = f.t - l.at; if (T > A.dura + 0.15) continue;
           const al = T > A.dura ? 1 - (T - A.dura) / 0.15 : 1, k = T / A.dura, w = A.ancho * (k < 0.15 ? 0.5 + k * 3.3 : 1);
           haz(ctx, l.x1 - cx, l.y1 - cy, l.x2 - cx, l.y2 - cy, w, pal, al, G.realTime);
         }
       },
+      aire: v ? (G, ctx, f, cx, cy) => {
+        for (const l of ls) {
+          const T = f.t - l.at; if (T < 0 || T > A.dura + 0.15) continue;
+          rayoVe(G, ctx, v, T, l.x1 - cx, l.y1 - 8 - cy, l.x2 - cx, l.y2 - 8 - cy, T > A.dura ? clamp(1 - (T - A.dura) / 0.15, 0, 1) : 1);
+        }
+      } : null,
     };
   }
   // 11. Estela de impactos (13-12-2026): n círculos en fila desde él hacia donde estás (y más allá, cada paso px), que
   //     avisan uno detrás de otro y estallan en orden (cada s entre uno y el siguiente). La para un muro
   function estela(G, e, A) {
-    const P = G.P, pal = e.gj.pal, W = G.world, a = Math.atan2(P.y - e.y, P.x - e.x), pts = [];
+    const P = G.P, pal = e.gj.pal, W = G.world, a = Math.atan2(P.y - e.y, P.x - e.x), pts = [], v = ver(e, 'estela');
     for (let i = 0; i < A.n; i++) {
       const d = e.r + A.paso * (i + 0.6), x = e.x + Math.cos(a) * d, y = e.y + Math.sin(a) * d;
       if (W.solidAt(x, y) || W.outside(x, y, 2)) break;
@@ -735,8 +878,163 @@
     if (!pts.length) return null;
     return {
       e, pal, t: 0,
-      upd(G, f) { let q = false; for (const p of pts) { if (p.hecho) continue; if (f.t >= p.at) { p.hecho = true; G.gjBoom(e, p.x, p.y, A.r, A.dmg, true); if (!G.gjActivo(e)) return false; } else q = true; } return q; },
+      upd(G, f) { let q = false; for (const p of pts) { sale(G, v, p, f.t, p.at); if (p.hecho) continue; if (f.t >= p.at) { p.hecho = true; G.gjBoom(e, p.x, p.y, A.r, A.dmg, true, !!v); if (!G.gjActivo(e)) return false; } else q = true; } return q; },
       suelo(G, ctx, f, cx, cy) { for (const p of pts) if (!p.hecho && f.t >= p.at - A.aviso) { p.av.t = p.at - f.t; p.av.tMax = A.aviso; G.drawTele(ctx, p.av, cx, cy); } },
+    };
+  }
+
+  // ---------- Ataques nuevos (15-12-2026), hechos para los efectos de pixelfx ----------
+  // 12. Aliento: marca en el suelo un cono hacia ti (de alcance px y abre rad) y, al acabar el aviso, sopla en esa
+  //     dirección (sin seguirte) durante dura s: te da cada `cada` s mientras estés dentro (lo paran los muros). Su aspecto
+  //     (fuego, vaho, un chorro) sale de delante de él, a la escala que llega justo a su alcance (largo: lo que mide el
+  //     suyo a escala 1)
+  function aliento(G, e, A) {
+    const P = G.P, pal = e.gj.pal, a = Math.atan2(P.y - e.y, P.x - e.x), v = ver(e, 'aliento');
+    const r0 = e.r * 0.7, ox = e.x + Math.cos(a) * r0, oy = e.y + Math.sin(a) * r0, R = A.alcance;
+    return {
+      e, pal, t: 0, cdT: 0, sale: false,
+      upd(G, f, dt) {
+        if (!G.gjActivo(e)) return false;
+        const T = f.t - A.aviso;
+        if (T >= 0 && T < A.dura) {
+          if (!f.sale) { f.sale = true; G.cam.shake = Math.max(G.cam.shake, 3); SS.Audio && SS.Audio.sfx('burst'); }
+          f.cdT -= dt;
+          const P = G.P, d = Math.hypot(P.x - ox, P.y - oy);
+          if (f.cdT <= 0 && d <= R + 4 && angDist(Math.atan2(P.y - oy, P.x - ox), a) <= A.abre / 2 + 6 / Math.max(d, 20) && G.vista(ox, oy, P.x, P.y)) { f.cdT = A.cada; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
+        }
+        return T < A.dura + 0.3;
+      },
+      suelo(G, ctx, f, cx, cy) {
+        const T = f.t - A.aviso, k = T < 0 ? clamp(f.t / A.aviso, 0, 1) : 1, al = T > A.dura ? clamp(1 - (T - A.dura) / 0.3, 0, 1) : 1;
+        if (T < 0 || !v) sector(ctx, ox - cx, oy - cy, 0, R, a, A.abre, k, pal, G.realTime);
+        else { ctx.save(); ctx.globalAlpha = 0.5 * al; sector(ctx, ox - cx, oy - cy, 0, R, a, A.abre, 0, pal, 0); ctx.restore(); }
+      },
+      aire(G, ctx, f, cx, cy) {
+        const T = f.t - A.aviso; if (T < 0 || !v) return;
+        const al = T > A.dura ? clamp(1 - (T - A.dura) / 0.3, 0, 1) : clamp(T / 0.08, 0, 1);
+        pinta(G, ctx, v, T, ox - cx, oy - 12 - cy, { ang: a, esc: R / (v.A.largo || 130), alpha: al });
+      },
+    };
+  }
+  // 13. Sismo: marca una franja desde él hasta más allá de ti (de ancho px, hasta alcance o un muro) y, al acabar el
+  //     aviso, lo suyo (pinchos, picos de hielo, espinas, grietas...) sale del suelo a lo largo de ella, cada paso px,
+  //     desde él hacia fuera a vel px/s. Te da (una vez) si estás donde sale mientras sale
+  function sismo(G, e, A) {
+    const P = G.P, pal = e.gj.pal, a = Math.atan2(P.y - e.y, P.x - e.x), v = ver(e, 'sismo'), W = G.world;
+    const ux = Math.cos(a), uy = Math.sin(a), x0 = e.x + ux * e.r * 0.8, y0 = e.y + uy * e.r * 0.8;
+    const L = Math.max(40, A.alcance * W.rayClip(x0, y0, x0 + ux * A.alcance, y0 + uy * A.alcance)), pts = [];
+    for (let d = A.paso * 0.5; d <= L; d += A.paso) pts.push({ x: x0 + ux * d + rand(-3, 3), y: y0 + uy * d + rand(-3, 3), at: A.aviso + d / A.vel, s: Math.random() < 0.5 });
+    const av = marca('line', x0, y0, 0, pal.vivo, { x2: x0 + ux * L, y2: y0 + uy * L, w: A.ancho }), fin = A.aviso + L / A.vel + 0.25;
+    return {
+      e, pal, t: 0, golpe: false, sale: false,
+      upd(G, f) {
+        const P = G.P;
+        for (const p of pts) {
+          sale(G, v, p, f.t, p.at, { flip: p.s });
+          if (p.hecho || f.t < p.at) continue;
+          p.hecho = true;
+          if (!f.sale) { f.sale = true; G.cam.shake = Math.max(G.cam.shake, 4); SS.Audio && SS.Audio.sfx('rumble'); }
+          if (!f.golpe && G.gjActivo(e) && Math.hypot(P.x - p.x, (P.y - p.y) * 1.2) < A.ancho / 2 + 6) { f.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
+        }
+        return f.t < fin;
+      },
+      suelo(G, ctx, f, cx, cy) {
+        if (f.t < A.aviso) { av.t = A.aviso - f.t; av.tMax = A.aviso; G.drawTele(ctx, av, cx, cy); }
+        if (!v) for (const p of pts) if (p.hecho && f.t < p.at + 0.45) pincho(ctx, p.x - cx, p.y - cy, A.ancho * 0.5, clamp(1 - (f.t - p.at - 0.3) / 0.15, 0, 1), p.s ? 1 : -1, pal);
+      },
+    };
+  }
+  // 14. Charco: n zonas en el suelo (la primera donde estás, las demás a menos de alcance), que avisan como un impacto y
+  //     se quedan dura s: mientras estés dentro, te dan cada `cada` s. Su aspecto (un charco, llamas, runas) se repite
+  //     encima; lo que hace daño, el círculo de su color. Como mucho una tanda a la vez (gjAtaque)
+  function charco(G, e, A, n) {
+    const P = G.P, pal = e.gj.pal, v = ver(e, 'charco'), pts = [];
+    for (let i = 0; i < n; i++) {
+      let x = P.x, y = P.y;
+      if (i) for (let k = 0; k < 12; k++) { const a = rand(0, TAU), d = rand(A.r * 1.6, A.alcance + A.r); x = P.x + Math.cos(a) * d; y = P.y + Math.sin(a) * d; if (pts.every((p) => Math.hypot(p.x - x, p.y - y) > A.r * 1.8)) break; }
+      if (G.world.blocked(x, y, 4)) continue;
+      pts.push({ x, y, av: marca('circle', x, y, A.r, pal.vivo), f: Math.random() < 0.5 });
+    }
+    if (!pts.length) return null;
+    const fin = A.aviso + A.dura;
+    return {
+      e, pal, t: 0, cdT: 0, charco: true, queda: true,
+      upd(G, f, dt) {
+        if (!G.gjActivo(e)) return false;
+        f.cdT -= dt;
+        if (f.t >= A.aviso && f.t < fin && f.cdT <= 0) {
+          const P = G.P;
+          if (pts.some((p) => Math.hypot(P.x - p.x, P.y - p.y) < A.r + 2)) { f.cdT = A.cada; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
+        }
+        return f.t < fin + 0.4;
+      },
+      suelo(G, ctx, f, cx, cy) {
+        const T = f.t - A.aviso, k = T < 0 ? 0 : T > A.dura ? clamp(1 - (T - A.dura) / 0.4, 0, 1) : clamp(T / 0.2, 0, 1);
+        for (const p of pts) {
+          if (T < 0) { p.av.t = -T; p.av.tMax = A.aviso; G.drawTele(ctx, p.av, cx, cy); continue; }
+          circuloSuelo(ctx, p.x - cx, p.y - cy, A.r, pal, k, G.realTime);
+          if (v) pinta(G, ctx, v, T, p.x - cx, p.y - cy, { alpha: k, flip: p.f, esc: (v.A.esc || 1) * (A.r / 26) });
+          else { ctx.save(); ctx.globalAlpha = 0.35 * k; torbellino(ctx, p.x - cx, p.y - cy, A.r * 0.8, f.t * 3, pal, 1); ctx.restore(); }
+        }
+      },
+    };
+  }
+  // 15. Zarpazo: solo si estás cerca (a menos de cerca px de su cuerpo). Marca delante de él un sector hacia ti (de su
+  //     cuerpo a alcance px más allá, abre rad) y, al acabar el aviso, golpea ahí: te da si sigues dentro. Su aspecto
+  //     (garras, un tajo, un latigazo...) sale delante de él, volteado hacia tu lado
+  function zarpazo(G, e, A) {
+    const P = G.P, pal = e.gj.pal, a = Math.atan2(P.y - e.y, P.x - e.x), v = ver(e, 'zarpazo'), R = e.r + A.alcance;
+    const fx = e.x + Math.cos(a) * e.r * 0.6, fy = e.y + Math.sin(a) * e.r * 0.6;
+    // (su aspecto, girado hacia ti y volteado si vas a la izquierda, para que no quede boca abajo; centrado en el sector,
+    // o desde su cuerpo los que salen de él, como el látigo)
+    const izq = Math.cos(a) < 0, dC = v && v.A.desde ? e.r * 0.5 : (e.r * 0.5 + R) / 2, c = { x: e.x + Math.cos(a) * dC, y: e.y + Math.sin(a) * dC };
+    return {
+      e, pal, t: 0, golpe: false,
+      upd(G, f) {
+        if (!G.gjActivo(e)) return false;
+        sale(G, v, c, f.t, A.aviso, { flip: izq, ang: izq ? a - Math.PI : a });
+        if (!f.golpe && f.t >= A.aviso) {
+          f.golpe = true; G.cam.shake = Math.max(G.cam.shake, 5); SS.Audio && SS.Audio.sfx('swoosh');
+          const P = G.P, d = Math.hypot(P.x - e.x, P.y - e.y);
+          if (d <= R + 4 && angDist(Math.atan2(P.y - e.y, P.x - e.x), a) <= A.abre / 2) { G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
+          if (!v) G.addFx({ type: 'ring', x: fx, y: fy - 10, r0: 6, r1: A.alcance * 0.8, c: pal.claro, life: 0.25 });
+        }
+        return f.t < A.aviso + 0.3;
+      },
+      suelo(G, ctx, f, cx, cy) { if (f.t < A.aviso) sector(ctx, e.x - cx, e.y - cy, e.r * 0.5, R, a, A.abre, f.t / A.aviso, pal, G.realTime); },
+    };
+  }
+  // 16. Orbe: una esfera grande y lenta que sale de él hacia donde estabas al lanzarla (vel px/s; si choca con algo, se
+  //     para ahí) y estalla al llegar (radio r), con su círculo en el suelo desde el principio. Su aspecto flota sobre su
+  //     sombra; al estallar, el de fin de orbe (orboom) o el de su impacto
+  function orbe(G, e, A) {
+    const P = G.P, pal = e.gj.pal, a = Math.atan2(P.y - e.y, P.x - e.x), v = ver(e, 'orbe'), bv = ver(e, 'orboom') || ver(e, 'impacto'), W = G.world;
+    const x0 = e.x + Math.cos(a) * (e.r + 8), y0 = e.y + Math.sin(a) * (e.r + 8);
+    let tx = P.x, ty = P.y; const k = W.rayClip(x0, y0, tx, ty); if (k < 1) { tx = x0 + (tx - x0) * k * 0.95; ty = y0 + (ty - y0) * k * 0.95; }
+    const L = Math.hypot(tx - x0, ty - y0), T = Math.max(0.6, L / A.vel), av = marca('circle', tx, ty, A.r, pal.vivo), c = { x: tx, y: ty };
+    return {
+      e, pal, t: 0, x: x0, y: y0, boom: false,
+      upd(G, f) {
+        const u = clamp((f.t - A.aviso) / T, 0, 1), m = ease(u);
+        f.x = x0 + (tx - x0) * m; f.y = y0 + (ty - y0) * m;
+        if (bv) sale(G, bv, c, f.t, A.aviso + T, { esc: A.r / 40 });
+        if (!f.boom && u >= 1) {
+          f.boom = true; G.cam.shake = Math.max(G.cam.shake, 8);
+          G.gjBoom(e, tx, ty, A.r, A.dmg, true, !!bv); if (!G.gjActivo(e)) return false;
+        }
+        return f.t < A.aviso + T + 0.05;
+      },
+      suelo(G, ctx, f, cx, cy) {
+        if (f.boom) return;
+        av.t = A.aviso + T - f.t; av.tMax = A.aviso + T; G.drawTele(ctx, av, cx, cy);
+        ctx.save(); ctx.globalAlpha = 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(f.x - cx, f.y - cy, 14, 5, 0, 0, TAU); ctx.fill(); ctx.restore();
+      },
+      aire(G, ctx, f, cx, cy) {
+        if (f.boom) return;
+        const g = ease(clamp(f.t / A.aviso, 0, 1)), y = f.y - 26 - 6 * Math.sin(f.t * 3);
+        if (v) pinta(G, ctx, v, f.t, f.x - cx, y - cy, { alpha: g, esc: (v.A.esc || 1) * (0.5 + 0.5 * g), flip: Math.cos(a) < 0 });
+        else esfera(ctx, f.x - cx, y - cy, 4 + 10 * g, pal, 1);
+      },
     };
   }
 
