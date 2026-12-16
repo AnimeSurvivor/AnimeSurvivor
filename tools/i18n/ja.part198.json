@@ -2,5 +2,7 @@
  "+10% de obtención de llaves": "鍵の入手率+10%",
  "Cerrajero": "鍵師",
  "Nueva mejora: Cerrajero": "新しい強化：鍵師",
- "En el Entrenamiento llega Cerrajero, justo después de Codicia de Nami: tiene 5 niveles y cada uno hace que las llaves de la Tienda caigan un 10 % más a menudo en la partida, de los jefes, los cofres y los enemigos élite. Además, Movimiento Inicial, Segundo movimiento inicial, Fūinjutsu, Objeto inicial, Segundo objeto y Tercer objeto son ahora tarjetas como las demás: tócalas para desplegar lo que puedes elegir.": "修行に「鍵師」が登場。「ナミの強欲」のすぐ後にあり、5段階で、1段階ごとにプレイ中のショップの鍵が10%出やすくなる（ボス、宝箱、エリート敵から）。さらに「初期技」「2つ目の初期技」「封印術」「初期アイテム」「2つ目のアイテム」「3つ目のアイテム」がほかと同じカードになった。タップすると選べるものが開く。"
+ "En el Entrenamiento llega Cerrajero, justo después de Codicia de Nami: tiene 5 niveles y cada uno hace que las llaves de la Tienda caigan un 10 % más a menudo en la partida, de los jefes, los cofres y los enemigos élite. Además, las mejoras están ahora en dos partes: arriba las pasivas, hasta Mil Técnicas, y debajo, desde Movimiento Inicial, las demás, en tarjetas como las otras. Toca la de Movimiento Inicial, Segundo movimiento inicial, Fūinjutsu u Objeto inicial para desplegar lo que puedes elegir.": "修行に「鍵師」が登場。「ナミの強欲」のすぐ後にあり、5段階で、1段階ごとにプレイ中のショップの鍵が10%出やすくなる（ボス、宝箱、エリート敵から）。さらに強化は2つに分かれた。上は「千の術」までのパッシブ、下は「初期技」から始まるそのほかの強化で、ほかと同じカードになっている。「初期技」「2つ目の初期技」「封印術」「初期アイテム」をタップすると選べるものが開く。",
+ "+1 objeto en partida (Difícil y Pesadilla)": "プレイ中に2つ目のアイテムを持てる（ハードとナイトメア）",
+ "+1 objeto en partida (solo en Pesadilla)": "プレイ中に3つ目のアイテムを持てる（ナイトメアのみ）"
 }

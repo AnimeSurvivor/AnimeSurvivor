@@ -623,21 +623,24 @@ select { font-size: 12px; font-family: var(--galmuri11); background: var(--well)
 .tr-start:not(.locked) .sk-ic { cursor: pointer; }
 .tr-start.locked .sk-ic img { filter: grayscale(.85) brightness(.6); }
 .tr-start.locked .sk-ic.start img { filter: none; }
-/* Los seis apartados, desplegables (16-12-2026, a petición; js/ui.js → trDsp): Movimiento Inicial, Segundo movimiento
-   inicial, Fūinjutsu, Objeto inicial y Segundo y Tercer objeto, cada uno una tarjeta del mismo tamaño que las pasivas (en
-   su misma cuadrícula, detrás de ellas) con una flecha bajo el precio. Tocarla abre debajo, a todo el ancho, lo que
-   tiene (.tr-drop): el apartado no hace caja (display: contents) y la cuadrícula, «dense», sube las tarjetas de detrás
-   para que su fila siga llena. La flechita de arriba apunta al centro de su tarjeta (--nx, la pone js/ui.js) */
-.tr-apart { grid-auto-flow: row dense; } /* (desde el 16-12-2026, en la misma cuadrícula que las pasivas, tras ellas) */
+/* La segunda parte de las mejoras (16-12-2026, a petición; js/ui.js → trDsp): Movimiento Inicial, Segundo movimiento
+   inicial, Fūinjutsu y Objeto inicial, desplegables, y el Segundo y el Tercer objeto, tarjetas sin más (no hay nada que
+   elegir), todas del mismo tamaño que las pasivas, en su cuadrícula (con sus mismas columnas), separada de la de las
+   pasivas, que acaban en Mil Técnicas. Las desplegables llevan una flecha bajo el precio, y tocarlas abre debajo, a todo
+   el ancho, lo que tienen (.tr-drop), sobre un cristal más oscuro que el de las tarjetas (css/pixelglass.css): el
+   apartado no hace caja (display: contents) y la cuadrícula, «dense», sube las tarjetas de detrás para que su fila siga
+   llena. La flechita de arriba apunta al centro de su tarjeta (--nx, la pone js/ui.js) */
+.tr-apart { margin-top: 36px; grid-auto-flow: row dense; }
 .tr-apart .tr-start, .tr-objx { display: contents; }
 .tr-dsp-card { cursor: pointer; transition: background-color .15s, box-shadow .15s; }
-.tr-dsp-card .tc-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.tr-apart .tcard .tc-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 /* (la flecha, debajo del precio: el margen negativo deja el precio en el centro, como en las demás) */
 .tcard > .tr-dsp-act { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: -18px; }
 .tcard > .tr-dsp-act.solo { margin-bottom: 0; }
 .tr-need-l { display: flex; align-items: center; gap: 5px; font-weight: 800; color: var(--tan, #d8c8b0); }
 .tr-need-l img { width: 16px; height: 16px; flex: none; }
 .tr-dsp-desc { margin: 0; font-size: 14px; font-weight: 750; color: var(--cream, #f4ead8); text-wrap: pretty; }
+.tr-drop:not(.cut) .tr-dsp-cut { display: none; } /* (lo que hace, entero, solo si en la tarjeta no cabe) */
 .tr-dsp-btn { display: grid; place-items: center; width: 34px; height: 16px; padding: 0; border: 0; background: none; color: var(--tan, #d8c8b0); cursor: pointer; }
 .tr-dsp-chev { width: 18px; height: 18px; transform: rotate(90deg); transition: transform .3s var(--ease, ease); }
 .tr-dsp.open .tr-dsp-chev { transform: rotate(-90deg); }

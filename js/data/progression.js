@@ -80,9 +80,10 @@
     // Precios de Claude (una partida entera da unos 4.000-5.000 ShuriKoins). (Unos minutos, en el primer borrador, cada
     // uno daba al empezar un objeto al azar: Sergio lo cambió por los huecos). Desde el 12-12-2026, con el tope de la
     // dificultad (js/data/dificultad.js → objetos): en Normal no sirven, el Segundo vale en Difícil y en Pesadilla, y el
-    // Tercero solo en Pesadilla
-    { id: 'objeto2', name: 'Segundo objeto', desc: 'Un hueco más: puedes llevar dos objetos a la vez en la partida (en Difícil y en Pesadilla)', max: 1, base: 3000, extra: true, icon: 'i_objeto' },
-    { id: 'objeto3', name: 'Tercer objeto', desc: 'Otro hueco más: puedes llevar tres objetos a la vez en la partida (solo en Pesadilla)', max: 1, base: 5000, extra: true, need: 'objeto2', icon: 'i_objeto' },
+    // Tercero solo en Pesadilla. (Desde el 16-12-2026, lo que hacen, más corto, para que quepa en dos líneas de su
+    // tarjeta, del tamaño de las demás: «Solo hace que puedas llevar un segundo o tercer objeto más en partida»)
+    { id: 'objeto2', name: 'Segundo objeto', desc: '+1 objeto en partida (Difícil y Pesadilla)', max: 1, base: 3000, extra: true, icon: 'i_objeto' },
+    { id: 'objeto3', name: 'Tercer objeto', desc: '+1 objeto en partida (solo en Pesadilla)', max: 1, base: 5000, extra: true, need: 'objeto2', icon: 'i_objeto' },
   ]);
   // las que van aparte, cada una en su apartado, y no en la rejilla de las mejoras (js/ui.js → trRender)
   SS.trainApart = (t) => !!(t.pick || t.pick2 || t.seal || t.obj || t.extra);

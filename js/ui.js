@@ -617,7 +617,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
-    { img: 'assets/ui/icons/i_cerrajero.png', t: 'Nueva mejora: Cerrajero', p: 'En el Entrenamiento llega Cerrajero, justo después de Codicia de Nami: tiene 5 niveles y cada uno hace que las llaves de la Tienda caigan un 10 % más a menudo en la partida, de los jefes, los cofres y los enemigos élite. Además, Movimiento Inicial, Segundo movimiento inicial, Fūinjutsu, Objeto inicial, Segundo objeto y Tercer objeto son ahora tarjetas como las demás: tócalas para desplegar lo que puedes elegir.' },
+    { img: 'assets/ui/icons/i_cerrajero.png', t: 'Nueva mejora: Cerrajero', p: 'En el Entrenamiento llega Cerrajero, justo después de Codicia de Nami: tiene 5 niveles y cada uno hace que las llaves de la Tienda caigan un 10 % más a menudo en la partida, de los jefes, los cofres y los enemigos élite. Además, las mejoras están ahora en dos partes: arriba las pasivas, hasta Mil Técnicas, y debajo, desde Movimiento Inicial, las demás, en tarjetas como las otras. Toca la de Movimiento Inicial, Segundo movimiento inicial, Fūinjutsu u Objeto inicial para desplegar lo que puedes elegir.' },
     { img: 'assets/bosses/shenron-icono.png', t: 'Shenlong: ataques rediseñados', p: 'El jefe final cambia de nombre: ahora es Shenlong. Y todos sus ataques estrenan efectos que solo usa él, en verde esmeralda y dorado: estrellas doradas, gemas de jade y cristales que salen de su boca, una lluvia de estrellas fugaces, un aliento de relámpagos, el Rayo Celestial, columnas de luz que caen del cielo, un torbellino con tornados de hojas de jade y oro, y su embestida contra el suelo. En Siete Esferas, las bolas de dragón salen de su pecho, giran a su alrededor, se unen en una estrella de siete puntas y salen disparadas hacia ti, girando y con su estela. Y los avisos del suelo de todos sus ataques son ahora verdes.' },
     { ic: 'i_skull', t: 'Ataques nuevos para todos los jefes', p: 'Los 27 jefes estrenan ataques, distintos en cada uno y del color de su tipo: llamaradas, garras, picos de hielo y estacas de arena que brotan del suelo, tentáculos, géiseres, tornados, agujeros negros, lluvias de rocas o de carámbanos... Y hay cinco ataques nuevos: el aliento, un cono que sale de su boca; el sismo, una fila de pinchos o grietas desde el jefe hasta más allá de ti; los charcos, zonas que te hacen daño mientras estés dentro; el zarpazo, un golpe delante de él si estás cerca, y el orbe, una esfera lenta que estalla donde estabas. Los jefes que salen en el mapa usan ahora estos mismos ataques, todos desde el principio y más deprisa cuando se enfurecen.' },
     { img: 'assets/bosses/lucifero-icono.png', t: '¡7 jefes nuevos de Black Clover!', p: 'Siete diablos de Black Clover llegan a las grietas dimensionales, a los jefes del mapa y a la búsqueda de las bolas de dragón, en pixel art animado en las 8 direcciones: Lucifero, el rey supremo del Inframundo; Adramelech, uno de los tres reyes del Inframundo; Megicula, la diablesa de las maldiciones; Zagred, el diablo que engañó a los elfos; Lilith, la diablesa del hielo; Naamah, la diablesa del fuego, y los Demonios Gemelos, la fusión de las dos. Como los demás jefes de las grietas, tienen sus tipos, luchan en tres fases con sus propios ataques y su ataque especial al cambiar de fase, y al derrotarlos ganas una habilidad especial.' },
@@ -2527,7 +2527,8 @@
   // (las que necesitan otra antes, `need`, como el Segundo movimiento inicial con Mil Técnicas: hasta tenerla, en vez del
   // precio, «Necesita …» con un candado)
   const trNeed = (id, t) => (t.need && Save.trainLevel(id, t.need) <= 0 ? SS.TRAINING.find((x) => x.id === t.need) : null);
-  // (dsp: la de un apartado desplegable, con su flecha: ver trDsp)
+  // (dsp: la de un apartado desplegable, con su flecha: ver trDsp; 'flat', la de uno sin nada que elegir, el Segundo y
+  // el Tercer objeto: igual, pero sin flecha)
   function upCard(id, t, dsp) {
     const l = Save.trainLevel(id, t.id), max = l >= t.max, cost = SS.trainCost(t, l), need = !max && trNeed(id, t);
     const act = max ? '<span class="yellow">MÁX</span>' : need ? `<span class="tr-need">${ic('i_lock')}<span>Necesita ${need.name}</span></span>` : `<button class="btn small" data-t="${t.id}">${fmt(cost)} ${ic('ryo')}</button>`;
@@ -2536,27 +2537,31 @@
     // (las desplegables, del tamaño de las demás: la flecha, debajo del precio, para no quitarle ancho al texto; lo que
     // hace, en dos líneas como mucho (entero, al desplegarla); y, mientras necesita otra, «Necesita …» en su lugar, que
     // en el sitio del precio no cabría junto a su nombre)
-    const chev = `<button type="button" class="tr-dsp-btn" aria-expanded="${trOpen === t.id}" aria-controls="tr-dsp-${t.id}" aria-label="${t.name}">${gi('chevron', 'tr-dsp-chev')}</button>`;
     const sub = need ? `<div class="t12 tr-need-l">${ic('i_lock')}<span>Necesita ${need.name}</span></div>` : `<div class="muted t12 tc-desc">${t.desc}</div>`;
+    // (sin flecha: mientras necesita otra, lo que hace, al pasar el ratón por encima)
+    if (dsp === 'flat') return `<div class="panel tcard tr-flat"${need ? ` title="${t.desc}"` : ''}>${ic(t.icon)}<div style="flex:1"><b>${t.name}</b>${sub}${pips}</div>${need ? '' : act}</div>`;
+    const chev = `<button type="button" class="tr-dsp-btn" aria-expanded="${trOpen === t.id}" aria-controls="tr-dsp-${t.id}" aria-label="${t.name}">${gi('chevron', 'tr-dsp-chev')}</button>`;
     return `<div class="panel tcard tr-dsp-card">${ic(t.icon)}<div style="flex:1"><b>${t.name}</b>${sub}${pips}</div><div class="tr-dsp-act${need ? ' solo' : ''}">${need ? '' : act}${chev}</div></div>`;
   }
   // ---- Los apartados desplegables (16-12-2026, a petición: «Las burbujas de Movimiento Inicial, Segundo movimiento
   // Inicial, Objeto Inicial, Segundo Objeto, Tercer Objeto y Fuinjutsu, serán burbujas desplegables y tendrán el mismo
-  // tamaño que el resto de burbujas del menú») ----
-  // Van en la cuadrícula de las pasivas (.tr-apart), detrás de ellas (hasta poco después, en una suya con sus mismas
-  // columnas), así que cada tarjeta mide lo mismo que las demás. Cada apartado es su tarjeta (con una flecha bajo el precio) y lo que antes iba debajo de ella a
-  // todo el ancho (sus habilidades, sus objetos o las notas de los huecos), que ahora se despliega al tocar la tarjeta:
+  // tamaño que el resto de burbujas del menú»; poco después: «Segundo y tercer objeto no son desplegables», así que esos
+  // dos son tarjetas sin más) ----
+  // Van en su cuadrícula (.tr-apart), con las mismas columnas que la de las pasivas y separada de ella (la segunda parte
+  // de las mejoras), así que cada tarjeta mide lo mismo que las demás. Cada apartado es su tarjeta (con una flecha bajo
+  // el precio) y lo que antes iba debajo de ella a todo el ancho (sus habilidades o sus objetos), que ahora se despliega
+  // al tocar la tarjeta:
   // ocupa toda la fila de debajo de la suya (el apartado es «display: contents» y la cuadrícula, «dense», que sube las
   // tarjetas de detrás para llenar su fila) y una flechita de píxel apunta a su tarjeta. Solo uno abierto a la vez;
   // tocar la abierta lo cierra. Se recuerda cuál mientras el juego está abierto (como la pestaña), y al comprar uno de
   // los que tienen algo que elegir se abre solo
   let trOpen = null; // (el id de su mejora en SS.TRAINING)
   function trDsp(id, t, cls, inner) {
-    const on = trOpen === t.id, full = t.extra || (Save.trainLevel(id, t.id) < t.max && trNeed(id, t));
-    // (arriba, lo que hace, entero, si la tarjeta no lo enseña entero: el Segundo y el Tercer objeto, de texto largo, y
-    // los que aún necesitan otra, que en su lugar dicen cuál)
+    const on = trOpen === t.id, need = Save.trainLevel(id, t.id) < t.max && trNeed(id, t);
+    // (arriba, lo que hace: siempre, si la tarjeta no lo enseña (los que aún necesitan otra, que en su lugar dicen cuál),
+    // y si no, solo cuando en sus dos líneas no cabe entero (en las pantallas estrechas: .cut, lo pone trDspNotch))
     return `<section class="tr-start tr-dsp ${cls}${on ? ' open' : ''}" data-dsp="${t.id}">${upCard(id, t, true)}`
-      + `<div class="tr-drop" id="tr-dsp-${t.id}"${on ? '' : ' hidden'}><div class="panel tr-pick">${full ? `<p class="tr-dsp-desc">${t.desc}</p>` : ''}${inner}</div></div></section>`;
+      + `<div class="tr-drop" id="tr-dsp-${t.id}"${on ? '' : ' hidden'}><div class="panel tr-pick"><p class="tr-dsp-desc${need ? '' : ' tr-dsp-cut'}">${t.desc}</p>${inner}</div></div></section>`;
   }
   // abre o cierra cada uno según trOpen, y pone la flechita bajo el centro de su tarjeta
   function trDspApply() {
@@ -2569,8 +2574,9 @@
   function trDspNotch() {
     const s = trOpen && $(`.tr-dsp[data-dsp="${trOpen}"]`); if (!s) return;
     const c = $('.tr-dsp-card', s), d = $('.tr-drop', s); if (!c || !d || d.hidden) return;
-    const rc = c.getBoundingClientRect(), rd = d.getBoundingClientRect();
+    const rc = c.getBoundingClientRect(), rd = d.getBoundingClientRect(), cd = $('.tc-desc', c);
     d.style.setProperty('--nx', Math.round(rc.left - rd.left + rc.width / 2) + 'px');
+    d.classList.toggle('cut', !!cd && cd.scrollHeight > cd.clientHeight + 1);
   }
   function trDspToggle(k) {
     trOpen = trOpen === k ? null : k;
@@ -2746,12 +2752,13 @@
   // Segundo y Tercer objeto (10-12-2026, a petición): debajo del Objeto inicial, sus dos tarjetas (como las demás mejoras,
   // con la mochila). No se elige nada: solo se desbloquean, y son huecos para los objetos que le toquen durante la
   // partida (js/game.js → grantSpecial). El tercero necesita el segundo (`need`: hasta tenerlo, «Necesita …»). Desde el
-  // 12-12-2026, la dificultad pone el tope (js/data/dificultad.js → objetos), y lo dice la segunda nota
+  // 12-12-2026, la dificultad pone el tope (js/data/dificultad.js → objetos), y lo dice lo que hace cada uno
   function trObjXHtml(id) {
     const list = SS.TRAINING.filter((t) => t.extra); if (!list.length) return '';
-    // (desde el 16-12-2026, cada uno su desplegable, con las dos notas dentro; los dos, en .tr-objx, que no se ve)
-    const notes = '<p class="muted t12 tr-objx-note">No se elige ningún objeto: son huecos para los que te tocan durante la partida al derrotar a los jefes de las grietas.</p><p class="muted t12 tr-objx-note">La dificultad pone el límite: 1 objeto en Normal, hasta 2 en Difícil y hasta 3 en Pesadilla.</p>';
-    return `<div class="tr-objx">${list.map((t) => trDsp(id, t, 'tr-objx-s', notes)).join('')}</div>`;
+    // (desde el 16-12-2026, dos tarjetas más de la segunda parte, sin desplegable: «Segundo y tercer objeto no son
+    // desplegables. Solo hace que puedas llevar un segundo o tercer objeto más en partida»; las dos notas que iban
+    // debajo, fuera; los dos, en .tr-objx, que no se ve)
+    return `<div class="tr-objx">${list.map((t) => upCard(id, t, 'flat')).join('')}</div>`;
   }
   function trBindObjX(id) { const box = $('.tr-objx'); if (box) trBindUp(id, box, () => trRenderObjX(id)); }
   function trRenderObjX(id) {
@@ -2860,19 +2867,22 @@
     // primero las pasivas y debajo el Movimiento Inicial (09-12-2026, a petición; el 08-12-2026 iba arriba)
     // (y, desde el 10-12-2026, debajo del Movimiento Inicial, el Segundo movimiento inicial, el Objeto inicial y, debajo
     // de él, el Segundo y el Tercer objeto)
-    // (desde el 16-12-2026, esos seis apartados, desplegables y del tamaño de las demás, siguen a las pasivas en la misma
-    // cuadrícula (.tr-apart), en el orden que pidió Sergio: … Mil Técnicas, Movimiento Inicial, Segundo movimiento
-    // inicial, Fūinjutsu, Objeto inicial, Segundo objeto y Tercer objeto)
+    // (desde el 16-12-2026, esos seis apartados, del tamaño de las demás, son la segunda parte de las mejoras: debajo de
+    // las pasivas, que acaban en Mil Técnicas, y separada de ellas («añade un espaciado entre que termina la última
+    // burbuja de "Mil técnicas" y empieza la siguiente burbuja de Movimiento inicial»), en su cuadrícula (.tr-apart), en
+    // el orden que pidió Sergio: Movimiento Inicial, Segundo movimiento inicial, Fūinjutsu, Objeto inicial, Segundo
+    // objeto y Tercer objeto)
     body.innerHTML = `<p class="muted tr-intro">Sube su nivel base: ${ch.short} empezará cada partida con ellas ya a ese nivel, y al subir de nivel podrás seguir mejorándolas desde ahí.</p>`
-      + `<div class="grid train tr-apart">${SS.TRAINING.filter((t) => !SS.trainApart(t)).map((t) => upCard(id, t)).join('')}${trStartHtml(id) + trSecondHtml(id) + trSealHtml(id) + trObjHtml(id) + trObjXHtml(id)}</div>`;
+      + `<div class="grid train tr-pas">${SS.TRAINING.filter((t) => !SS.trainApart(t)).map((t) => upCard(id, t)).join('')}</div>`
+      + `<div class="grid train tr-apart">${trStartHtml(id) + trSecondHtml(id) + trSealHtml(id) + trObjHtml(id) + trObjXHtml(id)}</div>`;
     trBindDsp($('.tr-apart', body));
     trBindStart(id);
     trBindSecond(id);
     trBindObj(id);
     trBindObjX(id);
     trBindSeal(id);
-    // (las pasivas, cada una por su lado: las desplegables ya tienen lo suyo, que rehace su apartado entero)
-    for (const c of $$('.tr-apart > .tcard', body)) trBindUp(id, c);
+    // (las pasivas, cada una por su lado: las de la segunda parte ya tienen lo suyo, que rehace su apartado entero)
+    for (const c of $$('.tr-pas > .tcard', body)) trBindUp(id, c);
     trDspNotch();
   }
   // comprar un nivel: solo se rehace su tarjeta, no la pantalla entera (04-12-2026: rehacerla, con el menú, costaba de 40
