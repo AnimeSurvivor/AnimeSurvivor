@@ -2607,12 +2607,14 @@
     if (window.ResizeObserver) { trDspRO = new ResizeObserver(() => trDspNotch()); trDspRO.observe(grid); }
   }
   // el apartado del Movimiento Inicial: su tarjeta (como las demás mejoras) y debajo «Empieza con:» y los iconos de sus
-  // habilidades (la inicial, con borde dorado; bloqueados, apagados, hasta comprarlo)
+  // habilidades (la inicial, con borde dorado; bloqueados, apagados, hasta comprarlo). Siempre en el mismo orden (el de
+  // su tipo de técnica): hasta el 16-12-2026 la elegida pasaba la primera, y Sergio pidió que «simplemente se seleccione
+  // y aparezca como seleccionado. No que se mueva» (lo mismo en el Segundo movimiento inicial y en el Objeto inicial)
   const trPick = () => SS.TRAINING.find((t) => t.pick);
   function trStartHtml(id) {
     const t = trPick(); if (!t) return '';
     const ch = SS.CHARS[id], on = Save.trainLevel(id, t.id) > 0, list = SS.charJutsus(id), cur = Save.startTech(id);
-    const order = list.slice().sort((a, b) => (b === cur) - (a === cur) || tkRank(a) - tkRank(b));
+    const order = list.slice().sort((a, b) => tkRank(a) - tkRank(b));
     const note = on ? 'Toca una habilidad para que ' + ch.short + ' empiece la partida con ella.' : 'Desbloquéalo para poder elegir entre sus ' + list.length + ' habilidades. Mientras, empieza con su habilidad básica.';
     return trDsp(id, t, 'tr-ini' + (on ? '' : ' locked'),
       (cur && SS.JUTSU[cur] ? `<div class="sk-start"><span>Empieza con:</span> <b class="yellow">${SS.JUTSU[cur].name}</b></div>` : '')
@@ -2681,7 +2683,7 @@
     const t = trSecond(); if (!t) return '';
     const ch = SS.CHARS[id], on = Save.trainLevel(id, t.id) > 0, mil = Save.trainLevel(id, t.need) > 0, ok = on && mil;
     const list = Save.secondTechs(id), cur = ok ? Save.secondTech(id) : null;
-    const order = list.slice().sort((a, b) => (b === cur) - (a === cur) || tkRank(a) - tkRank(b));
+    const order = list.slice().sort((a, b) => tkRank(a) - tkRank(b)); // (sin mover la elegida: ver trStartHtml)
     const note = !mil ? 'Primero necesitas Mil Técnicas, que le hace empezar con 2 habilidades: la segunda, al azar.'
       : !on ? 'Desbloquéalo para elegir cuál es la segunda habilidad de ' + ch.short + ' en vez de que salga al azar.'
         : cur ? 'Toca otra habilidad para cambiarla, o la elegida para que vuelva a salir al azar.' : 'Toca una habilidad para que ' + ch.short + ' empiece también con ella.';
@@ -2714,10 +2716,14 @@
   // botón para ir a comprarlos (la Tienda, con los objetos a la vista). Cada partida que empieza con él gasta uno
   // (Save.useStartObj). Se guarda en su ficha (d.chars[id].objeto)
   const trObj = () => SS.TRAINING.find((t) => t.obj);
+  // (los que ya se ven: al elegir otro, el que ya no te queda sigue en su sitio, apagado, hasta volver a la pantalla;
+  // si desapareciera, los de detrás se moverían. Lo vacía trRender)
+  const trObjSeen = new Set();
   function trObjHtml(id) {
     const t = trObj(); if (!t || !SS.objList) return '';
     const ch = SS.CHARS[id], on = Save.trainLevel(id, t.id) > 0, cur = on ? Save.startObj(id) : null;
-    const have = SS.objList().filter((o) => Save.objCount(o) > 0 || o === cur);
+    const have = SS.objList().filter((o) => Save.objCount(o) > 0 || o === cur || trObjSeen.has(o));
+    for (const o of have) trObjSeen.add(o);
     const n = cur ? Save.objCount(cur) : 0;
     const note = !on ? 'Desbloquéalo para que ' + ch.short + ' empiece la partida con uno de tus objetos de la Tienda ya puesto.'
       : !have.length ? 'Aún no tienes objetos: cómpralos en la Tienda con ShuriKoins.'
@@ -2864,6 +2870,7 @@
     const ch = SS.CHARS[id];
     skTipHide();
     if (trTab === 'tipos') { body.innerHTML = `<div class="panel tr-tipos">${tiposTableHtml(ch.tipos)}</div>`; return; }
+    trObjSeen.clear();
     // primero las pasivas y debajo el Movimiento Inicial (09-12-2026, a petición; el 08-12-2026 iba arriba)
     // (y, desde el 10-12-2026, debajo del Movimiento Inicial, el Segundo movimiento inicial, el Objeto inicial y, debajo
     // de él, el Segundo y el Tercer objeto)
