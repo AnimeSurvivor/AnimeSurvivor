@@ -92,7 +92,7 @@ a petición del usuario: su código, sus estilos, sus imágenes y sus herramient
 
       | Fuente | Normal | Rara | Legendaria | Única | Por partida de 30 min |
       |---|---|---|---|---|---|
-      | Jefe de grieta, al caer | 25 % | 8 % | 2 % | 0,15 % | ~11 |
+      | Jefe de grieta, al caer | — | **siempre** | 2 % | 0,15 % | ~11 |
       | Jefe del mapa, al caer | 15 % | 4 % | 1 % | 0,05 % | ~9 |
       | Cofre maldito, al abrirse | 40 % | 15 % | 4 % | 0,3 % | ~3 |
       | Cofre normal, al romperse | 3 % | 0,8 % | 0,1 % | — | ~20 |
@@ -102,6 +102,10 @@ a petición del usuario: su código, sus estilos, sus imágenes y sus herramient
       cada ~33 partidas enteras) y una de 10 minutos, ~2 normales, ~0,6 raras y ~0,13 legendarias. Los enemigos normales
       no sueltan llaves. Son una recomendación de Claude (el usuario pidió un porcentaje «muy pequeño» para la única y
       que le recomendara el resto): se cambian en `SS.KEY_DROPS`.
+      **Los jefes de las grietas sueltan siempre una llave rara** (16-12-2026, Sergio: «que los bosses de grieta den
+      siempre una llave rara»; `SS.KEY_SIEMPRE`, que `rollKey` tira antes de su tirada): además, a veces, una legendaria
+      o una única, como antes, y ya no sueltan normales (antes: normal 25 %, rara 8 %). Así, una partida entera da unas
+      ~4 normales y ~12 raras; las medias de arriba son de antes.
       La llave cae como los demás objetos, con su icono a 20 px del juego, un halo de su color que late y un destello
       (`KEY_ART`, `keyHalo`, `drawPick`); la atrae el personaje desde un 60 % más lejos que el resto, y mientras no viene
       hacia él, una flecha de su color en el borde de la pantalla la señala. Al cogerla: «+1 Llave …» a la derecha
@@ -1515,6 +1519,29 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     - **La librería** va empaquetada en `js/lib/pixelfx.js` con solo los efectos que se usan (78 de 244, con los de
       Shenlong): `npm install` y `node tools/pack-pixelfx.mjs` al añadir o cambiar un efecto en `js/data/jefes-fx.js`.
       `node_modules/` no se sube a ningún sitio.
+    - **Seis ataques más, el segundo tipo y más tornados** (16-12-2026, Sergio: «fíjate en los vídeos 1, 2 y 4 en los
+      ataques del boss, crea unos ejemplos para alguno de mis bosses, y también los ataques de tornado haz que salgan
+      más; además, los bosses que tengan dos tipos que tengan también ataques de su otro tipo»). Son ideas de los vídeos
+      de otro juego que mandó Sergio, hechas a nuestra manera, con nuestro dibujo y los efectos de cada jefe:
+      **embestida** (un carril que se ilumina y se lanza por él dejando estelas suyas; desde la fase 2, dos seguidas,
+      apuntando otra vez), **sombras** (copias suyas del color de su tipo que salen a tu alrededor, marcan una línea y
+      cargan contra ti), **espiral** (sus esferas giran a su alrededor y salen en brazos que giran: empieza con un hueco
+      hacia ti y el brazo de detrás te barre a media ráfaga), **cadenas** (carriles diagonales paralelos por los que
+      cruzan filas de esferas, en orden al azar), **muralla** (una barrera que barre el suelo hacia ti desde el lado del
+      jefe; desde la fase 2, otra cruzada) y **medialuna** (medias lunas en abanico que te persiguen un rato; las para un
+      muro). Sus valores, en `SS.JEFES_GRIETA.ataques`; qué jefe usa cuáles, en su ficha (elección de Claude: uno o
+      dos por jefe). En la fase 3 usan ya todos los suyos (`usa: [3, 4, 99]`; antes, hasta 9).
+      - **Su segundo tipo**: los jefes con dos tipos llevan en su ficha `segundo`, los ataques que hacen con el otro:
+        salen con su paleta, sus efectos (`fx2`, o los de `fx` horneados con su rampa) y su tipo de daño (`e.tipoGolpe`
+        mientras se mueve el ataque, que `hurtPlayer` usa para la tabla de tipos). Los Demonios Gemelos (Fuego/Agua),
+        por ejemplo, atacan con agua en los pinchos, la muralla, los anillos y el rayo.
+      - **Más tornados**: el remolino sale de dos en dos (`n`, más los de la fase), hasta 5 a la vez (Megicula, 6), cada
+        6 s (antes, uno, hasta 2 y cada 8 s), y los 13 jefes que lo tienen lo usan ya en la fase 1.
+      - **Los especiales de los cambios de fase matan** (16-12-2026, Sergio: «que los ataques intermedios en los que el
+        boss se vaya al medio de las fases 1 y 2 maten del tirón»): la explosión, el barrido y los meteoritos (`mata` en
+        `SS.JEFES_GRIETA.especiales`) matan de un golpe si te pillan fuera de una cobertura (`hurtPlayer` mortal: sin
+        armadura ni tipos; en la grieta, eso te expulsa, como siempre que caes). Los paran, como cualquier golpe, la
+        invulnerabilidad de después de otro y las habilidades que bloquean. El aviso dice «¡Escóndete o caerás!».
     - **Shenlong**, el jefe final (16-12-2026, Sergio: «rediseña también los de Shenron, pero estos deben de ser
       EXCLUSIVOS suyos; que el ataque en el que usa las bolas de dragón las siga usando, pero con una mejor animación, y
       cámbiale el nombre por Shenlong»). Se llama **Shenlong** en todo lo que se ve (su id sigue siendo `shenron`). Sus

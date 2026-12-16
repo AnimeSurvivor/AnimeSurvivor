@@ -54,10 +54,11 @@
   const look8 = (dx, dy) => (Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) + 8) % 8;
   const binOf = (a) => ((Math.round((a / TAU) * NB) % NB) + NB) % NB;
   // el aviso al empezar cada ataque especial
+  // (desde el 16-12-2026 matan de un golpe: «¡Escóndete o caerás!»)
   const AVISO = {
-    explosion: '¡Explosión dimensional! ¡A cubierto!',
-    barrido: '¡Barrido dimensional! ¡A cubierto!',
-    meteoritos: '¡Lluvia de meteoritos! ¡A cubierto!',
+    explosion: '¡Explosión dimensional! ¡Escóndete o caerás!',
+    barrido: '¡Barrido dimensional! ¡Escóndete o caerás!',
+    meteoritos: '¡Lluvia de meteoritos! ¡Escóndete o caerás!',
   };
 
   // ================= FICHA Y FASES =================
@@ -69,8 +70,18 @@
     const lista = mas ? J.ataques.concat(mas.filter((k, i) => !J.ataques.includes(k) && mas.indexOf(k) === i)) : J.ataques;
     for (const k of lista) if (D.ataques[k]) at[k] = Object.assign({}, D.ataques[k], aj[k]);
     for (const k of J.especiales) if (D.especiales[k]) es[k] = Object.assign({}, D.especiales[k], aj[k]);
-    return { ataques: lista.filter((k) => at[k]), especiales: J.especiales.filter((k) => es[k]), at, es, fx: J.fx || {} };
+    return { ataques: lista.filter((k) => at[k]), especiales: J.especiales.filter((k) => es[k]), at, es, fx: J.fx || {}, segundo: J.segundo || [], fx2: J.fx2 || {} };
   }
+  // (16-12-2026) Los aspectos de sus ataques de su segundo tipo (J.segundo: los de fx2 o, si no, los de fx), con los que
+  // van con cada uno (lo que deja su proyectil, lo que salpica su onda, el estallido de su orbe)
+  const CON = { proyectil: ['fin'], onda: ['borde'], orbe: ['orboom', 'impacto'] };
+  function fxDos(J) {
+    const o = {}, fx = J.fx || {}, f2 = J.fx2 || {};
+    for (const k of J.segundo || []) for (const s of [k].concat(CON[k] || [])) { const v = f2[s] || fx[s]; if (v) o[s] = v; }
+    return o;
+  }
+  // su segundo tipo (el segundo de sus tipos, si tiene y es otro), o null
+  const tipo2 = (tipos) => (tipos && tipos[1] && tipos[1] !== tipos[0] ? tipos[1] : null);
   // Los aspectos de los ataques de un jefe (vis[ataque]: { A: el aspecto, c: su clip con la rampa de su tipo, tipo }), que
   // se empiezan a hornear ya (js/pfx.js)
   function aspectos(fx, tipo) {
@@ -96,8 +107,12 @@
   // (o.ritmo(): los segundos hasta el siguiente). Lo que hay en marcha (gjFx) es de todos: no se vacía al salir otro
   G.gjInit = function (e, o) {
     const pal = SS.tipoPaleta ? SS.tipoPaleta(e.tipos && e.tipos[0]) : null; if (!pal) return;
-    const f = ficha(e.id, o && o.mas);
-    e.gj = { f, pal, fase: 1, umbral: o ? 0 : (e.hpMax * (D.fases - 1)) / D.fases, cd: {}, tr: null, ultimo: null, inmT: 0, spd0: e.spd, vis: aspectos(f.fx, e.tipos && e.tipos[0]) };
+    const f = ficha(e.id, o && o.mas), t1 = e.tipos && e.tipos[0], t2 = tipo2(e.tipos), dos = t2 && f.segundo.length ? new Set(f.segundo) : null;
+    // (con su segundo tipo: dos, los ataques que son de ese tipo; pal2 y vis2, su paleta y sus aspectos, con ese tipo. Los
+    // de su tipo principal no hornean los aspectos de esos ataques)
+    const fx1 = {}; for (const k in f.fx) if (!dos || !dos.has(k)) fx1[k] = f.fx[k];
+    e.gj = { f, pal, fase: 1, umbral: o ? 0 : (e.hpMax * (D.fases - 1)) / D.fases, cd: {}, tr: null, ultimo: null, inmT: 0, spd0: e.spd, vis: aspectos(fx1, t1), tipo: t1 };
+    if (dos) Object.assign(e.gj, { dos, t2, pal2: SS.tipoPaleta(t2), vis2: aspectos(fxDos(f), t2) });
     if (o) { e.gj.usa = 99; e.gj.extra = 0; e.gj.ritmo = o.ritmo; e.gj.mapa = !!o.mapa; }
     e.col = pal.color;
     if (o && this.gjFx) return;
@@ -106,7 +121,10 @@
   // En cuanto se sabe qué jefe viene (el portal de su grieta, el aviso del jefe del mapa), sus aspectos se van horneando
   G.gjPre = function (id) {
     const B = SS.BOSSES[id], J = D.jefes[id] || D.porDefecto; if (!B || !J.fx) return;
-    aspectos(J.fx, B.tipos && B.tipos[0]);
+    const t2 = tipo2(B.tipos), dos = t2 && J.segundo ? J.segundo : [], fx1 = {};
+    for (const k in J.fx) if (!dos.includes(k)) fx1[k] = J.fx[k];
+    aspectos(fx1, B.tipos && B.tipos[0]);
+    if (dos.length) aspectos(fxDos(J), t2); // (y los de su segundo tipo)
   };
   // ¿Sigue en pie este jefe y su combate? (el de la grieta, this.boss; o uno de los de más, jefesX). Si no, lo suyo que
   // estaba en marcha se acaba
@@ -150,7 +168,11 @@
     if (L && L.length) for (let i = L.length - 1; i >= 0; i--) {
       const f = L[i]; if (!f) continue;
       f.t += dt;
-      if (f.upd(this, f, dt) === false) f.fin = true;
+      // (lo de un ataque de su segundo tipo, f.tipo, golpea con ese tipo: e.tipoGolpe, ver hurtPlayer en js/game.js)
+      const e = f.tipo && f.e; if (e) e.tipoGolpe = f.tipo;
+      const sigue = f.upd(this, f, dt);
+      if (e) e.tipoGolpe = null;
+      if (sigue === false) f.fin = true;
       if (this.gjFx !== L) return; // (un golpe le ha sacado de la grieta: todo esto ya no está)
       if (f.fin) L.splice(i, 1);
     }
@@ -364,6 +386,14 @@
   };
 
   // ================= ATAQUES ESPECIALES =================
+  // El golpe de un ataque especial (E) al jugador: con E.mata (desde el 16-12-2026), mortal (como el mordisco de
+  // Shenlong; en la grieta, caer es salir expulsado); si no, E.dmg × el daño del jefe. true si le ha llegado (no era
+  // invulnerable): lo que le ha dado ya no vuelve a probar
+  G.gjEspGolpe = function (e, E) {
+    const P = this.P; if (P.inv > 0 || P.warp || P.hp <= 0) return false;
+    if (E.mata) this.hurtPlayer(0, e, true); else this.hurtPlayer(e.dmg * E.dmg, e);
+    return true;
+  };
   // A. Explosión dimensional: frentes concéntricos que salen del jefe y cubren la arena; solo pasan por la zona que ve
   // (se dibujan recortados por ella). Le da al jugador el primero, al pasar por donde está, si no está a cubierto. Al
   // pasar por un pilar, un chispazo
@@ -374,7 +404,10 @@
       e, pal, esp: true, t: 0, rp: 0, golpe: false,
       upd(G, f) {
         const P = G.P, d = Math.hypot(P.x - ox, P.y - oy), r = E.vel * f.t;
-        if (!f.golpe && d >= f.rp - E.grosor / 2 - 4 && d <= r + E.grosor / 2 + 4 && !G.gjSeguro(P.x, P.y)) { f.golpe = true; G.hurtPlayer(e.dmg * E.dmg, e); if (!G.gjActivo(e)) return false; }
+        // (el frente que pasa por donde está: el primero o, si matan, cualquiera de ellos)
+        const pasa = (i) => { const a = r - E.vel * i * E.cada, b = f.rp - E.vel * i * E.cada; return a > 0 && d >= b - E.grosor / 2 - 4 && d <= a + E.grosor / 2 + 4; };
+        let en = pasa(0); if (E.mata) for (let i = 1; i < E.ondas && !en; i++) en = pasa(i);
+        if (!f.golpe && en && !G.gjSeguro(P.x, P.y)) { f.golpe = G.gjEspGolpe(e, E); if (!G.gjActivo(e)) return false; }
         for (const q of tocan) if (!q.ok && r >= q.d) { q.ok = true; G.choque(q.x, q.y - 10, pal.claro); }
         f.rp = r;
         return E.vel * (f.t - (E.ondas - 1) * E.cada) < lim;
@@ -404,7 +437,7 @@
         f.chT -= dt; const ch = f.chT <= 0; if (ch) f.chT = 0.09;
         if (f.t < E.dura) for (let i = 0; i < E.rayos; i++) {
           const a = ang(f.t, i), L = largo(f.t, a), x2 = ox + Math.cos(a) * L, y2 = oy + Math.sin(a) * L;
-          if (!f.golpes[i] && !seg && segDist(P.x, P.y, ox, oy, x2, y2) < E.ancho / 2 + 4) { f.golpes[i] = true; G.hurtPlayer(e.dmg * E.dmg, e); if (!G.gjActivo(e)) return false; }
+          if (!f.golpes[i] && !seg && segDist(P.x, P.y, ox, oy, x2, y2) < E.ancho / 2 + 4) { f.golpes[i] = G.gjEspGolpe(e, E); if (!G.gjActivo(e)) return false; }
           const b = binOf(a); if (ch && M.sombra[b] && L >= M.depth[b] - 1) G.choque(x2, y2, pal.claro);
         }
         return f.t < E.dura + 0.3;
@@ -451,7 +484,7 @@
           if (m.hecho) continue;
           // (con aspecto: lo suyo cae en la marca, desde el lado del jefe, con su golpe justo al estallar)
           sale(G, v, m, f.t, m.at, { flip: m.ux < 0 });
-          if (f.t >= m.at) { m.hecho = true; G.gjBoom(e, m.x, m.y, E.r, E.dmg, 'cob', !!v); if (!G.gjActivo(e)) return false; if (m.tope) G.choque(m.x, m.y - 6, pal.claro); }
+          if (f.t >= m.at) { m.hecho = true; G.gjBoom(e, m.x, m.y, E.r, E.dmg, 'cob', !!v, E.mata ? E : null); if (!G.gjActivo(e)) return false; if (m.tope) G.choque(m.x, m.y - 6, pal.claro); }
           else quedan = true;
         }
         return quedan;
@@ -478,45 +511,66 @@
     if (!ok.length) ok = lista.filter((k) => (J.cd[k] || 0) <= this.time);
     if (!ok.length) { const m = Math.min(...lista.map((k) => J.cd[k] || 0)); ok = lista.filter((k) => (J.cd[k] || 0) === m); }
     const id = ok[Math.floor(Math.random() * ok.length)], A = at[id], x = J.extra !== undefined ? J.extra : D.extra[J.fase - 1] || 0;
+    // (16-12-2026, un ataque de su segundo tipo, J.dos: mientras se prepara, su paleta, sus aspectos y su tipo son los de
+    // ese tipo, y lo que deja en marcha golpea con él: f.tipo, ver gjTick)
+    const dos = !!(J.dos && J.dos.has(id)), p0 = J.pal, v0 = J.vis, t0 = J.tipo;
+    if (dos) { J.pal = J.pal2; J.vis = J.vis2; J.tipo = J.t2; }
+    let r = null;
+    try { r = crea(this, e, id, A, x, rem); } finally { J.pal = p0; J.vis = v0; J.tipo = t0; }
+    const fs = r && r.f ? [].concat(r.f).filter(Boolean) : [];
+    if (!fs.length) { J.cd[id] = this.time + 1; e.pt = 0.3; return; } // (no ha podido: p. ej. la estela, con un muro delante)
+    for (const f of fs) { if (dos) f.tipo = J.t2; this.gjFx.push(f); }
+    J.cd[id] = this.time + A.cd; J.ultimo = id;
+    e.pat = 'gj'; e.patT = r.ocupa;
+    e.pt = (J.ritmo ? J.ritmo(e) : D.ritmo[J.fase - 1] || 2) * rand(0.85, 1.15);
+    SS.Audio && SS.Audio.sfx('cast');
+  };
+  // El ataque id (con sus números A y los extra x de su fase): { f: lo que se pone en marcha (uno o varios), ocupa: lo que
+  // se queda quieto lanzándolo }, o null si no ha podido. rem: los remolinos que ya hay
+  function crea(G, e, id, A, x, rem) {
     let f = null, ocupa = 0.4;
     // (A.fn: otro con la forma de uno de estos, p. ej. la zona, un impacto grande)
     switch (A.fn || id) {
       case 'proyectil': f = proyectil(e, A, A.n + x); ocupa = A.aviso + (A.n + x) * A.cada; break;
-      case 'impacto': f = impacto(this, e, A, A.n + x); ocupa = 0.45; break;
-      case 'rayo': f = rayo(this, e, A); ocupa = A.aviso + A.dura; break;
+      case 'impacto': f = impacto(G, e, A, A.n + x); ocupa = 0.45; break;
+      case 'rayo': f = rayo(G, e, A); ocupa = A.aviso + A.dura; break;
       case 'onda': f = onda(e, A); ocupa = A.aviso + A.dura * 0.4; break;
-      case 'descargas': f = descargas(this, e, A, A.n + x); ocupa = 0.5; break;
-      case 'pinchos': f = pinchos(this, e, A, A.n + 2 * x); ocupa = 0.4; break;
-      case 'remolino': f = remolino(this, e, A); ocupa = A.aviso; break;
-      case 'anillos': f = anillos(this, e, A, A.n + x); ocupa = A.aviso + (A.n + x - 1) * A.cada; break;
+      case 'descargas': f = descargas(G, e, A, A.n + x); ocupa = 0.5; break;
+      case 'pinchos': f = pinchos(G, e, A, A.n + 2 * x); ocupa = 0.4; break;
+      // (desde el 16-12-2026, varios de cada vez: los de A.n y los extra de su fase, sin pasar de A.max entre todos)
+      case 'remolino': { const n = Math.max(1, Math.min(A.n + x, A.max - rem)); f = []; for (let i = 0; i < n; i++) f.push(remolino(G, e, A, i, n)); ocupa = A.aviso; break; }
+      case 'anillos': f = anillos(G, e, A, A.n + x); ocupa = A.aviso + (A.n + x - 1) * A.cada; break;
       // (13-12-2026, para los jefes de la búsqueda de las bolas de dragón: abanico de rayos, línea que cruza y estela)
-      case 'abanico': f = abanico(this, e, A); ocupa = A.aviso + A.dura; break;
-      case 'linea': f = linea(this, e, A); ocupa = 0.5; break;
-      case 'estela': f = estela(this, e, A); ocupa = 0.4; break;
+      case 'abanico': f = abanico(G, e, A); ocupa = A.aviso + A.dura; break;
+      case 'linea': f = linea(G, e, A); ocupa = 0.5; break;
+      case 'estela': f = estela(G, e, A); ocupa = 0.4; break;
       // (15-12-2026, con los efectos de pixelfx: aliento, sismo, charco, zarpazo y orbe)
-      case 'aliento': f = aliento(this, e, A); ocupa = A.aviso + A.dura; break;
-      case 'sismo': f = sismo(this, e, A); ocupa = A.aviso + 0.2; break;
-      case 'charco': f = charco(this, e, A, A.n + x); ocupa = 0.5; break;
-      case 'zarpazo': f = zarpazo(this, e, A); ocupa = A.aviso + 0.35; break;
-      case 'orbe': f = orbe(this, e, A); ocupa = A.aviso + 0.2; break;
+      case 'aliento': f = aliento(G, e, A); ocupa = A.aviso + A.dura; break;
+      case 'sismo': f = sismo(G, e, A); ocupa = A.aviso + 0.2; break;
+      case 'charco': f = charco(G, e, A, A.n + x); ocupa = 0.5; break;
+      case 'zarpazo': f = zarpazo(G, e, A); ocupa = A.aviso + 0.35; break;
+      case 'orbe': f = orbe(G, e, A); ocupa = A.aviso + 0.2; break;
+      // (16-12-2026, de los vídeos de Sergio: embestida, sombras, espiral, cadenas, muralla y medialuna)
+      case 'embestida': { const n = A.n + Math.ceil(x / 2); f = embestida(G, e, A, n); ocupa = A.aviso + A.dura + (n - 1) * (A.espera + A.aviso * 0.7 + A.dura) + 0.15; break; }
+      case 'sombras': f = sombras(G, e, A, A.n + x); ocupa = 0.5; break;
+      case 'espiral': f = espiral(G, e, A, A.brazos + x); ocupa = A.aviso + A.dura; break;
+      case 'cadenas': f = cadenas(G, e, A, A.n + x); ocupa = 0.5; break;
+      case 'muralla': f = muralla(G, e, A, A.n + Math.ceil(x / 2)); ocupa = 0.5; break;
+      case 'medialuna': f = medialuna(G, e, A, A.n + x); ocupa = A.aviso + 0.2; break;
     }
-    if (!f) { J.cd[id] = this.time + 1; e.pt = 0.3; return; } // (no ha podido: p. ej. la estela, con un muro delante)
-    this.gjFx.push(f);
-    J.cd[id] = this.time + A.cd; J.ultimo = id;
-    e.pat = 'gj'; e.patT = ocupa;
-    e.pt = (J.ritmo ? J.ritmo(e) : D.ritmo[J.fase - 1] || 2) * rand(0.85, 1.15);
-    SS.Audio && SS.Audio.sfx('cast');
-  };
+    return f ? { f, ocupa } : null;
+  }
   // una explosión en (x, y) de radio r: le da si está dentro y nada la tapa (tapa: 'cob', los muros, los elementos y los
   // pilares, gjTapado; true, solo los muros, como las de siempre; false, nada); k × el daño del jefe
-  // (sin: sin su dibujo de siempre, porque ya se ve el del aspecto del ataque)
-  G.gjBoom = function (e, x, y, r, k, tapa, sin) {
+  // (sin: sin su dibujo de siempre, porque ya se ve el del aspecto del ataque; esp: el de un ataque especial que mata,
+  // gjEspGolpe)
+  G.gjBoom = function (e, x, y, r, k, tapa, sin, esp) {
     if (!this.gjActivo(e)) return;
     const P = this.P, pal = e.gj.pal;
     if (!sin) this.gjFx.push({ e, pal, t: 0, x, y, r, upd: (G, f) => f.t < 0.45, aire: dibujaBoom, rnd: Math.random() * TAU, deco: true });
     this.cam.shake = Math.max(this.cam.shake, 4);
     SS.Audio && SS.Audio.sfx('boom');
-    if (Math.hypot(P.x - x, P.y - y) < r + 4 && (!tapa || (tapa === 'cob' ? !this.gjTapado(x, y, P.x, P.y) : this.vista(x, y, P.x, P.y)))) this.hurtPlayer(e.dmg * k, e);
+    if (Math.hypot(P.x - x, P.y - y) < r + 4 && (!tapa || (tapa === 'cob' ? !this.gjTapado(x, y, P.x, P.y) : this.vista(x, y, P.x, P.y)))) { if (esp) this.gjEspGolpe(e, esp); else this.hurtPlayer(e.dmg * k, e); }
   };
   // ================= ASPECTOS (pixelfx) =================
   // Un efecto que solo se ve (un adorno: no hace daño ni hace esperar al siguiente ataque): el aspecto v (ver) en (x, y),
@@ -567,7 +621,7 @@
 
   // 1. Proyectil dimensional (con aspecto: su efecto, girado hacia donde va, y al deshacerse, el de fin)
   function proyectil(e, A, n) {
-    const pal = e.gj.pal, tp = e.tipos && e.tipos[0], v = ver(e, 'proyectil'), fin = ver(e, 'fin');
+    const pal = e.gj.pal, tp = e.gj.tipo || (e.tipos && e.tipos[0]), v = ver(e, 'proyectil'), fin = ver(e, 'fin'); // (tp: el tipo de este ataque)
     return {
       e, pal, t: 0, k: 0,
       upd(G, f) {
@@ -716,14 +770,15 @@
     };
   }
   // 7. Remolino dimensional (se forma junto al jefe y te sigue; rodea lo que no puede atravesar). Con aspecto, lo suyo
-  //    (un tornado, un remolino de agua...) sobre un círculo del color de su tipo, lo que hace daño
-  function remolino(G, e, A) {
-    const P = G.P, pal = e.gj.pal, a = Math.atan2(P.y - e.y, P.x - e.x), v = ver(e, 'remolino');
+  //    (un tornado, un remolino de agua...) sobre un círculo del color de su tipo, lo que hace daño. Desde el 16-12-2026,
+  //    varios de cada vez (n): el i-ésimo, abierto a un lado de la dirección hacia ti (en total, 1,6 rad) y algo después
+  function remolino(G, e, A, i = 0, n = 1) {
+    const P = G.P, pal = e.gj.pal, a = Math.atan2(P.y - e.y, P.x - e.x) + (n > 1 ? (i / (n - 1) - 0.5) * 1.6 : 0), v = ver(e, 'remolino');
     const w = { x: e.x + Math.cos(a) * (e.r + A.r), y: e.y + Math.sin(a) * (e.r + A.r), r: Math.max(6, A.r * 0.45) };
     G.world.collide(w);
     const s = (f) => { const T = f.t - A.aviso; return T < 0 ? ease(clamp(f.t / A.aviso, 0, 1)) : T > A.dura ? clamp(1 - (T - A.dura) / 0.35, 0, 1) : 1; };
     return {
-      e, pal, t: 0, w, a, cdT: 0, rem: true,
+      e, pal, t: -i * 0.12, w, a, cdT: 0, rem: true,
       upd(G, f, dt) {
         if (!G.gjActivo(e)) return false; // (si cae el jefe, se deshace)
         const T = f.t - A.aviso;
@@ -1038,7 +1093,319 @@
     };
   }
 
+  // ---------- Ataques nuevos (16-12-2026), a partir de los vídeos de Sergio ----------
+  // Un fantasma del jefe e en (x, y) de la pantalla: su hoja (andando hacia look, en su instante t), teñida del color
+  // del tipo (pal) y medio transparente (al), con su sombra de color en el suelo. Sin hoja, una esfera
+  function fantasma(G, ctx, e, x, y, look, t, al, pal) {
+    if (al <= 0) return;
+    ctx.save(); ctx.globalAlpha = al * 0.4; ctx.fillStyle = pal.vivo; ctx.beginPath(); ctx.ellipse(x, y, e.r * 1.25, e.r * 0.42, 0, 0, TAU); ctx.fill(); ctx.restore();
+    const set = e.set;
+    if (!set || !SS.Anim) { esfera(ctx, x, y - e.body, e.r * 0.8, pal, al * 0.8); return; }
+    SS.Anim.draw(ctx, set, SS.Anim.frame(set, 'walk', t, look), x, y, 1, { rs: G.rs, scale: G.bossScale(set, e.esc), alpha: al, tint: { c: pal.vivo, a: 0.65 } });
+  }
+  // 17. Embestida: un carril desde él por donde estás (del ancho de su cuerpo; lo corta un muro) y, al acabar el aviso,
+  //     lo cruza (con e.dashT: lo mueve updateBoss, en js/game.js, como sus embestidas de siempre) dejando una estela de
+  //     fantasmas suyos; te da una vez por embestida si te alcanza. n seguidas: antes de cada una, otra vez su carril
+  function embestida(G, e, A, n) {
+    const pal = e.gj.pal, W = G.world;
+    const f = { e, pal, t: 0, T: 0, k: 0, fase: 'aviso', golpe: false, rastro: [], rT: 0, c: null };
+    const apunta = () => {
+      const P = G.P, a = Math.atan2(P.y - e.y, P.x - e.x), ux = Math.cos(a), uy = Math.sin(a);
+      const L = Math.max(40, A.alcance * W.rayClip(e.x, e.y, e.x + ux * A.alcance, e.y + uy * A.alcance) - e.r * 0.6);
+      f.c = { ux, uy, L, av: marca('line', e.x, e.y, 0, pal.vivo, { x2: e.x + ux * (L + e.r), y2: e.y + uy * (L + e.r), w: e.r * 2 }) };
+    };
+    apunta();
+    f.upd = (G, f, dt) => {
+      if (!G.gjActivo(e)) { if (f.fase === 'carga') e.dashT = 0; return false; }
+      f.T += dt;
+      const c = f.c;
+      if (f.fase === 'aviso') {
+        e.look = look8(c.ux, c.uy); e.face = c.ux > 0 ? 1 : -1;
+        if (f.T >= (f.k ? A.espera + A.aviso * 0.7 : A.aviso)) {
+          f.fase = 'carga'; f.T = 0; f.golpe = false;
+          e.act = null; e.dashT = A.dura; e.dvx = (c.ux * c.L) / A.dura; e.dvy = (c.uy * c.L) / A.dura;
+          G.cam.shake = Math.max(G.cam.shake, 4); SS.Audio && SS.Audio.sfx('swoosh');
+        }
+      } else if (f.fase === 'carga') {
+        f.rT -= dt; if (f.rT <= 0) { f.rT = 0.04; f.rastro.push({ x: e.x, y: e.y, t: f.t, look: e.look }); }
+        const P = G.P;
+        if (!f.golpe && Math.hypot(P.x - e.x, P.y - e.y) < e.r + (P.r || 7) + 6) { f.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
+        if (e.dashT <= 0 || f.T >= A.dura + 0.1) {
+          e.dashT = 0; G.cam.shake = Math.max(G.cam.shake, 5);
+          G.addFx({ type: 'ring', x: e.x, y: e.y - 4, r0: 6, r1: e.r * 2.2, c: pal.claro, life: 0.3 });
+          G.addFx({ type: 'smoke', x: e.x, y: e.y - 6, life: 0.45, size: 1.2 });
+          f.k++;
+          if (f.k < n && G.gjActivo(e)) { f.fase = 'aviso'; f.T = 0; apunta(); } else { f.fase = 'fin'; f.T = 0; }
+        }
+      }
+      while (f.rastro.length && f.t - f.rastro[0].t > 0.32) f.rastro.shift();
+      return f.fase !== 'fin' || f.rastro.length > 0;
+    };
+    f.suelo = (G, ctx, f, cx, cy) => {
+      if (f.fase === 'aviso') {
+        const tm = f.k ? A.espera + A.aviso * 0.7 : A.aviso, av = f.c.av;
+        av.x = e.x; av.y = e.y; av.x2 = e.x + f.c.ux * (f.c.L + e.r); av.y2 = e.y + f.c.uy * (f.c.L + e.r);
+        av.t = Math.max(0, tm - f.T); av.tMax = tm; G.drawTele(ctx, av, cx, cy);
+      }
+      // (la estela: sus fantasmas, de más viejo a más nuevo)
+      for (const r of f.rastro) { const k = 1 - (f.t - r.t) / 0.32; fantasma(G, ctx, e, r.x - cx, r.y - cy, r.look, r.t * 3, 0.45 * k, pal); }
+    };
+    return f;
+  }
+  // 18. Sombras: n fantasmas suyos salen a tu alrededor, uno cada `cada` s (repartidos, a dist px de ti, empezando por
+  //     un lado al azar); cada uno, al salir, marca su línea por donde estás entonces y, al acabar su aviso, la cruza a
+  //     vel px/s hasta largo px (con su estela). Lo que golpea, ancho px. Atraviesan todo: son sombras
+  function sombras(G, e, A, n) {
+    const pal = e.gj.pal, a0 = rand(0, TAU), ss = [];
+    for (let i = 0; i < n; i++) ss.push({ at: i * A.cada, a: a0 + (i * TAU) / n + rand(-0.25, 0.25), rastro: [], rT: 0 });
+    const fin = (n - 1) * A.cada + A.aviso + A.largo / A.vel + 0.35;
+    return {
+      e, pal, t: 0, ss,
+      upd(G, f, dt) {
+        if (!G.gjActivo(e)) return false;
+        const P = G.P;
+        for (const s of ss) {
+          if (f.t < s.at) continue;
+          if (!s.on) {
+            // (sale: a dist de ti, y su línea, por donde estás ahora)
+            s.on = true; s.x0 = P.x + Math.cos(s.a) * A.dist; s.y0 = P.y + Math.sin(s.a) * A.dist;
+            const b = Math.atan2(P.y - s.y0, P.x - s.x0); s.ux = Math.cos(b); s.uy = Math.sin(b); s.x = s.x0; s.y = s.y0; s.look = look8(s.ux, s.uy);
+            s.av = marca('line', s.x0, s.y0, 0, pal.vivo, { x2: s.x0 + s.ux * A.largo, y2: s.y0 + s.uy * A.largo, w: A.ancho });
+            G.addFx({ type: 'smoke', x: s.x0, y: s.y0 - 14, life: 0.45, size: 1.3 });
+          }
+          const T = f.t - s.at - A.aviso;
+          if (T < 0) continue;
+          if (!s.va) { s.va = true; SS.Audio && SS.Audio.sfx('swoosh'); }
+          const d = Math.min(A.largo, A.vel * T); s.x = s.x0 + s.ux * d; s.y = s.y0 + s.uy * d;
+          s.rT -= dt; if (d < A.largo && s.rT <= 0) { s.rT = 0.035; s.rastro.push({ x: s.x, y: s.y, t: f.t }); }
+          if (!s.golpe && d < A.largo && Math.hypot(P.x - s.x, P.y - s.y) < A.ancho / 2 + (P.r || 7)) { s.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
+        }
+        for (const s of ss) while (s.rastro.length && f.t - s.rastro[0].t > 0.28) s.rastro.shift();
+        return f.t < fin;
+      },
+      suelo(G, ctx, f, cx, cy) {
+        for (const s of ss) if (s.on && f.t < s.at + A.aviso) { s.av.t = s.at + A.aviso - f.t; s.av.tMax = A.aviso; G.drawTele(ctx, s.av, cx, cy); }
+      },
+      aire(G, ctx, f, cx, cy) {
+        for (const s of ss) {
+          if (!s.on) continue;
+          for (const r of s.rastro) fantasma(G, ctx, e, r.x - cx, r.y - cy, s.look, r.t * 3, 0.35 * (1 - (f.t - r.t) / 0.28), pal);
+          const T = f.t - s.at, fin = A.aviso + A.largo / A.vel;
+          const al = T < 0.25 ? T / 0.25 : T > fin ? clamp(1 - (T - fin) / 0.3, 0, 1) : 1;
+          fantasma(G, ctx, e, s.x - cx, s.y - cy, s.look, f.t * (T > A.aviso ? 3 : 0.6), 0.72 * al, pal);
+        }
+      },
+    };
+  }
+  // 19. Espiral: sus esferas se juntan girando a su alrededor (aviso) y salen en espiral: brazos brazos, una esfera por
+  //     brazo cada `cada` s durante dura s, girando giro rad/s hacia un lado al azar. Empieza con un hueco hacia ti y un
+  //     brazo justo detrás que te barre a media ráfaga: si te quedas quieto te da. Son proyectiles (this.eproj): los
+  //     para un muro. Sin su línea de trayectoria, que con tantos no se vería nada
+  function espiral(G, e, A, n) {
+    const pal = e.gj.pal, tp = e.gj.tipo || (e.tipos && e.tipos[0]), dir = Math.random() < 0.5 ? 1 : -1;
+    const a0 = Math.atan2(G.P.y - e.y, G.P.x - e.x) - (dir * Math.PI) / (2 * n);
+    const ang = (t) => a0 + dir * A.giro * t;
+    return {
+      e, pal, t: 0, k: 0,
+      upd(G, f) {
+        if (!G.gjActivo(e)) return false;
+        const T = f.t - A.aviso;
+        while (T >= 0 && f.k * A.cada <= Math.min(T, A.dura)) {
+          const b = ang(f.k * A.cada), sx = e.x, sy = e.y - e.mouth;
+          for (let i = 0; i < n; i++) G.enemyShot(sx, sy, b + (i * TAU) / n, A.vel, e.dmg * A.dmg, { h: e.mouth, tipo: tp, col: pal.color, r: A.r, life: A.alcance / A.vel, gj: true, pal, draw: dibujaEsfera, sinRuta: true });
+          if (f.k === 0) { G.cam.shake = Math.max(G.cam.shake, 3); SS.Audio && SS.Audio.sfx('burst'); }
+          f.k++;
+        }
+        return T < A.dura;
+      },
+      // (las que se juntan: n esferas que giran a su alrededor, cada vez más cerca y más grandes; al soltarlas, giran con
+      // la espiral)
+      aire(G, ctx, f, cx, cy) {
+        const T = f.t - A.aviso; if (T > A.dura) return;
+        const k = ease(clamp(f.t / A.aviso, 0, 1)), R = e.r * (1.9 - 0.7 * k), b = T < 0 ? a0 + dir * f.t * 5 : ang(T), al = T < 0 ? 0.4 + 0.6 * k : clamp(1 - T / A.dura, 0.3, 1);
+        for (let i = 0; i < n; i++) { const a = b + (i * TAU) / n; esfera(ctx, e.x + Math.cos(a) * R - cx, e.y - e.mouth + Math.sin(a) * R * 0.55 - cy, 1.5 + A.r * 0.8 * k, pal, al); }
+      },
+    };
+  }
+  // 20. Cadenas: n carriles paralelos en diagonal (a carril px uno del siguiente; uno, por donde estás), y por cada uno
+  //     pasa una cadena de m esferas, a vel px/s, una cada `cada` s en desorden. Cada carril se marca en el suelo aviso s
+  //     antes de que salga la suya y hasta que ha pasado. La cadena entra desde lejos (largo/2 px antes de ti) y sale
+  //     igual de lejos por el otro lado. Te da una vez cada cadena
+  const DIAG = [Math.PI / 4, (3 * Math.PI) / 4, -Math.PI / 4, (-3 * Math.PI) / 4];
+  function cadenas(G, e, A, n) {
+    const P = G.P, pal = e.gj.pal, th = DIAG[Math.floor(Math.random() * DIAG.length)], ux = Math.cos(th), uy = Math.sin(th), nx = -uy, ny = ux;
+    const H = A.largo / 2, cola = (A.m - 1) * A.sep, k0 = Math.floor(Math.random() * n), orden = [];
+    for (let j = 0; j < n; j++) orden.splice(Math.floor(Math.random() * (orden.length + 1)), 0, j);
+    const cs = [];
+    for (let j = 0; j < n; j++) {
+      const o = (j - k0) * A.carril, x = P.x + nx * o, y = P.y + ny * o, at = A.aviso + orden.indexOf(j) * A.cada;
+      cs.push({ x, y, at, av: marca('line', x - ux * H, y - uy * H, 0, pal.vivo, { x2: x + ux * H, y2: y + uy * H, w: A.r * 2 + 8 }) });
+    }
+    const fin = A.aviso + (n - 1) * A.cada + (A.largo + cola) / A.vel;
+    const cabeza = (c, t) => -H + A.vel * (t - c.at);
+    return {
+      e, pal, t: 0, cs,
+      upd(G, f) {
+        if (!G.gjActivo(e)) return false;
+        const P = G.P;
+        for (const c of cs) {
+          const s = cabeza(c, f.t); if (s < -H || s - cola > H || c.golpe) continue;
+          const a = clamp(s, -H, H), b = clamp(s - cola, -H, H);
+          if (segDist(P.x, P.y - 6, c.x + ux * a, c.y + uy * a - 8, c.x + ux * b, c.y + uy * b - 8) < A.r + 5) { c.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
+        }
+        return f.t < fin;
+      },
+      suelo(G, ctx, f, cx, cy) {
+        for (const c of cs) {
+          if (f.t < c.at - A.aviso || cabeza(c, f.t) - cola > H) continue;
+          c.av.t = Math.max(0, c.at - f.t); c.av.tMax = A.aviso;
+          if (f.t > c.at) { ctx.save(); ctx.globalAlpha = 0.6; G.drawTele(ctx, c.av, cx, cy); ctx.restore(); } else G.drawTele(ctx, c.av, cx, cy);
+        }
+      },
+      aire(G, ctx, f, cx, cy) {
+        for (const c of cs) {
+          const s0 = cabeza(c, f.t); if (s0 < -H - 10 || s0 - cola > H + 10) continue;
+          for (let i = A.m - 1; i >= 0; i--) {
+            const s = s0 - i * A.sep; if (s < -H - 10 || s > H + 10) continue;
+            const w = Math.sin(f.t * 10 - i * 0.7) * 2.2, x = c.x + ux * s + nx * w - cx, y = c.y + uy * s + ny * w - 8 - cy;
+            const al = Math.min(1, (s + H + 10) / 40, (H + 10 - s) / 40);
+            esfera(ctx, x, y, A.r * (1 - (i / A.m) * 0.35), pal, al);
+          }
+        }
+      },
+    };
+  }
+  // 21. Muralla: muros de energía (largo × grosor) que aparecen a dist px de ti y te cruzan a vel px/s (hasta dist px
+  //     más allá): el primero, del lado del jefe; los siguientes, cada `cada` s, de lado (en cruz) y del otro. Avisan con
+  //     su línea de salida y el camino que barrerán. Te da una vez cada uno
+  function muralla(G, e, A, n) {
+    const P = G.P, pal = e.gj.pal, th0 = Math.atan2(P.y - e.y, P.x - e.x), ms = [];
+    for (let i = 0; i < n; i++) {
+      const th = th0 + i * (Math.PI / 2) * (i % 2 ? (Math.random() < 0.5 ? 1 : -1) : 1), ux = Math.cos(th), uy = Math.sin(th), nx = -uy, ny = ux;
+      const sx = P.x - ux * A.dist, sy = P.y - uy * A.dist, h = A.largo / 2;
+      ms.push({ ux, uy, nx, ny, sx, sy, h, at: A.aviso + i * A.cada, av: marca('line', sx - nx * h, sy - ny * h, 0, pal.vivo, { x2: sx + nx * h, y2: sy + ny * h, w: A.grosor }) });
+    }
+    const viaje = (2 * A.dist) / A.vel, fin = A.aviso + (n - 1) * A.cada + viaje + 0.25;
+    const centro = (m, t) => { const d = clamp(A.vel * (t - m.at), 0, 2 * A.dist); return [m.sx + m.ux * d, m.sy + m.uy * d, d]; };
+    return {
+      e, pal, t: 0, ms,
+      upd(G, f) {
+        if (!G.gjActivo(e)) return false;
+        const P = G.P;
+        for (const m of ms) {
+          if (f.t < m.at || f.t > m.at + viaje || m.golpe) continue;
+          if (!m.sale) { m.sale = true; G.cam.shake = Math.max(G.cam.shake, 3); SS.Audio && SS.Audio.sfx('burst'); }
+          const [x, y] = centro(m, f.t);
+          if (segDist(P.x, P.y - 4, x - m.nx * m.h, y - m.ny * m.h, x + m.nx * m.h, y + m.ny * m.h) < A.grosor / 2 + 5) { m.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
+        }
+        return f.t < fin;
+      },
+      suelo(G, ctx, f, cx, cy) {
+        for (const m of ms) {
+          if (f.t < m.at) {
+            // (el camino que barrerá, tenue, y su línea de salida, que se llena)
+            if (f.t < m.at - A.aviso - 0.05) continue;
+            const ex = m.sx + m.ux * 2 * A.dist, ey = m.sy + m.uy * 2 * A.dist;
+            ctx.save(); ctx.globalAlpha = 0.13; ctx.fillStyle = pal.vivo; ctx.beginPath();
+            ctx.moveTo(m.sx - m.nx * m.h - cx, m.sy - m.ny * m.h - cy); ctx.lineTo(m.sx + m.nx * m.h - cx, m.sy + m.ny * m.h - cy);
+            ctx.lineTo(ex + m.nx * m.h - cx, ey + m.ny * m.h - cy); ctx.lineTo(ex - m.nx * m.h - cx, ey - m.ny * m.h - cy); ctx.closePath(); ctx.fill();
+            ctx.globalAlpha = 0.5; ctx.strokeStyle = pal.claro; ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]); ctx.lineDashOffset = -(G.realTime || 0) * 30; ctx.stroke(); ctx.restore();
+            m.av.t = m.at - f.t; m.av.tMax = A.aviso; G.drawTele(ctx, m.av, cx, cy);
+            continue;
+          }
+          // (lo que deja detrás al pasar: un rastro que se apaga)
+          const [x, y, d] = centro(m, f.t), T = f.t - m.at, al = T > viaje ? clamp(1 - (T - viaje) / 0.25, 0, 1) : 1, L = Math.min(d, 46);
+          if (L < 2 || al <= 0) continue;
+          const g = ctx.createLinearGradient(x - cx, y - cy, x - m.ux * L - cx, y - m.uy * L - cy);
+          g.addColorStop(0, hexA(pal.vivo, 0.35 * al)); g.addColorStop(1, hexA(pal.vivo, 0));
+          ctx.fillStyle = g; ctx.beginPath();
+          ctx.moveTo(x - m.nx * m.h - cx, y - m.ny * m.h - cy); ctx.lineTo(x + m.nx * m.h - cx, y + m.ny * m.h - cy);
+          ctx.lineTo(x - m.ux * L + m.nx * m.h - cx, y - m.uy * L + m.ny * m.h - cy); ctx.lineTo(x - m.ux * L - m.nx * m.h - cx, y - m.uy * L - m.ny * m.h - cy); ctx.closePath(); ctx.fill();
+        }
+      },
+      aire(G, ctx, f, cx, cy) {
+        for (const m of ms) {
+          const T = f.t - m.at; if (T < 0 || T > viaje + 0.25) continue;
+          const [x, y] = centro(m, f.t), al = T > viaje ? clamp(1 - (T - viaje) / 0.25, 0, 1) : clamp(T / 0.08, 0, 1);
+          barra(ctx, x - m.nx * m.h - cx, y - m.ny * m.h - 8 - cy, x + m.nx * m.h - cx, y + m.ny * m.h - 8 - cy, A.grosor, pal, al, G.realTime || 0, m.ux, m.uy);
+        }
+      },
+    };
+  }
+  // 22. Medialunas: n medias lunas que salen de él abiertas (abre rad, alrededor de la dirección hacia ti) y se curvan
+  //     hacia donde estabas al lanzarlas (girando hasta curva rad/s; al pasar por allí, siguen rectas) durante dura s. Las
+  //     para un muro. Te da una vez cada una
+  function medialuna(G, e, A, n) {
+    const P = G.P, pal = e.gj.pal, a = Math.atan2(P.y - e.y, P.x - e.x), tx = P.x, ty = P.y, W = G.world, ms = [];
+    for (let i = 0; i < n; i++) {
+      const h = a + (n > 1 ? (i / (n - 1) - 0.5) * A.abre : 0);
+      ms.push({ x: e.x + Math.cos(h) * e.r * 0.7, y: e.y + Math.sin(h) * e.r * 0.7, h, gira: 0, rastro: [] });
+    }
+    return {
+      e, pal, t: 0, ms,
+      upd(G, f, dt) {
+        if (!G.gjActivo(e)) return false;
+        const T = f.t - A.aviso; if (T < 0) return true;
+        if (!f.sale) { f.sale = true; SS.Audio && SS.Audio.sfx('swoosh'); }
+        const P = G.P; let q = false;
+        for (const m of ms) {
+          if (m.fin) continue;
+          if (!m.paso) {
+            let da = Math.atan2(ty - m.y, tx - m.x) - m.h; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+            m.gira = clamp(da, -A.curva * dt, A.curva * dt); m.h += m.gira;
+            if (Math.hypot(tx - m.x, ty - m.y) < 18) m.paso = true;
+          } else m.gira = 0;
+          m.x += Math.cos(m.h) * A.vel * dt; m.y += Math.sin(m.h) * A.vel * dt;
+          m.rastro.push({ x: m.x, y: m.y, t: f.t }); while (m.rastro.length > 6) m.rastro.shift();
+          if (W.solidAt(m.x, m.y) || T > A.dura) { m.fin = true; G.choque(m.x, m.y - 10, pal.claro); continue; }
+          q = true;
+          if (!m.golpe && Math.hypot(P.x - m.x, P.y - m.y) < A.r * 0.8 + (P.r || 7)) { m.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
+        }
+        return q;
+      },
+      aire(G, ctx, f, cx, cy) {
+        const T = f.t - A.aviso;
+        // (antes de salir: el brillo que se carga delante de él)
+        if (T < 0) { const k = ease(clamp(f.t / A.aviso, 0, 1)); luna(ctx, e.x + Math.cos(a) * e.r * 0.7 - cx, e.y + Math.sin(a) * e.r * 0.7 - 12 - cy, a, A.r * (0.4 + 0.6 * k), pal, 0.5 + 0.5 * k); return; }
+        for (const m of ms) {
+          if (m.fin) continue;
+          for (let i = 0; i < m.rastro.length - 1; i++) { const r = m.rastro[i]; luna(ctx, r.x - cx, r.y - 10 - cy, m.h, A.r * 0.9, pal, 0.12 + 0.05 * i); }
+          luna(ctx, m.x - cx, m.y - 10 - cy, m.h, A.r, pal, 1);
+        }
+      },
+    };
+  }
+
   // ================= DIBUJO =================
+  // un muro de energía de (x1, y1) a (x2, y2), de grosor w, que avanza hacia (ux, uy): su halo, el cuerpo con los dos
+  // extremos redondos, el brillo, el núcleo, los bordes oscuros y la cresta que salpica por delante
+  function barra(ctx, x1, y1, x2, y2, w, pal, al, t, ux, uy) {
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 1 || al <= 0) return;
+    ctx.save(); ctx.globalAlpha = al; ctx.lineCap = 'round';
+    const raya = (c, lw) => { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+    ctx.globalAlpha = al * 0.35; raya(pal.color, w + 8);
+    ctx.globalAlpha = al; raya(pal.borde, w + 2); raya(pal.color, w); raya(pal.claro, w * 0.5); raya(pal.nucleo, Math.max(1, w * 0.18));
+    // (la cresta: chispas que saltan por delante, a lo largo del muro)
+    const m = Math.max(4, Math.round(L / 14));
+    for (let i = 0; i <= m; i++) {
+      const k = i / m, ph = t * 9 + i * 1.7, d = w * 0.55 + 3 + 3 * Math.sin(ph);
+      const x = x1 + (x2 - x1) * k + ux * d, y = y1 + (y2 - y1) * k + uy * d;
+      ctx.fillStyle = i % 2 ? pal.claro : pal.nucleo; ctx.fillRect(Math.round(x - 1), Math.round(y - 1), 2, 2);
+    }
+    ctx.restore();
+  }
+  // una media luna en (x, y) que vuela hacia h (su lado curvo, delante), de tamaño r
+  function luna(ctx, x, y, h, r, pal, al) {
+    if (r <= 1 || al <= 0) return;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(h); ctx.globalAlpha = al;
+    const forma = (k) => { ctx.beginPath(); ctx.arc(0, 0, r * k, -1.25, 1.25); ctx.arc(-r * 0.42 * k, 0, r * 0.86 * k, 1.05, -1.05, true); ctx.closePath(); };
+    ctx.globalAlpha = al * 0.35; ctx.fillStyle = pal.color; forma(1.25); ctx.fill();
+    ctx.globalAlpha = al; ctx.fillStyle = pal.borde; forma(1.08); ctx.fill();
+    ctx.fillStyle = pal.color; forma(1); ctx.fill();
+    ctx.fillStyle = pal.claro; ctx.beginPath(); ctx.arc(0, 0, r * 0.94, -0.95, 0.95); ctx.arc(-r * 0.12, 0, r * 0.86, 0.8, -0.8, true); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = pal.nucleo; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 0, r * 0.95, -0.6, 0.6); ctx.stroke();
+    ctx.restore();
+  }
   // un anillo (o un arco, de a0 a a1) de energía: halo, cuerpo, brillo y núcleo, con los bordes oscuros
   function anillo(ctx, x, y, r, w, pal, al, a0, a1) {
     if (r <= 1 || al <= 0) return;
