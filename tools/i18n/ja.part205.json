@@ -1,0 +1,4 @@
+{
+ "Golpes de los enemigos reajustados": "敵の攻撃を再調整",
+ "Un golpe normal de un enemigo quita ahora unos 10 de vida al empezar la partida, unos 15 hacia el minuto 10 y unos 30 al final. Después cuenta la tabla de tipos: si su tipo es eficaz contra el tuyo, ×1,5; si es poco eficaz, menos. Los élites, los saltos y los rayos de los enemigos pegan algo más, los jefes bastante más, y tu armadura sigue quitando su parte. Ya no hay un mínimo de 30 por golpe.": "敵の通常攻撃は、ゲーム開始時は約10、10分ごろは約15、終盤は約30のダメージになりました。そのあとタイプ相性が適用されます：相手のタイプがあなたのタイプに効果抜群なら×1.5、いまひとつなら減ります。エリートや、敵のジャンプ攻撃とビームは少し強く、ボスはかなり強力で、防御力も引き続きダメージを減らします。1回の攻撃の最低30ダメージはなくなりました。"
+}

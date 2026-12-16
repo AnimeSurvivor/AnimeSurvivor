@@ -1,0 +1,4 @@
+{
+ "Golpes de los enemigos reajustados": "Coups des ennemis rééquilibrés",
+ "Un golpe normal de un enemigo quita ahora unos 10 de vida al empezar la partida, unos 15 hacia el minuto 10 y unos 30 al final. Después cuenta la tabla de tipos: si su tipo es eficaz contra el tuyo, ×1,5; si es poco eficaz, menos. Los élites, los saltos y los rayos de los enemigos pegan algo más, los jefes bastante más, y tu armadura sigue quitando su parte. Ya no hay un mínimo de 30 por golpe.": "Un coup normal d'un ennemi retire maintenant environ 10 PV au début de la partie, environ 15 vers la 10e minute et environ 30 à la fin. Ensuite, la table des types s'applique : si son type est efficace contre le tien, ×1,5 ; s'il est peu efficace, moins. Les élites, les sauts et les rayons des ennemis frappent un peu plus fort, les boss beaucoup plus, et ton armure en retire toujours sa part. Il n'y a plus de minimum de 30 par coup."
+}

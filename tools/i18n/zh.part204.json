@@ -1,4 +1,0 @@
-{
- "Los enemigos pegan más fuerte": "敌人下手更重了",
- "Ningún golpe de un enemigo o de un jefe hace menos de 30 de daño. Después cuenta la tabla de tipos: si su tipo es eficaz contra el tuyo, te hace 45; si es poco eficaz, unos 23; y si tu tipo lo resiste muchísimo, unos 8. Los élites, los saltos y los rayos de los enemigos pegan aún más fuerte, las dificultades Difícil y Pesadilla lo multiplican, y tu armadura sigue quitando su parte.": "敌人或首领的每一次攻击至少造成30点伤害。之后再按属性相克计算：如果它的属性克制你的属性，造成45；如果效果不佳，约23；如果你的属性对它有极强抗性，约8。精英敌人以及敌人的跳跃和光束攻击伤害更高，困难和噩梦难度会再乘以倍率，你的护甲依然会减免一部分伤害。"
-}
