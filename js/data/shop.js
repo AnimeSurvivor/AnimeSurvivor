@@ -58,7 +58,7 @@
   SS.BOX = {}; for (const b of SS.BOXES) SS.BOX[b.id] = b;
   SS.boxImg = (anime, box, mini) => ['assets/tienda/cajas', mini ? 'mini' : '', anime + '-' + box + '.png'].filter(Boolean).join('/');
 
-  // Objetos (10-12-2026, a petición): las habilidades especiales que dan los jefes de las grietas (SS.SPECIALS, en
+  // Objetos (10-12-2026, a petición; desde el 16-12-2026, «reliquias»): las habilidades especiales que dan los jefes de las grietas (SS.SPECIALS, en
   // js/data/levels.js) se compran en la Tienda con ShuriKoins, una a una. Se acumulan (d.objetos: { id: cuántos }) y,
   // con el Objeto inicial del Entrenamiento (js/data/progression.js), el personaje empieza la partida con el que tenga
   // elegido ya puesto, como si se lo hubiera ganado a un jefe; cada partida que empieza con él gasta uno
@@ -73,21 +73,11 @@
     dedoSukuna: 1200, sylph: 1200, rouge: 1500, unionDiabolica: 1800, grimorio: 1200, zeus: 1500, enma: 1500, gear5: 1800,
   };
   SS.objPrice = (id) => SS.OBJ_PRICE[id] || SS.OBJ_PRICE_DEF;
-  // Sus clases, para los filtros de la Tienda (la `kind` de cada una: «Reliquia maldita» va con las reliquias). Las
-  // cuatro primeras no tienen: aquí, la suya (OBJ_KIND_DEF)
-  SS.OBJ_KINDS = [
-    { id: 'reliquia', name: 'Reliquias' },
-    { id: 'transformacion', name: 'Transformaciones' },
-    { id: 'companero', name: 'Compañeros' },
-  ];
-  const OBJ_KIND_DEF = { mantoKyubi: 'transformacion', superSaiyan: 'transformacion', nero: 'companero', kageBunshin: 'companero' };
-  SS.objKind = (id) => {
-    const k = String((SS.SPECIALS[id] && SS.SPECIALS[id].kind) || '').toLowerCase();
-    return k.startsWith('reliquia') ? 'reliquia' : k.startsWith('transform') ? 'transformacion' : k.startsWith('compa') ? 'companero' : OBJ_KIND_DEF[id] || 'reliquia';
-  };
-  // su clase para enseñarla (la de la habilidad especial o, si no tiene, la del filtro en singular)
-  const OBJ_KIND_TXT = { reliquia: 'Reliquia', transformacion: 'Transformación', companero: 'Compañero' };
-  SS.objKindTxt = (id) => (SS.SPECIALS[id] && SS.SPECIALS[id].kind) || OBJ_KIND_TXT[SS.objKind(id)];
+  // Su clase, para enseñarla: desde el 16-12-2026, todas «Reliquia» (a petición: «los objetos ahora pasarán a llamarse
+  // reliquias. No habrá distinción entre ellas… elimina, transformaciones y compañeros»). Hasta entonces, cada una la
+  // suya (la `kind` de SS.SPECIALS: Reliquia, Transformación, Compañero…), con sus filtros en la Tienda; las `kind` siguen
+  // en js/data/levels.js, pero ya no se enseñan
+  SS.objKindTxt = () => 'Reliquia';
   // todos los que se venden (los de SS.SPECIALS, en su orden)
   SS.objList = () => Object.keys(SS.SPECIALS || {});
 

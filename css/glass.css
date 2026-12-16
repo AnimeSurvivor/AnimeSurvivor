@@ -408,8 +408,8 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
 .dk-shape { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; filter: drop-shadow(0 16px 22px rgba(0,0,0,.45)); }
 .dk-fill { fill: url(#dk-g-fill); }
 .dk-rim { fill: none; stroke: url(#dk-g-rim); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
-/* la rayita de abajo del vídeo */
-.dk-home { position: absolute; left: 50%; bottom: 8px; width: 100px; height: 3px; margin-left: -50px; border-radius: 99px; background: rgba(255,244,232,.32); pointer-events: none; }
+/* (la rayita de abajo del vídeo, en el centro, .dk-home: fuera el 16-12-2026, a petición: «quita esa línea que se ve en
+   el centro del dock») */
 /* los iconos */
 .dk-items { position: absolute; inset: 0; z-index: 1; display: flex; align-items: stretch; padding: 0 var(--dock-px); }
 .dk-it { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 0 4px; margin: 0; border: 0; background: none; color: rgba(246,241,236,.88); cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; font: inherit; }
@@ -493,7 +493,6 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
   .dk-ic { width: calc(var(--dock-ic) - 2px); height: calc(var(--dock-ic) - 6px); }
   .dk-ic .dk-pic { width: calc(var(--dock-ic) - 6px); height: calc(var(--dock-ic) - 6px); }
   .dk-ic .dk-pic-play, .dk-ic .dk-pic-train { width: calc(var(--dock-ic) - 5px); height: calc(var(--dock-ic) - 5px); }
-  .dk-home { display: none; }
   .dk-badge { top: -5px; left: 62%; }
 }
 
@@ -1451,10 +1450,10 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
 }
 
 /* ===== SEGUNDO Y TERCER OBJETO (10-12-2026) =====
-   En el Entrenamiento, sus dos tarjetas debajo del Objeto inicial (.tr-objx) y una nota centrada. En la ventana de la
+   En el Entrenamiento, sus dos tarjetas detrás del Objeto inicial (.tr-objx; desde el 16-12-2026, del tamaño de las
+   demás, sin las notas que llevaban debajo). En la ventana de la
    habilidad especial de un jefe de grieta, con varias (.sp-multi): la nueva arriba, «Las tuyas» debajo y, en cada una de
    las tuyas, «Cambiarla» (toda la tarjeta se puede tocar) */
-.tr-objx-note { margin: 0; text-align: center; }
 /* (en el HUD, los huecos de especiales libres: como los de las técnicas, apenas marcados, con la mochila apagada) */
 #hud-build .hs.spec.free { background: rgba(36,8,66,.3); border-color: rgba(255,176,74,.45); box-shadow: none; }
 #hud-build .hs.spec.free img { opacity: .38; filter: grayscale(.6); }

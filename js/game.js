@@ -1191,6 +1191,7 @@
       S.pierce = add.pierce || 0; // enemigos de más que atraviesan los proyectiles que se paran al dar (Unión Diabólica; addProj)
       S.dodge = Math.min(0.5, add.dodge || 0);
       S.fortuna = add.fortuna || 0;
+      S.llaves = add.llaves || 0; // (Cerrajero, 16-12-2026: las llaves de la Tienda caen más a menudo; rollKey)
       // dmgIn: menos daño recibido en cada golpe, después de la armadura (la Arena Protectora de Gaara; 10-12-2026; y la
       // técnica pasiva Robustez, 11-12-2026); vuln, más (el Dedo de Sukuna: entonces dmgIn queda en negativo)
       S.dmgIn = Math.min(0.6, (add.dmgIn || 0) - (add.vuln || 0));
@@ -3077,7 +3078,7 @@
       if (this.reto && this.reto.regla === 'sinObjetos') {
         const P = this.P, v = Math.round(150 + this.wave() * 25);
         this.picks.push({ type: 'ryo', icon: 'ryo', v, x: P.x, y: P.y - 10, t: 0, pop: 0.35, vx: rand(-20, 20), vy: -70, mag: true });
-        this.banner('Sin objetos: +' + v + ' ShuriKoins', '#ffd84a', 1.8);
+        this.banner('Sin reliquias: +' + v + ' ShuriKoins', '#ffd84a', 1.8);
         if (done) done();
         return;
       }
@@ -3799,7 +3800,8 @@
       this.picks.push({ type: 'key', k, icon: 'k_' + k, v: 1, x, y, t: 0, pop: 0.45, vx: rand(-24, 24), vy: -80 });
     }
     // tirada de llave de una fuente de SS.KEY_DROPS (jefes, cofres, élites): suelta la que toque, o nada
-    rollKey(src, x, y) { const L = 1 + ((this.S && this.S.luck) || 0), k = SS.keyDrop ? SS.keyDrop(src, () => Math.random() / L) : null; if (k) this.dropKey(k, x, y); } // (con suerte, más a menudo)
+    // (y con el Cerrajero del Entrenamiento, 16-12-2026, cada nivel un 10 % más a menudo: S.llaves)
+    rollKey(src, x, y) { const L = (1 + ((this.S && this.S.luck) || 0)) * (1 + ((this.S && this.S.llaves) || 0)), k = SS.keyDrop ? SS.keyDrop(src, () => Math.random() / L) : null; if (k) this.dropKey(k, x, y); } // (con suerte, más a menudo)
     // tirada de habilidad especial de un cofre, un cofre maldito o un jefe del mapa (SPECIAL_DROP[src]): si toca, cae una
     // al azar de las que no lleva ni están ya en el suelo, y salta como los demás objetos
     rollSpecial(src, x, y) {

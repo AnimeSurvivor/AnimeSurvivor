@@ -150,6 +150,13 @@ svg.gi.gi-px { shape-rendering: crispEdges; filter: drop-shadow(0 2px 0 rgba(6,4
 /* s: pestañas, filtros, buscadores, desplegables y botones pequeños */
 .atab, .chip, .cc-act, .cx-search, .cx-dd-btn, .tr-dd-btn, .sk-ic, .tr-need, .bubble, .rk-foot {
   clip-path: var(--pg-cut-s); border-image: var(--pg-bi-s); }
+/* la habilidad (o la reliquia) elegida, .sk-ic.start: rellena de dorado, con su marco encendido y sin el recuadro dorado de
+   alrededor (16-12-2026, a petición: «no saldrá ese recuadro dorado, en su lugar se rellenará de un color dorado al
+   seleccionarla»). (El `border` de css/glass.css quita el border-image: aquí se vuelve a poner) */
+.sk-ic.start, .sk-ic.start:hover, .sk-ic.start:focus-visible { border: 1px solid transparent; border-image: var(--pg-bi-s-lit);
+  background: linear-gradient(180deg, #ffe17a 0%, #f5bd3a 55%, #d9951c 100%); box-shadow: inset 0 2px 0 rgba(255,250,224,.55), inset 0 -3px 6px rgba(150,80,0,.35); }
+/* (lo que lleva cuántas te quedan, en la reliquia elegida: oscuro, para que no se pierda sobre el dorado) */
+.sk-ic.obj-ic.start .obj-n { background: #24170a; color: #ffd95e; }
 /* xs: etiquetas de tipo y de categoría, «en uso» */
 .tpill, .cpill, .cur, .rk {
   clip-path: var(--pg-cut-xs); border-image: var(--pg-bi-xs); }
@@ -247,6 +254,18 @@ input[type=range]::-moz-range-thumb { border-radius: 0; width: 15px; height: 18p
 .ccard.rar0.sel { border-image: var(--pg-bi-m-r0-lit); } .ccard.rar1.sel { border-image: var(--pg-bi-m-r1-lit); }
 .ccard.rar2.sel { border-image: var(--pg-bi-m-r2-lit); } .ccard.rar3.sel { border-image: var(--pg-bi-m-r3-lit); }
 .ccard.rar4.sel { border-image: var(--pg-bi-m-r4-lit); }
+/* (Entrenamiento, 16-12-2026: el apartado desplegable abierto, su tarjeta y lo de debajo, encendidos; al pasar por
+   encima, solo una luz azul dentro) */
+#screen .tr-dsp-card:hover { box-shadow: inset 0 0 18px rgba(60,140,210,.22), 0 10px 26px -18px rgba(0,0,0,.8); }
+#screen .tr-dsp.open .tr-dsp-card, #screen .tr-dsp.open .tr-drop > .tr-pick { border-image: var(--pg-bi-m-lit); }
+#screen .tr-dsp.open .tr-dsp-card { background: linear-gradient(180deg, rgba(60,140,210,.24), rgba(60,140,210,.08)); box-shadow: inset 0 0 22px rgba(60,140,210,.36), 0 12px 26px -18px rgba(0,0,0,.9); }
+/* (lo desplegado, sobre un cristal un poco más oscuro que el de las tarjetas, para que se note que no es otra: «se abrirá
+   con una opacidad más oscura»; y poco después, «que no sea tan oscuro. Solo un poco más oscuro que la burbuja
+   principal») */
+#screen .tr-dsp.open .tr-drop > .tr-pick { background: linear-gradient(180deg, rgba(6,4,18,.26), rgba(6,4,18,.32));
+  box-shadow: inset 0 0 22px rgba(60,140,210,.16), 0 10px 26px -18px rgba(0,0,0,.9); }
+#screen .tr-dsp.open .tr-dsp-chev { color: #fff; }
+.tr-dsp-btn:focus-visible { outline: none; color: #fff; filter: drop-shadow(0 0 4px rgba(120,180,240,.9)); }
 /* (el marco de maestría: dorado, sin anillo; elegida, encendido) */
 .ccard.mae-marco { border-image: var(--pg-bi-m-r3); box-shadow: inset 0 0 16px rgba(255,197,49,.3), 0 0 18px -6px rgba(255,197,49,.6); }
 .ccard.mae-marco.sel { border-image: var(--pg-bi-m-r3-lit); box-shadow: inset 0 0 22px rgba(255,197,49,.48), 0 0 22px -6px rgba(255,197,49,.8); }

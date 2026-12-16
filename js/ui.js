@@ -617,6 +617,8 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { ic: 'i_objeto', t: 'Los objetos ahora son reliquias', p: 'Los objetos de la Tienda se llaman ahora reliquias, y todos son de la misma clase: ya no hay Transformaciones ni Compañeros. La pestaña de la Tienda es Reliquias y sellos, y en el Entrenamiento, el Objeto inicial, el Segundo objeto y el Tercer objeto son ahora Reliquia inicial, Segunda reliquia y Tercera reliquia. Siguen funcionando igual y conservas todas las que tenías.' },
+    { img: 'assets/ui/icons/i_cerrajero.png', t: 'Nueva mejora: Cerrajero', p: 'En el Entrenamiento llega Cerrajero, justo después de Codicia de Nami: tiene 5 niveles y cada uno hace que las llaves de la Tienda caigan un 10 % más a menudo en la partida, de los jefes, los cofres y los enemigos élite. Además, las mejoras están ahora en dos partes: arriba las pasivas, hasta Mil Técnicas, y debajo, desde Movimiento Inicial, las demás, en tarjetas como las otras. Toca la de Movimiento Inicial, Segundo movimiento inicial, Fūinjutsu o Reliquia inicial para desplegar lo que puedes elegir.' },
     { img: 'assets/bosses/shenron-icono.png', t: 'Shenlong: ataques rediseñados', p: 'El jefe final cambia de nombre: ahora es Shenlong. Y todos sus ataques estrenan efectos que solo usa él, en verde esmeralda y dorado: estrellas doradas, gemas de jade y cristales que salen de su boca, una lluvia de estrellas fugaces, un aliento de relámpagos, el Rayo Celestial, columnas de luz que caen del cielo, un torbellino con tornados de hojas de jade y oro, y su embestida contra el suelo. En Siete Esferas, las bolas de dragón salen de su pecho, giran a su alrededor, se unen en una estrella de siete puntas y salen disparadas hacia ti, girando y con su estela. Y los avisos del suelo de todos sus ataques son ahora verdes.' },
     { ic: 'i_skull', t: 'Ataques nuevos para todos los jefes', p: 'Los 27 jefes estrenan ataques, distintos en cada uno y del color de su tipo: llamaradas, garras, picos de hielo y estacas de arena que brotan del suelo, tentáculos, géiseres, tornados, agujeros negros, lluvias de rocas o de carámbanos... Y hay cinco ataques nuevos: el aliento, un cono que sale de su boca; el sismo, una fila de pinchos o grietas desde el jefe hasta más allá de ti; los charcos, zonas que te hacen daño mientras estés dentro; el zarpazo, un golpe delante de él si estás cerca, y el orbe, una esfera lenta que estalla donde estabas. Los jefes que salen en el mapa usan ahora estos mismos ataques, todos desde el principio y más deprisa cuando se enfurecen.' },
     { img: 'assets/bosses/lucifero-icono.png', t: '¡7 jefes nuevos de Black Clover!', p: 'Siete diablos de Black Clover llegan a las grietas dimensionales, a los jefes del mapa y a la búsqueda de las bolas de dragón, en pixel art animado en las 8 direcciones: Lucifero, el rey supremo del Inframundo; Adramelech, uno de los tres reyes del Inframundo; Megicula, la diablesa de las maldiciones; Zagred, el diablo que engañó a los elfos; Lilith, la diablesa del hielo; Naamah, la diablesa del fuego, y los Demonios Gemelos, la fusión de las dos. Como los demás jefes de las grietas, tienen sus tipos, luchan en tres fases con sus propios ataques y su ataque especial al cambiar de fase, y al derrotarlos ganas una habilidad especial.' },
@@ -1396,7 +1398,7 @@
         + `</defs><path class="dk-fill"/><path class="dk-rim"/><g class="dk-px"></g></svg>`
         + `<div class="dk-items"></div><div class="dk-orb k-play" aria-hidden="true">`
         + `<svg class="dk-orb-px" aria-hidden="true" preserveAspectRatio="none"><defs><linearGradient id="dk-g-orb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="o-hi"/><stop offset=".55" class="o-c"/><stop offset="1" class="o-lo"/></linearGradient></defs><path class="dk-orb-fill"/><g class="dk-orb-g"></g></svg>`
-        + `<span class="dk-orb-ic"></span></div><i class="dk-home" aria-hidden="true"></i><div class="dk-tip" aria-hidden="true"></div>`;
+        + `<span class="dk-orb-ic"></span></div><div class="dk-tip" aria-hidden="true"></div>`; // (sin la rayita de abajo, en el centro: fuera el 16-12-2026, a petición)
       el._blur = el.querySelector('.dk-blur'); el._svg = el.querySelector('.dk-shape');
       el._fill = el.querySelector('.dk-fill'); el._rim = el.querySelector('.dk-rim');
       el._orb = el.querySelector('.dk-orb'); el._orbIc = el.querySelector('.dk-orb-ic'); el._tip = el.querySelector('.dk-tip');
@@ -2526,26 +2528,102 @@
   // (las que necesitan otra antes, `need`, como el Segundo movimiento inicial con Mil Técnicas: hasta tenerla, en vez del
   // precio, «Necesita …» con un candado)
   const trNeed = (id, t) => (t.need && Save.trainLevel(id, t.need) <= 0 ? SS.TRAINING.find((x) => x.id === t.need) : null);
-  function upCard(id, t) {
+  // (dsp: la de un apartado desplegable, con su flecha: ver trDsp; 'flat', la de uno sin nada que elegir, el Segundo y
+  // el Tercer objeto: igual, pero sin flecha)
+  function upCard(id, t, dsp) {
     const l = Save.trainLevel(id, t.id), max = l >= t.max, cost = SS.trainCost(t, l), need = !max && trNeed(id, t);
     const act = max ? '<span class="yellow">MÁX</span>' : need ? `<span class="tr-need">${ic('i_lock')}<span>Necesita ${need.name}</span></span>` : `<button class="btn small" data-t="${t.id}">${fmt(cost)} ${ic('ryo')}</button>`;
-    return `<div class="panel tcard">${ic(t.icon)}<div style="flex:1"><b>${t.name}</b><div class="muted t12">${t.desc}</div><div class="pips">${Array.from({ length: t.max }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div></div>${act}</div>`;
+    const pips = `<div class="pips">${Array.from({ length: t.max }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div>`;
+    if (!dsp) return `<div class="panel tcard">${ic(t.icon)}<div style="flex:1"><b>${t.name}</b><div class="muted t12">${t.desc}</div>${pips}</div>${act}</div>`;
+    // (las desplegables, del tamaño de las demás: la flecha, debajo del precio, para no quitarle ancho al texto; lo que
+    // hace, en dos líneas como mucho (entero, al desplegarla); y, mientras necesita otra, «Necesita …» en su lugar, que
+    // en el sitio del precio no cabría junto a su nombre)
+    const sub = need ? `<div class="t12 tr-need-l">${ic('i_lock')}<span>Necesita ${need.name}</span></div>` : `<div class="muted t12 tc-desc">${t.desc}</div>`;
+    // (sin flecha: mientras necesita otra, lo que hace, al pasar el ratón por encima)
+    if (dsp === 'flat') return `<div class="panel tcard tr-flat"${need ? ` title="${t.desc}"` : ''}>${ic(t.icon)}<div style="flex:1"><b>${t.name}</b>${sub}${pips}</div>${need ? '' : act}</div>`;
+    const chev = `<button type="button" class="tr-dsp-btn" aria-expanded="${trOpen === t.id}" aria-controls="tr-dsp-${t.id}" aria-label="${t.name}">${gi('chevron', 'tr-dsp-chev')}</button>`;
+    return `<div class="panel tcard tr-dsp-card">${ic(t.icon)}<div style="flex:1"><b>${t.name}</b>${sub}${pips}</div><div class="tr-dsp-act${need ? ' solo' : ''}">${need ? '' : act}${chev}</div></div>`;
+  }
+  // ---- Los apartados desplegables (16-12-2026, a petición: «Las burbujas de Movimiento Inicial, Segundo movimiento
+  // Inicial, Objeto Inicial, Segundo Objeto, Tercer Objeto y Fuinjutsu, serán burbujas desplegables y tendrán el mismo
+  // tamaño que el resto de burbujas del menú»; poco después: «Segundo y tercer objeto no son desplegables», así que esos
+  // dos son tarjetas sin más) ----
+  // Van en su cuadrícula (.tr-apart), con las mismas columnas que la de las pasivas y separada de ella (la segunda parte
+  // de las mejoras), así que cada tarjeta mide lo mismo que las demás. Cada apartado es su tarjeta (con una flecha bajo
+  // el precio) y lo que antes iba debajo de ella a todo el ancho (sus habilidades o sus objetos), que ahora se despliega
+  // al tocar la tarjeta:
+  // ocupa toda la fila de debajo de la suya (el apartado es «display: contents» y la cuadrícula, «dense», que sube las
+  // tarjetas de detrás para llenar su fila) y una flechita de píxel apunta a su tarjeta. Solo uno abierto a la vez;
+  // tocar la abierta lo cierra. Se recuerda cuál mientras el juego está abierto (como la pestaña), y al comprar uno de
+  // los que tienen algo que elegir se abre solo
+  let trOpen = null; // (el id de su mejora en SS.TRAINING)
+  function trDsp(id, t, cls, inner) {
+    const on = trOpen === t.id, need = Save.trainLevel(id, t.id) < t.max && trNeed(id, t);
+    // (arriba, lo que hace: siempre, si la tarjeta no lo enseña (los que aún necesitan otra, que en su lugar dicen cuál),
+    // y si no, solo cuando en sus dos líneas no cabe entero (en las pantallas estrechas: .cut, lo pone trDspNotch))
+    return `<section class="tr-start tr-dsp ${cls}${on ? ' open' : ''}" data-dsp="${t.id}">${upCard(id, t, true)}`
+      + `<div class="tr-drop" id="tr-dsp-${t.id}"${on ? '' : ' hidden'}><div class="panel tr-pick"><p class="tr-dsp-desc${need ? '' : ' tr-dsp-cut'}">${t.desc}</p>${inner}</div></div></section>`;
+  }
+  // abre o cierra cada uno según trOpen, y pone la flechita bajo el centro de su tarjeta
+  function trDspApply() {
+    for (const s of $$('.tr-dsp')) {
+      const on = s.dataset.dsp === trOpen, d = $('.tr-drop', s), b = $('.tr-dsp-btn', s);
+      s.classList.toggle('open', on); if (d) d.hidden = !on; if (b) b.setAttribute('aria-expanded', on);
+    }
+    trDspNotch();
+  }
+  function trDspNotch() {
+    const s = trOpen && $(`.tr-dsp[data-dsp="${trOpen}"]`); if (!s) return;
+    const c = $('.tr-dsp-card', s), d = $('.tr-drop', s); if (!c || !d || d.hidden) return;
+    const rc = c.getBoundingClientRect(), rd = d.getBoundingClientRect(), cd = $('.tc-desc', c);
+    d.style.setProperty('--nx', Math.round(rc.left - rd.left + rc.width / 2) + 'px');
+    d.classList.toggle('cut', !!cd && cd.scrollHeight > cd.clientHeight + 1);
+  }
+  function trDspToggle(k) {
+    trOpen = trOpen === k ? null : k;
+    trDspApply(); trDspReveal();
+  }
+  // el que se acaba de abrir: aparece deslizándose un poco y, si se sale por abajo, la pantalla baja lo justo para verlo
+  // entero (sin que su tarjeta se vaya por arriba, bajo la cabecera)
+  function trDspReveal() {
+    const d = trOpen && $(`#tr-dsp-${trOpen}`), sc = $('#screen'), card = d && $(`.tr-dsp[data-dsp="${trOpen}"] .tr-dsp-card`);
+    if (!d || !card || d.hidden) return;
+    const rs = sc.getBoundingClientRect(), rd = d.getBoundingClientRect(), rc = card.getBoundingClientRect();
+    const head = $('.screen-head', sc), nav = $('#mainnav'), navTop = nav && nav.getClientRects().length ? nav.getBoundingClientRect().top : innerHeight;
+    const top = Math.max(rs.top, head ? head.getBoundingClientRect().bottom : 0) + 8, bottom = Math.min(rs.bottom, navTop, innerHeight) - 12;
+    const dy = Math.min(rd.bottom - bottom, rc.top - top);
+    if (dy > 0) sc.scrollBy({ top: dy, behavior: 'smooth' });
+    winAnim(d, { opacity: 0, transform: 'translateY(-6px)' }, 200);
+  }
+  // (la cuadrícula se queda al rehacer un apartado: tocar una tarjeta, fuera de su botón de comprar, la abre o la cierra;
+  // y si cambia de ancho, la flechita vuelve a su sitio)
+  let trDspRO = null;
+  function trBindDsp(grid) {
+    if (!grid) return;
+    grid.onclick = (e) => {
+      const card = e.target.closest('.tr-dsp-card'); if (!card || e.target.closest('[data-t]')) return;
+      click(); trDspToggle(card.closest('.tr-dsp').dataset.dsp);
+    };
+    if (trDspRO) trDspRO.disconnect();
+    if (window.ResizeObserver) { trDspRO = new ResizeObserver(() => trDspNotch()); trDspRO.observe(grid); }
   }
   // el apartado del Movimiento Inicial: su tarjeta (como las demás mejoras) y debajo «Empieza con:» y los iconos de sus
-  // habilidades (la inicial, con borde dorado; bloqueados, apagados, hasta comprarlo)
+  // habilidades (la inicial, con borde dorado; bloqueados, apagados, hasta comprarlo). Siempre en el mismo orden (el de
+  // su tipo de técnica): hasta el 16-12-2026 la elegida pasaba la primera, y Sergio pidió que «simplemente se seleccione
+  // y aparezca como seleccionado. No que se mueva» (lo mismo en el Segundo movimiento inicial y en el Objeto inicial)
   const trPick = () => SS.TRAINING.find((t) => t.pick);
   function trStartHtml(id) {
     const t = trPick(); if (!t) return '';
     const ch = SS.CHARS[id], on = Save.trainLevel(id, t.id) > 0, list = SS.charJutsus(id), cur = Save.startTech(id);
-    const order = list.slice().sort((a, b) => (b === cur) - (a === cur) || tkRank(a) - tkRank(b));
+    const order = list.slice().sort((a, b) => tkRank(a) - tkRank(b));
     const note = on ? 'Toca una habilidad para que ' + ch.short + ' empiece la partida con ella.' : 'Desbloquéalo para poder elegir entre sus ' + list.length + ' habilidades. Mientras, empieza con su habilidad básica.';
-    return `<section class="tr-start${on ? '' : ' locked'}">${upCard(id, t)}<div class="panel tr-pick">`
-      + (cur && SS.JUTSU[cur] ? `<div class="sk-start"><span>Empieza con:</span> <b class="yellow">${SS.JUTSU[cur].name}</b></div>` : '')
+    return trDsp(id, t, 'tr-ini' + (on ? '' : ' locked'),
+      (cur && SS.JUTSU[cur] ? `<div class="sk-start"><span>Empieza con:</span> <b class="yellow">${SS.JUTSU[cur].name}</b></div>` : '')
       + `<div class="sk-grid">${order.map((j) => `<button type="button" class="sk-ic${j === cur ? ' start' : ''}" data-sk="${j}" aria-label="${SS.JUTSU[j].name}">${ic('j_' + j)}</button>`).join('')}</div>`
-      + `<p class="muted t12">${note}</p></div></section>`;
+      + `<p class="muted t12">${note}</p>`);
   }
   function trBindStart(id) {
-    const box = $('.tr-start:not(.tr-seal)'); if (!box) return;
+    const box = $('.tr-ini'); if (!box) return;
     trBindUp(id, box, () => trRenderStart(id));
     if (Save.trainLevel(id, trPick().id) <= 0) { bindColSkills(box); return; }
     bindColSkills(box, (j) => {
@@ -2557,9 +2635,9 @@
     });
   }
   function trRenderStart(id) {
-    const box = $('.tr-start:not(.tr-seal)'); if (!box) return;
+    const box = $('.tr-ini'); if (!box) return;
     const tmp = document.createElement('div'); tmp.innerHTML = trStartHtml(id);
-    box.replaceWith(tmp.firstElementChild); trBindStart(id);
+    box.replaceWith(tmp.firstElementChild); trBindStart(id); trDspNotch();
   }
   // El apartado del Fūinjutsu (09-12-2026, a petición: idea del «Veto» de otro juego), debajo del Movimiento Inicial y
   // como él: su tarjeta y debajo los iconos de las habilidades que le pueden salir en las cartas (SS.charPool). Cada nivel
@@ -2574,10 +2652,10 @@
     const note = !n ? 'Desbloquéalo para sellar habilidades de ' + ch.short + ': las selladas no te salen en las cartas al subir de nivel.'
       : sealed.length < n ? 'Toca una habilidad para sellarla: no te saldrá en las cartas al subir de nivel. Tócala otra vez para quitarle el sello.'
         : 'Ya has sellado todas las que puedes. Toca una sellada para quitarle el sello.';
-    return `<section class="tr-start tr-seal${n ? '' : ' locked'}">${upCard(id, t)}<div class="panel tr-pick">`
-      + (n ? `<div class="sk-start"><span>Selladas:</span> <b class="yellow">${sealed.length} / ${n}</b></div>` : '')
+    return trDsp(id, t, 'tr-seal' + (n ? '' : ' locked'),
+      (n ? `<div class="sk-start"><span>Selladas:</span> <b class="yellow">${sealed.length} / ${n}</b></div>` : '')
       + `<div class="sk-grid">${order.map((j) => `<button type="button" class="sk-ic${sealed.includes(j) ? ' sealed' : ''}" data-sk="${j}" aria-label="${SS.JUTSU[j].name}" aria-pressed="${sealed.includes(j)}">${ic('j_' + j)}</button>`).join('')}</div>`
-      + `<p class="muted t12">${note}</p></div></section>`;
+      + `<p class="muted t12">${note}</p>`);
   }
   function trBindSeal(id) {
     const box = $('.tr-seal'); if (!box) return;
@@ -2595,7 +2673,7 @@
   function trRenderSeal(id) {
     const box = $('.tr-seal'); if (!box) return;
     const tmp = document.createElement('div'); tmp.innerHTML = trSealHtml(id);
-    box.replaceWith(tmp.firstElementChild); trBindSeal(id);
+    box.replaceWith(tmp.firstElementChild); trBindSeal(id); trDspNotch();
   }
   // El apartado del Segundo movimiento inicial (10-12-2026, a petición, con el del otro juego), debajo del Movimiento
   // Inicial y como él: su tarjeta (hasta tener Mil Técnicas, «Necesita Mil Técnicas») y los iconos de las habilidades que
@@ -2606,14 +2684,14 @@
     const t = trSecond(); if (!t) return '';
     const ch = SS.CHARS[id], on = Save.trainLevel(id, t.id) > 0, mil = Save.trainLevel(id, t.need) > 0, ok = on && mil;
     const list = Save.secondTechs(id), cur = ok ? Save.secondTech(id) : null;
-    const order = list.slice().sort((a, b) => (b === cur) - (a === cur) || tkRank(a) - tkRank(b));
+    const order = list.slice().sort((a, b) => tkRank(a) - tkRank(b)); // (sin mover la elegida: ver trStartHtml)
     const note = !mil ? 'Primero necesitas Mil Técnicas, que le hace empezar con 2 habilidades: la segunda, al azar.'
       : !on ? 'Desbloquéalo para elegir cuál es la segunda habilidad de ' + ch.short + ' en vez de que salga al azar.'
         : cur ? 'Toca otra habilidad para cambiarla, o la elegida para que vuelva a salir al azar.' : 'Toca una habilidad para que ' + ch.short + ' empiece también con ella.';
-    return `<section class="tr-start tr-second${ok ? '' : ' locked'}">${upCard(id, t)}<div class="panel tr-pick">`
-      + (ok ? `<div class="sk-start"><span>Segunda:</span> <b class="yellow">${cur ? SS.JUTSU[cur].name : 'Al azar'}</b>${cur ? ' <button type="button" class="btn ghost small tr-rand">Al azar</button>' : ''}</div>` : '')
+    return trDsp(id, t, 'tr-second' + (ok ? '' : ' locked'),
+      (ok ? `<div class="sk-start"><span>Segunda:</span> <b class="yellow">${cur ? SS.JUTSU[cur].name : 'Al azar'}</b>${cur ? ' <button type="button" class="btn ghost small tr-rand">Al azar</button>' : ''}</div>` : '')
       + `<div class="sk-grid">${order.map((j) => `<button type="button" class="sk-ic${j === cur ? ' start' : ''}" data-sk="${j}" aria-label="${SS.JUTSU[j].name}">${ic('j_' + j)}</button>`).join('')}</div>`
-      + `<p class="muted t12">${note}</p></div></section>`;
+      + `<p class="muted t12">${note}</p>`);
   }
   function trBindSecond(id) {
     const box = $('.tr-second'); if (!box) return;
@@ -2632,27 +2710,31 @@
   function trRenderSecond(id) {
     const box = $('.tr-second'); if (!box) return;
     const tmp = document.createElement('div'); tmp.innerHTML = trSecondHtml(id);
-    box.replaceWith(tmp.firstElementChild); trBindSecond(id);
+    box.replaceWith(tmp.firstElementChild); trBindSecond(id); trDspNotch();
   }
   // El apartado del Objeto inicial (10-12-2026, a petición): su tarjeta y debajo los objetos que tienes (los de la
   // Tienda, con cuántos te quedan) para elegir con cuál empieza la partida; tocar el elegido, o «Ninguno», lo quita. Y el
   // botón para ir a comprarlos (la Tienda, con los objetos a la vista). Cada partida que empieza con él gasta uno
   // (Save.useStartObj). Se guarda en su ficha (d.chars[id].objeto)
   const trObj = () => SS.TRAINING.find((t) => t.obj);
+  // (los que ya se ven: al elegir otro, el que ya no te queda sigue en su sitio, apagado, hasta volver a la pantalla;
+  // si desapareciera, los de detrás se moverían. Lo vacía trRender)
+  const trObjSeen = new Set();
   function trObjHtml(id) {
     const t = trObj(); if (!t || !SS.objList) return '';
     const ch = SS.CHARS[id], on = Save.trainLevel(id, t.id) > 0, cur = on ? Save.startObj(id) : null;
-    const have = SS.objList().filter((o) => Save.objCount(o) > 0 || o === cur);
+    const have = SS.objList().filter((o) => Save.objCount(o) > 0 || o === cur || trObjSeen.has(o));
+    for (const o of have) trObjSeen.add(o);
     const n = cur ? Save.objCount(cur) : 0;
-    const note = !on ? 'Desbloquéalo para que ' + ch.short + ' empiece la partida con uno de tus objetos de la Tienda ya puesto.'
-      : !have.length ? 'Aún no tienes objetos: cómpralos en la Tienda con ShuriKoins.'
-        : cur && !n ? 'No te queda ninguno: cómpralo en la Tienda o elige otro.'
-          : 'Toca un objeto para empezar la partida con él. Cada partida gasta uno.';
-    return `<section class="tr-start tr-obj${on ? '' : ' locked'}">${upCard(id, t)}<div class="panel tr-pick">`
-      + (on ? `<div class="sk-start"><span>Empieza con:</span> <b class="yellow">${cur ? SS.SPECIALS[cur].name : 'Ninguno'}</b>${cur ? ` <span class="tr-obj-n${n ? '' : ' none'}">${n === 1 ? 'te queda 1' : 'te quedan ' + fmt(n)}</span> <button type="button" class="btn ghost small tr-none">Ninguno</button>` : ''}</div>` : '')
+    const note = !on ? 'Desbloquéalo para que ' + ch.short + ' empiece la partida con una de tus reliquias de la Tienda ya puesta.'
+      : !have.length ? 'Aún no tienes reliquias: cómpralas en la Tienda con ShuriKoins.'
+        : cur && !n ? 'No te queda ninguna: cómprala en la Tienda o elige otra.'
+          : 'Toca una reliquia para empezar la partida con ella. Cada partida gasta una.';
+    return trDsp(id, t, 'tr-obj' + (on ? '' : ' locked'),
+      (on ? `<div class="sk-start"><span>Empieza con:</span> <b class="yellow">${cur ? SS.SPECIALS[cur].name : 'Ninguna'}</b>${cur ? ` <span class="tr-obj-n${n ? '' : ' none'}">${n === 1 ? 'te queda 1' : 'te quedan ' + fmt(n)}</span> <button type="button" class="btn ghost small tr-none">Ninguna</button>` : ''}</div>` : '')
       + (have.length ? `<div class="sk-grid obj-grid">${have.map((o) => { const c = Save.objCount(o), X = SS.SPECIALS[o]; return `<button type="button" class="sk-ic obj-ic${o === cur ? ' start' : ''}${c ? '' : ' none'}" data-obj="${o}" style="--oc:${X.color}" aria-label="${X.name}" aria-pressed="${o === cur}">${ic('s_' + o)}<b class="obj-n">${fmt(c)}</b></button>`; }).join('')}</div>` : '')
       + `<p class="muted t12">${note}</p>`
-      + `<button type="button" class="btn small ghost tr-toshop">${ic('i_objeto')}<span>Comprar objetos en la Tienda</span></button></div></section>`;
+      + `<button type="button" class="btn small ghost tr-toshop">${ic('i_objeto')}<span>Comprar reliquias en la Tienda</span></button>`);
   }
   function trBindObj(id) {
     const box = $('.tr-obj'); if (!box) return;
@@ -2662,7 +2744,7 @@
     const set = (o) => {
       const ch = SS.CHARS[id];
       click(); Save.setStartObj(id, o);
-      toast(o ? ch.short + ' empezará con ' + SS.SPECIALS[o].name : ch.short + ' empezará sin objeto');
+      toast(o ? ch.short + ' empezará con ' + SS.SPECIALS[o].name : ch.short + ' empezará sin reliquia');
       trRenderObj(id);
     };
     // (al pasar por encima, lo que hace; en pantallas táctiles, el primer toque lo enseña y el segundo lo elige)
@@ -2672,21 +2754,24 @@
   function trRenderObj(id) {
     const box = $('.tr-obj'); if (!box) return;
     const tmp = document.createElement('div'); tmp.innerHTML = trObjHtml(id);
-    box.replaceWith(tmp.firstElementChild); trBindObj(id);
+    box.replaceWith(tmp.firstElementChild); trBindObj(id); trDspNotch();
   }
   // Segundo y Tercer objeto (10-12-2026, a petición): debajo del Objeto inicial, sus dos tarjetas (como las demás mejoras,
   // con la mochila). No se elige nada: solo se desbloquean, y son huecos para los objetos que le toquen durante la
   // partida (js/game.js → grantSpecial). El tercero necesita el segundo (`need`: hasta tenerlo, «Necesita …»). Desde el
-  // 12-12-2026, la dificultad pone el tope (js/data/dificultad.js → objetos), y lo dice la segunda nota
+  // 12-12-2026, la dificultad pone el tope (js/data/dificultad.js → objetos), y lo dice lo que hace cada uno
   function trObjXHtml(id) {
     const list = SS.TRAINING.filter((t) => t.extra); if (!list.length) return '';
-    return `<section class="tr-start tr-objx">${list.map((t) => upCard(id, t)).join('')}<p class="muted t12 tr-objx-note">No se elige ningún objeto: son huecos para los que te tocan durante la partida al derrotar a los jefes de las grietas.</p><p class="muted t12 tr-objx-note">La dificultad pone el límite: 1 objeto en Normal, hasta 2 en Difícil y hasta 3 en Pesadilla.</p></section>`;
+    // (desde el 16-12-2026, dos tarjetas más de la segunda parte, sin desplegable: «Segundo y tercer objeto no son
+    // desplegables. Solo hace que puedas llevar un segundo o tercer objeto más en partida»; las dos notas que iban
+    // debajo, fuera; los dos, en .tr-objx, que no se ve)
+    return `<div class="tr-objx">${list.map((t) => upCard(id, t, 'flat')).join('')}</div>`;
   }
   function trBindObjX(id) { const box = $('.tr-objx'); if (box) trBindUp(id, box, () => trRenderObjX(id)); }
   function trRenderObjX(id) {
     const box = $('.tr-objx'); if (!box) return;
     const tmp = document.createElement('div'); tmp.innerHTML = trObjXHtml(id);
-    box.replaceWith(tmp.firstElementChild); trBindObjX(id);
+    box.replaceWith(tmp.firstElementChild); trBindObjX(id); trDspNotch();
   }
   // ---- Selector de personaje (09-12-2026, a petición: como el de las mejoras de otro juego) ----
   // Arriba del todo, un desplegable con los personajes que tienes para elegir cuál mejorar: el elegido pasa a ser el
@@ -2786,17 +2871,27 @@
     const ch = SS.CHARS[id];
     skTipHide();
     if (trTab === 'tipos') { body.innerHTML = `<div class="panel tr-tipos">${tiposTableHtml(ch.tipos)}</div>`; return; }
+    trObjSeen.clear();
     // primero las pasivas y debajo el Movimiento Inicial (09-12-2026, a petición; el 08-12-2026 iba arriba)
     // (y, desde el 10-12-2026, debajo del Movimiento Inicial, el Segundo movimiento inicial, el Objeto inicial y, debajo
     // de él, el Segundo y el Tercer objeto)
-    body.innerHTML = `<p class="muted tr-intro">Sube su nivel base: ${ch.short} empezará cada partida con ellas ya a ese nivel, y al subir de nivel podrás seguir mejorándolas desde ahí.</p><div class="grid train">${SS.TRAINING.filter((t) => !SS.trainApart(t)).map((t) => upCard(id, t)).join('')}</div>`
-      + trStartHtml(id) + trSecondHtml(id) + trObjHtml(id) + trObjXHtml(id) + trSealHtml(id);
+    // (desde el 16-12-2026, esos seis apartados, del tamaño de las demás, son la segunda parte de las mejoras: debajo de
+    // las pasivas, que acaban en Mil Técnicas, y separada de ellas («añade un espaciado entre que termina la última
+    // burbuja de "Mil técnicas" y empieza la siguiente burbuja de Movimiento inicial»), en su cuadrícula (.tr-apart), en
+    // el orden que pidió Sergio: Movimiento Inicial, Segundo movimiento inicial, Fūinjutsu, Objeto inicial, Segundo
+    // objeto y Tercer objeto)
+    body.innerHTML = `<p class="muted tr-intro">Sube su nivel base: ${ch.short} empezará cada partida con ellas ya a ese nivel, y al subir de nivel podrás seguir mejorándolas desde ahí.</p>`
+      + `<div class="grid train tr-pas">${SS.TRAINING.filter((t) => !SS.trainApart(t)).map((t) => upCard(id, t)).join('')}</div>`
+      + `<div class="grid train tr-apart">${trStartHtml(id) + trSecondHtml(id) + trSealHtml(id) + trObjHtml(id) + trObjXHtml(id)}</div>`;
+    trBindDsp($('.tr-apart', body));
     trBindStart(id);
     trBindSecond(id);
     trBindObj(id);
     trBindObjX(id);
     trBindSeal(id);
-    trBindUp(id, $('.grid.train', body));
+    // (las pasivas, cada una por su lado: las de la segunda parte ya tienen lo suyo, que rehace su apartado entero)
+    for (const c of $$('.tr-pas > .tcard', body)) trBindUp(id, c);
+    trDspNotch();
   }
   // comprar un nivel: solo se rehace su tarjeta, no la pantalla entera (04-12-2026: rehacerla, con el menú, costaba de 40
   // a 60 ms en cada compra), y la barra superior y el menú, con las ShuriKoins que quedan. after: lo que hay que rehacer
@@ -2807,12 +2902,16 @@
       const t = SS.TRAINING.find((x) => x.id === b.dataset.t), l = Save.trainLevel(id, t.id);
       if (!Save.spend(SS.trainCost(t, l))) return toast('No tienes suficientes ShuriKoins.');
       st.training[t.id] = l + 1; Save.persist(); SS.Audio.sfx('levelup');
+      // (uno de los desplegables con algo que elegir: se abre, para elegirlo ya)
+      const dsp = (t.pick || t.pick2 || t.obj || t.seal) && trOpen !== t.id;
+      if (dsp) trOpen = t.id;
       trWhoSync(id); // (sus niveles, arriba, en el selector)
       if (after) after();
       else { const card = b.closest('.tcard'), tmp = document.createElement('div'); tmp.innerHTML = upCard(id, t); const nc = tmp.firstElementChild; card.replaceWith(nc); trBindUp(id, nc); }
       // (Mil Técnicas desbloquea el Segundo movimiento inicial, y el Objeto inicial, el Segundo objeto: sus apartados,
       // al día)
       if (SS.TRAINING.some((x) => x.need === t.id)) { trRenderSecond(id); trRenderObjX(id); }
+      if (dsp) { trDspApply(); trDspReveal(); } else trDspNotch();
       topbar(); if (docked()) renderMenu();
     }));
   }
@@ -2838,7 +2937,8 @@
   // sellos», desde la noche del 10-12-2026, el pergamino con lazo rojo del usuario (i_objsellos; antes, el de los objetos)
   // El de «Técnicas», desde el 11-12-2026, el pergamino con gema azul del usuario en un círculo azul (i_tecnicas; antes,
   // el pergamino del tipo Oscuro), también en la cabecera de sus Pergaminos de Técnicas (shopPergHtml)
-  const SHOP_TABS = [['cajas', 'Cajas'], ['objetos', 'Objetos y sellos'], ['tecnicas', 'Técnicas']];
+  // (desde el 16-12-2026, «Reliquias y sellos»: los objetos se llaman reliquias)
+  const SHOP_TABS = [['cajas', 'Cajas'], ['objetos', 'Reliquias y sellos'], ['tecnicas', 'Técnicas']];
   let shopTab = 'cajas';
   const shopTabIcon = (k) => (k === 'cajas' ? `<img class="mic" src="${SS.boxImg('naruto', 'legendaria', true)}" alt="" draggable="false">`
     : k === 'tecnicas' ? ic('i_tecnicas') : ic('i_objsellos'));
@@ -2906,19 +3006,18 @@
   // los filtros de su clase (Reliquias, Transformaciones, Compañeros). Cada uno, una tarjeta pequeña con su icono, su
   // nombre, su clase, cuántos tienes y su precio (el botón, apagado si no te llega); al tocarla, su ventana con lo que hace
   // y los botones de comprar 1 o 5 y de llevarlo. Se acumulan, y con el Objeto inicial del Entrenamiento el personaje
-  // empieza la partida con el que elijas puesto: cada partida gasta uno
-  const shopObjF = { kind: 'all' }; // (el filtro, que se recuerda mientras el juego está abierto)
+  // empieza la partida con el que elijas puesto: cada partida gasta uno. Desde el 16-12-2026, «Reliquias»: todas de la
+  // misma clase, así que sin filtros (eran Reliquias, Transformaciones y Compañeros)
   function shopObjTile(o) {
     const X = SS.SPECIALS[o], n = Save.objCount(o), price = SS.objPrice(o), eq = Save.startObj(D().selected) === o;
     return `<div class="ob${n ? ' own' : ''}${eq ? ' eq' : ''}" data-oinfo="${o}" tabindex="0" style="--oc:${X.color}">`
       + `<div class="ob-art">${ic('s_' + o)}${n ? `<b class="ob-n">x${fmt(n)}</b>` : ''}</div>`
-      + `<div class="ob-t"><b class="ob-name">${X.name}</b><small class="ob-k">${SS.objKindTxt(o)}</small>${eq ? '<span class="ob-eq">Equipado</span>' : ''}</div>`
+      + `<div class="ob-t"><b class="ob-name">${X.name}</b><small class="ob-k">${SS.objKindTxt(o)}</small>${eq ? '<span class="ob-eq">Equipada</span>' : ''}</div>`
       + `<button class="btn ob-buy${D().ryo < price ? ' off' : ''}" data-obuy="${o}">${ic('ryo')}<b>${fmt(price)}</b></button></div>`;
   }
   function shopObjHtml() {
-    const list = SS.objList().filter((o) => shopObjF.kind === 'all' || SS.objKind(o) === shopObjF.kind);
-    return `<section class="panel shop-obj" id="shop-obj"><div class="sk-h">${ic('i_objeto')}<h3>Objetos</h3><span class="muted">Empieza la partida con el objeto que quieras ya puesto, como si se lo hubieras ganado a un jefe de grieta. Se acumulan y cada partida con uno gasta uno. Elige cuál llevas en el Entrenamiento → Objeto inicial.</span><span class="sw-have">${ic('i_objeto')}<span>Tienes</span><b>${fmt(Save.objCount())}</b></span></div>`
-      + `<div class="cx-chips ob-kinds">${[{ id: 'all', name: 'Todos' }].concat(SS.OBJ_KINDS).map((K) => `<button class="chip ${shopObjF.kind === K.id ? 'on' : ''}" data-okind="${K.id}">${K.name}</button>`).join('')}</div>`
+    const list = SS.objList();
+    return `<section class="panel shop-obj" id="shop-obj"><div class="sk-h">${ic('i_objeto')}<h3>Reliquias</h3><span class="muted">Empieza la partida con la reliquia que quieras ya puesta, como si se la hubieras ganado a un jefe de grieta. Se acumulan y cada partida con una gasta una. Elige cuál llevas en el Entrenamiento → Reliquia inicial.</span><span class="sw-have">${ic('i_objeto')}<span>Tienes</span><b>${fmt(Save.objCount())}</b></span></div>`
       + `<div class="ob-list">${list.map(shopObjTile).join('')}</div></section>`;
   }
   // compra n del objeto o: los que tienes, la tarjeta y los botones (apagados si ya no te llega) se ponen al día sin
@@ -2951,11 +3050,6 @@
   }
   function shopBindObj() {
     const box = $('.shop .shop-obj'); if (!box) return;
-    for (const b of $$('[data-okind]', box)) b.onclick = () => {
-      if (shopObjF.kind === b.dataset.okind) return;
-      click(); shopObjF.kind = b.dataset.okind;
-      const tmp = document.createElement('div'); tmp.innerHTML = shopObjHtml(); box.replaceWith(tmp.firstElementChild); shopBindObj();
-    };
     shopBindObjTiles(box);
   }
   // Ventana de un objeto: su icono, su nombre, su clase y lo que hace; cuántos tienes; comprar 1 o 5 (con su precio) y
@@ -2966,7 +3060,7 @@
     const m = dialog(`<div class="panel mbox ob-info" data-o="${o}" style="--oc:${X.color}">
       <div class="oi-h"><div class="oi-art">${ic('s_' + o)}</div><div class="oi-t"><small>${SS.objKindTxt(o)}</small><h2>${X.name}</h2><span>Tienes <b>${fmt(n)}</b></span></div></div>
       <p class="oi-d">${X.desc}</p>
-      <p class="muted t12 oi-note">${!ch ? '' : eq ? ch.short + ' ya empieza la partida con él. Cada partida gasta uno.' : has ? 'Ponlo y ' + ch.short + ' empezará la partida con él. Cada partida gasta uno.' : 'Para empezar la partida con él, desbloquea el Objeto inicial en el Entrenamiento de ' + ch.short + '.'}</p>
+      <p class="muted t12 oi-note">${!ch ? '' : eq ? ch.short + ' ya empieza la partida con ella. Cada partida gasta una.' : has ? 'Ponla y ' + ch.short + ' empezará la partida con ella. Cada partida gasta una.' : 'Para empezar la partida con ella, desbloquea la Reliquia inicial en el Entrenamiento de ' + ch.short + '.'}</p>
       <div class="row oi-btns"><button class="btn ghost" id="oi-close">Cerrar</button>`
       + [1, 5].map((k) => `<button class="btn ob-buy${D().ryo < price * k ? ' off' : ''}" data-obuy-n="${k}">${k > 1 ? '<span>x' + k + '</span>' : ''}${ic('ryo')}<b>${fmt(price * k)}</b></button>`).join('')
       + (ch && has && !eq ? `<button class="btn green" id="oi-eq">Llevar con ${ch.short}</button>` : '')
@@ -4040,7 +4134,7 @@
     // gasta ya, al empezar (también al «Jugar otra vez»)
     // (en el Desafío semanal, no: el personaje va prestado y sin mejoras)
     const want = reto ? null : Save.startObj(cid), special = reto ? null : Save.useStartObj(cid);
-    if (want && !special) toast('No te queda ningún objeto «' + SS.SPECIALS[want].name + '»: empiezas sin él. Cómpralo en la Tienda.', 3500);
+    if (want && !special) toast('No te queda ninguna reliquia «' + SS.SPECIALS[want].name + '»: empiezas sin ella. Cómprala en la Tienda.', 3500);
     // (dif: la dificultad elegida en la barra superior, 10-12-2026; el Desafío semanal, siempre en Normal)
     game = new SS.Game({ canvas: $('#game'), save: d, charId: cid, loadout, special, reto: reto || null, dif: reto ? 'normal' : Save.dif(), ui: UI, onEnd: (res) => showResults(res, loadout) });
     // joystick táctil (tamaño y sitio de Ajustes → Controles) y, en el botón del dash, su tecla; apuntando con el ratón
@@ -4527,8 +4621,8 @@
   UI.specialGain = (G, id, cur, cb) => {
     G.paused = true;
     cur = Array.isArray(cur) ? cur : cur ? [cur] : [];
-    // (con su clase, si la tiene: «Reliquia», la Arena Protectora de Gaara; 10-12-2026)
-    const card = (k, tag, i) => { const X = SS.SPECIALS[k]; return `<div class="panel lvc spc" style="border-color:${X.color}"${i !== undefined ? ` data-i="${i}"` : ''}><div class="h">${ic('s_' + k)}<div><div class="n" style="color:${X.color}">${X.name}</div><div class="k">${tag}${X.kind ? ' · ' + X.kind : ''}</div></div></div><p>${X.desc}</p>${i !== undefined ? `<button class="btn small sp-out" data-i="${i}">Cambiarla</button>` : ''}</div>`; };
+    // (con su clase: «Reliquia», la Arena Protectora de Gaara; 10-12-2026; desde el 16-12-2026, todas «Reliquia»)
+    const card = (k, tag, i) => { const X = SS.SPECIALS[k]; return `<div class="panel lvc spc" style="border-color:${X.color}"${i !== undefined ? ` data-i="${i}"` : ''}><div class="h">${ic('s_' + k)}<div><div class="n" style="color:${X.color}">${X.name}</div><div class="k">${tag} · ${SS.objKindTxt(k)}</div></div></div><p>${X.desc}</p>${i !== undefined ? `<button class="btn small sp-out" data-i="${i}">Cambiarla</button>` : ''}</div>`; };
     const S = SS.SPECIALS[id], C = cur.length === 1 && SS.SPECIALS[cur[0]], slots = (G.P && G.P.slots) || 1, have = G.spIds ? G.spIds().length : 1;
     const m = modal(cur.length > 1
       ? `<div class="panel mbox sp-multi"><h2 style="color:${S.color}">Nueva habilidad especial</h2><div class="muted">Puedes llevar ${cur.length}. ¿Te quedas con las tuyas o cambias una por la nueva?</div><div class="sp-all"><div class="lvcards sp-new">${card(id, 'Nueva')}</div><div class="sp-mine-w"><div class="sp-mine-t">Las tuyas</div><div class="lvcards sp-mine">${cur.map((k, i) => card(k, 'La tuya', i)).join('')}</div></div></div><div class="row" style="justify-content:center"><button class="btn big" id="sp-keep">Quedarme con las mías</button></div></div>`
