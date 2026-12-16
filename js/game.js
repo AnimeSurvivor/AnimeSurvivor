@@ -720,8 +720,18 @@
     // al principio; debes tener que estar todo el rato en movimiento, porque si no es muy aburrido que te quedes quieto y
     // los enemigos se vayan muriendo»). En total: 0,85 al empezar (antes, 0,25: uno cada 4 s, y casi nunca había más de
     // uno en pantalla), 1,1 al minuto 2, 1,6 al 5 y, desde el minuto 8, lo mismo que antes. Quieto, te rodean
-    rateIni: [0.6, 8],
+    // (Esa misma tarde, Sergio: «quiero que salgan más enemigos al principio de la partida, nada más empezar»: de 0,6 a
+    // 0,9, 1,15 por segundo al empezar, 1,3 al minuto 2, 1,7 al 5; y caben capIni[0] más a la vez, que también se van
+    // quitando hasta el minuto capIni[1]; y la emboscada del principio, ini. Con 1,15 en vez de 0,9 y 8 más en vez de 6,
+    // en partidas simuladas el personaje recién conseguido duraba un minuto menos)
+    rateIni: [0.9, 8],
     cap: [14, 6, 160],        // como mucho a la vez: cap[0] + cap[1] × minuto, hasta cap[2] (74 al minuto 10; hasta el 15-12-2026, 20 + 6 × minuto)
+    capIni: [6, 8],           // y al principio, capIni[0] más, que se van quitando hasta el minuto capIni[1] (20 al empezar, 30 al minuto 2)
+    // La emboscada del principio (16-12-2026, ver rateIni): nada más empezar, en cuanto hay enemigos preparados (desde
+    // el segundo t), n enemigos rodeando al personaje justo fuera de la pantalla (de out[0] a out[1] px más allá de su
+    // borde, repartidos por todos los lados), que entran enseguida a por él (emboscada). Antes, el primero salía hacia el
+    // segundo 4 y no se veía ninguno hasta el 8
+    ini: { t: 0.4, n: 10, out: [8, 40] },
     xpCurve: 0.1,             // experiencia que sueltan: × (1 + xpCurve × minuto) (×2 al minuto 10, ×3,5 al 25)
     // vida: × (1 + hpCurve[0] × minuto + hpCurve[1] × minuto²) (×2,2 al minuto 5, ×3,9 al 10, ×8,6 al 20, ×11,6 al 25,
     // ×15,1 al 30) · daño: × (1 + dmgCurve[0] × minuto + dmgCurve[1] × minuto²) (×1,9 al minuto 5, ×3,1 al 10, ×6,2 al
@@ -916,6 +926,7 @@
       // (riftT: lo que falta para la siguiente grieta; la cuenta empieza a los 2 s de respiro del principio, ver updateTime)
       this.spawnAcc = 0; this.mark = 0; this.riftT = riftGap() - 2;
       this.waveMark = 0; this.mapBossMark = 0; // hordas (WAVES) y jefes del mapa (MAP_BOSS) ya salidos
+      this.iniHecho = false; // (la emboscada del principio, FOE.ini, ya salió)
       this.mapBossN = 0; // (los jefes del mapa que han salido: cada uno, más fuerte, MAP_BOSS.vida y .dano)
       this.horda = null; this.hordaSig = null; // la horda que está llegando y la siguiente, ya elegida (WAVES, hordaPlan)
       this.hordaTipos = []; // (los tipos de la última, para que la siguiente sea de otros)
@@ -1849,7 +1860,12 @@
     updateTime(dt) {
       if (this.inRift) { this.updateRiftArena(dt); return; }
       const t = this.time;
-      if (t < 2) return; // un respiro al empezar
+      // nada más empezar, la emboscada (FOE.ini) y ya salen enemigos (16-12-2026; hasta entonces, nada hasta el segundo 2)
+      if (!this.prueba && t < FINAL_T) {
+        if (!this.iniHecho && t >= FOE.ini.t) this.emboscada();
+        if (t < 2) this.spawnTick(dt);
+      }
+      if (t < 2) return; // un respiro al empezar (las grietas y lo demás)
       // (la partida de prueba del jefe final, sin enemigos normales; y desde el 09-12-2026, a petición, en la batalla final
       // tampoco: desde el minuto 30 solo está Shenron)
       // (con la búsqueda de las bolas de dragón, del 13-12-2026 a mediodía a esa tarde, los enemigos volvían tras la
@@ -1899,6 +1915,21 @@
       SS.Audio && SS.Audio.sfx(got ? 'epic' : 'round');
       if (got && this.cfg.ui.keyFlash) for (const k in SS.DESAFIO.premio) this.cfg.ui.keyFlash(k, SS.DESAFIO.premio[k]);
       this.addFx({ type: 'ring', x: this.P.x, y: this.P.y - 14, r0: 6, r1: 60, c: '#ffc531', life: 0.7 });
+    }
+    // La emboscada del principio (FOE.ini): n enemigos de los preparados (si aún no hay, en cuanto los haya), repartidos
+    // alrededor del personaje justo fuera de la pantalla (a la distancia de su borde en cada dirección, y un poco más), que
+    // entran enseguida. Donde hay un obstáculo, por fuera de la pantalla como los demás (spawnPoint)
+    emboscada() {
+      const ids = this.foeTypes(); if (!ids.length || (ids.length < 3 && this.time < 2)) return; // (mejor de varios personajes: hasta el segundo 2, espera a 3)
+      this.iniHecho = true;
+      const P = this.P, I = FOE.ini, N = Math.round(I.n * (this.regla.spawn || 1)), a0 = Math.random() * TAU;
+      for (let i = 0; i < N; i++) {
+        const a = a0 + ((i + rand(-0.3, 0.3)) / N) * TAU, c = Math.cos(a), s = Math.sin(a);
+        const D = Math.min(this.vw / 2 / Math.max(0.01, Math.abs(c)), this.vh / 2 / Math.max(0.01, Math.abs(s))) + rand(I.out[0], I.out[1]);
+        let x = P.x + c * D, y = P.y + s * D;
+        if (this.world.blocked(x, y, 7)) [x, y] = this.spawnPoint();
+        this.spawnFoe(ids[Math.floor(Math.random() * ids.length)], x, y);
+      }
     }
     // ================= HORDAS (WAVES; 16-12-2026) =================
     // Elige la horda k (la del minuto 2k) WAVES.prep s antes de que llegue: sus tipos (uno, o dos con probabilidad
@@ -2145,7 +2176,7 @@
       // (la regla Horda del Desafío semanal: más enemigos, y caben más a la vez)
       const horda = this.regla.spawn || 1;
       this.spawnAcc += this.foeRate(min) * (this.boss ? 0.4 : 1) * hor * horda * dt;
-      const cap = Math.min(FOE.cap[2], FOE.cap[0] + FOE.cap[1] * min) * horda;
+      const CI = FOE.capIni || [0, 1], cap = Math.min(FOE.cap[2], FOE.cap[0] + FOE.cap[1] * min + CI[0] * Math.max(0, 1 - min / CI[1])) * horda;
       let alive = 0; for (const e of this.enemies) if (!e.dead) alive++;
       let guard = 0;
       while (this.spawnAcc >= 1 && guard++ < 6) {

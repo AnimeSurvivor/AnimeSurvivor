@@ -1015,12 +1015,19 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
   - **Salen continuamente y cada vez más:** `FOE.rate` = 0,25 + 0,2 × minuto + 0,004 × minuto² enemigos por segundo
     (1,35 al minuto 5, 2,65 al 10, 5,85 al 20, 7,75 al 25; hasta el 15-12-2026, 0,35 + 0,3 × minuto:
     0,35, 1,85, 3,35, 6,35 y 7,85; ver **Equilibrio del 15-12-2026**; ×0,4 mientras hay un jefe y ×0,5 mientras llega una horda; hasta el 16-12-2026, ×2,5 justo después de una oleada grande; hasta el 30-11-2026, ×0,75 en el modo fácil, que se quitó),
-    y **al principio, muchos más** (16-12-2026, a petición de Sergio, con el vídeo de otro juego de referencia: «salen
+    por fuera de la pantalla y a partir del segundo 2 (desde el 16-12-2026, también antes: ver la emboscada, abajo). Y
+    **al principio, muchos más** (16-12-2026, a petición de Sergio, con el vídeo de otro juego de referencia: «salen
     muy pocos enemigos al principio; debes tener que estar todo el rato en movimiento»): `FOE.rateIni` [0,6, 8], 0,6 por
     segundo más al empezar, que se van quitando hasta el minuto 8 (`foeRate`): 0,85 al empezar (antes, 0,25: casi nunca
     había más de uno en pantalla y, quieto, los enemigos se morían solos), 1,1 al minuto 2, 1,6 al 5 y desde el 8, lo de
     siempre. En el bot de pruebas, quieto se muere en 30 s a 2,5 min según el personaje; moviéndose, aguanta.
-    por fuera de la pantalla y a partir del segundo 2. Desde el minuto 3 llegan en grupos del mismo personaje (de 1 a 3;
+    Esa misma tarde, más aún «nada más empezar» (Sergio): `FOE.rateIni` [0,9, 8] (1,15 por segundo al empezar, 1,3 al
+    minuto 2, 1,7 al 5), caben 6 más a la vez al principio (`FOE.capIni` [6, 8]: 20 al empezar, 30 al minuto 2, lo de
+    siempre desde el 8) y **la emboscada** (`FOE.ini`, `emboscada`): en cuanto hay 3 personajes enemigos preparados
+    (hacia el segundo 1), 10 enemigos rodeando al personaje justo fuera de la pantalla, que entran enseguida. Antes, el
+    primero salía hacia el segundo 3 y casi nunca había más de uno en pantalla en los 15 primeros; ahora hay 7-9 desde el segundo 2 y
+    unos 13 al 15. En partidas simuladas, el personaje recién conseguido dura lo mismo que antes (mediana, 7 min).
+    Desde el minuto 3 llegan en grupos del mismo personaje (de 1 a 3;
     hasta 5 desde el minuto 8). Como mucho, `FOE.cap` = 14 + 6 × minuto vivos a la vez (hasta 160; hasta el 15-12-2026,
     20 + 6 × minuto).
   - **Su vida crece con el minuto** (desde el 21-11-2026; ver **Equilibrio de la partida**): la base de su rareza
@@ -1559,6 +1566,15 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
         `SS.JEFES_GRIETA.especiales`) matan de un golpe si te pillan fuera de una cobertura (`hurtPlayer` mortal: sin
         armadura ni tipos; en la grieta, eso te expulsa, como siempre que caes). Los paran, como cualquier golpe, la
         invulnerabilidad de después de otro y las habilidades que bloquean. El aviso dice «¡Escóndete o caerás!».
+      - **Y después, el estallido final** (16-12-2026, Sergio: «los bosses, aparte de lanzar sus ataques cuando se vayan
+        al centro del mapa, lanzarán una especie de explosión y si no estás detrás de algún bloque de los que salen,
+        mueres también»): en cada cambio de fase, cuando acaba su especial, el jefe junta energía otra vez 1,3 s (una
+        esfera sobre él que late cada vez más deprisa; aviso «¡Va a estallar! ¡Detrás de un bloque o caerás!») y estalla
+        (`gjEstallido`, `SS.JEFES_GRIETA.estallido`): un destello de toda la zona en peligro y una onda gruesa y rápida
+        (620 px/s) que barre la arena. Solo pasa por donde ve el jefe, como los especiales: detrás de un pilar de
+        refugio, un árbol, una roca o un muro no pasa nada; al descubierto, mata (te expulsa de la grieta). La zona en
+        peligro, las sombras y el escudo sobre tu cabeza cuando estás a cubierto siguen a la vista hasta que estalla. El
+        cambio de fase dura así unos 2 s más.
     - **Shenlong**, el jefe final (16-12-2026, Sergio: «rediseña también los de Shenron, pero estos deben de ser
       EXCLUSIVOS suyos; que el ataque en el que usa las bolas de dragón las siga usando, pero con una mejor animación, y
       cámbiale el nombre por Shenlong»). Se llama **Shenlong** en todo lo que se ve (su id sigue siendo `shenron`). Sus
@@ -5652,7 +5668,8 @@ suena (`xp`, `coin`, `ramen`; y `ticket`, hasta que se quitaron los tickets el 0
     todos los que atraviesa, sin detenerse ni desviarse. No va pegada al personaje, no gira ni crece, no deja rastro y
     los edificios no la paran: al recorrer su distancia, desaparece. Golpea una franja de 120 px de anchura (`w`, de un
     extremo al otro; crece con el área de las pasivas) y 26 px de grosor (`thk`, de delante atrás; crece con la anchura).
-    14 de daño (`dmg`; desde el 15-12-2026, ver **Equilibrio del juego entero**; antes, 20) cada 2,6 s (`cd`).
+    14 de daño (`dmg`; desde el 15-12-2026, ver **Equilibrio del juego entero**; antes, 20) cada 4,6 s (`cd`; desde el 16-12-2026, a petición de Sergio: «tendrá más cooldown, añádele 2 segundos»;
+    antes, 2,6).
   - **Varias seguidas**: con más barridos (`n`), salen uno tras otro cada 0,25 s (`gap`), cada uno con su sonido y el
     gesto del personaje, y cada uno busca de nuevo al enemigo más cercano antes de salir (sin nadie, va hacia donde fue
     el anterior). Si el clon que las lanzaba se va, las que faltaban ya no salen.

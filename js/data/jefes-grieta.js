@@ -147,6 +147,13 @@
       //    marcas de la primera oleada salen ya durante la carga
       meteoritos: { oleadas: 3, n: 13, apuntados: 2, cada: 0.8, aviso: 1.1, cae: 0.45, r: 26, dmg: 1.2, mata: true },
     },
+    // Estallido final (16-12-2026, Sergio: «los bosses, aparte de lanzar sus ataques cuando se vayan al centro del mapa,
+    // lanzarán una especie de explosión y si no estás detrás de algún bloque de los que salen, mueres también»): en cada
+    // transición, cuando acaba su ataque especial, el jefe junta energía otra vez (aviso s, con el aviso en pantalla) y
+    // estalla: una sola onda, rápida (vel px/s) y gruesa (grosor px), que barre toda la arena. Como los especiales, solo
+    // pasa por lo que ve el jefe: a cubierto (detrás de un pilar, un árbol, una roca...), nada; al descubierto, con mata,
+    // caes (expulsado de la grieta). La zona en peligro y las sombras siguen dibujadas desde el especial. null: sin él
+    estallido: { aviso: 1.3, vel: 620, grosor: 46, dmg: 2.5, mata: true },
 
     // ---------- Refugios ----------
     // Tapan los ataques especiales los elementos grandes del mapa que no se rompen (árboles, pinos, rocas grandes,
