@@ -1015,7 +1015,8 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
   - **Salen continuamente y cada vez más:** `FOE.rate` = 0,25 + 0,2 × minuto + 0,004 × minuto² enemigos por segundo
     (1,35 al minuto 5, 2,65 al 10, 5,85 al 20, 7,75 al 25; hasta el 15-12-2026, 0,35 + 0,3 × minuto:
     0,35, 1,85, 3,35, 6,35 y 7,85; ver **Equilibrio del 15-12-2026**; ×0,4 mientras hay un jefe y ×0,5 mientras llega una horda; hasta el 16-12-2026, ×2,5 justo después de una oleada grande; hasta el 30-11-2026, ×0,75 en el modo fácil, que se quitó),
-    y **al principio, muchos más** (16-12-2026, a petición de Sergio, con el vídeo de otro juego de referencia: «salen
+    por fuera de la pantalla y a partir del segundo 2 (desde el 16-12-2026, también antes: ver la emboscada, abajo). Y
+    **al principio, muchos más** (16-12-2026, a petición de Sergio, con el vídeo de otro juego de referencia: «salen
     muy pocos enemigos al principio; debes tener que estar todo el rato en movimiento»): `FOE.rateIni` [0,6, 8], 0,6 por
     segundo más al empezar, que se van quitando hasta el minuto 8 (`foeRate`): 0,85 al empezar (antes, 0,25: casi nunca
     había más de uno en pantalla y, quieto, los enemigos se morían solos), 1,1 al minuto 2, 1,6 al 5 y desde el 8, lo de
@@ -1024,9 +1025,9 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     minuto 2, 1,7 al 5), caben 6 más a la vez al principio (`FOE.capIni` [6, 8]: 20 al empezar, 30 al minuto 2, lo de
     siempre desde el 8) y **la emboscada** (`FOE.ini`, `emboscada`): en cuanto hay 3 personajes enemigos preparados
     (hacia el segundo 1), 10 enemigos rodeando al personaje justo fuera de la pantalla, que entran enseguida. Antes, el
-    primero salía hacia el segundo 4 y no se veía ninguno hasta el 8; ahora hay 8-10 en pantalla desde el segundo 2 y
-    unos 14 al 15. En partidas simuladas, el personaje recién conseguido dura lo mismo que antes (mediana, 7 min).
-    por fuera de la pantalla y a partir del segundo 2. Desde el minuto 3 llegan en grupos del mismo personaje (de 1 a 3;
+    primero salía hacia el segundo 3 y casi nunca había más de uno en pantalla en los 15 primeros; ahora hay 7-9 desde el segundo 2 y
+    unos 13 al 15. En partidas simuladas, el personaje recién conseguido dura lo mismo que antes (mediana, 7 min).
+    Desde el minuto 3 llegan en grupos del mismo personaje (de 1 a 3;
     hasta 5 desde el minuto 8). Como mucho, `FOE.cap` = 14 + 6 × minuto vivos a la vez (hasta 160; hasta el 15-12-2026,
     20 + 6 × minuto).
   - **Su vida crece con el minuto** (desde el 21-11-2026; ver **Equilibrio de la partida**): la base de su rareza
