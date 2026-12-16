@@ -1447,7 +1447,8 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
 }
 
 /* ===== SEGUNDO Y TERCER OBJETO (10-12-2026) =====
-   En el Entrenamiento, sus dos tarjetas debajo del Objeto inicial (.tr-objx) y una nota centrada. En la ventana de la
+   En el Entrenamiento, sus dos tarjetas debajo del Objeto inicial (.tr-objx; desde el 16-12-2026, desplegables, con las
+   notas centradas dentro). En la ventana de la
    habilidad especial de un jefe de grieta, con varias (.sp-multi): la nueva arriba, «Las tuyas» debajo y, en cada una de
    las tuyas, «Cambiarla» (toda la tarjeta se puede tocar) */
 .tr-objx-note { margin: 0; text-align: center; }

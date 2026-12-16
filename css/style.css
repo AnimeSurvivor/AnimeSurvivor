@@ -623,6 +623,30 @@ select { font-size: 12px; font-family: var(--galmuri11); background: var(--well)
 .tr-start:not(.locked) .sk-ic { cursor: pointer; }
 .tr-start.locked .sk-ic img { filter: grayscale(.85) brightness(.6); }
 .tr-start.locked .sk-ic.start img { filter: none; }
+/* Los seis apartados, desplegables (16-12-2026, a petición; js/ui.js → trDsp): Movimiento Inicial, Segundo movimiento
+   inicial, Objeto inicial, Segundo y Tercer objeto y Fūinjutsu, cada uno una tarjeta del mismo tamaño que las pasivas (en
+   su propia cuadrícula, con sus columnas, .train) con una flecha bajo el precio. Tocarla abre debajo, a todo el ancho, lo que
+   tiene (.tr-drop): el apartado no hace caja (display: contents) y la cuadrícula, «dense», sube las tarjetas de detrás
+   para que su fila siga llena. La flechita de arriba apunta al centro de su tarjeta (--nx, la pone js/ui.js) */
+.tr-apart { margin-top: 16px; grid-auto-flow: row dense; }
+.tr-apart .tr-start, .tr-objx { display: contents; }
+.tr-dsp-card { cursor: pointer; transition: background-color .15s, box-shadow .15s; }
+.tr-dsp-card .tc-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+/* (la flecha, debajo del precio: el margen negativo deja el precio en el centro, como en las demás) */
+.tcard > .tr-dsp-act { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: -18px; }
+.tcard > .tr-dsp-act.solo { margin-bottom: 0; }
+.tr-need-l { display: flex; align-items: center; gap: 5px; font-weight: 800; color: var(--tan, #d8c8b0); }
+.tr-need-l img { width: 16px; height: 16px; flex: none; }
+.tr-dsp-desc { margin: 0; font-size: 14px; font-weight: 750; color: var(--cream, #f4ead8); text-wrap: pretty; }
+.tr-dsp-btn { display: grid; place-items: center; width: 34px; height: 16px; padding: 0; border: 0; background: none; color: var(--tan, #d8c8b0); cursor: pointer; }
+.tr-dsp-chev { width: 18px; height: 18px; transform: rotate(90deg); transition: transform .3s var(--ease, ease); }
+.tr-dsp.open .tr-dsp-chev { transform: rotate(-90deg); }
+.tr-drop { grid-column: 1 / -1; position: relative; }
+.tr-drop[hidden] { display: none; }
+.tr-drop > .tr-pick { margin: 0; }
+.tr-drop::before { content: ''; position: absolute; z-index: 1; left: calc(var(--nx, 50%) - 10.5px); top: -12px; width: 21px; height: 12px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4' viewBox='0 0 7 4' shape-rendering='crispEdges'%3E%3Cpath fill='rgba(6,4,20,0.55)' d='M3 0h1v1h-1zM2 1h1v1h-1zM4 1h1v1h-1zM1 2h1v1h-1zM5 2h1v1h-1zM0 3h1v1h-1zM6 3h1v1h-1z'/%3E%3Cpath fill='rgba(255,255,255,0.9)' d='M3 1h1v1h-1zM2 2h3v1h-3zM1 3h5v1h-5z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  image-rendering: pixelated; }
 /* Habilidades: arriba, sus tipos, cuántas tiene y qué significa (.hb-top); debajo, las técnicas de su tipo (.hb-list,
    tarjetas pequeñas agrupadas por tipo) y la ficha de la que se ve (.hb-detail): a la derecha si el panel es ancho, y
    entonces se queda a la vista al deslizar, bajo la cabecera (--hb-st); si es estrecho, encima de las tarjetas */
