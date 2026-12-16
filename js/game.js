@@ -838,6 +838,14 @@
   // 3 abajo-derecha, 4 abajo, 5 abajo-izquierda, 6 izquierda, 7 arriba-izquierda
   const look8 = (dx, dy) => (Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) + 8) % 8;
   const byY = (a, b) => a.y - b.y; // (orden por profundidad del dibujo)
+  // Los objetos de la lista por profundidad (los que tapan a los personajes que están detrás, también cuando el personaje
+  // se vuelve a dibujar encima de sus técnicas: ver encima): los elementos del mapa (0), los cofres (5), lo de la búsqueda
+  // de las bolas de dragón (10: sus cofres, el artilugio, las columnas y braseros del altar y la brecha del guardián), el
+  // portal de las grietas (11) y los pilares de refugio de los jefes de las grietas (un efecto, 9). ENCIMA: la zona de
+  // alrededor del personaje (px del juego a cada lado, por encima de sus pies y por debajo) que se vuelve a dibujar
+  // (16-12-2026)
+  const esObjeto = (it) => it.k === 0 || it.k === 5 || it.k === 10 || it.k === 11 || (it.k === 9 && it.o.type === 'gjPilar');
+  const ENCIMA = { ancho: 72, arriba: 140, abajo: 28 };
 
   // -------- utilidades de sprites (objetos del mapa) --------
   // silueta de un color (destello al recibir un golpe, contorno del cofre raro), guardada en el propio lienzo
@@ -4352,6 +4360,63 @@
     // del Tsukuyomi, y los reflejos del agua se quitaron el 02-12-2026: ningún terreno los usaba)
 
     // ================= RENDER =================
+    // Lo que el personaje vuelve a dibujar encima de sus técnicas (dibuja(c): sobre el lienzo c), sin la parte que le tapan
+    // los objetos que tiene delante (16-12-2026, Sergio: «los personajes no deben de verse a través de los objetos, por
+    // ejemplo si hay una grieta y el personaje está detrás se verá la grieta, no el personaje, o lo mismo pasa con los
+    // árboles; hazlo con todos los objetos»). Por orden de altura ya se tapaba, pero con sus técnicas cerca (casi siempre)
+    // se volvía a dibujar entero encima de todo y se le veía a través de los árboles. Si ninguno le tapa, como antes; si
+    // no, se dibuja aparte (en la zona de alrededor del personaje, ENCIMA px del juego), se le quita lo que tapan esos
+    // objetos (dibujados en otro lienzo, como máscara) y se pone encima. list: la lista por profundidad del fotograma;
+    // (tx, ty): el desplazamiento en píxeles del lienzo del dibujo del mundo (el temblor y la parte de la cámara que no es
+    // entera)
+    encima(ctx, list, cx, cy, tx, ty, dibuja) {
+      const P = this.P, E = ENCIMA, x0 = P.x - E.ancho, x1 = P.x + E.ancho, y0 = P.y - E.arriba, y1 = P.y + E.abajo;
+      const tapan = this._tapan || (this._tapan = []); tapan.length = 0;
+      for (const it of list) {
+        if (it.y <= P.y || !esObjeto(it)) continue;
+        const b = this.cajaObjeto(it);
+        if (b && b[0] < x1 && b[2] > x0 && b[1] < y1 && b[3] > y0) tapan.push(it);
+      }
+      if (!tapan.length) { dibuja(ctx); return; }
+      const rs = this.rs, X = Math.floor((x0 - cx) * rs + tx), Y = Math.floor((y0 - cy) * rs + ty);
+      const w = Math.ceil((x1 - x0) * rs) + 2, h = Math.ceil((y1 - y0) * rs) + 2;
+      const capa = (k) => {
+        const c = this['_enc' + k] || (this['_enc' + k] = document.createElement('canvas'));
+        if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+        const g = c.getContext('2d');
+        g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h);
+        g.setTransform(rs, 0, 0, rs, tx - X, ty - Y); g.imageSmoothingEnabled = ctx.imageSmoothingEnabled;
+        return g;
+      };
+      const yo = capa('P'), mask = capa('M');
+      dibuja(yo);
+      for (const it of tapan) this.dibujaObjeto(mask, it, cx, cy);
+      yo.setTransform(1, 0, 0, 1, 0, 0); yo.globalAlpha = 1; yo.globalCompositeOperation = 'destination-out'; yo.drawImage(mask.canvas, 0, 0);
+      yo.globalCompositeOperation = 'source-over';
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(yo.canvas, X, Y); ctx.restore();
+    }
+    // Lo que ocupa (más o menos, por encima) un objeto de la lista por profundidad, en px del mundo: [x0, y0, x1, y1]
+    cajaObjeto(it) {
+      const o = it.o;
+      if (it.k === 0) { const s = this.world.sprite(o), k = s.k || 1; if (!s.width) return null; const x = o.x - s.ax * k, y = o.y - s.ay * k; return [x, y, x + s.width * k, y + s.height * k]; }
+      if (it.k === 5) return [o.x - 30, o.y - 52, o.x + 30, o.y + 6];
+      if (it.k === 11) return [o.x - 50, o.y - 110, o.x + 50, o.y + 12];
+      if (it.k === 9) return [o.x - (o.r || 16) - 8, o.y - 140, o.x + (o.r || 16) + 8, o.y + 10];
+      const X = o.altar ? o.altar.x : o.x; return [X - 160, o.y - 260, X + 160, o.y + 12]; // (k 10: lo de la búsqueda de las bolas; una parte del altar, todo su ancho)
+    }
+    // Un objeto de la lista por profundidad, otra vez (sin que avance nada de lo suyo)
+    dibujaObjeto(ctx, it, cx, cy) {
+      const o = it.o;
+      if (it.k === 0) this.world.drawProp(ctx, o, cx, cy);
+      else if (it.k === 5) this.drawChest(ctx, o, cx, cy);
+      else if (it.k === 9) this.drawFx(ctx, o, cx, cy);
+      else if (it.k === 11) this.drawPortal(ctx, o, cx, cy);
+      else if (it.k === 10) { const ab = o.abierto; this.bqDrawObj(ctx, o, cx, cy); if (ab !== undefined) o.abierto = ab; } // (el cofre que se abre avanza al dibujarse)
+    }
+    // El desgarro del portal de una grieta (su sombra va con el suelo; la imagen de pixel art, mientras carga la suya)
+    drawPortal(ctx, p, cx, cy) {
+      if (!FX.drawRift(ctx, p.x - cx, p.y + 6 - cy, p.at, p.closing, this.rs, 'cuerpo')) { const s = FX.rift(p.def.color, Math.floor(p.at * 10)); ctx.drawImage(s, Math.round(p.x - s.width / 2 - cx), Math.round(p.y - s.height + 6 - cy)); }
+    }
     render() {
       const ctx = this.ctx, vw = this.vw, vh = this.vh, rs = this.rs;
       // (Del 05-12-2026 por la tarde a esa noche, la cámara no salía de la imagen del Santuario Celestial, world.view: fuera
@@ -4386,11 +4451,9 @@
       // avisos en el suelo de los ataques del jefe
       for (const t of this.tele) this.drawTele(ctx, t, cx, cy);
       if (this.sh && this.sh.length) this.shDrawSuelo(ctx, cx, cy); // (las ondas y los torbellinos de Shenron: js/shenron.js)
-      // portal
-      if (this.portal) {
-        const p = this.portal;
-        if (!FX.drawRift(ctx, p.x - cx, p.y + 6 - cy, p.at, p.closing, rs)) { const s = FX.rift(p.def.color, Math.floor(p.at * 10)); ctx.drawImage(s, Math.round(p.x - s.width / 2 - cx), Math.round(p.y - s.height + 6 - cy)); }
-      }
+      // portal: aquí solo su sombra en el suelo; el desgarro va por profundidad con los personajes (drawPortal: tapa al que
+      // está detrás de él)
+      if (this.portal) { const p = this.portal; FX.drawRift(ctx, p.x - cx, p.y + 6 - cy, p.at, p.closing, rs, 'sombra'); }
       if (this.bq) this.bqDrawSuelo(ctx, cx, cy); // (lo del suelo de la búsqueda de las bolas de dragón: js/bolas.js)
       // botín (solo el que se ve: drawPicks)
       this.drawPicks(ctx, cx, cy);
@@ -4417,6 +4480,7 @@
       if (this.dyingBoss) add(this.dyingBoss.y, 1, this.dyingBoss);
       for (const b of this.jefesX.concat(this.muertosX)) if (b.x > cx - 40 - b.r * 2 && b.x < cx + vw + 40 + b.r * 2 && b.y > cy - 10 && b.y < cy + vh + b.top + 20) add(b.y, 1, b);
       if (this.finalBoss && !this.inRift) add(this.finalBoss.y, 6, this.finalBoss);
+      if (this.portal && inView(this.portal)) add(this.portal.y + 6, 11, this.portal); // (la grieta, por su base)
       if (this.bq) this.bqDepth(add, inView); // (los cofres, el artilugio y las columnas y los braseros del altar de la búsqueda)
       add(P.y, 2, P);
       if (this.nero) add(this.nero.y, 7, this.nero); // Nero (Ayuda de Nero), por la altura de su sombra
@@ -4440,8 +4504,9 @@
         else if (it.k === 6) this.drawFinal(ctx, it.o, cx, cy);
         else if (it.k === 7) this.drawNero(ctx, it.o, cx, cy);
         else if (it.k === 8) this.drawPlayer(ctx, cx, cy, it.o);
-        else if (it.k === 9) { this.drawFx(ctx, it.o, cx, cy); if (it.o.y >= P.y && Math.abs(it.o.x - P.x) < 40 && it.o.y < P.y + 45) ysCover = true; }
+        else if (it.k === 9) { this.drawFx(ctx, it.o, cx, cy); if (!esObjeto(it) && it.o.y >= P.y && Math.abs(it.o.x - P.x) < 40 && it.o.y < P.y + 45) ysCover = true; }
         else if (it.k === 10) this.bqDrawObj(ctx, it.o, cx, cy);
+        else if (it.k === 11) this.drawPortal(ctx, it.o, cx, cy);
       }
       if (this.save.settings.hpBars !== false) this.drawFoeBars(ctx, list, cx, cy); // (encima de los personajes y del decorado: no las tapa nada; Ajustes → Gráficos: Mostrar barras de vida)
       this.drawVaultBars(ctx, cx, cy); // (y la de apertura de los cofres malditos)
@@ -4459,7 +4524,9 @@
       const near = (x, y) => Math.abs(x - P.x) < 80 && y > P.y - 110 && y < P.y + 120;
       for (const p of this.proj) { const A = p.prof && SS.ATTACKS && SS.ATTACKS[p.prof]; if (A) { A.draw(this, ctx, p, cx, cy); if (!cover && near(p.x, p.y)) cover = true; } }
       for (const f of this.fx) if (!f.under && !f.ysort && mine(f)) { this.drawFx(ctx, f, cx, cy); if (!cover && (f.part === 'beam' || near(f.x, f.y))) cover = true; }
-      if (cover && !this.over) { this.drawPlayer(ctx, cx, cy, null, true); this.drawAura(ctx, cx, cy, true); this.drawSand(ctx, cx, cy, true); this.drawTecAura(ctx, cx, cy, true); this.drawEyes(ctx, cx, cy); }
+      // (pero los objetos que tiene delante le siguen tapando: lo que se vuelve a dibujar de él, sin lo que queda detrás de
+      // ellos; ver encima)
+      if (cover && !this.over) this.encima(ctx, list, cx, cy, jx - ox, jy - oy, (c) => { this.drawPlayer(c, cx, cy, null, true); this.drawAura(c, cx, cy, true); this.drawSand(c, cx, cy, true); this.drawTecAura(c, cx, cy, true); this.drawEyes(c, cx, cy); });
       if (this.eproj.length) this.drawEProjPaths(ctx, cx, cy); // (debajo de los proyectiles: su trayectoria, ver abajo)
       if (this.eproj.length) this.drawEProjAura(ctx, cx, cy); // (su aura roja, debajo de cada uno: FOE_AURA)
       for (const q of this.eproj) this.drawEProj(ctx, q, cx, cy);
