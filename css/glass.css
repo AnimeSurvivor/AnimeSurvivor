@@ -238,6 +238,10 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
 #topbar #tb-sound, #topbar #tb-bg, #topbar #tb-save, #topbar #tb-full, #topbar #tb-news, #topbar #tb-set { width: 40px; padding: 0; justify-content: center; }
 #tb-save { margin-left: auto; }
 #tb-bg svg, #tb-full svg, #tb-save svg { width: 18px; height: 18px; }
+/* Guardar: el disquete de Sergio (16-12-2026), siempre blanco (a petición: «Ponlo de color blanco»), con la misma
+   sombra de 2 px que los iconos pixel art de la barra */
+#tb-save svg.gi-save, #tb-save svg.gi-save * { fill: #fff; stroke: none; }
+#tb-save svg.gi-save { filter: drop-shadow(0 2px 0 rgba(6,4,20,.5)); }
 #tb-exit { padding: 0 16px 0 13px; }
 #tb-exit:hover { color: #ffb3b6; border-color: rgba(255,140,146,.4); }
 /* aviso de algo nuevo: un punto */
