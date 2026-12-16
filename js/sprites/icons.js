@@ -322,8 +322,11 @@
   // cordón rojo, lleno de shurikens dorados: la carta de la Bolsa de ShuriKoins al subir de nivel y, la misma, Codicia de
   // Nami, i_fortuna): 14-12-2026, diseños del usuario en pixel art (originales en assets/ui/src/icons/; tools/pack-icons.py,
   // la versión en Python de tools/pack-icons.ps1). Sustituyen a los provisionales de Claude de arriba
-  for (const k of ['i_trophy', 'i_clock', 'i_skull', 'i_star', 'i_kurama', 'i_tipos', 'i_lock', 'i_sound', 'i_screen', 'i_pad', 'i_access', 'i_info', 'i_scroll', 'i_album', 'i_mission', 'i_ninja', 'i_vital', 'i_dice', 'i_bolt', 'i_gear', 'i_habilidades', 'i_pasivas', 'i_segundo', 'i_objeto', 'i_objsellos', 'i_reto', 'i_tecnicas', 'i_dominio', 'i_nexo', 'i_destello', 'i_instinto', 'i_miltecnicas', 'i_bolsa']) ART[k] = 'assets/ui/icons/' + k + '.png';
+  for (const k of ['i_trophy', 'i_clock', 'i_skull', 'i_star', 'i_kurama', 'i_tipos', 'i_lock', 'i_sound', 'i_screen', 'i_pad', 'i_access', 'i_info', 'i_scroll', 'i_album', 'i_mission', 'i_ninja', 'i_vital', 'i_dice', 'i_bolt', 'i_gear', 'i_habilidades', 'i_pasivas', 'i_segundo', 'i_objeto', 'i_objsellos', 'i_reto', 'i_tecnicas', 'i_dominio', 'i_nexo', 'i_destello', 'i_instinto', 'i_miltecnicas', 'i_bolsa', 'i_cerrajero']) ART[k] = 'assets/ui/icons/' + k + '.png';
   ART.i_fortuna = ART.i_bolsa;
+  // i_cerrajero (dos llaves cruzadas, la legendaria y la rara de la Tienda: Cerrajero, en el Entrenamiento): 16-12-2026,
+  // provisional de Claude, hecho con los dibujos de las llaves del usuario (assets/ui/src/icons/i_cerrajero.png;
+  // tools/pack-icons.py)
   for (const k of ['a_naruto', 'a_onepiece', 'a_dragonball', 'a_jjk', 'a_blackclover', 'a_hxh']) ART[k] = 'assets/ui/anime/' + k + '.png';
   // v_voluntad (el pergamino con el sello del ojo: el emblema de las voluntades), v_sello (el Sello de Voluntad, el
   // medallón morado) y v_pack (el pack de tres, el pergamino abierto): diseños del usuario (09-12-2026, ver

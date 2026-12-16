@@ -43,14 +43,16 @@
     // Codicia de Nami (09-12-2026, idea de la «Fortuna»): +8 % de ShuriKoins al acabar la partida por nivel, hasta un
     // 40 % (js/game.js → endRun; en el resumen, aparte). (La Fortuna de antes del 20-11-2026 era otra cosa, la suerte)
     { id: 'fortuna', name: 'Codicia de Nami', desc: '+8% de ShuriKoins por partida', max: TRAIN_MAX, base: 600, s: { fortuna: 0.08 }, icon: 'i_fortuna' },
+    // Cerrajero (16-12-2026, a petición: «una nueva pasiva llamada Cerrajero de 5 niveles de +X % de obtención de
+    // llaves», justo después de Codicia de Nami): las llaves de la Tienda caen más a menudo en la partida, un 10 % más
+    // por nivel, hasta un 50 % (de cada fuente de SS.KEY_DROPS: jefes, cofres, cofres malditos y élites; js/game.js → rollKey).
+    // No toca la llave única de llegar al minuto 30, que es fija. El 10 % y el precio son de Claude. Su icono, dos llaves
+    // cruzadas (la legendaria y la rara de la Tienda), provisional
+    { id: 'llaves', name: 'Cerrajero', desc: '+10% de obtención de llaves', max: TRAIN_MAX, base: 1000, s: { llaves: 0.1 }, icon: 'i_cerrajero' },
     { id: 'reroll', name: 'Estrategia Nara', desc: '+1 rebarajado por partida', max: 5, base: 1500, s: { reroll: 1 }, icon: 'i_dice' },
     // Mil Técnicas (09-12-2026, idea del «Repertorio»; Kakashi, el ninja que copia mil técnicas): empieza la partida con
     // 2 habilidades, la inicial y otra de las suyas al azar que no esté sellada (js/game.js → initPlayer)
     { id: 'repertorio', name: 'Mil Técnicas', desc: 'Empiezas la partida con 2 habilidades', max: 1, base: 3000, icon: 'i_miltecnicas' },
-    // Fūinjutsu (09-12-2026, idea del «Veto»): cada nivel sella una habilidad del personaje, que ya no sale en las
-    // cartas al subir de nivel (js/game.js → choices). Va aparte, debajo del Movimiento Inicial (seal), con los iconos de
-    // sus habilidades para elegir cuáles: se guardan en su ficha (d.chars[id].veto, js/save.js → Save.sealed)
-    { id: 'veto', name: 'Fūinjutsu', desc: 'Sella 1 habilidad por nivel: no te sale en las cartas', max: TRAIN_MAX, base: 800, seal: true, icon: 'i_fuin' },
     // Movimiento Inicial (08-12-2026, a petición): una sola mejora (un nivel) que deja elegir con qué habilidad empieza la
     // partida entre todas las que puede usar el personaje (sin ella, la básica de su ficha: Save.startTechs, js/save.js).
     // Va aparte, arriba de la pestaña Pasivas (pick), con el icono de las habilidades. Sustituye a comprar cada técnica
@@ -61,6 +63,11 @@
     // (pick2), como él: los iconos de sus habilidades (menos la primera y las selladas). Se guarda en su ficha
     // (d.chars[id].second; Save.secondTech) y la partida la recibe con la primera (cfg.loadout)
     { id: 'segundo', name: 'Segundo movimiento inicial', desc: 'Eliges el segundo ataque con el que empiezas (necesita Mil Técnicas)', max: 1, base: 2500, pick2: true, need: 'repertorio', icon: 'i_segundo' },
+    // Fūinjutsu (09-12-2026, idea del «Veto»): cada nivel sella una habilidad del personaje, que ya no sale en las
+    // cartas al subir de nivel (js/game.js → choices). Va aparte (seal), con los iconos de
+    // sus habilidades para elegir cuáles: se guardan en su ficha (d.chars[id].veto, js/save.js → Save.sealed). Desde el
+    // 16-12-2026 (a petición), entre el Segundo movimiento inicial y el Objeto inicial
+    { id: 'veto', name: 'Fūinjutsu', desc: 'Sella 1 habilidad por nivel: no te sale en las cartas', max: TRAIN_MAX, base: 800, seal: true, icon: 'i_fuin' },
     // Objeto inicial (10-12-2026, a petición): empieza la partida con uno de los objetos comprados en la Tienda (las
     // habilidades especiales de los jefes de las grietas: SS.OBJ_* en js/data/shop.js) ya puesto, como si se lo hubiera
     // ganado a un jefe. Cada partida que empieza con él gasta uno (Save.useStartObj, al empezarla). Va aparte (obj), con

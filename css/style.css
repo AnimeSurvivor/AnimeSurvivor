@@ -624,11 +624,11 @@ select { font-size: 12px; font-family: var(--galmuri11); background: var(--well)
 .tr-start.locked .sk-ic img { filter: grayscale(.85) brightness(.6); }
 .tr-start.locked .sk-ic.start img { filter: none; }
 /* Los seis apartados, desplegables (16-12-2026, a petición; js/ui.js → trDsp): Movimiento Inicial, Segundo movimiento
-   inicial, Objeto inicial, Segundo y Tercer objeto y Fūinjutsu, cada uno una tarjeta del mismo tamaño que las pasivas (en
-   su propia cuadrícula, con sus columnas, .train) con una flecha bajo el precio. Tocarla abre debajo, a todo el ancho, lo que
+   inicial, Fūinjutsu, Objeto inicial y Segundo y Tercer objeto, cada uno una tarjeta del mismo tamaño que las pasivas (en
+   su misma cuadrícula, detrás de ellas) con una flecha bajo el precio. Tocarla abre debajo, a todo el ancho, lo que
    tiene (.tr-drop): el apartado no hace caja (display: contents) y la cuadrícula, «dense», sube las tarjetas de detrás
    para que su fila siga llena. La flechita de arriba apunta al centro de su tarjeta (--nx, la pone js/ui.js) */
-.tr-apart { margin-top: 16px; grid-auto-flow: row dense; }
+.tr-apart { grid-auto-flow: row dense; } /* (desde el 16-12-2026, en la misma cuadrícula que las pasivas, tras ellas) */
 .tr-apart .tr-start, .tr-objx { display: contents; }
 .tr-dsp-card { cursor: pointer; transition: background-color .15s, box-shadow .15s; }
 .tr-dsp-card .tc-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }

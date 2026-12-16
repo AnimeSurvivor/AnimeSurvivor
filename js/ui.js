@@ -617,6 +617,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { img: 'assets/ui/icons/i_cerrajero.png', t: 'Nueva mejora: Cerrajero', p: 'En el Entrenamiento llega Cerrajero, justo después de Codicia de Nami: tiene 5 niveles y cada uno hace que las llaves de la Tienda caigan un 10 % más a menudo en la partida, de los jefes, los cofres y los enemigos élite. Además, Movimiento Inicial, Segundo movimiento inicial, Fūinjutsu, Objeto inicial, Segundo objeto y Tercer objeto son ahora tarjetas como las demás: tócalas para desplegar lo que puedes elegir.' },
     { img: 'assets/bosses/shenron-icono.png', t: 'Shenlong: ataques rediseñados', p: 'El jefe final cambia de nombre: ahora es Shenlong. Y todos sus ataques estrenan efectos que solo usa él, en verde esmeralda y dorado: estrellas doradas, gemas de jade y cristales que salen de su boca, una lluvia de estrellas fugaces, un aliento de relámpagos, el Rayo Celestial, columnas de luz que caen del cielo, un torbellino con tornados de hojas de jade y oro, y su embestida contra el suelo. En Siete Esferas, las bolas de dragón salen de su pecho, giran a su alrededor, se unen en una estrella de siete puntas y salen disparadas hacia ti, girando y con su estela. Y los avisos del suelo de todos sus ataques son ahora verdes.' },
     { ic: 'i_skull', t: 'Ataques nuevos para todos los jefes', p: 'Los 27 jefes estrenan ataques, distintos en cada uno y del color de su tipo: llamaradas, garras, picos de hielo y estacas de arena que brotan del suelo, tentáculos, géiseres, tornados, agujeros negros, lluvias de rocas o de carámbanos... Y hay cinco ataques nuevos: el aliento, un cono que sale de su boca; el sismo, una fila de pinchos o grietas desde el jefe hasta más allá de ti; los charcos, zonas que te hacen daño mientras estés dentro; el zarpazo, un golpe delante de él si estás cerca, y el orbe, una esfera lenta que estalla donde estabas. Los jefes que salen en el mapa usan ahora estos mismos ataques, todos desde el principio y más deprisa cuando se enfurecen.' },
     { img: 'assets/bosses/lucifero-icono.png', t: '¡7 jefes nuevos de Black Clover!', p: 'Siete diablos de Black Clover llegan a las grietas dimensionales, a los jefes del mapa y a la búsqueda de las bolas de dragón, en pixel art animado en las 8 direcciones: Lucifero, el rey supremo del Inframundo; Adramelech, uno de los tres reyes del Inframundo; Megicula, la diablesa de las maldiciones; Zagred, el diablo que engañó a los elfos; Lilith, la diablesa del hielo; Naamah, la diablesa del fuego, y los Demonios Gemelos, la fusión de las dos. Como los demás jefes de las grietas, tienen sus tipos, luchan en tres fases con sus propios ataques y su ataque especial al cambiar de fase, y al derrotarlos ganas una habilidad especial.' },
@@ -2542,8 +2543,8 @@
   // ---- Los apartados desplegables (16-12-2026, a petición: «Las burbujas de Movimiento Inicial, Segundo movimiento
   // Inicial, Objeto Inicial, Segundo Objeto, Tercer Objeto y Fuinjutsu, serán burbujas desplegables y tendrán el mismo
   // tamaño que el resto de burbujas del menú») ----
-  // Van en su propia cuadrícula (.tr-apart), debajo de las pasivas y con sus mismas columnas, así que cada tarjeta mide
-  // lo mismo que las demás. Cada apartado es su tarjeta (con una flecha bajo el precio) y lo que antes iba debajo de ella a
+  // Van en la cuadrícula de las pasivas (.tr-apart), detrás de ellas (hasta poco después, en una suya con sus mismas
+  // columnas), así que cada tarjeta mide lo mismo que las demás. Cada apartado es su tarjeta (con una flecha bajo el precio) y lo que antes iba debajo de ella a
   // todo el ancho (sus habilidades, sus objetos o las notas de los huecos), que ahora se despliega al tocar la tarjeta:
   // ocupa toda la fila de debajo de la suya (el apartado es «display: contents» y la cuadrícula, «dense», que sube las
   // tarjetas de detrás para llenar su fila) y una flechita de píxel apunta a su tarjeta. Solo uno abierto a la vez;
@@ -2859,16 +2860,19 @@
     // primero las pasivas y debajo el Movimiento Inicial (09-12-2026, a petición; el 08-12-2026 iba arriba)
     // (y, desde el 10-12-2026, debajo del Movimiento Inicial, el Segundo movimiento inicial, el Objeto inicial y, debajo
     // de él, el Segundo y el Tercer objeto)
-    // (desde el 16-12-2026, esos seis apartados, desplegables y del tamaño de las demás: en su cuadrícula, .tr-apart)
-    body.innerHTML = `<p class="muted tr-intro">Sube su nivel base: ${ch.short} empezará cada partida con ellas ya a ese nivel, y al subir de nivel podrás seguir mejorándolas desde ahí.</p><div class="grid train">${SS.TRAINING.filter((t) => !SS.trainApart(t)).map((t) => upCard(id, t)).join('')}</div>`
-      + `<div class="grid train tr-apart">${trStartHtml(id) + trSecondHtml(id) + trObjHtml(id) + trObjXHtml(id) + trSealHtml(id)}</div>`;
+    // (desde el 16-12-2026, esos seis apartados, desplegables y del tamaño de las demás, siguen a las pasivas en la misma
+    // cuadrícula (.tr-apart), en el orden que pidió Sergio: … Mil Técnicas, Movimiento Inicial, Segundo movimiento
+    // inicial, Fūinjutsu, Objeto inicial, Segundo objeto y Tercer objeto)
+    body.innerHTML = `<p class="muted tr-intro">Sube su nivel base: ${ch.short} empezará cada partida con ellas ya a ese nivel, y al subir de nivel podrás seguir mejorándolas desde ahí.</p>`
+      + `<div class="grid train tr-apart">${SS.TRAINING.filter((t) => !SS.trainApart(t)).map((t) => upCard(id, t)).join('')}${trStartHtml(id) + trSecondHtml(id) + trSealHtml(id) + trObjHtml(id) + trObjXHtml(id)}</div>`;
     trBindDsp($('.tr-apart', body));
     trBindStart(id);
     trBindSecond(id);
     trBindObj(id);
     trBindObjX(id);
     trBindSeal(id);
-    trBindUp(id, $('.grid.train', body));
+    // (las pasivas, cada una por su lado: las desplegables ya tienen lo suyo, que rehace su apartado entero)
+    for (const c of $$('.tr-apart > .tcard', body)) trBindUp(id, c);
     trDspNotch();
   }
   // comprar un nivel: solo se rehace su tarjeta, no la pantalla entera (04-12-2026: rehacerla, con el menú, costaba de 40
