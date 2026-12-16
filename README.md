@@ -1039,7 +1039,8 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     `foeDmgMul`: ×1,9 al minuto 5, ×3,1 al 10, ×6,2 al 20, ×8,1 al 25, ×10,3 al 30). Un Común: 4 al empezar, 12 al
     minuto 10, 25 al 20, 33 al 25 (hasta el 10-12-2026, 4 × (1 + 0,12 × minuto): 4, 9, 14 y 16; del 10 al 15-12, 6 ×
     (1 + 0,12 × minuto + 0,025 × minuto²): 6, 28, 80 y 118; esa mañana, 5 × (1 + 0,12 × minuto + 0,004 × minuto²): 5,
-    13, 25 y 33; ver **Más daño de los enemigos** y **Equilibrio del 15-12-2026**). (Hasta el 29-11-2026 ambos se multiplicaban además por el del territorio, `mul`.) La experiencia que sueltan, de 1 a
+    13, 25 y 33; ver **Más daño de los enemigos** y **Equilibrio del 15-12-2026**). Desde el 16-12-2026, al menos 30
+    por golpe (**Golpe mínimo de 30**, `FOE.golpeMin`): un Común pega 30 hasta el minuto ~23. (Hasta el 29-11-2026 ambos se multiplicaban además por el del territorio, `mul`.) La experiencia que sueltan, de 1 a
     8 según la rareza, × (1 + 0,1 × minuto) (`FOE.xpCurve`: ×2 al minuto 10, ×3,5 al 25).
   - **Élite:** probabilidad 0,5 % + 0,08 % × minuto; ×7 de vida, ×1,6 de daño, ×12 de experiencia, algo más lentos y
     con la mancha dorada. Sueltan además su botín de élite: 10-25 ShuriKoins siempre, Ramen Ichiraku un 35 % de las
@@ -1260,6 +1261,28 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       altar, solo esquiva): con varios jefes a la vez, cada golpe quita un 20-50 % de la vida.
     - Las herramientas nuevas, en `equilibrio/v2/` de los archivos del proyecto: `resum.js` (resumen por grupo),
       `labcmp.js` (comparar tipos de técnica: opción `lab` de `sim3.js`), `comprobar.js` (fórmulas de ahora).
+  - **Golpe mínimo de 30** (`FOE.golpeMin`, 16-12-2026, a petición de Sergio: «los enemigos tienen que hacer más
+    daño, que hagan al menos 30 de normal y luego que se ajuste conforme a la tabla de tipos»). Ningún golpe de un
+    enemigo o de un jefe hace menos de **30**, antes de todo lo demás (`hurtPlayer`): luego la dificultad (Difícil 45,
+    Pesadilla 60), la **tabla de tipos** (eficaz 45, poco eficaz 22,5, resistencia extrema 7,5; con dos tipos, la media:
+    p. ej. 37,5), el clima del Desafío semanal, la armadura (con 2, 26; con 10, 18) y lo que quite daño. El puñetazo de
+    un enemigo es al menos 30 (`spawnFoe`) y lo que pegaba más sigue pegando más: el élite ×1,6 (48), el salto ×1,4 (42) y
+    el rayo ×1,3 (39) de los enemigos con papel; lo que pegaba menos (el proyectil del Tirador, los ataques flojos o
+    continuos de los jefes), 30. Las curvas de antes (`FOE.dmg`, `FOE.dmgCurve`, el daño de los jefes) siguen mandando
+    cuando pasan de 30: un Común hacia el minuto 23 (hacía 4 al empezar y 13 al minuto 10), un Único hacia el 7. Los
+    golpes mortales (el jefe final, los especiales de las transiciones) no cambian.
+    - **Resultados** (Normal, el bot y las herramientas de arriba; 12 recién conseguidos, 8 de nivel medio y 6
+      entrenados al máximo, los mismos personajes antes y después):
+
+      | Perfil | Antes | Con el golpe mínimo |
+      |---|---|---|
+      | Recién conseguido | mediana 6,7 min (media 7,7) | mediana 2,8 min (media 3,9) |
+      | Nivel medio | mediana 18,7 min, 3 de 8 llegan al 30 | mediana 12,6 min, 1 de 8 |
+      | Entrenado al máximo | 5 de 6 llegan al 30 | 6 de 6 |
+
+      Los primeros minutos son mucho más duros: al recién conseguido le llegan de media ~29 por golpe en vez de ~5, en
+      el primer minuto pierde ~90 de vida en vez de ~40, y la mitad cae antes del minuto 3. Al entrenado al máximo casi
+      no le cambia: esquiva más y mata antes de que le toquen.
   - **Niveles** (`xpNeed`, `XP_CURVE`): **5 + 2 × nivel + nivel² / 4** de experiencia por nivel desde el 14-12-2026
     (a petición: «que sea más fácil subir de experiencia en niveles más bajos y se vaya complicando conforme subes de
     nivel; ahora mismo es muy complicado subir de nivel»). Del 21-11 al 14-12-2026, 10 + 10 × nivel + 0,08 × nivel²

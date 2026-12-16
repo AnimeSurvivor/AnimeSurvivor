@@ -1,0 +1,4 @@
+{
+ "Los enemigos pegan más fuerte": "敵の攻撃が強くなった",
+ "Ningún golpe de un enemigo o de un jefe hace menos de 30 de daño. Después cuenta la tabla de tipos: si su tipo es eficaz contra el tuyo, te hace 45; si es poco eficaz, unos 23; y si tu tipo lo resiste muchísimo, unos 8. Los élites, los saltos y los rayos de los enemigos pegan aún más fuerte, las dificultades Difícil y Pesadilla lo multiplican, y tu armadura sigue quitando su parte.": "敵やボスの攻撃は、どれも最低30ダメージを与えるようになりました。そのあとタイプ相性が適用されます：相手のタイプがあなたのタイプに効果抜群なら45、いまひとつなら約23、あなたのタイプがきわめて強く耐えるなら約8です。エリートや、敵のジャンプ攻撃とビームはさらに強力で、難易度ハードとナイトメアではさらに倍率がかかり、防御力も引き続きダメージを減らします。"
+}
