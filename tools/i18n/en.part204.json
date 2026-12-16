@@ -1,0 +1,4 @@
+{
+ "Los enemigos pegan más fuerte": "Enemies hit harder",
+ "Ningún golpe de un enemigo o de un jefe hace menos de 30 de daño. Después cuenta la tabla de tipos: si su tipo es eficaz contra el tuyo, te hace 45; si es poco eficaz, unos 23; y si tu tipo lo resiste muchísimo, unos 8. Los élites, los saltos y los rayos de los enemigos pegan aún más fuerte, las dificultades Difícil y Pesadilla lo multiplican, y tu armadura sigue quitando su parte.": "No hit from an enemy or a boss deals less than 30 damage. Then the type chart applies: if its type is effective against yours, it deals 45; if it is not very effective, about 23; and if your type resists it extremely, about 8. Elites and enemies' leaps and beams hit even harder, the Hard and Nightmare difficulties multiply it, and your armor still takes off its share."
+}

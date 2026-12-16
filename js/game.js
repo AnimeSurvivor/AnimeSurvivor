@@ -754,6 +754,16 @@
     // al 20, ×10,5 al 25 y ×14,8 al 30.)
     hpCurve: [0.2, 0.009], dmgCurve: [0.16, 0.005],
     hp: [12, 17, 24, 33, 45], dmg: [4, 5.5, 7, 9, 12.5], xp: [1, 2, 3, 5, 8],
+    // Golpe mínimo (16-12-2026, Sergio: «los enemigos tienen que hacer más daño, que hagan al menos 30 de normal y luego
+    // que se ajuste conforme a la tabla de tipos»): ningún golpe de un enemigo o de un jefe hace menos de golpeMin, antes
+    // de todo lo demás (ver hurtPlayer): la dificultad (×1,5 en Difícil, ×2 en Pesadilla), la tabla de tipos (eficaz
+    // ×1,5: 45; poco eficaz ×0,75: 22,5; resistencia extrema ×0,25: 7,5; con dos tipos, la media), el clima del Desafío
+    // semanal, tu armadura y lo que te quite daño. El puñetazo de un enemigo es al menos golpeMin (spawnFoe), y lo que
+    // pega más fuerte sigue pegando más: un élite, ×1,6 (48), y el salto y el rayo de los enemigos con papel, ×1,4 y ×1,3
+    // (42 y 39); lo que pegaba menos (el proyectil del Tirador, los ataques flojos o continuos de los jefes), golpeMin.
+    // Lo de arriba (dmg y dmgCurve) sigue mandando cuando pasa de golpeMin: un Común, hacia el minuto 23; un Único, hacia
+    // el 7. Hasta entonces, un Común hacía 4 al empezar y 13 al minuto 10
+    golpeMin: 30,
     weight: [10, 7, 4, 2, 1], bias: [0, 0.05, 0.12, 0.2, 0.3], from: [0, 0, 1.5, 4, 8],
     // velocidad (× la de su ficha): 53 desde el 11-12-2026, un 20 % más rápidos, a petición de Sergio (44 hasta entonces;
     // 40 hasta el 21-11-2026); el jugador va a 64. Casi todos corren (`run`: desde el 70 % de la del jugador, ver spawnFoe)
@@ -1748,6 +1758,8 @@
         this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 6, r1: 22, c: '#cfefff', life: 0.25 });
         return;
       }
+      // (el golpe mínimo, FOE.golpeMin: 30, antes de la dificultad, los tipos y la armadura)
+      if (!lethal && dmg > 0) dmg = Math.max(FOE.golpeMin || 0, dmg);
       if (!lethal && this.dif.dmg !== 1) dmg *= this.dif.dmg; // (la dificultad: ×1,5 en Difícil y ×2 en Pesadilla)
       // (contra Shenron, src.final, tu armadura cuenta menos: SS.BUSQUEDA.armadura; 13-12-2026, a petición: «que sus
       // ataques te puedan matar»)
@@ -2222,7 +2234,7 @@
       const e = {
         type: id, foe: true, skill, x, y, r: FOE.r, hp, hpMax: hp, spd,
         tipos: c.tipos || [], // sus tipos (tabla de tipos): lo eficaz que es cada técnica contra él y el tipo de sus golpes
-        dmg: FOE.dmg[r] * this.foeDmgMul(min) * (elite ? 1.6 : 1), xp: FOE.xp[r] * (1 + FOE.xpCurve * min) * (elite ? 12 : 1),
+        dmg: Math.max(FOE.golpeMin || 0, FOE.dmg[r] * this.foeDmgMul(min)) * (elite ? 1.6 : 1), xp: FOE.xp[r] * (1 + FOE.xpCurve * min) * (elite ? 12 : 1),
         face: 1, an: 'idle', mv: spd < BASE_SPD * 0.7 && set.anims.walk ? 'walk' : 'run', at: Math.random(), act: null,
         flash: 0, elite, cd: rand(0.3, 0.8), rcd: rand(3, 7),
         set, dead: false, deadT: 0, deadDur: Math.min(1.4, dead ? dead.dur : 0.5) + 0.35,
