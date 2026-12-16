@@ -1409,7 +1409,8 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     los de las grietas con hoja, al azar; hoy, los 20), con su aviso «¡JEFE!» y su barra, si no queda otro vivo. Dan
     experiencia (30 + 9 × minuto), su botín y a veces una llave de la Tienda (desde el 01-12-2026: normal 15 %, rara
     4 %, legendaria 1 %, única 0,05 %; hasta entonces, 2 tickets de invocación, `TICKETS.map`), **pero no habilidad especial** (solo los de las grietas), y en su barra solo sale la primera parte de su
-    título. Si se entra en una grieta con uno vivo, se guarda y vuelve al salir.
+    título. Si se entra en una grieta con uno vivo, se guarda y vuelve al salir (hasta el 16-12-2026: desde entonces
+    no puede pasar, ver «Jefe del mapa o grieta, nunca a la vez» en **Grietas dimensionales**).
     - **Su hoja, ya descargada** (28-11-2026; `nextMapBoss`, `pickMapBoss`): el siguiente jefe del mapa se elige al
       empezar la partida y cada vez que sale uno (otro distinto del que acaba de salir), y su hoja empieza a descargarse
       entonces. Antes se pedían al empezar las hojas de todos los jefes: con uno daba igual, pero con 20 eran unos
@@ -1466,7 +1467,13 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     desde el minuto 25 los que se mueven ya no bajan del 94 % de vida. (El jefe final no se simuló: su contacto mata.)
 - **Grietas dimensionales** (desde el 21-11-2026): se abre una **cada 1:30, 2:00 o 2:30 minutos**, una de las tres
   esperas al azar cada vez (`RIFT_GAPS` y `riftGap`, al principio de `js/game.js`), también la primera (justo al 1:30,
-  2:00 o 2:30 del reloj de la partida); la cuenta se para mientras estás dentro de una grieta. **Sin límite por
+  2:00 o 2:30 del reloj de la partida); la cuenta se para mientras estás dentro de una grieta. **Jefe del mapa o
+  grieta, nunca a la vez** (16-12-2026, Sergio: «no pueden aparecer bosses en el mapa y una grieta al mismo tiempo: o
+  uno u otra; si hay un boss, en cuanto muera aparecerá una grieta»; `jefeMapa`, `riftEspera`, `RIFT_TRAS_JEFE`): si
+  a la grieta le toca abrirse con un jefe en el mapa (vivo o con su aviso de llegada), espera y se abre 1,5 s después
+  de que caiga; y si al jefe del mapa le toca salir con el portal abierto, espera a que se cierre o, si entras, a que
+  vuelvas de la grieta. Antes coincidían a menudo (en una prueba de 12 minutos, casi un minuto entero con los dos a la
+  vez). **Sin límite por
   partida** y **hasta el minuto 30**: desde ahí ya no se abren más, y si al llegar el jefe final quedaba un portal
   abierto sin entrar, se cierra (`summonFinal`). En una partida de 30 minutos salen unas 15 (en una simulada:
   1:30, 4:00, 6:00, 7:30, 9:30… 28:31). Antes, la primera siempre al minuto 1:30 y las siguientes cada 2,5 a 4

@@ -556,6 +556,13 @@
   // los 2 últimos minutos.)
   const RIFT_GAPS = [90, 120, 150];
   const riftGap = () => RIFT_GAPS[Math.floor(Math.random() * RIFT_GAPS.length)];
+  // Jefe del mapa o grieta, nunca los dos a la vez (16-12-2026, Sergio: «no pueden aparecer bosses en el mapa y una
+  // grieta al mismo tiempo: o uno u otra; si hay un boss, en cuanto muera aparecerá una grieta»). Si a la grieta le toca
+  // abrirse mientras hay un jefe en el mapa (o llegando, con su aviso), espera a que caiga y se abre RIFT_TRAS_JEFE s
+  // después (lo que dura su derrota y el «derrotado»). Y al revés: el jefe del mapa al que le toca salir mientras el
+  // portal de una grieta está abierto espera a que se cierre o, si entras, a que vuelvas (ver updateTime). Antes, la
+  // grieta se abría igual y el jefe del mapa se guardaba mientras estabas dentro
+  const RIFT_TRAS_JEFE = 1.5;
   // Hordas: una cada `every` s (cada 2 minutos: al 2, 4… 28; al 30 llega el jefe final). Desde el 16-12-2026, a petición
   // de Sergio: «quiero que aparezca una horda de un tipo en concreto o de dos tipos y que los enemigos que salgan tengan
   // ese tipo tanto de primero como de secundario y que las hordas signifiquen que vienen muchos más enemigos; no quiero
@@ -950,7 +957,7 @@
       // reloj (this.time, segundos sobrevividos): aparición de enemigos, grietas, avisos cada 5 minutos (mark) y el
       // jefe final
       // (riftT: lo que falta para la siguiente grieta; la cuenta empieza a los 2 s de respiro del principio, ver updateTime)
-      this.spawnAcc = 0; this.mark = 0; this.riftT = riftGap() - 2;
+      this.spawnAcc = 0; this.mark = 0; this.riftT = riftGap() - 2; this.riftEspera = false;
       this.waveMark = 0; this.mapBossMark = 0; // hordas (WAVES) y jefes del mapa (MAP_BOSS) ya salidos
       this.iniHecho = false; // (la emboscada del principio, FOE.ini, ya salió)
       this.mapBossN = 0; // (los jefes del mapa que han salido: cada uno, más fuerte, MAP_BOSS.vida y .dano)
@@ -1914,9 +1921,15 @@
       if (!this.prueba && t < FINAL_T) this.spawnTick(dt);
       // grietas dimensionales: una cada 1:30, 2:00 o 2:30 al azar (RIFT_GAPS; la cuenta se para dentro de una grieta),
       // hasta el minuto 30 (la primera, justo al 1:30, 2:00 o 2:30 del reloj de la partida)
+      // (si hay un jefe del mapa, la grieta espera a que caiga: riftEspera; ver RIFT_TRAS_JEFE)
       if (t < FINAL_T) {
+        const jefe = this.jefeMapa();
+        if (this.riftEspera && !jefe) { this.riftEspera = false; this.riftT = RIFT_TRAS_JEFE; }
         this.riftT -= dt;
-        if (this.riftT <= 0) { this.riftT = riftGap(); if (!this.portal && this.rifts().length) this.openRift(); }
+        if (this.riftT <= 0) {
+          if (jefe) { this.riftEspera = true; this.riftT = 0; }
+          else { this.riftT = riftGap(); if (!this.portal && this.rifts().length) this.openRift(); }
+        }
       }
       // hordas cada 2 minutos y jefes del mapa cada 3, hasta el minuto 30 (si una marca pasó dentro de una grieta, sale
       // al volver). La horda se elige WAVES.prep s antes (hordaPlan: sus personajes se van preparando) y llega en su
@@ -1929,7 +1942,8 @@
       }
       if (this.horda) this.hordaTick(dt);
       if (t < FINAL_T) {
-        const mb = Math.floor(t / MAP_BOSS.every); if (mb > this.mapBossMark) { this.mapBossMark = mb; if (!this.boss) this.callMapBoss(); }
+        // (con el portal de una grieta abierto, el jefe espera a que se cierre o a que vuelvas de ella: ver RIFT_TRAS_JEFE)
+        const mb = Math.floor(t / MAP_BOSS.every); if (mb > this.mapBossMark && !this.portal) { this.mapBossMark = mb; if (!this.boss) this.callMapBoss(); }
       }
       // cada 5 minutos: cambia el terreno (con su aviso)
       // (en el Desafío semanal, no: toda la partida en el mapa de la semana; ni en la partida de prueba de un mapa)
@@ -2070,6 +2084,8 @@
     }
     // Jefe del mapa (MAP_BOSS): uno al azar de los que tienen hoja, con su aviso; aparece 1,6 s después cerca del personaje.
     // Se elige con antelación (nextMapBoss: al empezar y al salir el anterior) para que su hoja ya esté descargada
+    // ¿Hay un jefe en el mapa, vivo o llegando (su aviso, tele spawnBoss)? Mientras lo hay, no se abre ninguna grieta
+    jefeMapa() { return !!((this.boss && !this.boss.dead) || this.tele.some((q) => q.type === 'spawnBoss')); }
     callMapBoss() {
       const id = SS.BOSSES[this.nextMapBoss] ? this.nextMapBoss : this.pickMapBoss();
       if (!id) return;
