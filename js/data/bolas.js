@@ -196,5 +196,12 @@
     // bqPruebaBuild). Solo en la partida de prueba: la normal empieza como siempre
     prueba: { k: 0.3, min: 3, build: { ataques: 3, pasiva: 'impulso' } },
   };
-  SS.PRUEBA_BOLAS = (() => { try { return /[?#&]bolas\b/i.test((location.search || '') + (location.hash || '')); } catch (e) { return false; } })();
+  // Partida de prueba de Shenlong (?shenlong o #shenlong; 16-12-2026, Sergio: «dame una prueba en la que Shenlong me pueda
+  // atacar con todos sus ataques como si estuviéramos en la tercera fase»): la de la búsqueda (con su build), pero sin
+  // la búsqueda: al llegar, directamente su etapa 3 (la arena redonda, con su cinemática; js/game.js → summonFinal), con
+  // sus debilitamientos a su ritmo de siempre (sin el × k) y sus ataques en orden al azar sin repetir hasta que salen
+  // todos (updateFinal), para verlos todos enseguida
+  const dir = (() => { try { return (location.search || '') + (location.hash || ''); } catch (e) { return ''; } })();
+  SS.PRUEBA_SHENLONG = /[?#&]shenlong\b/i.test(dir);
+  SS.PRUEBA_BOLAS = SS.PRUEBA_SHENLONG || /[?#&]bolas\b/i.test(dir);
 })();

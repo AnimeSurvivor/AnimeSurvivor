@@ -635,10 +635,11 @@
   // size: veces su hoja (a su k) a las que se dibuja (crisp lo ajusta a píxeles enteros; ~150 px de alto); r: radio de
   // su cuerpo (el contacto); reach: a qué distancia muerde; mouth: altura de su boca (de donde salen sus orbes); body y
   // top: la de su cuerpo y la de su cabeza (como en los jefes: a qué altura le dan las técnicas y salen sus números); aura:
-  // los colores del halo que late detrás (centro y borde); pulse: el de su pulso; orb: el de sus orbes y explosiones
+  // los colores del halo que late detrás (centro y borde); pulse: el de su pulso; orb: el de sus orbes y explosiones; aviso:
+  // el de los avisos del suelo de sus ataques (16-12-2026: verde esmeralda, como los de js/shenron.js; antes, rojos)
   const FINAL_BOSS = {
-    id: 'shenron', name: 'Shenron', title: 'El fin del camino · imparable: sobrevive y hazle todo el daño que puedas',
-    size: 2.3, r: 20, reach: 70, mouth: 90, body: 70, top: 150, aura: ['#ffe27a', '#2f9a4a'], pulse: '#5fd07a', orb: '#ffd84a',
+    id: 'shenron', name: 'Shenlong', title: 'El fin del camino · imparable: sobrevive y hazle todo el daño que puedas',
+    size: 2.3, r: 20, reach: 70, mouth: 90, body: 70, top: 150, aura: ['#ffe27a', '#2f9a4a'], pulse: '#5fd07a', orb: '#ffd84a', aviso: '#22d06a',
     sheet: {
       k: 1.5, anims: {},
       dirAnims: {
@@ -912,6 +913,7 @@
       // la búsqueda más deprisa. No en el Desafío semanal
       this.bq = null; this.reunion = null; this.sh = []; // (sh: los ataques de Shenron en marcha, js/shenron.js)
       this.pruebaBolas = !R && !this.prueba && !!SS.PRUEBA_BOLAS && !!SS.BUSQUEDA;
+      this.pruebaShenlong = this.pruebaBolas && !!SS.PRUEBA_SHENLONG; // (?shenlong: directamente su etapa 3, ver summonFinal)
       if (this.prueba || this.pruebaBolas) {
         this.time = FINAL_T; this.finalWarn = true; this.mark = Math.floor(FINAL_T / 300);
         this.waveMark = Math.floor(FINAL_T / WAVES.every); this.mapBossMark = Math.floor(FINAL_T / MAP_BOSS.every);
@@ -3193,6 +3195,7 @@
       const e = { final: true, boss: true, B: FINAL_BOSS, x: P.x, y: P.y - D, r: FINAL_BOSS.r, body: FINAL_BOSS.body, top: FINAL_BOSS.top, hp: Infinity, hpMax: Infinity, flash: 0, face: 1, look: 4, t: 0, ringT: 1.2, an: 'spawn', at: 0, alpha: 0, intro: true };
       this.finalBoss = e; this.stats.finalDmg = 0;
       SS.Anim.need(FINAL_SET);
+      if (this.shPre) this.shPre(); // (el aspecto de sus ataques se va horneando durante su cinemática: js/shenron.js)
       // su hoja, preparada poco a poco durante la cinemática (sus fotogramas mirando a la cámara, reducidos a la
       // resolución de la pantalla y descodificada fuera del hilo principal: sin tirones al aparecer)
       this.finalJob = SS.Anim.prepare(FINAL_SET, ['spawn', 'roar', 'idle', 'walk', 'punch'], this.rs * this.finalScale({ k: FINAL_BOSS.sheet.k }));
@@ -3202,6 +3205,9 @@
       if (this.cfg.ui.cine) this.cfg.ui.cine(true);
       if (SS.Audio) { if (SS.Audio.stopMusic) SS.Audio.stopMusic(1.6); SS.Audio.sfx('rumble'); }
       this.cam.shake = 3;
+      // (la partida de prueba de Shenlong, ?shenlong: sin la búsqueda de las bolas, directamente su etapa 3, con su
+      // cinemática en la arena redonda; js/bolas.js → bqFase3)
+      if (this.pruebaShenlong && this.bqStart) { this.cine = null; this.bqStart(); this.bqFase3(false); }
     }
     // Escala de dibujo del jefe final: su tamaño (FINAL_BOSS.size), ajustado como el de los jefes (bossScale) para que
     // cada píxel de su hoja ocupe un número entero de píxeles de pantalla si con eso no cambia más de un 10 %
@@ -3310,7 +3316,7 @@
       let moving = false;
       if (e.dash) { // la embestida: en línea recta, muy deprisa
         const st = Math.min(e.dash.left, e.dash.sp * dt); e.x += e.dash.ux * st; e.y += e.dash.uy * st; e.dash.left -= st; moving = true;
-        if (e.dash.left <= 0) { e.dash = null; e.cd = Math.max(e.cd, 0.5); }
+        if (e.dash.left <= 0) { e.dash = null; e.cd = Math.max(e.cd, 0.5); if (this.shFinEmbestida) this.shFinEmbestida(e); }
       } else if (!e.hold) {
         // se acerca si está más lejos que su distancia y se aparta si estás mucho más cerca (al principio); y te rodea
         let mx = 0, my = 0;
@@ -3335,13 +3341,15 @@
         e.act = { t: 0, pat: 'mordisco', ht: a ? (a.hit || 0) / a.fps : 0.3, dur: a ? a.dur : 0.6, fired: false };
       } else if (!e.dash && !e.hold && (e.cd -= dt) <= 0) {
         const all = R ? R.pats.filter((p) => p !== 'aliento' || qm >= R.aliento) : F3 ? Object.keys(F.from) : Object.keys(F.from).filter((p) => e.t >= F.from[p]), pool = all.length > 1 ? all.filter((p) => p !== e.last) : all;
-        const pat = (e.last = pool[Math.floor(Math.random() * pool.length)]), a = e.set && e.set.anims.punch;
+        // (en la partida de prueba de Shenlong, todos en orden al azar, sin repetir hasta que han salido todos)
+        if (this.pruebaShenlong && F3 && (!e.bolsa || !e.bolsa.length)) { e.bolsa = all.slice().sort(() => Math.random() - 0.5); if (e.bolsa[0] === e.last) e.bolsa.push(e.bolsa.shift()); }
+        const pat = (e.last = this.pruebaShenlong && F3 ? e.bolsa.shift() : pool[Math.floor(Math.random() * pool.length)]), a = e.set && e.set.anims.punch;
         e.act = { t: 0, pat, ht: a ? (a.hit || 0) / a.fps : 0, dur: a ? a.dur : 0.01, fired: false };
         e.cd = R ? R.pace * (this.jefesX.length ? R.conJefe || 1 : 1) * rand(0.85, 1.15) : (F3 || e.t >= F.combo[0]) && Math.random() < F.combo[1] ? 0.35 : (F3 ? L3(F3.pace) : lerp(F.pace)) * rand(0.85, 1.15);
       }
       // la espiral de orbes (dura un rato)
       const s = e.spiral;
-      if (s) { if ((s.k -= dt) <= 0) { s.k = 0.1; s.a += 0.42; for (let i = 0; i < s.n; i++) this.finalShot(e, s.a + (i * TAU) / s.n, s.sp, s.dmg); } if ((s.t -= dt) <= 0) e.spiral = null; }
+      if (s) { if ((s.k -= dt) <= 0) { s.k = 0.1; s.a += 0.42; for (let i = 0; i < s.n; i++) this.finalShot(e, s.a + (i * TAU) / s.n, s.sp, s.dmg, 'espiral'); } if ((s.t -= dt) <= 0) e.spiral = null; }
       // su animación: el gesto o el mordisco de cerca, moverse (más deprisa cuanto más corre) o quieto
       const an = e.act || (!R && d < FINAL_BOSS.reach) ? 'punch' : moving ? 'walk' : 'idle';
       if (an !== e.an) { e.an = an; e.at = 0; } else e.at += dt * (an === 'walk' ? clamp(sp / this.S.spd, 0.7, 2) : 1);
@@ -3350,9 +3358,10 @@
       if (e.ringT <= 0) { e.ringT = 1.6; this.addFx({ type: 'ring', x: e.x, y: e.y - 70, r0: 8, r1: 80, c: FINAL_BOSS.pulse, w: 2, life: 0.7 }); }
       if (d < e.r + P.r && !R) this.hurtPlayer(0, null, true); // (en la búsqueda, solo ataca de lejos: tocarle no hace nada)
     }
-    // Un orbe de Shenron: sale de su boca (FINAL_BOSS.mouth), dorado
-    // (src: él, para hurtPlayer: contra él tu armadura cuenta menos, SS.BUSQUEDA.armadura)
-    finalShot(e, a, sp, dmg) { this.enemyShot(e.x, e.y - FINAL_BOSS.mouth, a, sp, dmg, { h: FINAL_BOSS.mouth, col: FINAL_BOSS.orb, r: 5, life: 5, src: e }); }
+    // Un orbe de Shenlong: sale de su boca (FINAL_BOSS.mouth), dorado
+    // (src: él, para hurtPlayer: contra él tu armadura cuenta menos, SS.BUSQUEDA.armadura). ve: el ataque del que sale, con
+    // su aspecto (sus estrellas, sus gemas de jade, sus cristales: js/shenron.js)
+    finalShot(e, a, sp, dmg, ve) { this.enemyShot(e.x, e.y - FINAL_BOSS.mouth, a, sp, dmg, { h: FINAL_BOSS.mouth, col: FINAL_BOSS.orb, r: 5, life: 5, src: e, ve, draw: ve && this.shDisparo ? this.shDisparo : undefined }); }
     // Sus ataques (f: lo avanzada que va la lucha, de 0 a 1; ver FINAL_FIGHT). Todos se pueden esquivar: los orbes van
     // apuntados a donde estás (no te siguen) y lo demás avisa en el suelo (warn)
     //  - orbes: un abanico de 3 orbes (5 desde f = 0,4 y 7 desde 0,8), cada vez más rápidos;
@@ -3371,13 +3380,15 @@
       const dm = P.hpMax * (dr[0] + (dr[1] - dr[0]) * df), w = F.warn[0] + (F.warn[1] - F.warn[0]) * f;
       const aim = Math.atan2(P.y - 10 - (e.y - H), P.x - e.x), sx = e.x, sy = e.y, ga = Math.atan2(P.y - sy, P.x - sx);
       switch (pat) {
-        case 'mordisco': if (Math.hypot(P.x - e.x, P.y - e.y) < FINAL_BOSS.reach) { this.hurtPlayer(0, null, true); this.cam.shake = Math.max(this.cam.shake, 10); } break;
-        case 'orbes': { const n = 3 + 2 * Math.min(2, Math.floor(f * 2.5)), sp = 100 + 70 * f; for (let i = 0; i < n; i++) this.finalShot(e, aim + (i - (n - 1) / 2) * 0.2, sp, dm * 0.8); break; }
+        case 'mordisco': if (this.shMordisco) this.shMordisco(e); if (Math.hypot(P.x - e.x, P.y - e.y) < FINAL_BOSS.reach) { this.hurtPlayer(0, null, true); this.cam.shake = Math.max(this.cam.shake, 10); } break;
+        case 'orbes': { const n = 3 + 2 * Math.min(2, Math.floor(f * 2.5)), sp = 100 + 70 * f; for (let i = 0; i < n; i++) this.finalShot(e, aim + (i - (n - 1) / 2) * 0.2, sp, dm * 0.8, 'orbes'); if (this.shConjuro) this.shConjuro(e, 0.7); break; }
         case 'lluvia': {
           const n = 3 + Math.round(5 * f), r = 26 + 6 * f;
           for (let i = 0; i < n; i++) {
             const a = Math.random() * TAU, dd = i ? rand(40, 130) : 0, x = P.x + Math.cos(a) * dd, y = P.y + Math.sin(a) * dd * 0.8, tt = w + i * 0.08;
-            this.tele.push({ type: 'circle', x, y, r, t: tt, tMax: tt, onEnd: () => { this.explodeAt(x, y, r, dm, true, e); this.addFx({ type: 'ring', x, y: y - 4, r0: 4, r1: r + 12, c: col, w: 3, life: 0.35 }); } });
+            // (con su aspecto, una estrella que cae del cielo y estalla en un destello dorado: js/shenron.js)
+            const ve = this.shEstrellaCae && this.shEstrellaCae(x, y, r, tt);
+            this.tele.push({ type: 'circle', x, y, r, t: tt, tMax: tt, col: FINAL_BOSS.aviso, onEnd: () => { this.explodeAt(x, y, r, dm, true, e); if (!ve) this.addFx({ type: 'ring', x, y: y - 4, r0: 4, r1: r + 12, c: col, w: 3, life: 0.35 }); } });
           }
           break;
         }
@@ -3386,10 +3397,12 @@
           e.hold = true;
           for (let i = 0; i < n; i++) {
             const a = ga + (i - (n - 1) / 2) * 0.32, x2 = sx + Math.cos(a) * L, y2 = sy + Math.sin(a) * L;
-            this.tele.push({ type: 'line', x: sx, y: sy, x2, y2, w: bw, t: w, tMax: w, onEnd: () => {
+            // (con su aspecto, la carga en su boca y un relámpago encadenado: js/shenron.js)
+            const ve = this.shAliento && this.shAliento(e, sx, sy, x2, y2, bw, w, i);
+            this.tele.push({ type: 'line', x: sx, y: sy, x2, y2, w: bw, t: w, tMax: w, col: FINAL_BOSS.aviso, onEnd: () => {
               e.hold = false;
               if (segDist(P.x, P.y, sx, sy, x2, y2) < bw / 2 + 4) this.hurtPlayer(dm * 1.3, e);
-              this.addFx({ type: 'rayo', x: sx, y: sy - 16, x2, y2: y2 - 16, w: bw, c: col, life: 0.32 });
+              if (!ve) this.addFx({ type: 'rayo', x: sx, y: sy - 16, x2, y2: y2 - 16, w: bw, c: col, life: 0.32 });
               this.cam.shake = Math.max(this.cam.shake, 5);
               if (!i && SS.Audio) SS.Audio.sfx('boom');
             } });
@@ -3398,17 +3411,18 @@
         }
         case 'anillo': {
           const n = 12 + Math.round(12 * f), sp = 75 + 45 * f, o = Math.random() * TAU;
-          for (let i = 0; i < n; i++) this.finalShot(e, o + (i * TAU) / n, sp, dm * 0.7);
-          if (f >= 0.6) this.tele.push({ type: 'timer', t: 0.35, tMax: 0.35, onEnd: () => { for (let i = 0; i < n; i++) this.finalShot(e, o + ((i + 0.5) * TAU) / n, sp, dm * 0.7); } });
+          for (let i = 0; i < n; i++) this.finalShot(e, o + (i * TAU) / n, sp, dm * 0.7, 'anillo');
+          if (this.shConjuro) this.shConjuro(e, 1.3);
+          if (f >= 0.6) this.tele.push({ type: 'timer', t: 0.35, tMax: 0.35, onEnd: () => { for (let i = 0; i < n; i++) this.finalShot(e, o + ((i + 0.5) * TAU) / n, sp, dm * 0.7, 'anillo'); } });
           break;
         }
         case 'embestida': {
           const d = Math.hypot(P.x - sx, P.y - sy), L = clamp(d - 70 + 110 * f, 40, 460), x2 = sx + Math.cos(ga) * L, y2 = sy + Math.sin(ga) * L;
           e.hold = true;
-          this.tele.push({ type: 'line', x: sx, y: sy, x2, y2, w: 2 * e.r + 6, t: w, tMax: w, onEnd: () => { e.hold = false; e.dash = { ux: Math.cos(ga), uy: Math.sin(ga), left: L, sp: 520 }; } });
+          this.tele.push({ type: 'line', x: sx, y: sy, x2, y2, w: 2 * e.r + 6, t: w, tMax: w, col: FINAL_BOSS.aviso, onEnd: () => { e.hold = false; e.dash = { ux: Math.cos(ga), uy: Math.sin(ga), left: L, sp: 520 }; if (this.shEmbiste) this.shEmbiste(e); } });
           break;
         }
-        case 'espiral': e.spiral = { t: 1.4 + 0.8 * f, k: 0, a: aim, n: f >= 0.7 ? 3 : 2, sp: 85 + 30 * f, dmg: dm * 0.6 }; break;
+        case 'espiral': e.spiral = { t: 1.4 + 0.8 * f, k: 0, a: aim, n: f >= 0.7 ? 3 : 2, sp: 85 + 30 * f, dmg: dm * 0.6 }; if (this.shSol) this.shSol(e, e.spiral.t + 0.2); break;
         // (y los cinco de js/shenron.js: la Onda del Dragón, el Rayo Celestial, Siete Esferas, el Relámpago Divino y el
         // Torbellino del Dragón)
         default: if (this.shPat) this.shPat(e, pat, f, dm, w);
@@ -5521,7 +5535,9 @@
     // Proyectil de un enemigo: el de una técnica lo dibuja su perfil (js/attacks.js); el del jefe, una esfera de energía
     // de su color, con estela
     drawEProj(ctx, q, cx, cy) {
-      if (q.draw) { q.draw(this, ctx, q, cx, cy); return; } // (los que traen su dibujo: los de los jefes de las grietas)
+      // (los que traen su dibujo: los de los jefes de las grietas y los de Shenlong; los de Shenlong, si aún no tienen su
+      // aspecto, devuelven false: se dibujan como los demás)
+      if (q.draw && q.draw(this, ctx, q, cx, cy) !== false) return;
       const A = q.prof && SS.ATTACKS && SS.ATTACKS[q.prof]; if (A) { A.draw(this, ctx, q, cx, cy); return; }
       const col = q.col || (this.boss && this.boss.col) || '#ff8a4a', x = q.x - cx, y = q.y - cy, sp = Math.hypot(q.vx, q.vy) || 1; // (q.col: los orbes de Shenron)
       ctx.globalAlpha = 0.35; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x - (q.vx / sp) * 4, y - (q.vy / sp) * 4, 3.2, 0, TAU); ctx.fill();

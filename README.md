@@ -516,7 +516,7 @@ daño depende de ellos. Todo está en `js/data/tipos.js` (se carga después de l
   - **Los enemigos y los jefes contra ti** (`hurtPlayer`): sus golpes, su Tirador, sus proyectiles y sus patrones (abanico,
     anillo, espiral, serpientes, golpes en el suelo, meteoritos, empujón, rayo y contacto) son de **su tipo principal** (el
     primero), contra los tipos del personaje que juegas (`P.tipos`). Antes de la armadura.
-  - Lo que no tiene tipo hace siempre ×1: el Sello explosivo gigante, Nero, la lava y el jefe final (Shenron, que no
+  - Lo que no tiene tipo hace siempre ×1: el Sello explosivo gigante, Nero, la lava y el jefe final (Shenlong, que no
     tiene tipo: no se le puede hacer daño, su contacto mata y sus ataques hacen una parte fija de la vida máxima).
 - **Tipos de los ataques** (`SS.ATTACK_TIPOS`; en cada técnica, `SS.JUTSU[id].tipo`): los 53 del juego, los de la lista
   del usuario. **Kunai Gigante y Oni Giri no estaban en ella: Normal**, elegido por Claude (un kunai y un tajo de espada;
@@ -973,7 +973,7 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     diseño de una ilustración del usuario (ver
     **Santuario Celestial**, en **Terreno de los mapas**). Al minuto 30 se cambia a él, con el centro de su rosa de los
     vientos en el personaje; no se puede salir de su barandilla (unos 1150 × 1000-1095 px por dentro) y la batalla
-    contra Shenron es dentro. Los enemigos que quedan fuera se quedan en su borde, los cofres de fuera
+    contra Shenlong es dentro. Los enemigos que quedan fuera se quedan en su borde, los cofres de fuera
     desaparecen y el botín de fuera vuela hacia el personaje. Hasta el 05-12-2026 era el Coliseo Final.
   - El de las **grietas**, el **Coliseo Final** (`SS.RIFT_TERRAIN`, `coliseo`), una arena cerrada en un **cuadrado de
     656 px de lado** alrededor de su centro (`RIFT_R` en `js/game.js`: 328; hasta el 02-12-2026, un círculo de 370 px
@@ -1066,7 +1066,7 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
   - **Aura roja en sus ataques** (desde el 11-12-2026, a petición: «que los ataques de los enemigos tengan una cierta
     aura roja»; `FOE_AURA` en `js/game.js`): todos los proyectiles de los enemigos y de los jefes llevan debajo un halo
     rojo que late un poco (`drawEProjAura`; el del Tirador, estirado hacia donde vuela), y los rayos (los de los
-    enemigos de rayo y el aliento de Shenron) un borde rojo con una franja roja más floja por fuera (`drawBeamAura`;
+    enemigos de rayo y el aliento de Shenlong) un borde rojo con una franja roja más floja por fuera (`drawBeamAura`;
     el halo de los de los enemigos de rayo era antes del color claro de su tipo). Sin sumar luz: con `lighter`, sobre
     la hierba verde, el rojo se ve amarillo, y flojo se ve marrón, por eso es fuerte cerca del ataque.
   - **Qué personajes salen:** no todos a la vez, sino un **grupo de 8** (`FOE.roster`) con su hoja descargada y
@@ -1512,9 +1512,27 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       sabe qué jefe viene (el portal de la grieta, el aviso del jefe del mapa), y en la partida solo se pintan esas
       imágenes. Hasta que está listo, el ataque se dibuja como antes (con código). Memoria: hasta 160 MB (70 en el
       móvil); pasado eso, se vacía lo que hace más que no se usa.
-    - **La librería** va empaquetada en `js/lib/pixelfx.js` con solo los efectos que se usan (unos 65 de 244):
-      `npm install` y `node tools/pack-pixelfx.mjs` al añadir o cambiar un efecto en `js/data/jefes-fx.js`.
+    - **La librería** va empaquetada en `js/lib/pixelfx.js` con solo los efectos que se usan (78 de 244, con los de
+      Shenlong): `npm install` y `node tools/pack-pixelfx.mjs` al añadir o cambiar un efecto en `js/data/jefes-fx.js`.
       `node_modules/` no se sube a ningún sitio.
+    - **Shenlong**, el jefe final (16-12-2026, Sergio: «rediseña también los de Shenron, pero estos deben de ser
+      EXCLUSIVOS suyos; que el ataque en el que usa las bolas de dragón las siga usando, pero con una mejor animación, y
+      cámbiale el nombre por Shenlong»). Se llama **Shenlong** en todo lo que se ve (su id sigue siendo `shenron`). Sus
+      12 ataques (los de `finalPattern` en `js/game.js` y los cinco de `js/shenron.js`) llevan 13 efectos de pixelfx que
+      **no usa ningún otro jefe** (los aspectos `shl-…` de `SS.JEFES_FX` y dónde va cada uno, `SS.JEFES_FX.shenlong`;
+      `tools/pack-pixelfx.mjs` se niega a empaquetar si otro aspecto usa uno de sus efectos), con su verde esmeralda y su
+      dorado (`tinte` y `otras`: rampas de un color suelto, no de un tipo): estrellas doradas (orbes y lluvia, que cae
+      del cielo y estalla en un destello), gemas de jade (anillo), cristales con un sol que gira en su pecho (espiral),
+      un relámpago encadenado (aliento) y la carga de luz en su boca antes, un haz de luz horneado ya tumbado (Rayo
+      Celestial, `lienzo` y `caja`), el aro dorado de la Onda del Dragón con estrellas en los bordes de sus huecos,
+      columnas de luz que caen del cielo (Relámpago Divino), tornados de hojas de jade y oro (Torbellino del Dragón), el
+      golpe de su embestida contra el suelo y el de su mordisco. **Siete Esferas** sigue usando las bolas de dragón,
+      ahora más grandes: salen de su pecho con un fogonazo dorado, se abren en corro (las de detrás, tapadas por él), se
+      unen en una estrella de siete puntas y salen disparadas, girando, con su estela. Los avisos del suelo de todos sus
+      ataques son verdes (`FINAL_BOSS.aviso`). Sin su aspecto horneado, cada ataque se ve como antes.
+      Prueba: **`?shenlong`** en la dirección (`SS.PRUEBA_SHENLONG`): la partida de prueba de la búsqueda (con su
+      build), pero al minuto 30 va directamente a la etapa 3 (la arena redonda, con su cinemática), con los
+      debilitamientos a su ritmo de siempre y sus ataques en orden al azar sin repetir hasta que han salido todos.
   - **Kurama** (`kurama`, el primero; exportación de PixelLab en `assets/bosses/src/kurama/`, original en
     `PERSONAJES/JEFES DE LAS GRIETAS/KURAMA/`): el Zorro de Nueve Colas, de unos 94 px del juego de alto (algo menos
     del doble que el jugador). Quieto (la exportación no trae reposo animado: la imagen de cada dirección), caminando
@@ -1578,7 +1596,7 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
         frente: sale de su `east` reflejada.
       - **Megalo**: su derrota solo cae de verdad hacia abajo (se hunde y se aplasta); en las otras 7 direcciones repetía
         su balanceo de quieto sin caer: todas salen de la de abajo (al caer, se pone de frente).
-      - **Shenron** (el jefe final, 05-12-2026): su ataque no trae la dirección de arriba (sale de arriba-derecha) y su
+      - **Shenlong** (el jefe final, 05-12-2026): su ataque no trae la dirección de arriba (sale de arriba-derecha) y su
         aparición solo viene de frente: las otras 7 direcciones se guardan vacías (`'-'` en `$PL_DIRFIX`: un fotograma
         de 1 px transparente, sin copiar 7 veces la de frente en la hoja). En su aparición sube volando y vuelve a bajar
         atravesando el borde de arriba de su lienzo: las 20 filas de arriba se desvanecen (`$PL_FADETOP`).
@@ -1658,10 +1676,10 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     resplandor), dibujada por `SS.FX.drawEdge` (`EDGE`: 18 px del juego de lado; la flecha, unos 17 × 13) y girada
     hacia la grieta; los segundos van 16 px por detrás. La misma flecha, **teñida de su color** (multiplicando: el
     blanco toma el color y el contorno sigue negro; `tinted`, una vez por color y tamaño), señala desde ese mismo día
-    las **llaves del suelo** (del color de cada llave, más pequeña: `EDGE.small`, 13 px) y a **Shenron** (roja, con
+    las **llaves del suelo** (del color de cada llave, más pequeña: `EDGE.small`, 13 px) y a **Shenlong** (roja, con
     «!»), a petición del usuario. Hasta ese día, y mientras carga, un triángulo de su color (`drawArrow` en `js/game.js`).
 - **Tiempo máximo: 30 minutos** (`FINAL_T`). Un minuto antes, aviso («Algo se acerca…») y el reloj se pone amarillo con
-  la cuenta atrás (su hoja empieza a descargarse). Al minuto 30 llega **Shenron**, el jefe final (desde el 05-12-2026;
+  la cuenta atrás (su hoja empieza a descargarse). Al minuto 30 llega **Shenlong**, el jefe final (desde el 05-12-2026;
   esa mañana, Calamidad Inmortal, en `_retirado/jefe-final-calamidad/`, y antes, Kurayami, un espíritu de humo dibujado
   a mano):
   - **Su llegada es una cinemática** (`summonFinal`, `updateCine`, tiempos en `CINE`, ~11 s): la partida se queda quieta
@@ -1705,7 +1723,7 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     cinemática, las técnicas lo ven como a un jefe (`finalTarget`, en `query`, `nearest` y `visibleEnemies`: lo apuntan
     y le dan, con sus números y su destello) y tiene **vida infinita**: no cae nunca. Todo lo que se le hace se suma en
     `stats.finalDmg` (`hitEnemy`) y se ve **debajo de su barra**, siempre llena («Daño causado: …», `#bossbar .bdmg`,
-    cada 0,12 s) y, al acabar la partida, **en el resultado**, debajo del tiempo («… de daño a Shenron mientras
+    cada 0,12 s) y, al acabar la partida, **en el resultado**, debajo del tiempo («… de daño a Shenlong mientras
     sobrevivías», `.res-fin`). El Sello explosivo gigante no le hace nada (a los jefes les quita el 5 % de su vida
     máxima, que en él es infinita). Atraviesa los edificios (vuela) y no se aleja de la plataforma (`world.fly`). El
     reloj se pone rojo y late. (Hasta entonces, los golpes no le hacían nada: no estaba entre los enemigos.)
@@ -2507,7 +2525,7 @@ pueden medir los cortes en tiempo real.)
   muchas imágenes se descargan sobre la marcha (ver abajo). Un error con una petición (el navegador que corta una
   descarga a medias) ya no lo para.
 - **Prueba de la batalla final:** `powershell -ExecutionPolicy Bypass -File serve.ps1 -Port 8131 -PruebaJefeFinal` y abre
-  <http://localhost:8131>: al empezar una partida, aparece directamente la cinemática del jefe final, Shenron (ver
+  <http://localhost:8131>: al empezar una partida, aparece directamente la cinemática del jefe final, Shenlong (ver
   **La partida**).
 
 **Descargas sobre la marcha y qué pasa si fallan.** Para arrancar rápido, el juego no descarga todo al empezar: las
@@ -3329,7 +3347,7 @@ todo el 02-12-2026). El empujón de la onda de los jefes, que usaba lo mismo, si
     antes, `p_sharingan`) y el dado (`i_dice`: Estrategia Nara); el rayo (`i_bolt`: el resumen de la partida) y el
     engranaje (`i_gear`), los dos también en Novedades. Sus pixelados de antes siguen en `list` (solo se verían en un
     lienzo mientras carga la imagen). Con ellos, la flecha del borde de la pantalla que señala la grieta (blanca) y,
-    teñida de su color, las llaves del suelo y a Shenron (ver **Grietas dimensionales**). Entrada de Novedades: «Iconos nuevos en los menús» (traducida: `tools/i18n/<idioma>.part139.json`).
+    teñida de su color, las llaves del suelo y a Shenlong (ver **Grietas dimensionales**). Entrada de Novedades: «Iconos nuevos en los menús» (traducida: `tools/i18n/<idioma>.part139.json`).
   - El menú principal usa iconos ilustrados (`assets/ui/menu/<clave>.png`: play, collection, train, shop, missions,
     records y settings; shop, la caja legendaria de Naruto, desde el 01-12-2026: antes, gacha, la máquina de bolas de
     la Invocación, hoy en `_retirado/invocacion/iconos/`).
@@ -5731,7 +5749,7 @@ suena (`xp`, `coin`, `ramen`; y `ticket`, hasta que se quitaron los tickets el 0
     con `hold`: no andan ni les apartan los demás; siguen golpeando si tienen al personaje a su alcance) y el círculo los
     **arrastra** hacia su centro a 90 px/s (`pull`; dentro del círculo, a la mitad), hasta el 60 % de su radio
     (`ZONE_CORE`): así se quedan repartidos dentro y no en un punto. Chocan con las mesetas como al andar
-    (`world.move`). Cada enemigo, de un solo círculo a la vez (`e._zone`). **Los jefes** (también Shenron) ni se mueven
+    (`world.move`). Cada enemigo, de un solo círculo a la vez (`e._zone`). **Los jefes** (también Shenlong) ni se mueven
     ni se quedan: solo reciben el daño.
   - **Daño**: 6 por segundo (`dmg`; desde el 15-12-2026, ver **Equilibrio del juego entero**; antes, 9), en golpes cada 0,5 s, a los que están dentro del círculo (los de fuera que se
     acercan, aún no). Radio 44 px (`r`), dura 3 s (`dur`) y se lanza cada 5 s (`cd`). Mientras se deshace (`vanish`) ya

@@ -32,10 +32,11 @@
   // Ocho pasos de oscuro a claro, como las rampas de pixelfx (PAL): cuatro hacia un casi negro violáceo (las sombras), el
   // color del tipo y tres hacia un blanco cálido (los brillos; los tipos muy oscuros, como Oscuro, suben antes, para que
   // se vean)
+  // (o la de un color suelto, '#rrggbb': los de Shenlong, su verde esmeralda y su dorado)
   const RAMPAS = {};
   function rampa(tipo) {
     if (RAMPAS[tipo]) return RAMPAS[tipo];
-    const T = (SS.TIPOS && SS.TIPOS[tipo]) || (SS.TIPOS && SS.TIPOS.fisico) || { color: '#707985' };
+    const T = typeof tipo === 'string' && tipo[0] === '#' ? { color: tipo } : (SS.TIPOS && SS.TIPOS[tipo]) || (SS.TIPOS && SS.TIPOS.fisico) || { color: '#707985' };
     const c = rgb(T.color), sombra = [10, 6, 22], luz = [255, 252, 240];
     const L = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255, up = L < 0.25 ? [0.28, 0.56, 0.93] : [0.24, 0.5, 0.92];
     return (RAMPAS[tipo] = [mezcla(c, sombra, 0.85), mezcla(c, sombra, 0.66), mezcla(c, sombra, 0.44), mezcla(c, sombra, 0.2), c, mezcla(c, luz, up[0]), mezcla(c, luz, up[1]), mezcla(c, luz, up[2])].map(hx));
@@ -54,6 +55,9 @@
       k++;
       X.clearFrame(fr); inst.draw(fr);
       X.composite(fr, d, null, j.luz);
+      // (si se pide, solo lo de dentro de la caja j.caja, [x0, y0, x1, y1] en el lienzo)
+      const C = j.caja;
+      if (C) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < C[0] || x > C[2] || y < C[1] || y > C[3]) d[(y * W + x) * 4 + 3] = 0;
       // (lo que tiene: su caja, sin lo transparente)
       let x0 = W, y0 = H, x1 = -1, y1 = -1;
       for (let y = 0; y < H; y++) {
@@ -114,8 +118,12 @@
   const clips = new Map(), cola = [];
   let bytes = 0;
   const luma = (h) => { const c = rgb(h.length === 4 ? '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3] : h); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  // (A.tinte: un color propio, '#rrggbb', en vez del de su tipo; A.otras: otras rampas suyas, cada una de otro color, {
+  // opción: '#rrggbb' }; A.lienzo: [ancho, alto, origen x, origen y], otro lienzo que el del efecto, para los que se
+  // hornean girados (A.o.angle); A.caja: [x0, y0, x1, y1], solo lo de dentro, respecto a su origen)
   function clip(A, tipo) {
     if (!A || !A.fx) return null;
+    if (A.tinte) tipo = A.tinte;
     const key = A.id + '|' + (A.color === false ? '-' : tipo || '');
     let c = clips.get(key);
     if (c) return c;
@@ -128,13 +136,16 @@
       const r = rampa(tipo), def = meta.options || {};
       o.palette = r;
       // (las otras rampas que se piden, en el mismo sentido que las suyas: hay alguna de claro a oscuro, como las chispas)
-      for (const k of A.rampas || []) { const d = def[k]; if (Array.isArray(d) && d.length > 1 && typeof d[0] === 'string') o[k] = luma(d[0]) > luma(d[d.length - 1]) ? r.slice().reverse() : r; }
+      const pon = (k, rr) => { const d = def[k]; if (Array.isArray(d) && d.length > 1 && typeof d[0] === 'string') o[k] = luma(d[0]) > luma(d[d.length - 1]) ? rr.slice().reverse() : rr; };
+      for (const k of A.rampas || []) pon(k, r);
+      for (const k in A.otras || {}) pon(k, rampa(A.otras[k]));
       // (y los tonos sueltos que se piden, de la misma rampa: el polvo, la piedra... o unos pasos de ella, las rocas)
       for (const k in A.tonos || {}) { const i = A.tonos[k]; o[k] = Array.isArray(i) ? i.map((j) => r[j]) : r[i]; }
     }
     if (o.seed === undefined) o.seed = A.semilla || 3;
-    const [w, h] = meta.size || [128, 128], [ox, oy] = meta.origin || [w / 2, h / 2], m = A.margen === undefined ? 12 : A.margen;
+    const LZ = A.lienzo, [w, h] = LZ ? LZ.slice(0, 2) : meta.size || [128, 128], [ox, oy] = LZ ? LZ.slice(2) : meta.origin || [w / 2, h / 2], m = A.margen === undefined ? 12 : A.margen;
     const j = { fx: A.fx, o, W: w + 2 * m, H: h + 2 * m, OX: ox + m, OY: oy + m, n, fps, luz: A.luz === undefined ? 1 : A.luz };
+    if (A.caja) j.caja = [A.caja[0] + ox + m, A.caja[1] + oy + m, A.caja[2] + ox + m, A.caja[3] + oy + m];
     c = { key, A, meta, fps, loop, dur, n, j, frames: new Array(n), hecho: 0, bytes: 0, usado: 0, sig: null, fuera: false };
     clips.set(key, c);
     return c;

@@ -19,11 +19,20 @@
    - color: false, con sus colores de siempre (si no, con la rampa del tipo del jefe, SS.PFX.rampa); rampas: otras
      rampas de sus opciones que también toman el color del tipo (chispas, brillos); tonos: colores sueltos de sus opciones
      que toman uno de la rampa del tipo ({ opción: paso de 0 a 7 }: el polvo, la piedra).
-   - luz: lo fuerte de su brillo (1, el suyo). */
+   - luz: lo fuerte de su brillo (1, el suyo).
+   - (los de Shenlong) tinte: su propio color, '#rrggbb', en vez del de un tipo; otras: otras rampas de sus opciones, cada
+     una de otro color ({ opción: '#rrggbb' }); lienzo: [ancho, alto, origen x, origen y], otro lienzo para hornearlo (los
+     que se hornean girados, con o.angle); caja: [x0, y0, x1, y1], solo lo de dentro (respecto a su origen). */
 (function () {
   'use strict';
   const SS = window.SS;
   const R = ['glow', 'sparks', 'accent']; // (las rampas de luz de los efectos que las traen: también del color del tipo)
+  // (los colores de Shenlong: los de SH.col en js/shenron.js; y las hojas de su torbellino, de cuatro en cuatro, de oscuro a
+  // claro: jade, oro y jade otra vez)
+  const V = {
+    verde: '#22d06a', oro: '#ffcc33',
+    hojas: ['#0e2423', '#177745', '#22d06a', '#91e6ad', '#5d4920', '#cea42d', '#ffcc33', '#fff8e1', '#124b33', '#1da859', '#57db8a', '#edf8e5'],
+  };
 
   SS.JEFES_FX = {
     // fotogramas por segundo a los que se hornean (js/pfx.js)
@@ -109,6 +118,36 @@
       'tajo-giro': { fx: 'melee/spin-slash', golpe: 0.2, corte: 0.75, esc: 0.9, ancla: [4, -17], rampas: ['sparks'] },
       hachazo: { fx: 'melee/heavy-cleave', golpe: 0.37, corte: 1.4, esc: 1, ancla: [28, -14], tonos: { stone: 2 } },
       latigo: { fx: 'melee/whip-crack', golpe: 0.23, corte: 0.8, esc: 0.8, ancla: [0, -21], desde: true, rampas: R },
+
+      // ---------- Shenlong (16-12-2026, Sergio: «rediseña también los de Shenron, pero estos deben ser EXCLUSIVOS suyos»).
+      // Ninguno de estos efectos lo usa otro jefe (tools/pack-pixelfx.mjs lo comprueba). Con sus colores, no los de un
+      // tipo (tinte: su verde esmeralda y su dorado, js/shenron.js; otras: otra rampa suya, de otro color). Dónde va cada
+      // uno, en SS.JEFES_FX.shenlong (abajo); cómo se dibujan, en js/shenron.js
+      // (proyectiles: su centro en su sitio)
+      'shl-estrella': { fx: 'pickups/power-star', tinte: V.oro, esc: 0.45, ancla: [0, -24] },
+      'shl-jade': { fx: 'pickups/gem-spin', tinte: V.verde, esc: 0.62, ancla: [0, -19] },
+      'shl-cristal': { fx: 'pickups/crystal-shard', tinte: V.verde, esc: 0.5, ancla: [0, -27] },
+      // (destellos: el de cada estrella que cae, el de cada esfera que da y el de sus conjuros)
+      'shl-destello': { fx: 'pickups/collect-burst', tinte: V.oro, corte: 1.1, ancla: [0, -30] },
+      'shl-sol': { fx: 'holy/sunburst', tinte: V.oro, o: { rays: 10 } },
+      'shl-carga': { fx: 'arcane/spell-charge', tinte: V.verde, ancla: [12, -26] },
+      'shl-aro': { fx: 'holy/heal-aoe', tinte: V.oro, corte: 1.8 },
+      'shl-mordisco': { fx: 'impacts/crit-hit', tinte: V.oro, ancla: [3, -26] },
+      'shl-aterriza': { fx: 'impacts/heavy-landing', tinte: V.oro, tonos: { stone: 2 }, corte: 1.1, esc: 1.3 },
+      // (columnas de luz que caen del cielo: su fogonazo, a los golpe s)
+      'shl-columna': { fx: 'spawn/respawn-beam', tinte: V.verde, o: { width: 22 }, golpe: 0.38, corte: 0.78 },
+      // (tornados de hojas de jade y oro, alrededor de su torbellino)
+      'shl-hojas': { fx: 'nature/leaf-storm', tinte: V.oro, o: { leaves: V.hojas } },
+      // (rayos, hacia la derecha y estirados con tramo: el Rayo Celestial, un haz de luz horneado ya tumbado, sin lo que
+      // trae en su base; y su aliento, un relámpago encadenado con chispas doradas)
+      'shl-rayo': { fx: 'pickups/loot-beam', tinte: V.verde, o: { angle: Math.PI / 2 }, lienzo: [200, 110, 20, 55], caja: [9, -40, 190, 40], ancla: [9, 0], tramo: [24, 120, 147], esc: 1.4 },
+      'shl-aliento': { fx: 'lightning/chain-lightning', tinte: V.verde, otras: { sparks: V.oro }, golpe: 0.22, corte: 1.05, ancla: [6, -22], tramo: [24, 165, 183], esc: 1.3 },
+    },
+    // Los ataques de Shenlong (js/shenron.js y finalPattern en js/game.js) y los aspectos que llevan
+    shenlong: {
+      orbes: 'shl-estrella', anillo: 'shl-jade', espiral: 'shl-cristal', espiralSol: 'shl-sol', lluvia: 'shl-estrella', lluviaCae: 'shl-destello',
+      aliento: 'shl-aliento', rayo: 'shl-rayo', carga: 'shl-carga', onda: 'shl-aro', ondaBorde: 'shl-estrella', relampago: 'shl-columna',
+      torbellino: 'shl-hojas', embestida: 'shl-aterriza', mordisco: 'shl-mordisco', esferas: 'shl-sol', esferaDa: 'shl-destello', conjuro: 'shl-destello',
     },
   };
   for (const id in SS.JEFES_FX.aspectos) SS.JEFES_FX.aspectos[id].id = id;

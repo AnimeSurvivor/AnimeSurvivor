@@ -23,6 +23,10 @@ const ctx = { window: { SS: {} } };
 vm.runInNewContext(readFileSync(join(RAIZ, 'js', 'data', 'jefes-fx.js'), 'utf8'), ctx);
 const ids = [...new Set(Object.values(ctx.window.SS.JEFES_FX.aspectos).map((a) => a.fx))].sort();
 for (const id of ids) if (!existsSync(join(PFX, 'src', 'fx', id + '.js'))) { console.error('No existe el efecto ' + id); process.exit(1); }
+// (los de Shenlong, los aspectos «shl-…», son solo suyos: ningún otro aspecto usa sus efectos; 16-12-2026, Sergio: «deben
+// de ser EXCLUSIVOS suyos»)
+const asp = ctx.window.SS.JEFES_FX.aspectos, suyos = new Set(Object.keys(asp).filter((k) => k.startsWith('shl-')).map((k) => asp[k].fx));
+for (const k in asp) if (!k.startsWith('shl-') && suyos.has(asp[k].fx)) { console.error(`El aspecto ${k} usa ${asp[k].fx}, que es de Shenlong`); process.exit(1); }
 
 const entrada = [
   "import { createFx, createFrame, clearFrame, composite } from 'pixelfx';",

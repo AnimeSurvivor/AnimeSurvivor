@@ -107,7 +107,7 @@
   };
   G.bqStart = function () {
     if (this.bq) return;
-    const k = this.pruebaBolas ? B.prueba.k : 1, t0 = this.time;
+    const k = this.pruebaBolas && !this.pruebaShenlong ? B.prueba.k : 1, t0 = this.time;
     // est[n]: cómo va la bola de n estrellas: 'pend' (aún escondida), 'juego' (su oportunidad está en marcha o ya ha caído
     // al suelo) u 'ok' (conseguida). ok: las conseguidas, en una máscara (bit n − 1); lost: las perdidas (desde el
     // 13-12-2026 por la tarde ya no se pierde ninguna: se queda en 0). ops: las oportunidades que han salido (la
@@ -123,7 +123,7 @@
     };
     this.stats.bolas = 0;
     // (y el aviso, al irse el nombre de Shenron)
-    this.tele.push({ type: 'timer', t: 4.6, tMax: 0, onEnd: () => { if (this.cfg.ui.terrainPop) this.cfg.ui.terrainPop('Reúne las siete bolas de dragón', 'Una cada 35 s · 45 s para conseguir cada una', B.color); } });
+    if (!this.pruebaShenlong) this.tele.push({ type: 'timer', t: 4.6, tMax: 0, onEnd: () => { if (this.cfg.ui.terrainPop) this.cfg.ui.terrainPop('Reúne las siete bolas de dragón', 'Una cada 35 s · 45 s para conseguir cada una', B.color); } });
     if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
   };
   // la bola que se juega una oportunidad que se abre: una al azar de las que aún están escondidas
@@ -312,6 +312,7 @@
   G.bqFase3 = function (all) {
     const Q = this.bq, P = this.P, F3 = B.fase3, old = this.world, e = this.finalBoss;
     Q.fase = 3; Q.t3 = this.time; Q.espera = false; Q.all = !!all;
+    if (this.shPre) this.shPre(); // (el aspecto de sus ataques, horneándose ya: js/shenron.js)
     Q.debil = { n: 0, lento: 0, fragil: 0, debil: 0, herida: 0, next: Infinity };
     this.fade = { snap: this.snapshot(), t: 0, dur: 1.2 };
     for (const f of this.enemies) if (!f.dead) f.dead = true;
@@ -361,7 +362,7 @@
     this.recalc();
     const P = this.P;
     for (let i = 0; i < 2; i++) this.addFx({ type: 'ring', x: P.x, y: P.y - 14, r0: 30 - i * 10, r1: 4, c: i ? '#b46aff' : '#ff3a5a', w: 3 - i, life: 0.5 + i * 0.15 });
-    this.banner('¡Shenron te debilita! · ' + DEBIL[id](D[id]), '#ff5a7a', 2.2, grande());
+    this.banner('¡Shenlong te debilita! · ' + DEBIL[id](D[id]), '#ff5a7a', 2.2, grande());
     SS.Audio && SS.Audio.sfx('lose');
   };
   // lo que te queda de cada cosa con los debilitamientos (1: nada; ver recalc y heal en js/game.js)
@@ -842,7 +843,7 @@
       // y los que lleva)
       const D = Q.debil, nx = D && D.next < Infinity ? mmss(D.next - this.time) : '';
       if (D && D.n) return [{ t: (nx ? ['Otro debilitamiento en ' + nx] : []).concat(Object.keys(DEBIL).filter((k) => D[k] > 0).map((k) => DEBIL[k](D[k]))).join(' · '), c: '#ff8a8a' }];
-      return [{ t: '¡Supervivencia infinita!' + (nx ? ' · Shenron te debilitará en ' + nx : ''), c: '#ff8a8a' }];
+      return [{ t: '¡Supervivencia infinita!' + (nx ? ' · Shenlong te debilitará en ' + nx : ''), c: '#ff8a8a' }];
     }
     if (Q.fin) return [{ t: SS.bolasN(Q.ok) === 7 ? '¡Las siete bolas de dragón!' : 'La búsqueda ha terminado', c: B.color }];
     const out = [], SEN = ['', 'Señal débil', 'Señal media', 'Señal fuerte'], T = B.tiempo;
