@@ -260,7 +260,29 @@
     }, 32, 32),
     a_dragonball: I((P) => { P.circle(16, 16, 14, '#ff9a1a'); P.circle(14, 13, 10, '#ffb84a'); P.circle(11, 10, 3.5, '#fff2c0'); for (const [x, y] of [[16, 15], [11, 20], [21, 20], [20, 10]]) star(P, x, y, 3, 1.3, 5, '#d8281e', -Math.PI / 2); }, 32, 32),
     a_jjk: I((P) => { P.circle(16, 16, 14, '#1a1028'); P.ring(16, 16, 14, 1, '#8a5ae0'); flame(P, 16, 18, 15, '#5a2aa8', '#8a5ae0', '#d8c8ff'); P.ellipse(16, 18, 4, 2.4, '#1a1028'); P.circle(16, 18, 1.6, '#d81e3a'); P.line(8, 26, 24, 26, '#8a5ae0', 1); }, 32, 32),
+    // ---------- Prestigio, Voluntad legendaria (16-12-2026; js/data/prestigio.js) ----------
+    // la estrella del prestigio, de 24 × 24, tallada como una gema (cada punta, con su cara clara hacia la luz, arriba a la
+    // izquierda, y la oscura hacia abajo): pr_emb, la de la izquierda, morada (pr_emb0, apagada, sin ningún prestigio);
+    // pr_next, la del siguiente, a la derecha, gris con un «+» (pr_next_on: ya se puede conseguir, encendida)
+    pr_emb: I((P) => gemStar(P, '#9c5cff', '#fff3c4'), 24, 24),
+    pr_emb0: I((P) => gemStar(P, '#3b4270', '#8d93c8'), 24, 24),
+    pr_next: I((P) => { gemStar(P, '#9298b8', '#eceef8', 0.86); plus(P, '#e9e7f5'); }, 24, 24),
+    pr_next_on: I((P) => { gemStar(P, '#b57cff', '#fff3c4', 0.86); plus(P, '#ffe17a'); }, 24, 24),
   };
+  // (la estrella tallada: diez triángulos del centro a las puntas, cada uno con la luz que le toca por hacia dónde mira, y
+  // un brillo en el centro. k: su tamaño, de 0 a 1)
+  function gemStar(P, base, glint, k = 1) {
+    const cx = 12, cy = 12.8, R = 11.4 * k, r = 4.7 * k, rot = -Math.PI / 2, pts = [];
+    for (let i = 0; i < 10; i++) { const a = rot + (i * Math.PI) / 5, rr = i % 2 ? r : R; pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); }
+    for (let i = 0; i < 10; i++) {
+      const A = pts[i], B = pts[(i + 1) % 10], mx = (A[0] + B[0]) / 2 - cx, my = (A[1] + B[1]) / 2 - cy, L = Math.hypot(mx, my) || 1;
+      const lit = (-mx * 0.62 - my * 0.785) / L; // (hacia la luz, de −1 a 1)
+      P.poly([[cx, cy], A, B], lit > 0.35 ? light(base, 0.42) : lit > -0.1 ? light(base, 0.12) : lit > -0.55 ? dark(base, 0.18) : dark(base, 0.38));
+    }
+    P.set(cx, cy, light(glint, 0.2)); P.set(cx - 1, cy, glint); P.set(cx, cy - 1, glint);
+    P.set(pts[0][0] - 0.5, pts[0][1] + 2.5, light(base, 0.7));
+  }
+  function plus(P, c) { P.rect(19, 2, 2, 6, c); P.rect(17, 4, 6, 2, c); }
   function list_dice() { return I((P) => { P.rect(2, 2, 12, 12, '#f2f0ea'); for (const [x, y] of [[4, 4], [10, 10], [7, 7]]) P.rect(x, y, 2, 2, '#c8282e'); }); }
 
   // ---- Iconos ilustrados (assets/ui/icons y assets/ui/anime, ver tools/pack-icons.ps1) ----

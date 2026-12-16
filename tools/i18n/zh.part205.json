@@ -1,0 +1,4 @@
+{
+ "Golpes de los enemigos reajustados": "敌人攻击已重新调整",
+ "Un golpe normal de un enemigo quita ahora unos 10 de vida al empezar la partida, unos 15 hacia el minuto 10 y unos 30 al final. Después cuenta la tabla de tipos: si su tipo es eficaz contra el tuyo, ×1,5; si es poco eficaz, menos. Los élites, los saltos y los rayos de los enemigos pegan algo más, los jefes bastante más, y tu armadura sigue quitando su parte. Ya no hay un mínimo de 30 por golpe.": "敌人的普通攻击现在在开局时约造成10点伤害，第10分钟左右约15点，最后约30点。之后再按属性相克计算：如果它的属性克制你的属性，×1.5；如果效果不佳，则更少。精英敌人以及敌人的跳跃和光束攻击稍强一些，首领则强得多，你的护甲依然会减免一部分伤害。每次攻击不再有最低30点伤害。"
+}

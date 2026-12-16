@@ -637,7 +637,8 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
-    { ic: 'i_skull', t: 'Los enemigos pegan más fuerte', p: 'Ningún golpe de un enemigo o de un jefe hace menos de 30 de daño. Después cuenta la tabla de tipos: si su tipo es eficaz contra el tuyo, te hace 45; si es poco eficaz, unos 23; y si tu tipo lo resiste muchísimo, unos 8. Los élites, los saltos y los rayos de los enemigos pegan aún más fuerte, las dificultades Difícil y Pesadilla lo multiplican, y tu armadura sigue quitando su parte.' },
+    { ic: 'pr_emb', t: '¡Llega el Prestigio: Voluntad legendaria!', p: 'Arriba del Entrenamiento está ahora el Prestigio, que se puede conseguir hasta 50 veces. Cada prestigio da +0,4 % de vida, velocidad, daño, armadura, regeneración y crítico a todos tus personajes, hasta un +20 %. Para conseguirlo, completa sus cuatro misiones: todas las mejoras del Entrenamiento de un personaje al máximo, derrotar jefes con un personaje, derrotar enemigos con otro y llegar a un minuto de una partida con un tercero. Los jefes y los enemigos se van sumando entre partidas. Al prestigiar, las mejoras del Entrenamiento de ese personaje vuelven a 0 y conservas todo lo demás. Después salen cuatro misiones nuevas, con otros personajes y cada 5 prestigios más difíciles.' },
+    { ic: 'i_skull', t: 'Golpes de los enemigos reajustados', p: 'Un golpe normal de un enemigo quita ahora unos 10 de vida al empezar la partida, unos 15 hacia el minuto 10 y unos 30 al final. Después cuenta la tabla de tipos: si su tipo es eficaz contra el tuyo, ×1,5; si es poco eficaz, menos. Los élites, los saltos y los rayos de los enemigos pegan algo más, los jefes bastante más, y tu armadura sigue quitando su parte. Ya no hay un mínimo de 30 por golpe.' },
     { ic: 'i_skull', t: 'Emboscada al empezar y jefes que estallan', p: 'La partida empieza con una emboscada: nada más empezar, un grupo de enemigos te rodea, y durante los primeros minutos siguen llegando más deprisa que antes. En las grietas, cuando el jefe acaba el ataque especial de cada cambio de fase, junta energía otra vez y estalla: una onda que barre toda la arena y te expulsa si no estás detrás de un pilar, un árbol o una roca. Y las técnicas de Barrido horizontal tardan 2 segundos más en recargarse.' },
     { ic: 'i_skull', t: 'Hordas por tipos y más acción desde el principio', p: 'Las hordas cambian: cada 2 minutos llega una horda de un tipo o de dos (las de los minutos 6, 12, 18 y 24, siempre de dos y por todos los lados), y todos sus enemigos son personajes que tienen ese tipo, como primero o como segundo. Traen muchos más enemigos que antes y ya no aparecen de golpe a tu lado: salen lejos y van llegando poco a poco. Ya no hay flechas: un aviso te dice de qué tipo es, para que aproveches tus técnicas eficaces. Y la partida empieza con muchos más enemigos desde el primer momento: si te quedas quieto, te rodean, así que tendrás que moverte.' },
     { ic: 'i_skull', t: 'Jefes: ataques nuevos y más tornados', p: 'Los jefes de las grietas estrenan seis ataques: la embestida, en la que se lanza contra ti por un carril que se ilumina antes; las sombras, copias suyas que aparecen a tu alrededor y cargan contra ti; la espiral, esferas que salen girando a su alrededor; las cadenas, filas de esferas que cruzan el campo en diagonal; la muralla, una barrera que barre el suelo hacia ti, y las medias lunas, que te persiguen un rato. Los jefes con dos tipos atacan también con el segundo, con su color y su daño, y los tornados salen más a menudo y de dos en dos. Además, los ataques especiales que hace el jefe desde el centro al cambiar de fase te matan de un golpe si no te escondes, y los jefes de las grietas sueltan siempre una llave rara.' },
@@ -2873,12 +2874,92 @@
   function trTabsHtml() {
     return TR_TABS.map(([k, t]) => `<button class="atab ${k === trTab ? 'on' : ''}" data-tab="${k}">${ic(TR_ICON[k])}<span class="an">${t}</span></button>`).join('');
   }
+  // ===== Prestigio, Voluntad legendaria (16-12-2026, a petición; las reglas, en js/data/prestigio.js) =====
+  // Arriba del todo del Entrenamiento, como en la captura de referencia, en un recuadro de canto morado:
+  // - a la izquierda, el emblema: la estrella tallada (morada con algún prestigio, con su número; apagada sin ninguno),
+  //   con un halo morado que late y chispas de píxel que suben;
+  // - en medio, «Prestigio» con lo que da, «Para el prestigio N (desde el anterior):» y las cuatro misiones, cada una en
+  //   su hueco: su icono (los del juego: el escudo con la flecha de las Pasivas, la cara de Kurama de los jefes, la
+  //   calavera de los enemigos y el reloj), su nombre, lo que pide con la cara y el nombre del personaje, su barra y su
+  //   contador (la 1, con la barra de los niveles de Entrenamiento del personaje que más tiene);
+  // - a la derecha, el siguiente prestigio (la estrella gris con «+» y su número; encendida cuando ya se puede), las
+  //   misiones hechas, la bonificación permanente con su barra hasta los 50 y el botón: «Prestigio bloqueado» hasta
+  //   completarlas y, entonces, «¡Prestigiar!», que pide confirmarlo (prestConfirm).
+  // Con los 50, en medio, que ya están todos, sin misiones ni botón.
+  const prFace = (id) => (id && hasPortrait(id) ? `<canvas class="face pr-face" data-face="${id}"></canvas>` : '');
+  const prWho = (id) => (id && SS.CHARS[id] ? `<span class="pr-who">${prFace(id)}<b class="rtext rar${SS.CHARS[id].rarity}">${SS.CHARS[id].short}</b></span>` : '');
+  function prMisHtml(x, i) {
+    const D = SS.PREST_MIS[i];
+    let txt;
+    if (x.id === 'mejoras') txt = `<span>Todas las mejoras al máximo</span>${prWho(x.char)}<small class="pr-lv">${x.lv}/${x.max} niveles</small>`;
+    else if (x.id === 'jefes') txt = `<span>Derrota jefes con</span>${prWho(x.char)}`;
+    else if (x.id === 'kills') txt = `<span>Derrota enemigos con</span>${prWho(x.char)}`;
+    else txt = `<span>Sobrevive hasta el minuto ${x.min} con</span>${prWho(x.char)}`;
+    const k = x.id === 'mejoras' ? (x.max ? x.lv / x.max : 0) : x.have / x.meta;
+    return `<div class="pr-m${x.done ? ' done' : ''}">${ic(D.icon, 'pr-mic')}<div class="pr-mt"><small class="pr-mn">Misión ${i + 1} · ${D.name}</small><div class="pr-mx">${txt}</div></div>`
+      + `<div class="pr-bar"><i style="width:${(Math.min(1, k) * 100).toFixed(1)}%"></i></div><b class="pr-n">${fmt(x.have)} / ${fmt(x.meta)}</b></div>`;
+  }
+  function prestHtml() {
+    const P = Save.prest(), max = SS.PRESTIGIO.max, n = P.n, top = n >= max, M = Save.prestMis(), hechas = M.filter((x) => x.done).length, listo = !top && hechas === 4;
+    const sp = Array.from({ length: 7 }, (_, i) => `<i class="pr-sp" style="--i:${i}"></i>`).join('');
+    const emb = `<div class="pr-emb${n ? ' on' : ''}"><span class="pr-halo"></span>${sp}${ic(n ? 'pr_emb' : 'pr_emb0', 'pr-star')}${n ? `<b class="pr-num">${n}</b>` : ''}</div>`;
+    const mid = top
+      ? `<div class="pr-head"><b class="pr-title">Prestigio</b><span class="pr-tag">Voluntad legendaria</span></div><p class="pr-done">¡Has conseguido los ${max} prestigios! Todos tus personajes tienen ${SS.prestPct(SS.prestBonus(n))} en todas sus estadísticas.</p>`
+      : `<div class="pr-head"><b class="pr-title">Prestigio</b><span class="pr-tag">Voluntad legendaria</span><span class="pr-desc">Reinicia a 0 las mejoras de un personaje y gana ${SS.prestPct(SS.PRESTIGIO.paso)} de estadísticas para todos (hasta ${max} veces)</span></div>`
+        + `<div class="pr-for">Para el prestigio ${n + 1} (desde el anterior):</div><div class="pr-list">${M.map(prMisHtml).join('')}</div>`;
+    const side = '<div class="pr-side">'
+      + (top ? `<div class="pr-next">${ic('pr_next_on', 'pr-nic')}<b class="pr-badge">${max}</b></div><div class="pr-cnt">Prestigio máximo</div>`
+        : `<div class="pr-next">${ic(listo ? 'pr_next_on' : 'pr_next', 'pr-nic')}<b class="pr-badge">${n + 1}</b></div><div class="pr-cnt"><b>${hechas}</b> / 4 misiones</div>`)
+      + `<div class="pr-bon"><small>Bonificación permanente</small><b>${SS.prestPct(SS.prestBonus(n))}</b><div class="pr-bar gold"><i style="width:${(n / max * 100).toFixed(1)}%"></i></div><small>${n} / ${max} prestigios</small></div>`
+      + (top ? '' : `<button type="button" class="btn pr-go${listo ? ' on' : ''}" id="pr-go"${listo ? '' : ' aria-disabled="true"'}>${listo ? '¡Prestigiar!' : ic('i_lock') + '<span>Prestigio bloqueado</span>'}</button>${listo ? '' : '<small class="pr-hint">Completa las cuatro misiones.</small>'}`)
+      + '</div>';
+    // (dentro de .prest-c, que es lo que miden sus @container: se adapta al ancho de la pantalla del Entrenamiento, no al
+    // de la ventana, que con la tarjeta del personaje al lado es mucho más ancha)
+    return `<div class="prest-c" id="prest"><section class="panel prest${listo ? ' listo' : ''}${top ? ' top' : ''}">${emb}<div class="pr-mid">${mid}</div>${side}</section></div>`;
+  }
+  function prestBind() {
+    const box = $('#prest'); if (!box) return;
+    for (const cv of $$('canvas[data-face]', box)) drawFace(cv, cv.dataset.face);
+    const go = $('#pr-go', box); if (go) go.onclick = () => { click(); prestConfirm(); };
+  }
+  // (tras comprar una mejora: el recuadro de nuevo, con la misión 1 al día)
+  function prestSync() {
+    const box = $('#prest'); if (!box) return;
+    const tmp = document.createElement('div'); tmp.innerHTML = prestHtml();
+    box.replaceWith(tmp.firstElementChild); prestBind();
+  }
+  // La ventana de confirmación: qué da, a quién se le reinicia el Entrenamiento (con lo que había invertido en él) y qué
+  // se queda. Al aceptarlo, Save.prestigiar y la pantalla de nuevo, con el emblema estallando de luz
+  function prestConfirm() {
+    if (!Save.prestListo()) { toast('Completa las cuatro misiones.'); return; }
+    const M = Save.prestMis(), id = M[0].char, ch = SS.CHARS[id], n = Save.prest().n;
+    const tr = Save.charState(id).training || {};
+    const sk = SS.TRAINING.reduce((s, t) => { let x = 0; for (let l = 0; l < Math.min(t.max, tr[t.id] || 0); l++) x += SS.trainCost(t, l); return s + x; }, 0);
+    const m = dialog(`<div class="panel mbox pr-confirm"><div class="pr-cf-emb">${ic('pr_next_on', 'pr-star')}<b class="pr-badge">${n + 1}</b></div><h2>¿Conseguir el prestigio ${n + 1}?</h2>`
+      + `<p>Bonificación de todas las estadísticas de todos tus personajes:</p><div class="pr-cf-bon"><b>${SS.prestPct(SS.prestBonus(n))}</b><i>→</i><b class="pr-violet">${SS.prestPct(SS.prestBonus(n + 1))}</b></div>`
+      + `<p class="pr-cf-warn">${prFace(id)}<span>Se reinician a 0 las mejoras del Entrenamiento de ${ch.short} (${fmt(sk)} ShuriKoins invertidos). No se puede deshacer.</span></p>`
+      + '<p class="muted t12">Conservas tus personajes, ShuriKoins, reliquias, llaves, cosméticos y el Entrenamiento de los demás. Después saldrán cuatro misiones nuevas.</p>'
+      + '<div class="row r-btns"><button class="btn ghost" id="pr-no">Cancelar</button><button class="btn pr-yes" id="pr-yes">Prestigiar</button></div></div>');
+    for (const cv of $$('canvas[data-face]', m)) drawFace(cv, cv.dataset.face);
+    $('#pr-no', m).onclick = () => { click(); closeDialog(); };
+    $('#pr-yes', m).onclick = () => {
+      const r = Save.prestigiar();
+      closeDialog();
+      if (!r.ok) { toast(r.msg); return; }
+      SS.Audio.sfx('epic');
+      toast(`¡Prestigio ${r.n}! ${SS.prestPct(SS.prestBonus(r.n))} a todas las estadísticas`);
+      refresh();
+      const e = $('#prest .pr-emb'); if (e) { e.classList.add('pr-up'); setTimeout(() => e.classList.remove('pr-up'), 1400); }
+    };
+  }
+
   SCREENS.train = () => {
     const d = D(), id = d.selected, ch = SS.CHARS[id];
     if (!ch || !d.chars[id] || !d.chars[id].owned) { setScreen('Entrenamiento', '<p class="muted">Necesitas un personaje para entrenar.</p>'); return; }
     if (!TR_TABS.some(([k]) => k === trTab)) trTab = 'pas';
     trDdClose();
-    setScreen('Entrenamiento', `${trWhoHtml(id)}<div class="set-tabs tr-tabs" id="tr-tabs">${trTabsHtml()}</div><div id="tr-body" class="tr-body"></div>`);
+    setScreen('Entrenamiento', `${prestHtml()}${trWhoHtml(id)}<div class="set-tabs tr-tabs" id="tr-tabs">${trTabsHtml()}</div><div id="tr-body" class="tr-body"></div>`);
+    prestBind();
     trBindWho(id);
     for (const b of $$('#tr-tabs .atab')) b.onclick = () => {
       if (trTab === b.dataset.tab) return;
@@ -2930,6 +3011,7 @@
       const dsp = (t.pick || t.pick2 || t.obj || t.seal) && trOpen !== t.id;
       if (dsp) trOpen = t.id;
       trWhoSync(id); // (sus niveles, arriba, en el selector)
+      prestSync(); // (y la misión 1 del Prestigio)
       if (after) after();
       else { const card = b.closest('.tcard'), tmp = document.createElement('div'); tmp.innerHTML = upCard(id, t); const nc = tmp.firstElementChild; card.replaceWith(nc); trBindUp(id, nc); }
       // (Mil Técnicas desbloquea el Segundo movimiento inicial, y el Objeto inicial, el Segundo objeto: sus apartados,
@@ -4888,6 +4970,8 @@
     const MA = rec.mae, maeHtml = MA ? `<div class="res-mae${MA.nuevas.length ? ' new' : ''}">${ic('i_maestria')}<div class="rm-t"><span>Maestría de ${SS.CHARS[res.charId].short}: <b>+${fmt(MA.add)}</b> (${fmt(MA.pts)} puntos)</span><div class="mae-bar"><i style="width:${maeBar(MA.pts).toFixed(1)}%"></i></div>${MA.nuevas.map((T) => `<span class="rm-new">${ic(T.icon)}¡${T.name} conseguida!</span>`).join('')}</div></div>` : '';
     // (y su Prueba de Dominio, 11-12-2026: el siguiente nivel que le falta, con lo que lleva, o los que acaba de completar)
     const DM = rec.dom, domHtml = DM ? resDomHtml(res.charId, DM) : '';
+    // (y las misiones del Prestigio que han avanzado, 16-12-2026: rec.prest, ver Save.prestRun)
+    const PR = rec.prest, prHtml = PR ? resPrestHtml(PR) : '';
     // (y la dificultad que acaba de desbloquear, 14-12-2026: rec.difNueva, ver Save.applyRun)
     const DN = rec.difNueva && SS.difOf(rec.difNueva), difNHtml = DN ? `<div class="res-reto ok res-difok">${ic('i_lock')}<span>¡Has desbloqueado la dificultad ${DN.name}!</span></div>` : '';
     const RD = res.desafio, retoHtml = RD ? `<div class="res-reto${RD.meta ? ' ok' : ''}">${ic('i_reto')}<span>${RD.premio ? '¡Desafío semanal superado!' : RD.meta ? 'Desafío semanal superado (el premio de esta semana ya era tuyo)' : 'Desafío semanal: no has llegado a la meta (' + clock(SS.DESAFIO.meta) + ')'}</span>${RD.premio ? Object.keys(SS.DESAFIO.premio).map((k) => `<b class="pill res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${SS.DESAFIO.premio[k]}</b>`).join('') : ''}</div>` : '';
@@ -4904,7 +4988,7 @@
       ${resPas || resAct ? `<div class="res-mej">${resPas ? `<div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${resPas}</div>` : ''}${resAct ? `<div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${resAct}</div>` : ''}</div>` : ''}
       <div class="row" style="justify-content:center;gap:24px"><div class="pill t24">${ic('ryo')} +${fmt(res.ryo)}</div>${Object.keys(res.keys || {}).filter((k) => res.keys[k] > 0 && SS.KEY[k]).map((k) => `<div class="pill t24 res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${res.keys[k]}</div>`).join('')}</div>
       <div class="muted t12" style="margin-top:6px">Botín ${fmt(res.ryoParts.botin)} · Tiempo ${fmt(res.ryoParts.tiempo)} · Bajas ${fmt(res.ryoParts.bajas)}${res.ryoParts.victoria ? '<span> · Llegar al final ' + fmt(res.ryoParts.victoria) + '</span>' : ''}${res.ryoParts.fortuna ? '<span> · Codicia de Nami ' + fmt(res.ryoParts.fortuna) + '</span>' : ''}${res.ryoParts.pasiva ? '<span> · <span>' + res.ryoParts.pasivaName + '</span> ' + fmt(res.ryoParts.pasiva) + '</span>' : ''}${res.ryoParts.dificultad ? '<span> · <span>' + RF.name + '</span> ' + fmt(res.ryoParts.dificultad) + '</span>' : ''}</div>
-      ${maeHtml}${domHtml}
+      ${maeHtml}${domHtml}${prHtml}
       ${best.length ? `<div class="jlist" style="justify-content:center;margin-top:10px">${best.map(([k, v]) => `<div class="jchip">${SS.JUTSU[k] ? ic('j_' + k) : k === 'bunshin' ? ic('s_kageBunshin') : k === 'nero' ? ic('s_nero') : k === 'amaterasu' ? ic('s_mangekyo') : k === 'godspeed' ? ic('s_godspeed') : k === 'potclean' ? ic('s_potclean') : k === 'rika' ? ic('s_rika') : k === 'sylph' ? ic('s_sylph') : k === 'zeus' ? ic('s_zeus') : k === 'enma' ? ic('s_enma') : ic('i_bolt')}${nm(k)}: <b class="yellow">${fmt(v)}</b></div>`).join('')}</div>` : ''}
       <p class="muted t12">${res.win ? '¡Llegar al minuto 30 te da una llave única! Úsala para abrir una caja única en la Tienda.' : 'Abre cajas en la Tienda para ampliar tu Colección y usa los ShuriKoins en Entrenamiento.'}</p>
       <div class="row r-btns" style="margin-top:12px">${RD ? '<button class="btn big" id="r-rank">Ranking del desafío</button>' : '<button class="btn big" id="r-again">Jugar de nuevo</button>'}<button class="btn big blue" id="r-menu">Volver al menú</button></div></div>`);
@@ -4919,6 +5003,15 @@
   function resBolasHtml(bq) {
     const k = SS.bolasN(bq.ok);
     return `<div class="res-bolas${k === 7 ? ' todas' : ''}">${UI.bolasFila(bq, 'big')}<span>${k === 7 ? '¡Has reunido las siete bolas de dragón!' : '<span>Bolas de dragón</span> <b>' + k + '/7</b>'}</span></div>`;
+  }
+  // Las misiones del Prestigio en los resultados (PR: de Save.applyRun, 16-12-2026): las que han avanzado en la partida,
+  // con lo que llevan, o «¡… completada!»; y, con las cuatro hechas, que ya se puede conseguir en el Entrenamiento
+  function resPrestHtml(PR) {
+    const L = PR.cambios.map((c) => {
+      const D = SS.PREST_MIS.find((x) => x.id === c.id);
+      return c.nueva ? `<span class="rm-new">¡Misión ${D.name} completada!</span>` : `<span><span>${D.name}</span>: <b>${fmt(c.after)} / ${fmt(c.meta)}</b></span>`;
+    });
+    return `<div class="res-mae res-prest${PR.listo ? ' new' : ''}">${ic('pr_emb')}<div class="rm-t"><span>Misiones del prestigio ${PR.n}</span>${L.join('')}${PR.listo ? '<span class="rm-new">¡Ya puedes conseguir el prestigio en el Entrenamiento!</span>' : ''}</div></div>`;
   }
   // La Prueba de Dominio en los resultados (DM: de Save.applyRun): los niveles que acaba de completar (y a qué rango ya
   // puede ascender) o, si no, el siguiente que le falta con su barra

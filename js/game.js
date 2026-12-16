@@ -734,10 +734,10 @@
     ini: { t: 0.4, n: 10, out: [8, 40] },
     xpCurve: 0.1,             // experiencia que sueltan: × (1 + xpCurve × minuto) (×2 al minuto 10, ×3,5 al 25)
     // vida: × (1 + hpCurve[0] × minuto + hpCurve[1] × minuto²) (×2,2 al minuto 5, ×3,9 al 10, ×8,6 al 20, ×11,6 al 25,
-    // ×15,1 al 30) · daño: × (1 + dmgCurve[0] × minuto + dmgCurve[1] × minuto²) (×1,9 al minuto 5, ×3,1 al 10, ×6,2 al
-    // 20, ×8,1 al 25, ×10,3 al 30: poco al principio y algo más al final, para seguir el ritmo de la vida, la armadura y
-    // la regeneración que gana el personaje). Un Común: 12 de vida y 4 de daño al empezar, 47 y 12 al minuto 10, 103 y 25
-    // al 20, 140 y 33 al 25 (desde la tarde del 15-12-2026, ver abajo; antes del 10-12, un 10 % más de vida cada minuto)
+    // ×15,1 al 30) · daño: × (1 + dmgCurve[0] × minuto + dmgCurve[1] × minuto²) (×1,2 al minuto 5, ×1,5 al 10, ×2,2 al
+    // 20, ×2,6 al 25, ×3 al 30; desde la noche del 16-12-2026, ver golpeMin). Un Común: 12 de vida y 10 de daño al
+    // empezar, 47 y 15 al minuto 10, 103 y 22 al 20, 140 y 26 al 25, y 30 de daño al 30 (vida desde la tarde del
+    // 15-12-2026, ver abajo; antes del 10-12, un 10 % más de vida cada minuto)
     // (Más daño desde el 10-12-2026, a petición: «ahora mismo es muy fácil aguantar». Antes, dmg 4, 5, 7, 9 y 12 y
     // dmgCurve 0,12 en línea: ×2,2 al minuto 10 y ×4 al 25. Aquel día se subió a dmg 6, 8, 10, 13 y 18 con dmgCurve
     // [0,12, 0,025] (×4,7 al minuto 10, ×13,4 al 20, ×19,6 al 25), y se pasó de largo: en partidas simuladas, desde el
@@ -752,18 +752,24 @@
     // hpCurve [0,1, 0,006] (un Común, 18 de vida al empezar, 47 al minuto 10, 97 al 20, 131 al 25) y dmg 5, 6,5, 8,5, 11
     // y 15 con dmgCurve [0,12, 0,004] (5, 13, 25 y 33); y antes del 15-12, hpCurve [0,1, 0,012]: ×3,2 al minuto 10, ×7,8
     // al 20, ×10,5 al 25 y ×14,8 al 30.)
-    hpCurve: [0.2, 0.009], dmgCurve: [0.16, 0.005],
-    hp: [12, 17, 24, 33, 45], dmg: [4, 5.5, 7, 9, 12.5], xp: [1, 2, 3, 5, 8],
-    // Golpe mínimo (16-12-2026, Sergio: «los enemigos tienen que hacer más daño, que hagan al menos 30 de normal y luego
-    // que se ajuste conforme a la tabla de tipos»): ningún golpe de un enemigo o de un jefe hace menos de golpeMin, antes
-    // de todo lo demás (ver hurtPlayer): la dificultad (×1,5 en Difícil, ×2 en Pesadilla), la tabla de tipos (eficaz
-    // ×1,5: 45; poco eficaz ×0,75: 22,5; resistencia extrema ×0,25: 7,5; con dos tipos, la media), el clima del Desafío
-    // semanal, tu armadura y lo que te quite daño. El puñetazo de un enemigo es al menos golpeMin (spawnFoe), y lo que
-    // pega más fuerte sigue pegando más: un élite, ×1,6 (48), y el salto y el rayo de los enemigos con papel, ×1,4 y ×1,3
-    // (42 y 39); lo que pegaba menos (el proyectil del Tirador, los ataques flojos o continuos de los jefes), golpeMin.
-    // Lo de arriba (dmg y dmgCurve) sigue mandando cuando pasa de golpeMin: un Común, hacia el minuto 23; un Único, hacia
-    // el 7. Hasta entonces, un Común hacía 4 al empezar y 13 al minuto 10
-    golpeMin: 30,
+    hpCurve: [0.2, 0.009], dmgCurve: [0.042, 0.0008],
+    hp: [12, 17, 24, 33, 45], dmg: [10, 11, 12, 13, 14], xp: [1, 2, 3, 5, 8],
+    // Golpe mínimo: ningún golpe de un enemigo o de un jefe hace menos de golpeMin, antes de todo lo demás (ver
+    // hurtPlayer): la dificultad (×1,5 en Difícil, ×2 en Pesadilla), la tabla de tipos (eficaz ×1,5: 15; poco eficaz
+    // ×0,75: 7,5; resistencia extrema ×0,25: 2,5; con dos tipos, la media), el clima del Desafío semanal, tu armadura y lo
+    // que te quite daño. El puñetazo de un enemigo es al menos golpeMin (spawnFoe); un élite, ×1,6 (16), y el salto y el
+    // rayo de los enemigos con papel, ×1,4 y ×1,3 (14 y 13); lo que pegaba menos (el proyectil del Tirador, los ataques
+    // flojos o continuos de los jefes), golpeMin.
+    // (La tarde del 16-12-2026, Sergio: «que hagan al menos 30 de normal y luego que se ajuste conforme a la tabla de
+    // tipos»: golpeMin 30. Esa noche, con el vídeo de una partida entera de otro juego de referencia («fíjate en esta
+    // partida… para ajustar los números de daño igual que en este juego»), eligió «Igual que el otro juego»: allí, con 164
+    // de vida, los enemigos normales quitan 8-13 por golpe al principio y 13-17 al final (un 6-9 % de la vida), los jefes
+    // 30-36 y el jefe final 105-110; y los golpes del jugador, 6-20 al principio y 24-36 después, como aquí. Con 30, cada
+    // golpe quitaba el triple: el personaje recién conseguido caía hacia el minuto 3. Ahora, golpeMin 10, dmg 10 a 14 y
+    // dmgCurve [0,042, 0,0008]: un Común, 10 al empezar, 15 al minuto 10, 22 al 20 y 30 al 30; un Único (desde el minuto
+    // 8), 19 a 42. Hasta la tarde del 16-12, dmg 4, 5,5, 7, 9 y 12,5 con dmgCurve [0,16, 0,005]: un Común, 4 al empezar,
+    // 13 al minuto 10, 25 al 20 y 33 al 25.)
+    golpeMin: 10,
     weight: [10, 7, 4, 2, 1], bias: [0, 0.05, 0.12, 0.2, 0.3], from: [0, 0, 1.5, 4, 8],
     // velocidad (× la de su ficha): 53 desde el 11-12-2026, un 20 % más rápidos, a petición de Sergio (44 hasta entonces;
     // 40 hasta el 21-11-2026); el jugador va a 64. Casi todos corren (`run`: desde el 70 % de la del jugador, ver spawnFoe)
@@ -1254,6 +1260,16 @@
         S.dodge = Math.min(0.5, S.dodge + this.pasSum('dodge', (f) => !f.from));
         S.regen += S.hpMax * ps('regen');
         S.gold = ps('gold'); S.luck = ps('luck');
+      }
+      // Prestigio, Voluntad legendaria (16-12-2026, js/data/prestigio.js): +0,4 % por cada prestigio de la cuenta (hasta 50), para
+      // todos los personajes, en las seis estadísticas: vida máxima, velocidad, daño (Ataque y Ataque Mágico), armadura y
+      // vida por segundo, multiplicando; y el crítico, +0,4 puntos (como Puntos Vitales). No en el Desafío semanal (el
+      // personaje va prestado y sin mejoras)
+      const pb = !this.reto && SS.prestBonus && this.save && this.save.prest ? SS.prestBonus(this.save.prest.n) : 0;
+      if (pb) {
+        S.hpMax = Math.round(S.hpMax * (1 + pb)); S.spd *= 1 + pb;
+        S.atk *= 1 + pb; S.matk *= 1 + pb; S.dmg *= 1 + pb;
+        S.armor *= 1 + pb; S.regen *= 1 + pb; S.crit += pb;
       }
       // (la regla Cañón de cristal del Desafío semanal: más daño y menos vida)
       if (this.regla.hp) S.hpMax = Math.max(1, Math.round(S.hpMax * this.regla.hp));
@@ -1758,7 +1774,7 @@
         this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 6, r1: 22, c: '#cfefff', life: 0.25 });
         return;
       }
-      // (el golpe mínimo, FOE.golpeMin: 30, antes de la dificultad, los tipos y la armadura)
+      // (el golpe mínimo, FOE.golpeMin: 10, antes de la dificultad, los tipos y la armadura)
       if (!lethal && dmg > 0) dmg = Math.max(FOE.golpeMin || 0, dmg);
       if (!lethal && this.dif.dmg !== 1) dmg *= this.dif.dmg; // (la dificultad: ×1,5 en Difícil y ×2 en Pesadilla)
       // (contra Shenron, src.final, tu armadura cuenta menos: SS.BUSQUEDA.armadura; 13-12-2026, a petición: «que sus

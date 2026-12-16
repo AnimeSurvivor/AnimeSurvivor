@@ -1,0 +1,4 @@
+{
+ "Golpes de los enemigos reajustados": "Enemy hits rebalanced",
+ "Un golpe normal de un enemigo quita ahora unos 10 de vida al empezar la partida, unos 15 hacia el minuto 10 y unos 30 al final. Después cuenta la tabla de tipos: si su tipo es eficaz contra el tuyo, ×1,5; si es poco eficaz, menos. Los élites, los saltos y los rayos de los enemigos pegan algo más, los jefes bastante más, y tu armadura sigue quitando su parte. Ya no hay un mínimo de 30 por golpe.": "A normal enemy hit now takes about 10 health at the start of a run, about 15 around minute 10 and about 30 at the end. Then the type chart applies: if its type is effective against yours, ×1.5; if it is not very effective, less. Elites and enemies' leaps and beams hit a bit harder, bosses much harder, and your armor still takes off its share. There is no longer a minimum of 30 per hit."
+}

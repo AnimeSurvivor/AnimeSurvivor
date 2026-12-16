@@ -371,6 +371,44 @@ Desde el 10-12-2026 (a petición del usuario, con capturas de otro juego como ej
   puntos ganados.
 - Iconos en `js/sprites/icons.js`: `i_maestria`, `m_foto`, `m_titulo`, `m_marco` y `m_aura`.
 
+## Prestigio: Voluntad legendaria
+
+Desde el 16-12-2026 (a petición del usuario, con su propuesta escrita y dos capturas del Entrenamiento de otro juego de
+supervivientes: «añade esto tal y como lo ves, cámbialo un poco, pero déjalo todo tal y como lo tengo puesto») hay
+**Prestigio**, una progresión de toda la cuenta de hasta **50 prestigios** (la propuesta decía 100, con +0,2 % cada
+uno; el mismo día el usuario lo cambió: «que se suba 0,4 y sea máximo 50 niveles de prestigio»).
+
+- **Qué da** (`js/data/prestigio.js`, `SS.PRESTIGIO`, `SS.prestBonus`): +0,4 % por prestigio, acumulado (+20 % con los
+  50), a las seis estadísticas de **todos** los personajes: vida máxima, velocidad, daño (Ataque y Ataque Mágico),
+  armadura y regeneración, multiplicando, y el crítico, +0,4 puntos (como Puntos Vitales, que también suma puntos). Lo
+  aplica `recalc` en `js/game.js`, encima de todo lo demás; no en el Desafío semanal (el personaje va prestado y sin
+  mejoras).
+- **Misiones** (`SS.PREST_MIS`), cuatro para cada prestigio: 1. Dominio absoluto, **todas las mejoras del Entrenamiento
+  de un personaje al máximo** (las 21, 78 niveles, unas 162.740 ShuriKoins; se mira en el momento, `Save.prestMejoras`:
+  el personaje que más niveles tiene, el escogido si empata); 2. Cazador de jefes, derrota jefes (del mapa y de las
+  grietas) con un personaje; 3. Exterminador, derrota enemigos con otro; 4. Superviviente, llega a un minuto de una
+  partida con un tercero. Los personajes de la 2, la 3 y la 4 salen al azar de los que tienes, distintos siempre que se
+  pueda (`SS.prestElige`), y cambian en cada prestigio (si se puede, por otros). Jefes y enemigos se acumulan entre
+  partidas; el minuto, en una sola. Las metas suben cada 5 prestigios (`SS.PREST_TRAMOS`: los diez tramos de la propuesta,
+  que eran de 10 en 10: de 3 a 12 jefes, de 1.000 a 5.500 enemigos y del minuto 6 al 15). Lo de cada partida se suma al acabarla
+  (`Save.prestRun` desde `Save.applyRun`), salvo en el Desafío semanal y en las partidas de prueba.
+- **Prestigiar** (`Save.prestigiar`, tras una ventana de confirmación, `prestConfirm`): el personaje de la misión 1
+  vuelve a tener su Entrenamiento a 0 (decisión del usuario del 16-12-2026: solo ese personaje; lo elegido en él, como el
+  Movimiento Inicial o los sellos, se recuerda para cuando lo vuelva a comprar), +1 prestigio y cuatro misiones nuevas.
+  Se conserva todo lo demás: personajes, ShuriKoins, reliquias, llaves, cosméticos, rangos, maestría y el Entrenamiento
+  de los demás. Todo se guarda de una vez.
+- **Guardado**: `d.prest = { n, at, m: { jefes: { id, n }, kills: { id, n }, min: { id, ok } } }` en `js/save.js`
+  (`Save.prest` pone las misiones la primera vez que hacen falta y las guarda ya). La bonificación sale de `n`: nada que
+  se pueda cobrar dos veces.
+- **Dónde**: arriba del todo del Entrenamiento (`prestHtml` en `js/ui.js`), como en la captura de referencia: a la
+  izquierda, el emblema (`pr_emb`, una estrella tallada de píxel, morada con su número; apagada sin ninguno, `pr_emb0`),
+  con halo y chispas moradas; en medio, las cuatro misiones con su icono (los del juego: `i_pasivas`, `i_kurama`,
+  `i_skull`, `i_clock`), la cara y el nombre del personaje, su barra y su contador; a la derecha, el siguiente prestigio
+  (`pr_next` / `pr_next_on`), las misiones hechas, la bonificación permanente y el botón («Prestigio bloqueado» hasta
+  tener las cuatro). Se adapta al ancho de la pantalla con `@container` (`.prest-c`). En los resultados de la partida,
+  las misiones que han avanzado (`resPrestHtml`). Estilos: «PRESTIGIO» en `css/glass.css` y en `css/pixelglass.css`.
+  Novedades: «¡Llega el Prestigio: Voluntad legendaria!». Traducciones: `tools/i18n/<idioma>.part204.json`.
+
 ## Ataque, Ataque Mágico y técnicas pasivas
 
 Desde el 11-12-2026 (el sistema que propuso el usuario, con sus tablas y su lista) el Daño de cada personaje se divide en
@@ -1035,12 +1073,14 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     (`FOE.hpCurve`, `foeHpMul`): ×3,9 al minuto 10, ×8,6 al 20, ×11,6 al 25, ×15,1 al 30. Un Común: 12 al empezar, 47
     al minuto 10, 103 al 20, 140 al 25 (hasta el 15-12-2026, base 18 a 68 × (1 + 0,1 × minuto + 0,012 × minuto²): 18,
     58, 140 y 198; esa mañana, 0,006 × minuto²: 18, 47, 97 y 131; antes del 21-11, un 10 % más cada minuto). El daño
-    (`FOE.dmg`: 4, 5,5, 7, 9 y 12,5 según la rareza) × (1 + 0,16 × minuto + 0,005 × minuto²) (`FOE.dmgCurve`,
-    `foeDmgMul`: ×1,9 al minuto 5, ×3,1 al 10, ×6,2 al 20, ×8,1 al 25, ×10,3 al 30). Un Común: 4 al empezar, 12 al
-    minuto 10, 25 al 20, 33 al 25 (hasta el 10-12-2026, 4 × (1 + 0,12 × minuto): 4, 9, 14 y 16; del 10 al 15-12, 6 ×
+    (`FOE.dmg`: 10, 11, 12, 13 y 14 según la rareza) × (1 + 0,042 × minuto + 0,0008 × minuto²) (`FOE.dmgCurve`,
+    `foeDmgMul`: ×1,2 al minuto 5, ×1,5 al 10, ×2,2 al 20, ×2,6 al 25, ×3 al 30), y nunca menos de 10 por golpe
+    (`FOE.golpeMin`). Un Común: 10 al empezar, 15 al minuto 10, 22 al 20, 26 al 25 y 30 al 30 (desde la noche del
+    16-12-2026, ver **Daño de los enemigos como en el juego de referencia**; esa tarde, al menos 30 por golpe, ver
+    **Golpe mínimo de 30**; del 15 al 16-12, 4 a 12,5 × (1 + 0,16 × minuto + 0,005 × minuto²): un Común, 4, 12, 25 y 33;
+    hasta el 10-12-2026, 4 × (1 + 0,12 × minuto): 4, 9, 14 y 16; del 10 al 15-12, 6 ×
     (1 + 0,12 × minuto + 0,025 × minuto²): 6, 28, 80 y 118; esa mañana, 5 × (1 + 0,12 × minuto + 0,004 × minuto²): 5,
-    13, 25 y 33; ver **Más daño de los enemigos** y **Equilibrio del 15-12-2026**). Desde el 16-12-2026, al menos 30
-    por golpe (**Golpe mínimo de 30**, `FOE.golpeMin`): un Común pega 30 hasta el minuto ~23. (Hasta el 29-11-2026 ambos se multiplicaban además por el del territorio, `mul`.) La experiencia que sueltan, de 1 a
+    13, 25 y 33; ver **Más daño de los enemigos** y **Equilibrio del 15-12-2026**). (Hasta el 29-11-2026 ambos se multiplicaban además por el del territorio, `mul`.) La experiencia que sueltan, de 1 a
     8 según la rareza, × (1 + 0,1 × minuto) (`FOE.xpCurve`: ×2 al minuto 10, ×3,5 al 25).
   - **Élite:** probabilidad 0,5 % + 0,08 % × minuto; ×7 de vida, ×1,6 de daño, ×12 de experiencia, algo más lentos y
     con la mancha dorada. Sueltan además su botín de élite: 10-25 ShuriKoins siempre, Ramen Ichiraku un 35 % de las
@@ -1261,7 +1301,8 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       altar, solo esquiva): con varios jefes a la vez, cada golpe quita un 20-50 % de la vida.
     - Las herramientas nuevas, en `equilibrio/v2/` de los archivos del proyecto: `resum.js` (resumen por grupo),
       `labcmp.js` (comparar tipos de técnica: opción `lab` de `sim3.js`), `comprobar.js` (fórmulas de ahora).
-  - **Golpe mínimo de 30** (`FOE.golpeMin`, 16-12-2026, a petición de Sergio: «los enemigos tienen que hacer más
+  - **Golpe mínimo de 30** (`FOE.golpeMin`, tarde del 16-12-2026; esa noche se cambió: ver **Daño de los enemigos como
+    en el juego de referencia**, justo debajo) (a petición de Sergio: «los enemigos tienen que hacer más
     daño, que hagan al menos 30 de normal y luego que se ajuste conforme a la tabla de tipos»). Ningún golpe de un
     enemigo o de un jefe hace menos de **30**, antes de todo lo demás (`hurtPlayer`): luego la dificultad (Difícil 45,
     Pesadilla 60), la **tabla de tipos** (eficaz 45, poco eficaz 22,5, resistencia extrema 7,5; con dos tipos, la media:
@@ -1283,6 +1324,29 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       Los primeros minutos son mucho más duros: al recién conseguido le llegan de media ~29 por golpe en vez de ~5, en
       el primer minuto pierde ~90 de vida en vez de ~40, y la mitad cae antes del minuto 3. Al entrenado al máximo casi
       no le cambia: esquiva más y mata antes de que le toquen.
+  - **Daño de los enemigos como en el juego de referencia** (noche del 16-12-2026). Sergio mandó el vídeo de una partida
+    entera de otro juego del género, en orden (32 minutos, hasta el jefe final), «para ajustar los números de daño igual
+    que en este juego», y eligió «Igual que el otro juego» (quitar el mínimo de 30) entre tres opciones.
+    - **Lo medido en el vídeo** (la barra de vida fotograma a fotograma, 10 por segundo, y los números en pantalla): el
+      personaje tiene 164 de vida toda la partida. Los enemigos normales le quitan **8-13 por golpe al principio** y
+      **13-17 al final** (4 cuando su tipo le resiste; un 6-9 % de la vida), los jefes **30-36** y el jefe final
+      **105-110**. Sus golpes hacen **6-20** al principio y **24-36** después; los ataques fuertes, 246-737.
+    - **Lo que se cambió** (`js/game.js`): `FOE.golpeMin` 30 → **10**, `FOE.dmg` **10, 11, 12, 13 y 14** (antes, 4 a
+      12,5) y `FOE.dmgCurve` **[0,042, 0,0008]** (antes, [0,16, 0,005]). Un Común pega 10 al empezar, 15 al minuto 10,
+      22 al 20 y 30 al 30; un Único (desde el minuto 8), de 19 a 42. Luego, como siempre, la dificultad, la tabla de
+      tipos (eficaz 15, poco eficaz 7,5), la armadura y lo demás. Los jefes no cambian (sus ×2/×4/×6 de Sergio). Los
+      golpes del personaje ya iban en la escala del vídeo (16-24 al principio, 40-90 al final), así que no se tocan.
+    - **Resultados** (mismo bot y mismos personajes; en partidas sin morir, Naruto recién conseguido recibe 13-15 por
+      golpe del minuto 0 al 10, un 8-9 % de su vida, y 11-15 al final, un 4-5 %):
+
+      | Perfil | Hasta el 16-12 por la tarde | Golpe mínimo de 30 | Ahora |
+      |---|---|---|---|
+      | Recién conseguido | mediana 6,7 min | mediana 2,8 min | mediana 4,8 min |
+      | Nivel medio | mediana 18,7 min, 3 de 8 llegan al 30 | mediana 12,6 min, 1 de 8 | mediana 22 min, 1 de 8 |
+      | Entrenado al máximo | 5 de 6 llegan al 30 | 6 de 6 | 5 de 6 |
+
+      El recién conseguido cae ahora sobre todo con los jefes del mapa (5 de 12) y los proyectiles (3 de 12), no con los
+      golpes de los enemigos normales.
   - **Niveles** (`xpNeed`, `XP_CURVE`): **5 + 2 × nivel + nivel² / 4** de experiencia por nivel desde el 14-12-2026
     (a petición: «que sea más fácil subir de experiencia en niveles más bajos y se vaya complicando conforme subes de
     nivel; ahora mismo es muy complicado subir de nivel»). Del 21-11 al 14-12-2026, 10 + 10 × nivel + 0,08 × nivel²
@@ -6050,6 +6114,8 @@ js/data/desafio.js     Desafío semanal: climas, reglas, premio y el desafío de
 js/data/dificultad.js  dificultades: Normal, Difícil y Pesadilla con sus multiplicadores (SS.DIFICULTADES, SS.difOf)
 js/data/maestria.js    Maestría: puntos por partida y recompensas de cada personaje (SS.MAESTRIA, SS.maePts,
                        SS.MAE_TIERS)
+js/data/prestigio.js   Prestigio, Voluntad legendaria: hasta 100, +0,2 % a todo cada uno, sus cuatro misiones y
+                       las metas cada 10 (SS.PRESTIGIO, SS.PREST_TRAMOS, SS.PREST_MIS, SS.prestBonus)
 js/logotext.js         letra del menú principal al estilo del logo (títulos dibujados en pixel art: SS.LogoText)
 js/input.js            controles: teclas de cada acción (cambiables en Ajustes → Controles) y mando (SS.Input)
 js/perf.js             contador de FPS y ping de arriba a la derecha (Ajustes → Gráficos: SS.Perf)

@@ -1,0 +1,4 @@
+{
+ "Golpes de los enemigos reajustados": "적의 공격 재조정",
+ "Un golpe normal de un enemigo quita ahora unos 10 de vida al empezar la partida, unos 15 hacia el minuto 10 y unos 30 al final. Después cuenta la tabla de tipos: si su tipo es eficaz contra el tuyo, ×1,5; si es poco eficaz, menos. Los élites, los saltos y los rayos de los enemigos pegan algo más, los jefes bastante más, y tu armadura sigue quitando su parte. Ya no hay un mínimo de 30 por golpe.": "적의 일반 공격은 이제 게임 시작 때 약 10, 10분쯤에는 약 15, 마지막에는 약 30의 체력을 깎습니다. 그다음 타입 상성이 적용돼요: 상대 타입이 내 타입에 효과가 굉장하면 ×1.5, 효과가 별로면 더 적게 들어갑니다. 엘리트와 적의 도약·광선 공격은 조금 더 강하고, 보스는 훨씬 강하며, 방어력은 여전히 피해를 줄여 줍니다. 공격당 최소 30 피해는 이제 없습니다."
+}
