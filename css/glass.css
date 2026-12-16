@@ -1029,6 +1029,8 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
   .dk-lb { font-size: 8px; }
 }
 
+/* el pie del inicio, repetido debajo de Ajustes: solo se ve en el móvil en horizontal (ahí, en el inicio, no cabe) */
+.set-legal { display: none; margin: 10px 4px 0; text-align: center; font-size: 10px; line-height: 13px; color: rgba(238,232,224,.42); }
 /* ======================================================================================================================
    MÓVIL EN HORIZONTAL (09-12-2026: desde que en móviles y tabletas se juega siempre en horizontal, ver GIRA EL
    DISPOSITIVO). Pantallas apaisadas y bajas (de 500 px de alto o menos: un móvil tumbado; las tabletas tumbadas, de
@@ -1046,9 +1048,13 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
   .dk-ic .dk-pic { width: 28px; height: 28px; }
   .dk-ic .dk-pic-play, .dk-ic .dk-pic-train { width: 29px; height: 29px; }
   .dk-tip { display: none; }
+  /* (quieta: desde el 16-12-2026 no se desliza, a petición: «que la pantalla baje y suba… debe de ser estática». Hasta
+     entonces, la columna era más alta que la ventana para dejar el pie debajo, y al arrastrar subía y bajaba. Ahora todo
+     cabe en la ventana: la barra arriba, la tarjeta y los récords en el hueco de en medio, centrados, y el dock abajo; el
+     pie, en Ajustes) */
   #menu { --hero-h: clamp(96px, calc(100vh - var(--dock-space) - 84px), 260px);
-    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: max-content max-content max-content; grid-auto-rows: auto; align-content: start; gap: 10px;
-    padding: 8px 12px var(--dock-space); overflow-x: hidden; overflow-y: auto; }
+    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: max-content minmax(0, 1fr); grid-auto-rows: 0; align-content: stretch; gap: 10px;
+    padding: 8px 12px var(--dock-space); overflow: hidden; overflow: clip; overscroll-behavior: none; touch-action: manipulation; }
   @supports (height: 100dvh) { #menu { --hero-h: clamp(96px, calc(100dvh - var(--dock-space) - 84px), 260px); } }
   /* barra superior: una fila, solo iconos (Novedades, Donaciones y Salir también); el nombre de la cuenta se corta si
      no cabe */
@@ -1057,12 +1063,10 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
   #topbar #tb-sound, #topbar #tb-bg, #topbar #tb-save, #topbar #tb-full, #topbar #tb-news, #topbar #tb-donate, #topbar #tb-exit { width: 36px; padding: 0; justify-content: center; }
   #topbar .tb-t { display: none; }
   #tb-save { margin-left: auto; }
-  /* el protagonista y sus récords, en fila */
-  /* (#side llega hasta abajo del todo, con lo suyo centrado a lo alto en lo que queda por encima del dock, su relleno
-     de abajo: así el pie empieza fuera de la vista y no asoma por detrás del dock) */
-  #side { grid-column: 1; grid-row: 2; justify-self: center; align-self: start; justify-content: center; width: auto; transform: none; transition: none;
-    min-height: calc(100vh - 64px); padding-bottom: calc(var(--dock-space) - 10px); }
-  @supports (height: 100dvh) { #side { min-height: calc(100dvh - 64px); } }
+  /* el protagonista y sus récords, en fila, centrados a lo alto entre la barra y el dock (hasta el 16-12-2026, #side
+     llegaba hasta abajo del todo para dejar el pie fuera de la vista: ver arriba) */
+  #side { grid-column: 1; grid-row: 2; justify-self: center; align-self: center; justify-content: center; width: auto; transform: none; transition: none;
+    min-height: 0; padding-bottom: 0; }
   #menu.glide #side { transition: none; }
   #hero { flex-direction: row; align-items: center; justify-content: center; gap: 16px; margin: 0; }
   #hero-card { flex: none; width: var(--hero-h); --hs: var(--hero-h); }
@@ -1073,7 +1077,9 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
   /* (los récords, en una línea desde el 14-12-2026: más anchos, para que quepan sus cuatro casillas; antes, 250 px) */
   #hero-stats { flex: none; width: min(400px, calc(100vw - var(--hero-h) - 56px)); margin: 0; }
   .sello { left: calc(var(--hero-h) / 2); top: calc(var(--hero-h) / 2); width: calc(var(--hero-h) * 1.9); }
-  #legal { position: static; grid-column: 1; grid-row: 3; transform: none; width: auto; max-width: none; margin: 0; padding: 0 6px; }
+  /* (el pie no cabe sin deslizar: se lee en Ajustes, debajo de lo de cada pestaña, .set-legal) */
+  #legal { display: none; }
+  .set-legal { display: block; }
   /* pantallas (a pantalla completa): la cabecera más baja */
   #screen { padding: 0 12px calc(var(--dock-space) + 4px); }
   #screen:not(.docked) .screen-head { top: 6px; margin: 6px 0 10px; padding: 5px 12px 5px 6px; }
@@ -1092,6 +1098,30 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
   .lvo-ic { width: 44px; height: 44px; }
   .lvo .lvo-ic img { width: 32px; height: 32px; }
   .lvo p { margin-top: 3px; font-size: 11px; line-height: 14px; }
+  /* (y entera en la ventana, también en los móviles más bajos, de 375 px: 16-12-2026, «Rebarajar» quedaba fuera; si las
+     cuatro no caben, se deslizan ellas y el título y Rebarajar se quedan a la vista) */
+  .mbox.lvbox:not(.nxp) { display: flex; flex-direction: column; align-items: center; max-height: calc(100vh - 16px); }
+  @supports (height: 100dvh) { .mbox.lvbox:not(.nxp) { max-height: calc(100dvh - 16px); } }
+  .mbox.lvbox:not(.nxp) > * { flex: none; }
+  .mbox.lvbox:not(.nxp) > .lvcards { flex: 1 1 auto; align-self: stretch; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,244,232,.22) transparent; }
+  .mbox.lvbox:not(.nxp) > #lv-rr { margin-top: 6px; }
+  /* la pausa, entera en la ventana (16-12-2026: era más alta que el móvil y Continuar y Abandonar quedaban debajo, fuera
+     de la vista): título, pestañas y botones más juntos, y lo de cada pestaña ocupa lo que quede y se desliza dentro */
+  #pause-box { display: flex; flex-direction: column; max-height: calc(100vh - 16px); padding: 10px 14px 12px; }
+  @supports (height: 100dvh) { #pause-box { max-height: calc(100dvh - 16px); } }
+  #pause-box h2 { margin: 0; font-size: 18px; }
+  #pause-box .pz-tabs { flex: none; margin: 6px 0; }
+  #pause-box .pz-body { flex: 1 1 auto; height: auto; min-height: 0; }
+  #pause-box .pz-foot { flex: none; margin-top: 8px; }
+  #pause-box .pz-foot .btn.big { font-size: 18px; }
+  /* los resultados de la partida, igual (eran el doble de altos que el móvil y había que deslizar para ver «Jugar de
+     nuevo» y «Volver al menú»): lo de en medio se desliza dentro y los botones quedan abajo, a la vista */
+  .mbox.res-box { display: flex; flex-direction: column; max-height: calc(100vh - 16px); padding: 10px 6px 12px; }
+  @supports (height: 100dvh) { .mbox.res-box { max-height: calc(100dvh - 16px); } }
+  .res-box .res-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px; scrollbar-width: thin; scrollbar-color: rgba(255,244,232,.22) transparent; }
+  .res-box .res-scroll > h2 { margin: 0; font-size: 20px; }
+  .res-box .r-btns { flex: none; margin-top: 8px !important; }
+  .res-box .r-btns .btn.big { font-size: 18px; }
 }
 
 /* ======================================================================================================================
@@ -2450,4 +2480,29 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   /* (sin el nombre de cada misión, para que quepan en menos alto; y el siguiente prestigio, más pequeño) */
   .pr-mn { display: none; }
   .pr-next, .pr-nic { width: 54px; height: 54px; }
+}
+
+/* móviles estrechos en horizontal (menos de 720 px de ancho, como el iPhone SE, de 667, o los Android de 640): la barra
+   superior, más justa (píldoras de 32 px y 4 px entre ellas), para que quepa entera (16-12-2026, a petición: «que se
+   vean todos los iconos»; hasta entonces, Salir se quedaba fuera de la pantalla) */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 719px) {
+  #topbar { gap: 4px; }
+  #topbar .pill, #topbar .pill.btn { height: 32px; padding: 0 8px; }
+  #topbar #tb-set, #topbar #tb-sound, #topbar #tb-bg, #topbar #tb-save, #topbar #tb-full, #topbar #tb-news, #topbar #tb-donate, #topbar #tb-exit, #topbar #tb-reto, #topbar #tb-mae { width: 32px; padding: 0; }
+  #topbar .pill.btn.dif { padding: 0 7px 0 8px; gap: 5px; }
+}
+/* (y en los de menos de 600 px, como el iPhone 5 o el primer SE, de 568: aún más justa) */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 599px) {
+  #menu { padding-left: 8px; padding-right: 8px; }
+  #topbar { gap: 2px; }
+  #topbar .pill, #topbar .pill.btn { height: 30px; padding: 0 6px; gap: 5px; }
+  #topbar #tb-set, #topbar #tb-sound, #topbar #tb-bg, #topbar #tb-save, #topbar #tb-full, #topbar #tb-news, #topbar #tb-donate, #topbar #tb-exit, #topbar #tb-reto, #topbar #tb-mae { width: 30px; padding: 0; }
+  #topbar .pill img { width: 18px; height: 18px; }
+  #topbar .pill.btn.dif { padding: 0 6px; gap: 4px; }
+}
+/* (en móviles y tabletas, que la página no se estire ni recargue al arrastrar hasta el final: lo que se desliza, las
+   pantallas, se queda en lo suyo. 16-12-2026, con lo de «que la pantalla baje y suba») */
+@media (hover: none) and (pointer: coarse), (max-height: 500px) {
+  html, body { overscroll-behavior: none; }
+  #screen { overscroll-behavior: contain; }
 }

@@ -1774,6 +1774,12 @@
   // #screen.scr-col y body.col-open, en css/style.css). Su diseño en pixel art es ya el de toda la web (ver «PIXEL ART EN
   // TODA LA WEB» en css/style.css)
   let bgHold = false, caseHold = false;
+  // En móviles y tabletas (y en ventanas de móvil), con una pantalla abierta a pantalla completa (no a un lado del
+  // protagonista, docked; Cuenta, la de entrar, sí se anima): el fondo, que queda tapado (casi opaca: css/pixelglass.css,
+  // MÓVIL), tampoco se mueve. Así la tarjeta gráfica del móvil no pinta en cada fotograma algo que no se ve (16-12-2026,
+  // con los fallos del móvil de Sergio)
+  const LIGERO = window.matchMedia('(hover: none) and (pointer: coarse), (max-width: 720px), (max-height: 500px)');
+  const bgTapado = () => !!(curScreen && curScreen !== 'login' && LIGERO.matches && !docked());
   function colMode(on) {
     bgHold = on;
     $('#screen').classList.toggle('scr-col', on);
@@ -4300,7 +4306,10 @@
     if (I) $('#btn-dash small').textContent = I.keyName(I.keysOf(s, 'dash')[0] || I.keysOf(s, 'dash')[1]);
   }
   SCREENS.settings = () => {
-    setScreen('Ajustes', `<div class="set-tabs" id="set-tabs">${SET_TABS.map(([k, t, i]) => `<button class="atab ${k === setTab ? 'on' : ''}" data-tab="${k}">${ic(i)}<span class="an">${t}</span></button>`).join('')}</div><div class="panel box set-body" id="set-body"></div>`);
+    setScreen('Ajustes', `<div class="set-tabs" id="set-tabs">${SET_TABS.map(([k, t, i]) => `<button class="atab ${k === setTab ? 'on' : ''}" data-tab="${k}">${ic(i)}<span class="an">${t}</span></button>`).join('')}</div><div class="panel box set-body" id="set-body"></div>`
+      // (el pie del inicio, debajo: en el móvil en horizontal no cabe en el inicio desde que no se desliza, 16-12-2026;
+      // solo se ve ahí, css/glass.css .set-legal. Del pie mismo, para que salga en el idioma elegido)
+      + `<p class="set-legal">${escN(($('#legal') || {}).textContent || '')}</p>`);
     for (const b of $$('#set-tabs .atab')) b.onclick = () => { if (setTab === b.dataset.tab) return; click(); setTab = b.dataset.tab; renderSetTab(); };
     renderSetTab();
   };
@@ -4985,7 +4994,9 @@
     // misma noche, a petición, las técnicas de ataque aparte, en «Habilidades activas»)
     const resPas = mejorasHtml(res.mejoras), resAct = mejorasHtml(res.mejoras, true);
     const nm = (k) => (SS.JUTSU[k] ? SS.JUTSU[k].name : k === 'bomba' ? 'Sello explosivo gigante' : k === 'nero' ? 'Ayuda de Nero' : k === 'bunshin' ? 'Kage Bunshin' : k === 'amaterasu' ? 'Amaterasu' : k === 'godspeed' ? 'Godspeed' : k === 'potclean' ? 'Potclean' : k === 'rika' ? 'Rika' : k === 'sylph' ? 'Sylph' : k === 'zeus' ? 'Zeus' : k === 'enma' ? 'Enma' : k);
-    const m = modal(`<div class="panel mbox"><h2 style="color:${res.win ? '#ffd84a' : '#ff8a8a'}">${res.win ? '¡Has aguantado hasta el final!' : 'Has caído en combate'}</h2><div class="muted">${SS.CHARS[res.charId].short} · Has sobrevivido ${clock(res.time)}${difTag}</div>${retoHtml}${difNHtml}
+    // (lo de en medio, en .res-scroll: en el móvil en horizontal se desliza dentro y los botones se ven siempre, 16-12-2026;
+    // en el resto, una caja más sin estilo)
+    const m = modal(`<div class="panel mbox res-box"><div class="res-scroll"><h2 style="color:${res.win ? '#ffd84a' : '#ff8a8a'}">${res.win ? '¡Has aguantado hasta el final!' : 'Has caído en combate'}</h2><div class="muted">${SS.CHARS[res.charId].short} · Has sobrevivido ${clock(res.time)}${difTag}</div>${retoHtml}${difNHtml}
       <div class="res-time ${rec.record ? 'rec' : ''}"><b>${clock(res.time)}</b><span>${rec.record ? '¡Nuevo récord de tiempo!' + (rec.prev ? ' Antes: ' + clock(rec.prev) : '') : 'Récord: ' + clock(rec.best)}</span></div>
       ${res.bolas ? resBolasHtml(res.bolas) : ''}
       ${res.stats.finalDmg !== undefined ? `<div class="res-fin"><b>${fmt(res.stats.finalDmg)}</b>de daño a ${SS.FINAL_BOSS.name} mientras sobrevivías</div>` : ''}
@@ -4996,7 +5007,7 @@
       ${maeHtml}${domHtml}${prHtml}
       ${best.length ? `<div class="jlist" style="justify-content:center;margin-top:10px">${best.map(([k, v]) => `<div class="jchip">${SS.JUTSU[k] ? ic('j_' + k) : k === 'bunshin' ? ic('s_kageBunshin') : k === 'nero' ? ic('s_nero') : k === 'amaterasu' ? ic('s_mangekyo') : k === 'godspeed' ? ic('s_godspeed') : k === 'potclean' ? ic('s_potclean') : k === 'rika' ? ic('s_rika') : k === 'sylph' ? ic('s_sylph') : k === 'zeus' ? ic('s_zeus') : k === 'enma' ? ic('s_enma') : ic('i_bolt')}${nm(k)}: <b class="yellow">${fmt(v)}</b></div>`).join('')}</div>` : ''}
       <p class="muted t12">${res.win ? '¡Llegar al minuto 30 te da una llave única! Úsala para abrir una caja única en la Tienda.' : 'Abre cajas en la Tienda para ampliar tu Colección y usa los ShuriKoins en Entrenamiento.'}</p>
-      <div class="row r-btns" style="margin-top:12px">${RD ? '<button class="btn big" id="r-rank">Ranking del desafío</button>' : '<button class="btn big" id="r-again">Jugar de nuevo</button>'}<button class="btn big blue" id="r-menu">Volver al menú</button></div></div>`);
+      </div><div class="row r-btns" style="margin-top:12px">${RD ? '<button class="btn big" id="r-rank">Ranking del desafío</button>' : '<button class="btn big" id="r-again">Jugar de nuevo</button>'}<button class="btn big blue" id="r-menu">Volver al menú</button></div></div>`);
     $('#r-menu', m).onclick = () => { closeModal(); exitGame(); };
     if (RD) $('#r-rank', m).onclick = () => { closeModal(); exitGame(); retoRanking(); };
     else $('#r-again', m).onclick = () => { closeModal(); startGame(loadout); };
@@ -5456,8 +5467,10 @@
       // de la ventana)
       // (y mientras se abre una caja de la Tienda, que tapa toda la pantalla: caseHold, ver js/tienda.js)
       // Aurora: lo mismo (quieto con la Colección, una caja abriéndose o el fondo en pausa; se repinta si hace falta)
-      if (bgMode === 'aurora') { if (SS.Fondo) SS.Fondo.frame(dt, bgHold || caseHold || !!(d && d.settings.bgPaused), bgDirty); bgDirty = false; }
-      else if (bgHold || caseHold) { if (bgDirty) { bg.drawn = false; drawBg(0); bgDirty = false; } }
+      // (y en el móvil, con una pantalla abierta, que lo tapa entero: bgTapado, 16-12-2026)
+      const hold = bgHold || caseHold || bgTapado();
+      if (bgMode === 'aurora') { if (SS.Fondo) SS.Fondo.frame(dt, hold || !!(d && d.settings.bgPaused), bgDirty); bgDirty = false; }
+      else if (hold) { if (bgDirty) { bg.drawn = false; drawBg(0); bgDirty = false; } }
       else if (d && d.settings.bgPaused) {
         bgStill -= dt;
         if (bgDirty || bgStill <= 0) { bg.drawn = false; drawBg(0); bgDirty = false; bgStill = 0.5; }
