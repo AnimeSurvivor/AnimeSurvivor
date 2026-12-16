@@ -1,0 +1,10 @@
+{
+ "¡{} tiene los {} prestigios! {} en todas sus estadísticas.": "{}은(는) 명성 {}회를 모두 달성했다! 모든 능력치 {}.",
+ "¡Prestigio {} de {}! {} a todas sus estadísticas": "{1}의 명성 {0}! 모든 능력치 {2}",
+ "¡Ya puedes conseguir el prestigio de {} en el Entrenamiento!": "이제 수련에서 {}의 명성을 얻을 수 있다!",
+ "{} ya tiene los {} prestigios.": "{}은(는) 이미 명성 {}회를 모두 얻었다.",
+ "Arriba del Entrenamiento está ahora el Prestigio de cada personaje, que puede conseguir hasta 50 veces. Cada prestigio le da a él +0,4 % de vida, velocidad, daño, armadura, regeneración y crítico, hasta un +20 %. Para conseguirlo, completa sus cuatro misiones: todas sus mejoras del Entrenamiento al máximo, derrotar jefes con él, derrotar enemigos con él y llegar a un minuto de una partida con otro personaje. Los jefes y los enemigos se van sumando entre partidas. Al prestigiar, sus mejoras del Entrenamiento vuelven a 0 y conservas todo lo demás. Cada 5 prestigios, sus misiones son más difíciles.": "이제 수련 맨 위에 캐릭터마다 명성이 있으며, 각 캐릭터는 최대 50번까지 얻을 수 있다. 명성 1회마다 그 캐릭터의 체력, 속도, 피해, 방어구, 재생, 치명타가 +0.4%, 최대 +20%. 얻으려면 네 가지 임무를 완료하자: 그 캐릭터의 수련 강화를 모두 최대로, 그 캐릭터로 보스 처치, 그 캐릭터로 적 처치, 다른 캐릭터로 판에서 정해진 분까지 생존. 보스와 적 수는 판을 넘어 합산된다. 명성을 얻으면 그 캐릭터의 수련 강화는 0으로 돌아가고 나머지는 모두 유지된다. 명성 5회마다 임무가 더 어려워진다.",
+ "Bonificación de todas las estadísticas de {}:": "{}의 모든 능력치 보너스:",
+ "Misiones del prestigio {} de {}": "{1}의 명성 {0} 임무",
+ "Reinicia a 0 las mejoras de {} y gana {} en todas sus estadísticas (hasta {} veces)": "{}의 강화를 0으로 되돌리고 모든 능력치 {} (최대 {}번)"
+}

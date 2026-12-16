@@ -1,0 +1,10 @@
+{
+ "¡{} tiene los {} prestigios! {} en todas sus estadísticas.": "{} has all {} prestiges! {} on all their stats.",
+ "¡Prestigio {} de {}! {} a todas sus estadísticas": "Prestige {} for {}! {} to all their stats",
+ "¡Ya puedes conseguir el prestigio de {} en el Entrenamiento!": "You can now get {}'s prestige in Training!",
+ "{} ya tiene los {} prestigios.": "{} already has all {} prestiges.",
+ "Arriba del Entrenamiento está ahora el Prestigio de cada personaje, que puede conseguir hasta 50 veces. Cada prestigio le da a él +0,4 % de vida, velocidad, daño, armadura, regeneración y crítico, hasta un +20 %. Para conseguirlo, completa sus cuatro misiones: todas sus mejoras del Entrenamiento al máximo, derrotar jefes con él, derrotar enemigos con él y llegar a un minuto de una partida con otro personaje. Los jefes y los enemigos se van sumando entre partidas. Al prestigiar, sus mejoras del Entrenamiento vuelven a 0 y conservas todo lo demás. Cada 5 prestigios, sus misiones son más difíciles.": "Each character's Prestige is now at the top of Training, and each one can get it up to 50 times. Each prestige gives that character +0.4% health, speed, damage, armor, regeneration and critical, up to +20%. To get it, complete its four missions: all of its Training upgrades at max, defeat bosses with it, defeat enemies with it and reach a minute of a run with another character. Bosses and enemies add up across runs. When you prestige, its Training upgrades go back to 0 and you keep everything else. Every 5 prestiges, its missions get harder.",
+ "Bonificación de todas las estadísticas de {}:": "Bonus to all of {}'s stats:",
+ "Misiones del prestigio {} de {}": "Prestige {} missions for {}",
+ "Reinicia a 0 las mejoras de {} y gana {} en todas sus estadísticas (hasta {} veces)": "Resets {}'s upgrades to 0 and gains {} on all their stats (up to {} times)"
+}

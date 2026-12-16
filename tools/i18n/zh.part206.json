@@ -1,0 +1,10 @@
+{
+ "¡{} tiene los {} prestigios! {} en todas sus estadísticas.": "{}已获得全部{}次声望!全部属性{}。",
+ "¡Prestigio {} de {}! {} a todas sus estadísticas": "{1}的声望{0}!全部属性{2}",
+ "¡Ya puedes conseguir el prestigio de {} en el Entrenamiento!": "现在可以在修行中获得{}的声望了!",
+ "{} ya tiene los {} prestigios.": "{}已拥有全部{}次声望。",
+ "Arriba del Entrenamiento está ahora el Prestigio de cada personaje, que puede conseguir hasta 50 veces. Cada prestigio le da a él +0,4 % de vida, velocidad, daño, armadura, regeneración y crítico, hasta un +20 %. Para conseguirlo, completa sus cuatro misiones: todas sus mejoras del Entrenamiento al máximo, derrotar jefes con él, derrotar enemigos con él y llegar a un minuto de una partida con otro personaje. Los jefes y los enemigos se van sumando entre partidas. Al prestigiar, sus mejoras del Entrenamiento vuelven a 0 y conservas todo lo demás. Cada 5 prestigios, sus misiones son más difíciles.": "修行最上方现在有了每个角色各自的声望,每个角色最多可获得50次。每次声望让该角色的生命、速度、伤害、护甲、再生和暴击+0.4%,最多+20%。要获得它,完成四个任务:该角色的修行强化全部满级、用该角色击败首领、用该角色击败敌人、用另一名角色在一局中坚持到指定分钟。首领和敌人的数量跨局累计。获得声望后,该角色的修行强化归零,其他一切保留。每5次声望,任务会更难。",
+ "Bonificación de todas las estadísticas de {}:": "{}全部属性的加成:",
+ "Misiones del prestigio {} de {}": "{1}的声望{0}任务",
+ "Reinicia a 0 las mejoras de {} y gana {} en todas sus estadísticas (hasta {} veces)": "将{}的强化归零,全部属性{}(最多{}次)"
+}

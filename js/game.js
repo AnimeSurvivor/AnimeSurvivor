@@ -1262,11 +1262,12 @@
         S.regen += S.hpMax * ps('regen');
         S.gold = ps('gold'); S.luck = ps('luck');
       }
-      // Prestigio, Voluntad legendaria (16-12-2026, js/data/prestigio.js): +0,4 % por cada prestigio de la cuenta (hasta 50), para
-      // todos los personajes, en las seis estadísticas: vida máxima, velocidad, daño (Ataque y Ataque Mágico), armadura y
-      // vida por segundo, multiplicando; y el crítico, +0,4 puntos (como Puntos Vitales). No en el Desafío semanal (el
-      // personaje va prestado y sin mejoras)
-      const pb = !this.reto && SS.prestBonus && this.save && this.save.prest ? SS.prestBonus(this.save.prest.n) : 0;
+      // Prestigio, Voluntad legendaria (16-12-2026, js/data/prestigio.js): +0,4 % por cada prestigio de este personaje
+      // (hasta 50; los de los demás no cuentan), en las seis estadísticas: vida máxima, velocidad, daño (Ataque y Ataque
+      // Mágico), armadura y vida por segundo, multiplicando; y el crítico, +0,4 puntos (como Puntos Vitales). No en el
+      // Desafío semanal (el personaje va prestado y sin mejoras)
+      const pc = !this.reto && SS.prestBonus && this.save && this.save.chars ? this.save.chars[this.cfg.charId] : null;
+      const pb = pc && pc.prest ? SS.prestBonus(pc.prest.n) : 0;
       if (pb) {
         S.hpMax = Math.round(S.hpMax * (1 + pb)); S.spd *= 1 + pb;
         S.atk *= 1 + pb; S.matk *= 1 + pb; S.dmg *= 1 + pb;

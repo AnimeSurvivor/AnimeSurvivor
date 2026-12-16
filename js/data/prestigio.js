@@ -1,30 +1,35 @@
 /* Anime Survivor — PRESTIGIO: VOLUNTAD LEGENDARIA (16-12-2026, a petición, con dos capturas del Entrenamiento de otro
    juego de supervivientes y su propuesta escrita: «añade esto tal y como lo ves, cámbialo un poco, pero déjalo todo tal
    y como lo tengo puesto»).
-   Progresión de toda la cuenta, hasta 50 prestigios (la propuesta decía 100 con +0,2 %; el mismo día, 16-12-2026: «que
-   se suba 0,4 y sea máximo 50 niveles de prestigio»). Cada uno da +0,4 % a las seis estadísticas de TODOS los
-   personajes (Vida, Velocidad, Daño (el Ataque y el Ataque Mágico), Armadura, Regeneración y Crítico), acumulado: +20 %
-   con los 50 (js/game.js → recalc; no en el Desafío semanal, donde el personaje va prestado y sin mejoras). En el
-   Crítico, +0,4 puntos de probabilidad cada uno (como Puntos Vitales, «+2 % crítico», que también suma puntos): un 0,4 %
-   del 5 % de base no se notaría nunca. Lo demás multiplica (vida máxima, velocidad, daño, armadura y vida por segundo).
-   Para conseguir cada prestigio hay que completar sus cuatro misiones (SS.PREST_MIS):
-   1. Dominio absoluto: todas las mejoras del Entrenamiento de un personaje al máximo (las 21, 78 niveles; las de la
-      captura de referencia, «Todas las mejoras al máximo», que reinicia «sus mejoras a 0»).
-   2. Cazador de jefes: derrota jefes (los del mapa y los de las grietas) jugando con un personaje.
-   3. Exterminador: derrota enemigos jugando con otro.
-   4. Superviviente: llega a un minuto de una partida con un tercero.
-   Los personajes de las misiones 2 a 4 salen al azar de los que tienes, distintos entre sí siempre que se pueda, y
-   cambian en cada prestigio. Lo de jefes y enemigos se acumula entre partidas; el minuto, en una sola. Las metas suben
-   cada 5 prestigios (SS.PREST_TRAMOS: los diez tramos de la propuesta, que eran de 10 en 10 hasta 100). Lo de cada partida se suma al acabarla (js/save.js →
-   applyRun), salvo en el Desafío semanal y en las partidas de prueba (?bolas, el jefe final).
-   Al prestigiar (Save.prestigiar, con una ventana de confirmación antes): el personaje de la misión 1 vuelve a tener su
-   Entrenamiento a 0 (lo que elegiste en él, su Movimiento Inicial, sus sellos, su reliquia inicial…, se recuerda para
-   cuando lo vuelvas a comprar); se conserva todo lo demás: personajes, ShuriKoins, reliquias, llaves, cosméticos,
-   rangos, maestría, el Entrenamiento de los demás y la bonificación de los prestigios de antes. Salen cuatro misiones
-   nuevas. Todo se guarda de una vez (una sola escritura de la partida guardada).
-   La pantalla: arriba del todo del Entrenamiento (js/ui.js → prestHtml), como en la captura: a la izquierda, el emblema;
-   en medio, las cuatro misiones con su icono, el personaje, su barra y su contador; a la derecha, el siguiente
-   prestigio, la bonificación y el botón. */
+   El de CADA PERSONAJE, hasta 50 prestigios con cada uno. Cada prestigio le da +0,4 % a sus seis estadísticas, solo a
+   él (Vida, Velocidad, Daño (el Ataque y el Ataque Mágico), Armadura, Regeneración y Crítico), acumulado: +20 % con los
+   50 (js/game.js → recalc; no en el Desafío semanal, donde el personaje va prestado y sin mejoras). En el Crítico,
+   +0,4 puntos de probabilidad cada uno (como Puntos Vitales, «+2 % crítico», que también suma puntos): un 0,4 % del 5 %
+   de base no se notaría nunca. Lo demás multiplica (vida máxima, velocidad, daño, armadura y vida por segundo).
+   (Así desde el 16-12-2026 22:18 UTC: «que las mejoras no sean para todos, solo para uno, el que se está desbloqueando,
+   y las primeras 3 misiones que se tengan que hacer solo con Asta y la cuarta sí debe ser con otro personaje». Antes,
+   unas horas, era uno de toda la cuenta para todos los personajes, con la misión 1 del que más Entrenamiento tenía y las
+   otras tres con personajes al azar; y antes, en la propuesta, 100 prestigios de +0,2 %: «que se suba 0,4 y sea máximo
+   50 niveles de prestigio».)
+   Para conseguir cada prestigio de un personaje hay que completar sus cuatro misiones (SS.PREST_MIS):
+   1. Dominio absoluto: todas sus mejoras del Entrenamiento al máximo (las 21, 78 niveles; las de la captura de
+      referencia, «Todas las mejoras al máximo», que reinicia «sus mejoras a 0»).
+   2. Cazador de jefes: derrota jefes (los del mapa y los de las grietas) jugando con él.
+   3. Exterminador: derrota enemigos jugando con él.
+   4. Superviviente: llega a un minuto de una partida con OTRO personaje: uno al azar de los demás que tienes (con un
+      solo personaje, con él mismo), que cambia en cada prestigio (SS.prestOtro).
+   Lo de jefes y enemigos se acumula entre partidas; el minuto, en una sola. Las metas suben cada 5 prestigios del
+   personaje (SS.PREST_TRAMOS: los diez tramos de la propuesta, que eran de 10 en 10 hasta 100). Lo de cada partida se
+   suma al acabarla (js/save.js → applyRun → prestRun), salvo en el Desafío semanal y en las partidas de prueba (?bolas,
+   el jefe final).
+   Al prestigiar (Save.prestigiar, con una ventana de confirmación antes): su Entrenamiento vuelve a 0 (lo que elegiste
+   en él, su Movimiento Inicial, sus sellos, su reliquia inicial…, se recuerda para cuando lo vuelvas a comprar); se
+   conserva todo lo demás: personajes, ShuriKoins, reliquias, llaves, cosméticos, rangos, maestría, el Entrenamiento y
+   los prestigios de los demás y la bonificación de sus prestigios de antes. Salen las misiones del siguiente. Todo se
+   guarda de una vez (una sola escritura de la partida guardada).
+   La pantalla: arriba del todo del Entrenamiento, el del personaje escogido en él (js/ui.js → prestHtml), como en la
+   captura: a la izquierda, el emblema con sus prestigios; en medio, las cuatro misiones con su icono, el personaje, su
+   barra y su contador; a la derecha, el siguiente prestigio, la bonificación y el botón. */
 (function () {
   'use strict';
   const SS = window.SS;
@@ -59,14 +64,10 @@
   ];
   // los niveles de Entrenamiento que tiene un personaje con todas sus mejoras al máximo (78 con las 21 de hoy)
   SS.trainMaxTotal = () => SS.TRAINING.reduce((s, t) => s + t.max, 0);
-  // Los personajes de las misiones 2, 3 y 4 entre los que tienes (owned: sus ids): al azar y distintos entre sí siempre
-  // que se pueda (con uno o dos personajes, se repiten). rnd: el azar (Math.random)
-  SS.prestElige = (owned, rnd = Math.random) => {
-    const pool = owned.slice(), out = [];
-    for (let i = 0; i < 3; i++) {
-      if (!pool.length) { out.push(out.length ? out[Math.floor(rnd() * out.length)] : null); continue; }
-      out.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
-    }
-    return out;
+  // El personaje de la misión 4 de id: uno al azar de los demás que tienes (owned: sus ids), y si se puede, no el de la
+  // vez anterior (evita); con un solo personaje, él mismo. rnd: el azar (Math.random)
+  SS.prestOtro = (owned, id, evita, rnd = Math.random) => {
+    const otros = owned.filter((x) => x !== id), pool = otros.length > 1 ? otros.filter((x) => x !== evita) : otros;
+    return pool.length ? pool[Math.floor(rnd() * pool.length)] : id;
   };
 })();
