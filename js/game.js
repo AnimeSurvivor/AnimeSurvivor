@@ -4112,10 +4112,12 @@
       cells.set(k, out);
       return out;
     }
-    // Se abre el cofre maldito: deja de ser un obstáculo, se rompe como el normal (openChests) y suelta lo de un cofre
-    // normal de su tipo (hasta el 01-12-2026, también un ticket y a veces un lote de 10)
+    // Se abre el cofre maldito (el «baúl» de Sergio): deja de ser un obstáculo, se rompe como el normal (openChests) y
+    // suelta lo de un cofre normal de su tipo (hasta el 01-12-2026, también un ticket y a veces un lote de 10) y, desde
+    // el 16-12-2026, siempre sube un nivel (nivelRegalo)
     openVault(v) {
       const i = this.vaults.indexOf(v); if (i >= 0) this.vaults.splice(i, 1);
+      this.nivelRegalo(); // (16-12-2026: siempre un nivel, ver nivelRegalo)
       if (v.world) (v.world.chestsOpen || (v.world.chestsOpen = new Set())).add(v.key); // abierto: ya no vuelve
       v.openT = 0; v.prog = 0; this.openChests.push(v);
       this.addFx({ type: 'ring', x: v.x, y: v.y - 14, r0: 6, r1: 54, c: '#ff3048', life: 0.5 });
@@ -4266,6 +4268,14 @@
       ctx.drawImage(cv, dx, dy, w, h);
       if (c.flash > 0) { ctx.globalAlpha *= 0.85; ctx.drawImage(silOf(cv, '#ffffff'), dx, dy, w, h); }
       ctx.restore();
+    }
+    // Un nivel entero de regalo (16-12-2026, Sergio: «cuando se abra un baúl se debe subir siempre de nivel»): sube uno,
+    // sin tocar la experiencia que ya llevaba hacia el siguiente (cabe: cada nivel cuesta más que el anterior), con su
+    // elección de mejora (queue) y «+1 nivel» sobre el personaje
+    nivelRegalo() {
+      const P = this.P; if (!P) return;
+      P.lvl++; P.xpNext = this.xpNeed(P.lvl); this.queue++; this.stats.maxLvl = Math.max(this.stats.maxLvl || 0, P.lvl);
+      this.num(P.x, P.y - 52, '+1 nivel', '#7ff0ff', true);
     }
     gainXp(v) {
       const P = this.P;

@@ -961,6 +961,9 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     más** y se le enciende un **contorno rojo**, con un chasquido por cada segundo. Al alejarse, lo ganado baja el doble
     de deprisa (`drain`). Al abrirse se rompe como el normal (algo más lento, con más humo), con un anillo rojo y un
     temblor de cámara.
+  - **Siempre sube un nivel** (16-12-2026, Sergio, que los llama «baúles»: «cuando se abra un baúl se debe subir
+    siempre de nivel»; `nivelRegalo`): al abrirse, el personaje sube un nivel entero, con su elección de mejora y
+    «+1 nivel» sobre él, sin perder la experiencia que llevaba hacia el siguiente. Los cofres normales, no.
   - **Botín**: lo de un cofre normal de su tipo (normal, mejor o raro, con las mismas probabilidades), a veces una
     **llave de la Tienda** (desde el 01-12-2026: normal 40 %, rara 15 %, legendaria 4 %, única 0,3 %; ver **Tienda**).
     (El hueco para un objeto especial, `VAULT_SPECIALS`, que nunca tuvo ninguno, se quitó el 02-12-2026.) Hasta el
