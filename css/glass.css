@@ -2322,3 +2322,132 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   .g-banner { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
   .g-tit { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
+
+/* ======================================================================================================================
+   PRESTIGIO, VOLUNTAD LEGENDARIA (16-12-2026, a petición; ver prestHtml en js/ui.js y js/data/prestigio.js)
+   Arriba del todo del Entrenamiento, como en la captura de referencia: un recuadro de canto morado en tres zonas. A la
+   izquierda, el emblema (la estrella tallada con su halo morado que late y chispas de píxel que suben); en medio, el
+   título, lo que da y las cuatro misiones, cada una en su hueco (icono, nombre y lo que pide con la cara del personaje,
+   barra morada y contador); a la derecha, en su cajón, el siguiente prestigio, las misiones hechas, la bonificación
+   permanente con su barra dorada y el botón (apagado, «Prestigio bloqueado», hasta tener las cuatro; entonces, morado y
+   latiendo). Colores: azul oscuro y morado (--pr: #b35cff, el de la rareza épica)
+   ====================================================================================================================== */
+.prest { --pr: #b35cff; --pr-hi: #d9b0ff; position: relative; display: grid; grid-template-columns: 132px minmax(0, 1fr) 208px; gap: 14px; align-items: stretch;
+  margin: 0 0 16px; padding: 14px 14px 14px 10px; text-align: left; color: var(--cream);
+  background: radial-gradient(120% 140% at 0% 50%, rgba(140,60,230,.26), transparent 55%), linear-gradient(180deg, rgba(30,26,66,.72), rgba(16,14,40,.78));
+  box-shadow: 0 0 30px -10px rgba(179,92,255,.7), inset 0 0 40px -18px rgba(179,92,255,.55); }
+/* el emblema */
+.pr-emb { position: relative; display: grid; place-items: center; min-height: 150px; }
+.pr-halo { position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(196,120,255,.8) 0%, rgba(179,92,255,.38) 34%, rgba(120,50,220,.12) 56%, transparent 70%); animation: prHalo 2.8s steps(8) infinite; }
+.pr-emb:not(.on) .pr-halo { opacity: .55; }
+@keyframes prHalo { 0%, 100% { transform: scale(.88); opacity: .7; } 50% { transform: scale(1.06); opacity: 1; } }
+.pr-star { position: relative; width: 96px; height: 96px; image-rendering: pixelated; filter: drop-shadow(0 4px 0 rgba(6,4,20,.55)) drop-shadow(0 0 12px rgba(179,92,255,.65)); }
+.pr-num { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -36%); font-size: 36px; line-height: 1; font-weight: 900; color: #fff8e4;
+  text-shadow: 0 2px 0 #3a1470, 2px 0 0 #3a1470, -2px 0 0 #3a1470, 0 -2px 0 #3a1470, 0 0 10px rgba(255,220,120,.6); pointer-events: none; }
+/* (las chispas: cuadraditos de un píxel que suben y se apagan, cada una a su ritmo) */
+.pr-sp { position: absolute; left: calc(18% + var(--i) * 10%); bottom: 18%; width: 6px; height: 6px; background: var(--pr-hi); box-shadow: 0 0 6px var(--pr);
+  opacity: 0; animation: prSp 2.6s steps(10) infinite; animation-delay: calc(var(--i) * -.37s); pointer-events: none; }
+.pr-sp:nth-child(odd) { width: 3px; height: 3px; }
+@keyframes prSp { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 80% { opacity: .8; } 100% { transform: translateY(-96px); opacity: 0; } }
+/* (al conseguir un prestigio: el emblema estalla de luz) */
+.pr-emb.pr-up .pr-star { animation: prUp 1.3s steps(12) both; }
+.pr-emb.pr-up .pr-halo { animation: prUpH 1.3s steps(12) both; }
+@keyframes prUp { 0% { transform: scale(.4) rotate(-40deg); filter: brightness(3) drop-shadow(0 0 24px #fff); } 45% { transform: scale(1.25) rotate(6deg); } 100% { transform: none; } }
+@keyframes prUpH { 0% { transform: scale(.2); opacity: 1; } 50% { transform: scale(1.7); opacity: 1; } 100% { transform: scale(1); opacity: .9; } }
+/* en medio: título y misiones */
+.pr-mid { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pr-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; }
+.pr-title { font-size: 24px; font-weight: 900; letter-spacing: .02em; color: #d29bff; text-shadow: 0 0 14px rgba(179,92,255,.7), 0 2px 0 rgba(30,8,60,.8); }
+.pr-tag { font-size: 12px; font-weight: 850; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); }
+.pr-desc { flex-basis: 100%; font-size: 13.5px; font-weight: 700; color: rgba(238,232,255,.82); }
+.pr-for { font-size: 12.5px; font-weight: 800; color: var(--tan); }
+.pr-list { display: flex; flex-direction: column; gap: 6px; }
+.pr-m { display: grid; grid-template-columns: 30px minmax(0, 1fr) minmax(70px, 130px) 84px; align-items: center; gap: 10px; min-height: 44px; padding: 4px 12px 4px 8px;
+  background: rgba(8,6,30,.42); }
+.pr-mic { width: 30px; height: 30px; image-rendering: pixelated; }
+.pr-mt { min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.pr-mn { font-size: 10.5px; font-weight: 850; text-transform: uppercase; letter-spacing: .06em; color: #b998e6; }
+.pr-mx { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; font-size: 14px; font-weight: 800; }
+.pr-who { display: inline-flex; align-items: center; gap: 5px; }
+.pr-who b { font-weight: 900; }
+.pr-face { width: 22px; height: 22px; flex: none; background: rgba(255,255,255,.06); }
+.pr-lv { font-size: 12px; font-weight: 750; color: var(--tan); }
+.pr-bar { position: relative; height: 9px; background: rgba(0,0,0,.45); box-shadow: inset 0 2px 0 rgba(0,0,0,.4); overflow: hidden; }
+.pr-bar i { display: block; height: 100%; background: linear-gradient(180deg, #d9a6ff 0 33%, #a24dff 33% 100%); box-shadow: 0 0 8px rgba(179,92,255,.8); }
+.pr-bar.gold i { background: linear-gradient(180deg, #ffe17a 0 33%, #f5a316 33% 100%); box-shadow: 0 0 8px rgba(255,197,49,.6); }
+.pr-n { justify-self: end; font-size: 15px; font-weight: 900; white-space: nowrap; color: var(--cream); }
+.pr-m.done { background: linear-gradient(90deg, rgba(179,92,255,.26), rgba(179,92,255,.08)); }
+.pr-m.done .pr-n { color: #e6c8ff; text-shadow: 0 0 10px rgba(179,92,255,.8); }
+.pr-m.done .pr-bar i { background: linear-gradient(180deg, #f2ddff 0 33%, #c27bff 33% 100%); }
+.pr-done { margin: 6px 0 0; font-size: 16px; font-weight: 800; color: #e6c8ff; }
+/* a la derecha: el siguiente prestigio, la bonificación y el botón */
+.pr-side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 10px 8px; text-align: center; background: rgba(8,6,30,.36); }
+.pr-next { position: relative; width: 72px; height: 72px; margin-bottom: 14px; }
+.pr-nic { width: 72px; height: 72px; image-rendering: pixelated; filter: drop-shadow(0 3px 0 rgba(6,4,20,.55)); }
+.prest.listo .pr-nic { filter: drop-shadow(0 3px 0 rgba(6,4,20,.55)) drop-shadow(0 0 12px rgba(179,92,255,.9)); animation: prLate 1.6s steps(6) infinite; }
+@keyframes prLate { 50% { transform: scale(1.08); } }
+.pr-badge { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); min-width: 26px; padding: 1px 7px; font-size: 15px; font-weight: 900; color: var(--cream);
+  background: #17122e; box-shadow: 0 0 0 2px #46406e, 0 3px 0 2px rgba(6,4,20,.6); }
+.pr-cnt { font-size: 13px; font-weight: 800; color: var(--tan); }
+.pr-cnt b { color: var(--cream); font-size: 16px; }
+.pr-bon { width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
+.pr-bon small { font-size: 10.5px; font-weight: 850; text-transform: uppercase; letter-spacing: .06em; color: #b998e6; }
+.pr-bon b { font-size: 22px; line-height: 1; font-weight: 900; color: var(--gold); text-shadow: 0 0 12px rgba(255,197,49,.45); }
+.pr-bon small:last-child { text-transform: none; letter-spacing: 0; color: var(--tan); }
+.pr-go { width: 100%; min-height: 36px; margin-top: 2px; padding: 4px 6px; font-size: 13.5px; line-height: 1.1; white-space: normal; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.pr-go img { width: 18px; height: 18px; }
+.pr-go[aria-disabled="true"] { color: rgba(238,232,224,.6); background: rgba(70,66,96,.55); border-color: rgba(255,255,255,.12); box-shadow: none; cursor: default; filter: none; transform: none; }
+.pr-go.on { color: #fff; background: linear-gradient(180deg, #c57dff, #8a2fe0); border-color: rgba(230,200,255,.6); box-shadow: 0 0 18px -2px rgba(179,92,255,.9), inset 0 1px 0 rgba(255,255,255,.4);
+  animation: prGo 1.6s steps(6) infinite; }
+@keyframes prGo { 50% { box-shadow: 0 0 28px 2px rgba(179,92,255,1), inset 0 1px 0 rgba(255,255,255,.4); } }
+.pr-hint { font-size: 11.5px; font-weight: 750; color: var(--tan); }
+/* la ventana de confirmación */
+.pr-confirm { max-width: 460px; text-align: center; }
+.pr-cf-emb { position: relative; width: 72px; height: 72px; margin: 4px auto 14px; }
+.pr-cf-emb .pr-star { width: 72px; height: 72px; }
+.pr-violet { color: #d29bff; }
+.pr-cf-bon { display: flex; align-items: center; justify-content: center; gap: 12px; margin: -4px 0 12px; font-size: 24px; font-weight: 900; }
+.pr-cf-bon b:first-child { color: var(--tan); }
+.pr-cf-bon i { font-style: normal; color: var(--tan); }
+.pr-cf-bon .pr-violet { text-shadow: 0 0 12px rgba(179,92,255,.8); }
+.pr-cf-warn { display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 12px; background: rgba(224,56,62,.12); color: #ffd7d7; }
+.pr-cf-warn .pr-face { width: 40px; height: 40px; }
+.pr-yes { color: #fff; background: linear-gradient(180deg, #c57dff, #8a2fe0); border-color: rgba(230,200,255,.6); }
+/* en los resultados (resPrestHtml): la línea de las misiones, morada como la de la Prueba de Dominio */
+.res-prest { border-color: rgba(179,92,255,.4); }
+.res-prest.new { border-color: rgba(179,92,255,.8); background: linear-gradient(90deg, rgba(179,92,255,.2), rgba(179,92,255,.05)); box-shadow: 0 0 22px -8px rgba(179,92,255,.9); }
+.res-prest .rm-new { color: #e6c8ff; }
+.res-prest .rm-t > span:first-child { color: #d29bff; }
+/* más estrecho (se mide el ancho del recuadro, .prest-c, no el de la ventana): sin el emblema grande (el número sigue en el
+   siguiente prestigio, a la derecha) y, más aún, el cajón de la derecha debajo, en fila, y la barra de cada misión bajo
+   su texto */
+.prest-c { container-type: inline-size; margin: 0 0 16px; }
+.prest-c > .prest { margin: 0; }
+@container (max-width: 940px) {
+  .prest { grid-template-columns: minmax(0, 1fr) 196px; padding-left: 14px; }
+  .pr-emb { display: none; }
+}
+@container (max-width: 640px) {
+  .prest { grid-template-columns: minmax(0, 1fr); }
+  .pr-side { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 14px; }
+  .pr-next { width: 54px; height: 54px; margin: 0 0 10px; }
+  .pr-nic { width: 54px; height: 54px; }
+  .pr-bon { width: auto; flex: 1 1 140px; }
+  .pr-go { width: auto; flex: 1 1 160px; }
+  .pr-hint { flex-basis: 100%; }
+  .pr-m { grid-template-columns: 26px minmax(0, 1fr) 76px; row-gap: 4px; padding-top: 6px; padding-bottom: 6px; }
+  .pr-m .pr-bar { grid-column: 2 / 4; grid-row: 2; }
+  .pr-m .pr-mic { grid-row: 1 / 3; }
+}
+/* móvil en horizontal (pantallas bajas): todo algo más pequeño */
+@media (orientation: landscape) and (max-height: 500px) {
+  .prest { gap: 10px; padding: 10px; margin-bottom: 12px; }
+  .pr-title { font-size: 20px; }
+  .pr-desc { font-size: 12px; }
+  .pr-m { min-height: 38px; padding: 3px 10px 3px 6px; }
+  .pr-mx { font-size: 13px; }
+  /* (sin el nombre de cada misión, para que quepan en menos alto; y el siguiente prestigio, más pequeño) */
+  .pr-mn { display: none; }
+  .pr-next, .pr-nic { width: 54px; height: 54px; }
+}
