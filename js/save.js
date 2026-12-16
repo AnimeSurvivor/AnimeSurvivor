@@ -52,12 +52,7 @@
       // difOk: las dificultades desbloqueadas (14-12-2026; { id: true }: Difícil y Pesadilla, con candado hasta llegar al
       // minuto 30 en la anterior, ver abre en js/data/dificultad.js)
       difOk: {},
-      // prest: el Prestigio, Voluntad legendaria (16-12-2026; ver js/data/prestigio.js): n, los prestigios conseguidos (0 a
-      // 100), y m, las misiones del siguiente: { jefes: { id, n }, kills: { id, n }, min: { id, ok } } (id: el personaje
-      // con el que hay que hacerla; n: lo que lleva; ok: si ya ha llegado al minuto). Las misiones las pone Save.prest la
-      // primera vez que hacen falta (con los personajes que se tienen entonces). La misión 1 (todas las mejoras del
-      // Entrenamiento de un personaje al máximo) no se guarda: se mira en el momento
-      prest: { n: 0 },
+      // (el Prestigio, Voluntad legendaria, 16-12-2026, es de cada personaje: d.chars[id].prest, ver Save.prest)
       // maestria: la maestría de cada personaje (10-12-2026; ver js/data/maestria.js): { id: { pts (sus puntos), runs (sus
       // partidas), time (los segundos aguantados entre todas), kills (los enemigos derrotados), fin (las veces que ha
       // llegado al jefe final) } }. Solo los que ya han jugado alguna partida. foto: el personaje cuya Foto de maestría
@@ -344,10 +339,16 @@
       }
     }
     if (!d.chars[d.selected] || !d.chars[d.selected].owned) d.selected = SS.CHAR_ORDER.find((id) => d.chars[id] && d.chars[id].owned) || null;
-    // (el Prestigio, 16-12-2026: las cuentas de antes empiezan sin ninguno; sus misiones, las pone Save.prest)
-    if (!d.prest || typeof d.prest !== 'object') d.prest = { n: 0 };
-    d.prest.n = Math.max(0, Math.min(SS.PRESTIGIO ? SS.PRESTIGIO.max : 50, Math.floor(+d.prest.n || 0)));
-    if (d.prest.m && typeof d.prest.m !== 'object') delete d.prest.m;
+    // (el Prestigio, 16-12-2026: el de cada personaje, d.chars[id].prest, al día; el de toda la cuenta de las primeras
+    // horas, d.prest, ya no existe y no se pasa a nadie: no se sabe de qué personaje era)
+    delete d.prest;
+    for (const id in d.chars) {
+      const c = d.chars[id]; if (c.prest === undefined) continue;
+      const P = c.prest; if (!P || typeof P !== 'object') { delete c.prest; continue; }
+      P.n = Math.max(0, Math.min(SS.PRESTIGIO ? SS.PRESTIGIO.max : 50, Math.floor(+P.n || 0)));
+      P.jefes = Math.max(0, Math.floor(+P.jefes || 0)); P.kills = Math.max(0, Math.floor(+P.kills || 0));
+      if (P.min !== undefined && !(P.min && typeof P.min === 'object' && SS.CHARS[P.min.id])) delete P.min;
+    }
     d.stats.chars = Object.values(d.chars).filter((c) => c.owned).length;
     d.runs = pruneRuns(d.runs.filter((r) => SS.CHARS[r.char]));
     // (las misiones de una técnica que aún no sale en partida, por no tener diseño, también se quitan)
@@ -468,97 +469,86 @@
     // selector de arriba del Entrenamiento (09-12-2026), que los ordena de más a menos
     trainTotal(id) { const c = this.data.chars[id], tr = (c && c.training) || {}; return SS.TRAINING.reduce((s, t) => s + Math.min(t.max, tr[t.id] || 0), 0); },
     // ---- Prestigio, Voluntad legendaria (16-12-2026; ver js/data/prestigio.js) ----
-    // d.prest, con las misiones del siguiente prestigio al día: si aún no tiene (o uno de sus personajes ya no está en el
-    // juego), se eligen entre los que tienes (SS.prestElige) y se guarda ya, para que no cambien al volver a cargar. Y si
-    // salieron repetidos (al empezar, con un solo personaje) y ya tienes más, el repetido que aún no lleva nada pasa a
-    // otro, así se usan personajes distintos siempre que se pueda
-    prest() {
-      const d = this.data, P = d.prest || (d.prest = { n: 0 }), owned = SS.CHAR_ORDER.filter((id) => d.chars[id] && d.chars[id].owned);
-      if (P.n >= SS.PRESTIGIO.max || !owned.length) return P;
-      const M = P.m || {}, ok = (x) => x && typeof x === 'object' && SS.CHARS[x.id] && owned.includes(x.id);
+    // el de cada personaje (desde el 16-12-2026 22:18 UTC, a petición: la bonificación, solo para él): d.chars[id].prest =
+    // { n (sus prestigios, 0 a 50), at (cuándo el último), jefes y kills (lo que lleva para el siguiente), min: { id (el
+    // personaje de la misión 4), ok (si ya ha llegado al minuto) } }. La misión 1 (todas sus mejoras al máximo) no se
+    // guarda: se mira en el momento. Lo pone la primera vez que hace falta (al verlo en el Entrenamiento o al jugar con
+    // él), con el personaje de la misión 4 al azar entre los demás (SS.prestOtro), y se guarda ya, para que no cambie al
+    // volver a cargar; si ese ya no está, o era él mismo (con un solo personaje) y ya tienes otro, otro. null si no lo
+    // tienes
+    prest(id) {
+      const d = this.data, c = d.chars[id]; if (!c || !c.owned || !SS.CHARS[id]) return null;
       let cambia = false;
-      if (!ok(M.jefes) || !ok(M.kills) || !ok(M.min)) {
-        const [a, b, c] = SS.prestElige(owned);
-        P.m = { jefes: ok(M.jefes) ? M.jefes : { id: a, n: 0 }, kills: ok(M.kills) ? M.kills : { id: b, n: 0 }, min: ok(M.min) ? M.min : { id: c, ok: false } };
-        cambia = true;
+      if (!c.prest || typeof c.prest !== 'object') { c.prest = { n: 0, jefes: 0, kills: 0 }; cambia = true; }
+      const P = c.prest;
+      if (P.n < SS.PRESTIGIO.max) {
+        const owned = this.prestOwned(), M = P.min, vale = M && typeof M === 'object' && SS.CHARS[M.id] && owned.includes(M.id);
+        if (!vale || (M.id === id && !M.ok && owned.length > 1)) { P.min = { id: SS.prestOtro(owned, id), ok: false }; cambia = true; }
+        P.jefes = P.jefes || 0; P.kills = P.kills || 0;
       }
-      const m = P.m, vacia = (k) => (k === 'min' ? !m.min.ok : !(m[k].n > 0));
-      if (owned.length >= 3) {
-        for (const k of ['kills', 'min']) {
-          const otros = ['jefes', 'kills', 'min'].filter((x) => x !== k).map((x) => m[x].id);
-          if (!otros.includes(m[k].id) || !vacia(k)) continue;
-          const libres = owned.filter((id) => !otros.includes(id));
-          if (libres.length) { m[k].id = libres[Math.floor(Math.random() * libres.length)]; cambia = true; }
-        }
-      }
-      for (const k of ['jefes', 'kills']) m[k].n = Math.max(0, Math.floor(+m[k].n || 0));
-      m.min.ok = !!m.min.ok;
       if (cambia) this.persist();
       return P;
     },
-    // la misión 1: el personaje que más cerca está de tener todas sus mejoras al máximo (el escogido, si las tiene todas o
-    // si empata). { id, lv (sus niveles), max (los de todas al máximo), done }
-    prestMejoras() {
-      const d = this.data, max = SS.trainMaxTotal();
-      let best = null;
-      for (const id of SS.CHAR_ORDER) {
-        if (!d.chars[id] || !d.chars[id].owned) continue;
-        const lv = this.trainTotal(id);
-        if (!best || lv > best.lv || (lv === best.lv && id === d.selected)) best = { id, lv };
-      }
-      return best ? { id: best.id, lv: best.lv, max, done: best.lv >= max } : { id: null, lv: 0, max, done: false };
-    },
-    // Las cuatro misiones del siguiente prestigio, para la pantalla: { id (de SS.PREST_MIS), char, have, meta, done } (y,
-    // la 1, lv y max: sus niveles; la 4, min: el minuto). [] con los 50 prestigios
-    prestMis() {
-      const P = this.prest(); if (P.n >= SS.PRESTIGIO.max || !P.m) return [];
-      const T = SS.prestTramo(P.n + 1), m = P.m, M1 = this.prestMejoras();
+    // los personajes que tienes, en su orden
+    prestOwned() { const d = this.data; return SS.CHAR_ORDER.filter((x) => d.chars[x] && d.chars[x].owned); },
+    // Las cuatro misiones de su siguiente prestigio, para la pantalla: { id (de SS.PREST_MIS), char, have, meta, done }
+    // (y, la 1, lv y max: sus niveles; la 4, min: el minuto). [] con los 50 o si no lo tienes
+    prestMis(id) {
+      const P = this.prest(id); if (!P || P.n >= SS.PRESTIGIO.max) return [];
+      const T = SS.prestTramo(P.n + 1), lv = this.trainTotal(id), max = SS.trainMaxTotal();
       return [
-        { id: 'mejoras', char: M1.id, have: M1.done ? 1 : 0, meta: 1, done: M1.done, lv: M1.lv, max: M1.max },
-        { id: 'jefes', char: m.jefes.id, have: Math.min(T.jefes, m.jefes.n), meta: T.jefes, done: m.jefes.n >= T.jefes },
-        { id: 'kills', char: m.kills.id, have: Math.min(T.kills, m.kills.n), meta: T.kills, done: m.kills.n >= T.kills },
-        { id: 'min', char: m.min.id, have: m.min.ok ? 1 : 0, meta: 1, done: m.min.ok, min: T.min },
+        { id: 'mejoras', char: id, have: lv >= max ? 1 : 0, meta: 1, done: lv >= max, lv, max },
+        { id: 'jefes', char: id, have: Math.min(T.jefes, P.jefes), meta: T.jefes, done: P.jefes >= T.jefes },
+        { id: 'kills', char: id, have: Math.min(T.kills, P.kills), meta: T.kills, done: P.kills >= T.kills },
+        { id: 'min', char: P.min.id, have: P.min.ok ? 1 : 0, meta: 1, done: P.min.ok, min: T.min },
       ];
     },
-    // si se puede prestigiar ya (las cuatro misiones hechas y menos de 50)
-    prestListo() { const M = this.prestMis(); return M.length === 4 && M.every((x) => x.done); },
-    // Prestigiar (tras confirmarlo en la ventana): el personaje de la misión 1 vuelve a tener su Entrenamiento a 0 (lo
-    // elegido en él, como su Movimiento Inicial o sus sellos, se queda guardado para cuando lo vuelva a comprar: solo
-    // cuenta con sus mejoras), un prestigio más y cuatro misiones nuevas. Todo lo demás se queda. Se guarda de una vez.
-    // { ok, n (los prestigios que tiene ya), id (el personaje reiniciado) } o { ok: false, msg }
-    prestigiar() {
-      const d = this.data, P = this.prest();
-      if (P.n >= SS.PRESTIGIO.max) return { ok: false, msg: `Ya tienes los ${SS.PRESTIGIO.max} prestigios.` };
-      const M = this.prestMis();
-      if (M.length !== 4 || !M.every((x) => x.done)) return { ok: false, msg: 'Completa las cuatro misiones.' };
-      const id = M[0].char, c = d.chars[id];
-      if (!c || !c.owned) return { ok: false, msg: 'Completa las cuatro misiones.' };
+    // si ya puede prestigiar (las cuatro misiones hechas y menos de 50)
+    prestListo(id) { const M = this.prestMis(id); return M.length === 4 && M.every((x) => x.done); },
+    // Prestigiar (tras confirmarlo en la ventana): su Entrenamiento vuelve a 0 (lo elegido en él, como su Movimiento
+    // Inicial o sus sellos, se queda guardado para cuando lo vuelva a comprar: solo cuenta con sus mejoras), un prestigio
+    // más y las misiones del siguiente, con otro personaje en la 4. Todo lo demás se queda. Se guarda de una vez.
+    // { ok, n (los prestigios que tiene ya), id } o { ok: false, msg }
+    prestigiar(id) {
+      const d = this.data, c = d.chars[id], P = this.prest(id), max = SS.PRESTIGIO.max;
+      if (!P) return { ok: false, msg: 'Completa las cuatro misiones.' };
+      if (P.n >= max) return { ok: false, msg: `${SS.CHARS[id].short} ya tiene los ${max} prestigios.` };
+      if (!this.prestListo(id)) return { ok: false, msg: 'Completa las cuatro misiones.' };
       c.training = {};
       P.n += 1; P.at = Date.now();
-      // (las del siguiente, con otros personajes: si se puede, ninguno de los de estas)
-      const antes = [P.m.jefes.id, P.m.kills.id, P.m.min.id], owned = SS.CHAR_ORDER.filter((x) => d.chars[x] && d.chars[x].owned);
-      const otros = owned.filter((x) => !antes.includes(x)), [a, b, k] = SS.prestElige(otros.length >= 3 ? otros : owned);
-      P.m = { jefes: { id: a, n: 0 }, kills: { id: b, n: 0 }, min: { id: k, ok: false } };
-      if (P.n >= SS.PRESTIGIO.max) delete P.m;
+      if (P.n >= max) { delete P.jefes; delete P.kills; delete P.min; }
+      else { P.jefes = 0; P.kills = 0; P.min = { id: SS.prestOtro(this.prestOwned(), id, P.min.id), ok: false }; }
       this.persist();
       return { ok: true, n: P.n, id };
     },
     // Lo de una partida para las misiones (desde applyRun; no en el Desafío semanal ni en las de prueba): los jefes y los
-    // enemigos derrotados, si era con su personaje, y el minuto. Solo lo que cambia, para los resultados:
-    // { n (el prestigio que se busca), cambios: [{ id, char, before, after, meta, nueva (si se acaba de completar) }], listo }
-    // o null si no ha cambiado nada
+    // enemigos derrotados, para el personaje con el que has jugado; y el minuto, para los que lo piden con él (su misión
+    // 4). Solo lo que cambia, para los resultados, uno por personaje: [{ char, n (el prestigio que busca), cambios:
+    // [{ id, before, after, meta, nueva (si se acaba de completar) }], listo }] o null si no ha cambiado nada
     prestRun(charId, jefes, kills, secs) {
-      const P = this.prest(); if (P.n >= SS.PRESTIGIO.max || !P.m) return null;
-      const T = SS.prestTramo(P.n + 1), m = P.m, cambios = [];
-      const suma = (k, add, meta) => {
-        if (m[k].id !== charId || !(add > 0) || m[k].n >= meta) return;
-        const before = m[k].n; m[k].n = Math.min(meta, before + add);
-        cambios.push({ id: k, char: charId, before, after: m[k].n, meta, nueva: m[k].n >= meta });
-      };
-      suma('jefes', jefes, T.jefes);
-      suma('kills', kills, T.kills);
-      if (m.min.id === charId && !m.min.ok && secs >= T.min * 60) { m.min.ok = true; cambios.push({ id: 'min', char: charId, before: 0, after: 1, meta: 1, nueva: true, min: T.min }); }
-      return cambios.length ? { n: P.n + 1, cambios, listo: this.prestListo() } : null;
+      const d = this.data, max = SS.PRESTIGIO.max, out = [];
+      const P = this.prest(charId);
+      if (P && P.n < max) {
+        const T = SS.prestTramo(P.n + 1), cambios = [];
+        const suma = (k, add, meta) => {
+          if (!(add > 0) || P[k] >= meta) return;
+          const before = P[k]; P[k] = Math.min(meta, before + add);
+          cambios.push({ id: k, before, after: P[k], meta, nueva: P[k] >= meta });
+        };
+        suma('jefes', jefes, T.jefes);
+        suma('kills', kills, T.kills);
+        // (con un solo personaje, la 4 también es con él)
+        if (P.min.id === charId && !P.min.ok && secs >= T.min * 60) { P.min.ok = true; cambios.push({ id: 'min', before: 0, after: 1, meta: 1, nueva: true }); }
+        if (cambios.length) out.push({ char: charId, n: P.n + 1, cambios, listo: this.prestListo(charId) });
+      }
+      for (const id of SS.CHAR_ORDER) {
+        const c = d.chars[id], Q = c && c.owned && c.prest;
+        if (id === charId || !Q || !(Q.n < max) || !Q.min || Q.min.id !== charId || Q.min.ok) continue;
+        if (secs < SS.prestTramo(Q.n + 1).min * 60) continue;
+        Q.min.ok = true;
+        out.push({ char: id, n: Q.n + 1, cambios: [{ id: 'min', before: 0, after: 1, meta: 1, nueva: true }], listo: this.prestListo(id) });
+      }
+      return out.length ? out : null;
     },
     // las habilidades que tiene selladas con el Fūinjutsu (09-12-2026): las elegidas (d.chars[id].veto), hasta tantas
     // como niveles tenga, y solo de las que le pueden salir (SS.charPool). La partida las lee igual: SS.sealedOf
@@ -859,8 +849,8 @@
       if (!des && !res.prueba && SS.difAbreCon) for (const k of SS.difAbreCon(res.dif, secs)) if (!d.difOk[k]) { d.difOk[k] = true; difNueva = k; }
       // maestría del personaje (10-12-2026; ver js/data/maestria.js): sus puntos, con el premio de la dificultad, y lo
       // demás (sin el Desafío semanal: el personaje va prestado)
-      // (las misiones del Prestigio, 16-12-2026: jefes del mapa y de las grietas, enemigos y el minuto; no en el Desafío
-      // semanal, con el personaje prestado, ni en las de prueba)
+      // (las misiones del Prestigio, 16-12-2026: jefes del mapa y de las grietas y enemigos, para el suyo, y el minuto,
+      // para los que lo piden con él; no en el Desafío semanal, con el personaje prestado, ni en las de prueba)
       const prest = !des && !res.prueba && SS.PRESTIGIO ? this.prestRun(res.charId, s.bossKills.length + s.riftWins.length, s.kills, secs) : null;
       let mae = null;
       if (!des && SS.CHARS[res.charId]) {

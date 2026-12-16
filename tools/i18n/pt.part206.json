@@ -1,0 +1,10 @@
+{
+ "¡{} tiene los {} prestigios! {} en todas sus estadísticas.": "{} tem os {} prestígios! {} em todos os atributos.",
+ "¡Prestigio {} de {}! {} a todas sus estadísticas": "Prestígio {} de {}! {} em todos os atributos",
+ "¡Ya puedes conseguir el prestigio de {} en el Entrenamiento!": "Já pode conseguir o prestígio de {} no Treino!",
+ "{} ya tiene los {} prestigios.": "{} já tem os {} prestígios.",
+ "Arriba del Entrenamiento está ahora el Prestigio de cada personaje, que puede conseguir hasta 50 veces. Cada prestigio le da a él +0,4 % de vida, velocidad, daño, armadura, regeneración y crítico, hasta un +20 %. Para conseguirlo, completa sus cuatro misiones: todas sus mejoras del Entrenamiento al máximo, derrotar jefes con él, derrotar enemigos con él y llegar a un minuto de una partida con otro personaje. Los jefes y los enemigos se van sumando entre partidas. Al prestigiar, sus mejoras del Entrenamiento vuelven a 0 y conservas todo lo demás. Cada 5 prestigios, sus misiones son más difíciles.": "O Prestígio de cada personagem está agora no topo do Treino, e cada um pode consegui-lo até 50 vezes. Cada prestígio dá a ele +0,4% de vida, velocidade, dano, armadura, regeneração e crítico, até +20%. Para consegui-lo, complete as suas quatro missões: todas as suas melhorias de Treino no máximo, derrotar chefes com ele, derrotar inimigos com ele e chegar a um minuto de uma partida com outro personagem. Os chefes e os inimigos vão somando entre partidas. Ao prestigiar, as suas melhorias de Treino voltam a 0 e você mantém todo o resto. A cada 5 prestígios, as suas missões ficam mais difíceis.",
+ "Bonificación de todas las estadísticas de {}:": "Bônus em todos os atributos de {}:",
+ "Misiones del prestigio {} de {}": "Missões do prestígio {} de {}",
+ "Reinicia a 0 las mejoras de {} y gana {} en todas sus estadísticas (hasta {} veces)": "Volta a 0 as melhorias de {} e ganha {} em todos os atributos (até {} vezes)"
+}

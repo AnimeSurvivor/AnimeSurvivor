@@ -1,0 +1,10 @@
+{
+ "¡{} tiene los {} prestigios! {} en todas sus estadísticas.": "{} a les {} prestiges ! {} à toutes ses statistiques.",
+ "¡Prestigio {} de {}! {} a todas sus estadísticas": "Prestige {} de {} ! {} à toutes ses statistiques",
+ "¡Ya puedes conseguir el prestigio de {} en el Entrenamiento!": "Tu peux maintenant obtenir le prestige de {} dans l'Entraînement !",
+ "{} ya tiene los {} prestigios.": "{} a déjà les {} prestiges.",
+ "Arriba del Entrenamiento está ahora el Prestigio de cada personaje, que puede conseguir hasta 50 veces. Cada prestigio le da a él +0,4 % de vida, velocidad, daño, armadura, regeneración y crítico, hasta un +20 %. Para conseguirlo, completa sus cuatro misiones: todas sus mejoras del Entrenamiento al máximo, derrotar jefes con él, derrotar enemigos con él y llegar a un minuto de una partida con otro personaje. Los jefes y los enemigos se van sumando entre partidas. Al prestigiar, sus mejoras del Entrenamiento vuelven a 0 y conservas todo lo demás. Cada 5 prestigios, sus misiones son más difíciles.": "Le Prestige de chaque personnage se trouve maintenant en haut de l'Entraînement, et chacun peut l'obtenir jusqu'à 50 fois. Chaque prestige lui donne +0,4 % de vie, vitesse, dégâts, armure, régénération et critique, jusqu'à +20 %. Pour l'obtenir, accomplis ses quatre missions : toutes ses améliorations d'Entraînement au maximum, vaincre des boss avec lui, vaincre des ennemis avec lui et atteindre une minute d'une partie avec un autre personnage. Les boss et les ennemis s'additionnent d'une partie à l'autre. Quand tu prends le prestige, ses améliorations d'Entraînement reviennent à 0 et tu gardes tout le reste. Tous les 5 prestiges, ses missions deviennent plus difficiles.",
+ "Bonificación de todas las estadísticas de {}:": "Bonus de toutes les statistiques de {} :",
+ "Misiones del prestigio {} de {}": "Missions du prestige {} de {}",
+ "Reinicia a 0 las mejoras de {} y gana {} en todas sus estadísticas (hasta {} veces)": "Remets à 0 les améliorations de {} et gagne {} à toutes ses statistiques (jusqu'à {} fois)"
+}
