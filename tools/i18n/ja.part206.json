@@ -1,0 +1,10 @@
+{
+ "¡{} tiene los {} prestigios! {} en todas sus estadísticas.": "{}は名声{}回をすべて達成!全ステータス{}。",
+ "¡Prestigio {} de {}! {} a todas sus estadísticas": "{1}の名声{0}!全ステータス{2}",
+ "¡Ya puedes conseguir el prestigio de {} en el Entrenamiento!": "修行で{}の名声を得られるようになった!",
+ "{} ya tiene los {} prestigios.": "{}はもう名声{}回をすべて得ている。",
+ "Arriba del Entrenamiento está ahora el Prestigio de cada personaje, que puede conseguir hasta 50 veces. Cada prestigio le da a él +0,4 % de vida, velocidad, daño, armadura, regeneración y crítico, hasta un +20 %. Para conseguirlo, completa sus cuatro misiones: todas sus mejoras del Entrenamiento al máximo, derrotar jefes con él, derrotar enemigos con él y llegar a un minuto de una partida con otro personaje. Los jefes y los enemigos se van sumando entre partidas. Al prestigiar, sus mejoras del Entrenamiento vuelven a 0 y conservas todo lo demás. Cada 5 prestigios, sus misiones son más difíciles.": "修行の一番上に、キャラごとの名声が登場。それぞれ最大50回まで得られる。名声1回ごとにそのキャラの体力・速度・ダメージ・アーマー・再生・クリティカルが+0.4%、最大+20%。得るには4つの任務を達成しよう:そのキャラの修行強化をすべて最大に、そのキャラでボスを倒す、そのキャラで敵を倒す、別のキャラで1プレイの指定の分まで生き残る。ボスと敵の数はプレイをまたいで加算される。名声を得るとそのキャラの修行強化は0に戻り、それ以外はすべて残る。名声5回ごとに任務は難しくなる。",
+ "Bonificación de todas las estadísticas de {}:": "{}の全ステータスのボーナス:",
+ "Misiones del prestigio {} de {}": "{1}の名声{0}の任務",
+ "Reinicia a 0 las mejoras de {} y gana {} en todas sus estadísticas (hasta {} veces)": "{}の強化を0に戻し、全ステータス{}(最大{}回)"
+}
