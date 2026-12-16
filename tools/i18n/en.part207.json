@@ -1,0 +1,15 @@
+{
+ "+0,1 de vida por segundo por nivel": "+0.1 HP per second per level",
+ "+1,5% de daño por nivel": "+1.5% damage per level",
+ "+1,5% de velocidad por nivel": "+1.5% speed per level",
+ "+1% crítico": "+1% crit",
+ "+12% de radio de recogida por nivel": "+12% pickup radius per level",
+ "+2% de experiencia por nivel": "+2% experience per level",
+ "+3 de vida por nivel": "+3 HP per level",
+ "+5% de daño de los críticos": "+5% critical damage",
+ "−0,75% de daño recibido por nivel": "−0.75% damage taken per level",
+ "−1% de recarga por nivel": "−1% cooldown per level",
+ "Cada nivel que compres mejora a {} en todas sus partidas.": "Each level you buy makes {} stronger in all their runs.",
+ "Cada personaje tiene ahora la vida según su rareza: los Comunes, entre 80 y 90; los Raros, entre 90 y 100; los Épicos, entre 100 y 115; los Legendarios, entre 115 y 120, y los Únicos, entre 120 y 135. Y cada nivel de las mejoras del Entrenamiento da ahora un poco: Vitalidad, +3 de vida; Potencia, +1,5 % de daño; Agilidad, +1,5 % de velocidad; Manos ágiles, −1 % de recarga; Armadura, −0,75 % de daño recibido; Regeneración, +0,1 de vida por segundo; Bolsa imantada, +12 % de radio de recogida; Sabelotodo, +2 % de experiencia; Puntos Vitales, +1 % de crítico, y Destello Negro, +5 % de daño de los críticos. Ya no empiezas la partida con esas pasivas: te salen al subir de nivel, como siempre. Lo que ya habías comprado se queda.": "Every character now has health based on their rarity: Commons between 80 and 90, Rares between 90 and 100, Epics between 100 and 115, Legendaries between 115 and 120 and Uniques between 120 and 135. And each level of the Training upgrades now gives a little: Vitality +3 HP; Power +1.5% damage; Agility +1.5% speed; Nimble Hands −1% cooldown; Armor −0.75% damage taken; Regeneration +0.1 HP per second; Magnetic Pouch +12% pickup radius; Know-it-all +2% experience; Vital Points +1% crit; and Black Flash +5% critical damage. You no longer start the run with those passives: you get them when leveling up, as always. What you already bought stays.",
+ "Vida de los personajes y Entrenamiento reajustados": "Character health and Training rebalanced"
+}

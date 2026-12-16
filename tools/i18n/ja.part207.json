@@ -1,0 +1,15 @@
+{
+ "+0,1 de vida por segundo por nivel": "レベルごとに毎秒HP回復+0.1",
+ "+1,5% de daño por nivel": "レベルごとにダメージ+1.5%",
+ "+1,5% de velocidad por nivel": "レベルごとに速度+1.5%",
+ "+1% crítico": "クリティカル+1%",
+ "+12% de radio de recogida por nivel": "レベルごとに回収範囲+12%",
+ "+2% de experiencia por nivel": "レベルごとに経験値+2%",
+ "+3 de vida por nivel": "レベルごとにHP+3",
+ "+5% de daño de los críticos": "クリティカルダメージ+5%",
+ "−0,75% de daño recibido por nivel": "レベルごとに被ダメージ−0.75%",
+ "−1% de recarga por nivel": "レベルごとにリキャスト−1%",
+ "Cada nivel que compres mejora a {} en todas sus partidas.": "購入したレベルごとに、{}はすべてのプレイで強くなる。",
+ "Cada personaje tiene ahora la vida según su rareza: los Comunes, entre 80 y 90; los Raros, entre 90 y 100; los Épicos, entre 100 y 115; los Legendarios, entre 115 y 120, y los Únicos, entre 120 y 135. Y cada nivel de las mejoras del Entrenamiento da ahora un poco: Vitalidad, +3 de vida; Potencia, +1,5 % de daño; Agilidad, +1,5 % de velocidad; Manos ágiles, −1 % de recarga; Armadura, −0,75 % de daño recibido; Regeneración, +0,1 de vida por segundo; Bolsa imantada, +12 % de radio de recogida; Sabelotodo, +2 % de experiencia; Puntos Vitales, +1 % de crítico, y Destello Negro, +5 % de daño de los críticos. Ya no empiezas la partida con esas pasivas: te salen al subir de nivel, como siempre. Lo que ya habías comprado se queda.": "キャラクターのHPがレアリティで決まるようになりました：コモンは80〜90、レアは90〜100、エピックは100〜115、レジェンドは115〜120、ユニークは120〜135。さらに修行の強化は1レベルごとに少しずつ上がります：生命力 HP+3、威力 ダメージ+1.5%、俊敏 速度+1.5%、早業 リキャスト−1%、鎧 被ダメージ−0.75%、再生 毎秒HP回復+0.1、磁石ポーチ 回収範囲+12%、博識 経験値+2%、急所 クリティカル+1%、黒閃 クリティカルダメージ+5%。これらのパッシブを持った状態ではプレイを開始しなくなり、いつも通りレベルアップで手に入ります。購入済みのものはそのまま残ります。",
+ "Vida de los personajes y Entrenamiento reajustados": "キャラクターのHPと修行を再調整"
+}

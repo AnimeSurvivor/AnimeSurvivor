@@ -1,0 +1,15 @@
+{
+ "+0,1 de vida por segundo por nivel": "레벨당 초당 체력 회복 +0.1",
+ "+1,5% de daño por nivel": "레벨당 피해 +1.5%",
+ "+1,5% de velocidad por nivel": "레벨당 속도 +1.5%",
+ "+1% crítico": "치명타 +1%",
+ "+12% de radio de recogida por nivel": "레벨당 획득 반경 +12%",
+ "+2% de experiencia por nivel": "레벨당 경험치 +2%",
+ "+3 de vida por nivel": "레벨당 체력 +3",
+ "+5% de daño de los críticos": "치명타 피해 +5%",
+ "−0,75% de daño recibido por nivel": "레벨당 받는 피해 −0.75%",
+ "−1% de recarga por nivel": "레벨당 재사용 대기시간 −1%",
+ "Cada nivel que compres mejora a {} en todas sus partidas.": "구매한 레벨마다 {}이(가) 모든 판에서 강해져요.",
+ "Cada personaje tiene ahora la vida según su rareza: los Comunes, entre 80 y 90; los Raros, entre 90 y 100; los Épicos, entre 100 y 115; los Legendarios, entre 115 y 120, y los Únicos, entre 120 y 135. Y cada nivel de las mejoras del Entrenamiento da ahora un poco: Vitalidad, +3 de vida; Potencia, +1,5 % de daño; Agilidad, +1,5 % de velocidad; Manos ágiles, −1 % de recarga; Armadura, −0,75 % de daño recibido; Regeneración, +0,1 de vida por segundo; Bolsa imantada, +12 % de radio de recogida; Sabelotodo, +2 % de experiencia; Puntos Vitales, +1 % de crítico, y Destello Negro, +5 % de daño de los críticos. Ya no empiezas la partida con esas pasivas: te salen al subir de nivel, como siempre. Lo que ya habías comprado se queda.": "이제 캐릭터의 체력은 희귀도에 따라 정해져요: 일반 80~90, 레어 90~100, 에픽 100~115, 전설 115~120, 유니크 120~135. 그리고 수련 강화는 레벨마다 조금씩 올라요: 활력 체력 +3, 위력 피해 +1.5%, 민첩 속도 +1.5%, 재빠른 손 재사용 대기시간 −1%, 방어구 받는 피해 −0.75%, 재생 초당 체력 회복 +0.1, 자석 주머니 획득 반경 +12%, 박식 경험치 +2%, 급소 치명타 +1%, 흑섬 치명타 피해 +5%. 이제 이 패시브를 가진 채로 판을 시작하지 않고, 늘 그랬듯 레벨 업으로 얻어요. 이미 구매한 것은 그대로 남아요.",
+ "Vida de los personajes y Entrenamiento reajustados": "캐릭터 체력과 수련 재조정"
+}
