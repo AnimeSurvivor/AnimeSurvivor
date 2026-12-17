@@ -900,6 +900,14 @@
   const NEWS_SEEN = 'shinobiSurvivors.newsSeen';
   const newsSeen = () => { try { return localStorage.getItem(NEWS_SEEN) === NEWS[0].t; } catch (e) { return true; } };
   const newsIcon = (n) => (n.img ? `<img class="mic" src="${n.img}" alt="" draggable="false">` : ic(n.ic));
+  // (en el móvil, 17-12-2026, revisión del móvil: los desplegables de la barra superior acaban encima del dock, sin meterse
+  // por debajo de él; lo que no quepa se desliza dentro. r: el botón que lo abre)
+  function dropSobreDock(dd, r) {
+    const dk = $('#mainnav');
+    if (!LIGERO.matches || !dk || !dk.getClientRects().length) return;
+    const top = dk.getBoundingClientRect().top;
+    if (top > r.bottom + 120) dd.style.maxHeight = Math.round(top - 6 - (r.bottom + 8)) + 'px';
+  }
   function toggleNews(open) {
     const dd = $('#news-drop'), b = $('#tb-news'); if (!dd) return;
     if (open === undefined) open = dd.classList.contains('hidden');
@@ -913,6 +921,7 @@
       dd.style.width = w + 'px'; dd.style.top = Math.round(r.bottom + 8) + 'px';
       dd.style.left = Math.round(Math.max(10, Math.min(window.innerWidth - w - 10, r.left + r.width / 2 - w / 2))) + 'px';
       dd.style.maxHeight = Math.round(Math.max(200, Math.min(520, window.innerHeight - r.bottom - 24))) + 'px';
+      dropSobreDock(dd, r);
       try { localStorage.setItem(NEWS_SEEN, NEWS[0].t); } catch (e) { /* sin almacenamiento */ }
     }
     dd.classList.toggle('hidden', !open);
@@ -940,6 +949,7 @@
       dd.style.width = w + 'px'; dd.style.top = Math.round(r.bottom + 8) + 'px';
       dd.style.left = Math.round(Math.max(10, Math.min(window.innerWidth - w - 10, r.left))) + 'px';
       dd.style.maxHeight = Math.round(Math.max(160, window.innerHeight - r.bottom - 16)) + 'px'; // (en pantallas bajas, se desliza)
+      dropSobreDock(dd, r);
       const ds = $('.dif-desc', dd);
       $$('.dif-it', dd).forEach((it) => {
         it.onpointerenter = () => setHTML(ds, desc(it.dataset.dif));
@@ -4936,13 +4946,26 @@
   // (desde el 04-12-2026, a petición, todas las de la partida, subir de nivel, habilidad especial, pausa y resultados, se
   // abren con la misma animación que las del menú, winPop; solo al abrirse: al rebarajar, que redibuja la de subir de
   // nivel abierta, no se repite)
+  // (17-12-2026, Sergio, en la revisión del móvil: destello al cerrarse una y abrirse otra justo después, como la habilidad
+  // especial y luego subir de nivel, o el Nexo y la habilidad especial de una grieta. Se cerraba, la partida se veía un
+  // instante sin oscurecer y el fondo volvía a aparecer desde transparente. Ahora closeModal vacía la ventana pero el
+  // fondo oscuro se queda dos fotogramas más: si en ese tiempo se abre otra, el fondo sigue igual y solo el recuadro
+  // nuevo aparece con su animación. modalOn: si hay una ventana de verdad, no solo ese fondo que espera)
+  let modalHide = 0;
+  const modalOn = () => { const m = $('#modal'); return !m.classList.contains('hidden') && !!m.firstElementChild; };
   function modal(html) {
-    const m = $('#modal'), was = !m.classList.contains('hidden');
+    const m = $('#modal'), was = !m.classList.contains('hidden'), vacia = was && !m.firstElementChild;
+    cancelAnimationFrame(modalHide); modalHide = 0;
     m.innerHTML = html; m.classList.remove('hidden');
     if (!was) winPop(m, m.firstElementChild);
+    else if (vacia && m.firstElementChild && m.firstElementChild.classList.contains('panel')) winPopIn(m.firstElementChild);
     return m;
   }
-  function closeModal() { skTipHide(); $('#modal').classList.add('hidden'); $('#modal').innerHTML = ''; }
+  function closeModal() {
+    skTipHide(); const m = $('#modal'); m.innerHTML = '';
+    cancelAnimationFrame(modalHide);
+    modalHide = requestAnimationFrame(() => { modalHide = requestAnimationFrame(() => { modalHide = 0; if (!m.firstElementChild) m.classList.add('hidden'); }); });
+  }
   // Mando en las ventanas de la partida (subir de nivel, habilidad especial, pausa y resultados; 30-11-2026): la cruceta o
   // el joystick mueven el foco (.pad-focus) a la carta o el botón más cercano en esa dirección (en un deslizador de
   // volumen, izquierda y derecha lo mueven), A lo pulsa y B o Start, en la pausa, sigue jugando. Lo llama la partida en
@@ -5083,7 +5106,7 @@
     else $('#sp-ok', m).onclick = () => done(-1);
   };
   UI.togglePause = (G) => {
-    if (!$('#modal').classList.contains('hidden')) { if (G.paused && $('#pause-box')) { closeModal(); G.paused = false; } return; }
+    if (modalOn()) { if (G.paused && $('#pause-box')) { closeModal(); G.paused = false; } return; }
     G.paused = true;
     const P = G.P;
     // arriba, dónde y cuánto llevas; debajo, las pestañas (Partida, Sonido, Controles, Accesibilidad: ver PZ_TABS) y su
@@ -5367,7 +5390,7 @@
         } catch (e) { full.hidden = true; }
       };
     }
-    const onTurn = () => { if (VERTICAL.matches && game && !game.over && $('#modal').classList.contains('hidden')) UI.togglePause(game); };
+    const onTurn = () => { if (VERTICAL.matches && game && !game.over && !modalOn()) UI.togglePause(game); };
     VERTICAL.addEventListener ? VERTICAL.addEventListener('change', onTurn) : VERTICAL.addListener(onTurn);
   }
 

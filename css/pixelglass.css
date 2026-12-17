@@ -947,3 +947,140 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
   .sp-multi .lvc p { font-size: 9.5px; line-height: 12px; }
   .sp-multi .row { margin-top: 4px; }
 }
+
+/* ======================================================================================================================
+   MÓVIL: LO QUE SALIÓ EN LA REVISIÓN DEL MÓVIL (17-12-2026; Sergio, con una foto de cada uno: «soluciona los nueve errores»)
+   1. Las ventanas (las del menú, #dialog, y las de la partida, #modal), los desplegables de la barra superior
+      (Dificultad y Novedades) y el aviso de abajo (#toast), opacos: en el móvil no se desenfoca lo de detrás (ver MÓVIL: MENOS TRABAJO PARA LA
+      TARJETA GRÁFICA) y, a través de su cristal, lo de debajo se leía mezclado con su texto, como pasaba con las cajas
+      (Reliquia, Pergamino, Desafío semanal, la pausa…)
+   2. La ventana del Desafío semanal, entera: lo de la semana en dos columnas al lado del personaje
+   3. En la partida, la ventana del Fragmento de Nexo, entera: su cabecera en una línea y las cartas como las de subir de
+      nivel; si aun así no caben (muchas técnicas), se deslizan ellas y «Unir al Nexo» queda a la vista
+   4. (el destello entre dos ventanas seguidas de la partida: en js/ui.js, modal y closeModal)
+   5. En la partida, el aviso («¡Misión cumplida!» y los demás), arriba, debajo del reloj (o de la barra del jefe), en
+      vez de en medio, donde tapaba al personaje; con una ventana abierta, arriba del todo, sobre su título
+   6. La pausa: «Pausa», dónde y cuánto llevas, Continuar y Abandonar en una sola fila arriba; lo de cada pestaña, todo
+      el alto que queda (de 174 a unos 280 px en un móvil de 384)
+   7. La cabecera de las pantallas (Volver, el título y tus monedas), opaca y pegada arriba al bajar: lo de debajo se
+      veía a través y asomaba por encima
+   8. Perfil: la tarjeta de la izquierda, más baja (la foto y el nombre en una fila; el favorito y su nombre en otra) y
+      quieta al bajar, entera entre la cabecera y el dock
+   9. (los desplegables de la barra superior acaban encima del dock: js/ui.js, dropSobreDock; y el de la dificultad, más
+      recogido en los móviles más bajos)
+   En el ordenador no cambia nada
+   ====================================================================================================================== */
+@media (hover: none) and (pointer: coarse), (max-width: 720px), (max-height: 500px) {
+  /* 1 (las que ya tenían el suyo, más específico, lo conservan: la de las cajas y la de cambiar voluntad) */
+  .mbox { background: linear-gradient(180deg, rgb(44,42,46), rgb(27,27,30)); }
+  #news-drop { background: rgb(34,33,36); }
+  #dif-drop { background: rgb(24,30,52); }
+  #toast { background: rgb(36,34,37); }
+  /* 7 */
+  #screen:not(.docked) .screen-head { top: 0; background: rgb(34,33,36); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  /* 2 - el Desafío semanal */
+  .mbox.rt-box { max-width: 820px; }
+  .rt-main { gap: 14px; }
+  .rt-art { width: 100px; min-height: 0; align-self: start; padding: 4px; }
+  .rt-art canvas.anim, .rt-art > img { height: 116px; }
+  .rt-info { display: block; columns: 2; column-gap: 18px; }
+  .rt-info > * { break-inside: avoid; margin: 3px 0 0; }
+  .rt-info > :first-child { margin-top: 0; }
+  .rt-warn { margin-top: 6px; }
+  .rt-btns { margin-top: 7px; }
+  /* 3 - el Fragmento de Nexo */
+  .mbox.lvbox.nxp { display: flex; flex-direction: column; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); padding: 8px 12px 10px; }
+  .mbox.lvbox.nxp > * { flex: none; }
+  .mbox.lvbox.nxp > .nxp-cards { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,244,232,.22) transparent; }
+  .nxp-h { gap: 8px; }
+  .nxp-frag { width: 34px; height: 34px; }
+  .nxp-h > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; }
+  .nxp-h small { font-size: 10px; letter-spacing: .14em; }
+  .mbox.lvbox.nxp .nxp-h h2 { font-size: 17px; line-height: 1.15; }
+  .nxp .muted { margin-top: 2px; font-size: 11.5px; line-height: 1.3; }
+  .nxp-in { gap: 4px; margin: 4px 0 0; }
+  .nxp-in > small { font-size: 10px; }
+  .nxp-in .jchip { padding: 1px 8px 1px 3px; font-size: 11px; }
+  .nxp-in .jchip img { width: 18px; height: 18px; }
+  .nxp-cards .lvc::after { top: 6px; right: 6px; width: 16px; height: 16px; }
+  .nxp-cards .lvc.on::after { font-size: 11px; }
+  .nxp-cards .lvo-h { padding-right: 20px; }
+  /* (con «Unir al Nexo» y la cuenta, 0/2, arriba a la derecha, en la línea de la cabecera: las cartas tienen así todo el
+     alto que queda) */
+  .mbox.lvbox.nxp { position: relative; }
+  .nxp-h { padding: 0 170px; }
+  .nxp-foot { position: absolute; top: 8px; right: 12px; gap: 8px; margin: 0; }
+  .nxp-foot .btn.big { padding: 4px 14px; font-size: 14px; }
+  /* 5 - el aviso, arriba (debajo del reloj, o de la barra del jefe; con una ventana abierta, arriba del todo) */
+  body:has(#game-wrap:not(.hidden)) #toast { top: 58px; bottom: auto; width: max-content; padding: 5px 14px; font-size: 12.5px; transform: translateX(-50%) translateY(-14px) scale(.94); }
+  body:has(#game-wrap:not(.hidden)) #toast.show { transform: translateX(-50%) translateY(0) scale(1); }
+  body:has(#bossbar:not(.hidden)) #toast { top: calc(var(--bb-y, 56px) + 30px); }
+  body:has(#modal:not(.hidden) > .mbox) #toast { top: 2px; }
+  body:has(#game-wrap:not(.hidden)) .mi-toast img { width: 18px; height: 18px; }
+  /* 6 - la pausa */
+  #pause-box { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr); align-items: center; gap: 0 12px;
+    width: 100%; max-width: 820px; height: calc(100vh - 16px); height: calc(100dvh - 16px); max-height: none; padding: 8px 12px 10px; text-align: left; }
+  #pause-box h2 { grid-area: 1 / 1; font-size: 18px; }
+  #pause-box > .muted { grid-area: 1 / 2; min-width: 0; overflow: hidden; font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+  #pause-box .pz-foot { grid-area: 1 / 3; flex-wrap: nowrap; gap: 8px; margin: 0; }
+  #pause-box .pz-foot .btn.big { padding: 4px 18px; font-size: 16px; }
+  #pause-box .pz-foot .btn.red { padding: 4px 12px; font-size: 13px; }
+  #pause-box .pz-tabs { grid-area: 2 / 1 / 3 / -1; margin: 6px 0; }
+  #pause-box .pz-tabs .atab { padding: 2px 10px 2px 3px; }
+  #pause-box .pz-tabs .atab img { width: 22px; height: 22px; }
+  #pause-box .pz-body { grid-area: 3 / 1 / 4 / -1; align-self: stretch; height: auto; min-height: 0; }
+  /* 8 - Perfil: la tarjeta, baja y quieta (top: lo que mide la cabecera de la pantalla, 50 px, y un poco de aire) */
+  .pf-scr { --pf-ph: 64px; }
+  .pf-card { position: sticky; top: 60px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; padding: 12px 10px 10px;
+    max-height: calc(100vh - 66px - var(--dock-space)); max-height: calc(100dvh - 66px - var(--dock-space)); }
+  .pf-top, .pf-fav { display: contents; }
+  .pf-card .pf-av { grid-area: 1 / 1 / 3 / 2; margin: 0; }
+  .pf-card .pf-name { grid-area: 1 / 2; align-self: end; justify-self: start; height: 30px; padding: 0 12px; font-size: 15px; }
+  .pf-card .pf-name:last-child { grid-row: 1 / 3; align-self: center; }
+  .pf-card .pf-tit { grid-area: 2 / 2; align-self: start; margin: 0; font-size: 13px; text-align: left; }
+  .pf-card .pf-fav-art { grid-area: 3 / 1 / 5 / 2; justify-self: center; width: 84px; height: 84px; }
+  .pf-card .pf-fav-l { grid-area: 3 / 2; align-self: end; font-size: 10.5px; letter-spacing: .06em; }
+  .pf-card .pf-fav-nm { grid-area: 4 / 2; align-self: start; font-size: 16px; }
+  .pf-card .pf-fav-none { grid-area: 3 / 1 / 5 / -1; flex-direction: row; justify-self: stretch; width: auto; gap: 8px; padding: 10px; font-size: 13px; text-align: left; }
+  .pf-card .pf-fav-none .gi { flex: none; width: 20px; height: 20px; }
+  .pf-card .pf-hrs { grid-area: 5 / 1 / 6 / -1; justify-self: center; margin: 2px 0 0; font-size: 12px; }
+  /* 9 - el desplegable de la dificultad, algo más recogido: así cabe entero encima del dock */
+  #dif-drop .dd-head { padding: 9px 14px 5px; }
+  .dif-it { padding: 7px 12px; }
+  .dif-desc { margin: 6px 10px 6px; padding: 7px 10px; font-size: 12px; line-height: 1.38; }
+}
+/* (en los más bajos: el iPhone con las barras de Safari, ~290 px) */
+@media (orientation: landscape) and (max-height: 360px) {
+  /* 2 */
+  .rt-art { width: 84px; }
+  .rt-art canvas.anim, .rt-art > img { height: 98px; }
+  .mbox .rt-head h2 { font-size: 16px; }
+  .rt-head h2 img.mic { width: 26px; height: 26px; margin: -3px 0; }
+  .mbox .rt-info h3 { font-size: 15px; }
+  #dialog:has(> .rt-box) { padding-top: 6px; padding-bottom: 6px; }
+  .mbox.rt-box { padding: 7px 14px 6px; }
+  .rt-head { margin-bottom: 2px; }
+  .rt-warn { margin-top: 4px; }
+  .rt-done { margin-top: 4px; padding: 3px 10px; }
+  .rt-box:has(.rt-done) .rt-warn { display: none; } /* (ya jugado: lo de «solo tienes un intento» sobra) */
+  .rt-btns { margin-top: 5px; }
+  .rt-btns .btn.big { padding: 6px 10px; font-size: 13px; }
+  /* 3 */
+  .nxp-foot .btn.big { padding: 3px 12px; font-size: 13px; }
+  /* 8 */
+  .pf-scr { --pf-ph: 48px; }
+  .pf-card { gap: 4px 8px; padding: 8px 8px 8px; }
+  .pf-card .pf-name { height: 26px; padding: 0 10px; font-size: 14px; }
+  .pf-card .pf-tit { font-size: 12px; }
+  .pf-card .pf-fav-art { width: 56px; height: 56px; }
+  .pf-card .pf-fav-nm { font-size: 14px; }
+  .pf-card .pf-fav-none { padding: 6px 8px; font-size: 12px; }
+  .pf-card .pf-hrs { font-size: 11px; }
+  /* 9 (sin el título «Dificultad»: lo dice el botón que lo abre) */
+  #dif-drop .dd-head { display: none; }
+  #dif-drop .dif-list { padding-top: 8px; }
+  .dif-it { padding: 3px 12px; font-size: 14px; }
+  .dif-desc { margin: 4px 10px; padding: 5px 10px; font-size: 11.5px; line-height: 1.32; }
+}
