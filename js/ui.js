@@ -5025,9 +5025,10 @@
   // (como al abrirse, winPop) sino con un pequeño latido del recuadro, para que se note que es otro nivel)
   UI.levelUp = (G, choices, cb) => {
     const seguida = !!$('#modal .lvbox');
-    // (el título, el nivel de esta subida: con varias en cola, P.lvl ya es el último; G.queue, las que quedan detrás)
+    // (el título, el nivel de esta subida: con varias en cola, P.lvl ya es el último; G.queue, las que quedan detrás. Con
+    // «Elige una mejora», en .lv-h: en un móvil tumbado, los dos en una línea; ver css/pixelglass.css, 17-12-2026)
     const render = (ch) => {
-      const m = modal(`<div class="panel mbox lvbox"><h2>¡Subes al nivel ${G.P.lvl - (G.queue || 0)}!</h2><div class="muted">Elige una mejora</div><div class="lvcards lvup">${ch.map((c, i) => cardHtml(c, G, i)).join('')}</div>${G.P.rerolls > 0 ? `<button class="btn ghost small" id="lv-rr">Rebarajar (${G.P.rerolls})</button>` : ''}</div>`);
+      const m = modal(`<div class="panel mbox lvbox"><div class="lv-h"><h2>¡Subes al nivel ${G.P.lvl - (G.queue || 0)}!</h2><div class="muted">Elige una mejora</div></div><div class="lvcards lvup">${ch.map((c, i) => cardHtml(c, G, i)).join('')}</div>${G.P.rerolls > 0 ? `<button class="btn ghost small" id="lv-rr">Rebarajar (${G.P.rerolls})</button>` : ''}</div>`);
       let hecho = false;
       const pick = (i) => {
         if (hecho) return; hecho = true; // (un doble toque no elige dos veces)
@@ -5065,8 +5066,8 @@
     const m = modal(cur.length > 1
       ? `<div class="panel mbox sp-multi"><h2 style="color:${S.color}">Nueva habilidad especial</h2><div class="muted">Puedes llevar ${cur.length}. ¿Te quedas con las tuyas o cambias una por la nueva?</div><div class="sp-all"><div class="lvcards sp-new">${card(id, 'Nueva')}</div><div class="sp-mine-w"><div class="sp-mine-t">Las tuyas</div><div class="lvcards sp-mine">${cur.map((k, i) => card(k, 'La tuya', i)).join('')}</div></div></div><div class="row" style="justify-content:center"><button class="btn big" id="sp-keep">Quedarme con las mías</button></div></div>`
       : C
-        ? `<div class="panel mbox"><h2 style="color:${S.color}">Nueva habilidad especial</h2><div class="muted">Solo puedes llevar una. ¿Te quedas con la tuya o la cambias?</div><div class="lvcards">${card(cur[0], 'La tuya')}${card(id, 'Nueva')}</div><div class="row" style="justify-content:center"><button class="btn" id="sp-keep">Quedarme con ${C.name}</button><button class="btn big" id="sp-swap">Cambiar por ${S.name}</button></div></div>`
-        : `<div class="panel mbox"><h2 style="color:${S.color}">¡Habilidad especial!</h2><div class="muted">${slots > 1 ? `Su poder se queda contigo durante esta partida. Llevas ${have} de ${slots}: con todos los huecos llenos, cuando consigas otra podrás cambiar una por ella.` : 'Su poder se queda contigo durante esta partida. Solo puedes llevar una: cuando consigas otra, podrás cambiarla por ella.'}</div><div class="lvcards">${card(id, 'Habilidad especial')}</div><div class="row" style="justify-content:center"><button class="btn big" id="sp-ok">¡Genial!</button></div></div>`);
+        ? `<div class="panel mbox sp-one"><h2 style="color:${S.color}">Nueva habilidad especial</h2><div class="muted">Solo puedes llevar una. ¿Te quedas con la tuya o la cambias?</div><div class="lvcards">${card(cur[0], 'La tuya')}${card(id, 'Nueva')}</div><div class="row" style="justify-content:center"><button class="btn" id="sp-keep">Quedarme con ${C.name}</button><button class="btn big" id="sp-swap">Cambiar por ${S.name}</button></div></div>`
+        : `<div class="panel mbox sp-one"><h2 style="color:${S.color}">¡Habilidad especial!</h2><div class="muted">${slots > 1 ? `Su poder se queda contigo durante esta partida. Llevas ${have} de ${slots}: con todos los huecos llenos, cuando consigas otra podrás cambiar una por ella.` : 'Su poder se queda contigo durante esta partida. Solo puedes llevar una: cuando consigas otra, podrás cambiarla por ella.'}</div><div class="lvcards">${card(id, 'Habilidad especial')}</div><div class="row" style="justify-content:center"><button class="btn big" id="sp-ok">¡Genial!</button></div></div>`);
     SS.Audio.sfx('epic');
     const done = (i) => { document.removeEventListener('keydown', key); closeModal(); G.paused = false; click(); cb(i); };
     // (las teclas que usa quedan usadas, preventDefault, para que no lleguen después a la partida: ver UI.levelUp)

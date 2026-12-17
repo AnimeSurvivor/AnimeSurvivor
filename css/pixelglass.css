@@ -807,3 +807,143 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
   .lg-cats { gap: 4px; }
   .lg-cats .btn.lg-cat { padding: 2px 7px; font-size: 11px; min-height: 0; }
 }
+
+/* ======================================================================================================================
+   MÓVIL: LA VENTANA «CAMBIAR VOLUNTAD» DE LA COLECCIÓN (17-12-2026, Sergio: «la pestaña de voluntades en la zona de
+   colección: ocurre lo mismo que pasaba con las cajas, solucionalo para que se vea todo bien y ordenado»)
+   Lo mismo que la ventana de contenido de las cajas (ver arriba, «La tienda…»): sin el desenfoque de detrás (en el móvil
+   no hay), la ventana dejaba leer nítida la Colección a través de ella, mezclada con sus tarjetas; y en un móvil en
+   horizontal (384 px de alto, el suyo) la parte derecha no cabía: Cerrar y el botón de cambiarla, siempre a la vista
+   abajo, tapaban la comparación (la activa → la nueva) y su frase, y había que deslizar para leerlas.
+   Ahora, en el móvil, la ventana opaca y, con poco alto, todo más recogido: la cabecera en una línea, las
+   estadísticas en dos filas (4 y 3) de casillas bajas y lo demás más pequeño, para que la parte derecha quepa entera sin
+   deslizar (con 384 px de alto); la lista de las 43, a la izquierda, se sigue deslizando por su cuenta, como siempre.
+   En los más bajos (un iPhone con las barras de Safari, ~290 px) la derecha se desliza, con los botones abajo a la vista
+   y sin transparencia
+   ====================================================================================================================== */
+@media (hover: none) and (pointer: coarse), (max-width: 720px), (max-height: 500px) {
+  .mbox.will-box { background: linear-gradient(180deg, rgb(44,42,46), rgb(27,27,30)); }
+  .wd-btns { background: linear-gradient(to top, rgb(28,28,31) 75%, rgba(28,28,31,0)); }
+}
+@media (max-height: 500px) {
+  .mbox.will-box { padding: 8px 12px 10px; gap: 6px; margin: auto; }
+  .wd-h { gap: 8px; }
+  .wd-emb { width: 30px; height: 28px; filter: drop-shadow(0 0 6px rgba(160,90,255,.5)); }
+  .wd-t { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; }
+  .wd-t small { font-size: 10px; }
+  .mbox .wd-t h2 { margin: 0; font-size: 15px; }
+  .wd-have { padding: 1px 9px 1px 2px; }
+  .wd-have img { width: 20px; height: 20px; } .wd-have b { font-size: 13px; }
+  .wd-body { gap: 10px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  /* la lista: tarjetas más bajas */
+  .wd-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 5px; padding: 1px 4px 2px 1px; }
+  .wd-gh { margin-top: 2px; font-size: 9.5px; }
+  .wv { padding: 15px 3px 5px; gap: 0; }
+  .wd-grid .wv > b { font-size: 11px; }
+  .wv-m { gap: 0 5px; font-size: 9.5px; }
+  .wv-tags { top: 2px; left: 2px; right: 2px; }
+  .wv-tag { padding: 1px 4px; font-size: 8px; }
+  /* la derecha: las siete estadísticas en dos filas (Vida, Velocidad, Ataque y Ataque Mágico; Armadura, Regeneración y
+     Crítico), cada una en tres líneas cortas */
+  .wd-prev { gap: 5px; padding: 1px 1px 0; }
+  .wd-stats { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+  .wd-stats > div, .wd-stats > div:nth-child(n+5) { grid-column: span 3; padding: 2px 2px 3px; }
+  .wd-stats > div:nth-child(n+5) { grid-column: span 4; }
+  .wd-stats small { font-size: 9.5px; line-height: 12px; white-space: nowrap; }
+  .wd-stats b { font-size: 13px; line-height: 16px; }
+  .wd-stats span { font-size: 9px; line-height: 11px; }
+  .wd-cmp { gap: 6px; padding: 3px 8px 4px; }
+  .wd-cmp small { font-size: 9px; }
+  .wd-wn b { font-size: 13px; }
+  .wd-cmp .cw-mods { font-size: 10px; }
+  .wd-arrow { font-size: 15px; }
+  .wd-src { gap: 4px; }
+  .wd-src > span { flex-direction: row; justify-content: center; align-items: baseline; gap: 6px; padding: 2px 5px; }
+  .wd-src small { font-size: 9px; } .wd-src b { font-size: 11px; }
+  .wd-d { font-size: 11px; line-height: 1.3; }
+  .wd-note { font-size: 10.5px; }
+  .wd-btns { gap: 8px; padding-top: 4px; }
+  .wd-btns .btn { padding: 5px 12px; font-size: 13px; }
+  .btn.wd-go > img { width: 18px; height: 18px; }
+}
+
+/* ======================================================================================================================
+   MÓVIL EN HORIZONTAL: ELEGIR EN LA PARTIDA SIN DESLIZAR (17-12-2026, Sergio: «cuando estás jugando una partida y te dan
+   a elegir objetos hay que ajustarlo porque hay textos más largos que otros y propicia que haya que bajar la pantalla
+   para poder ver el texto completo»; propuso resumir los textos dentro de la partida, «pero intenta buscar tú una mejor
+   solución para que salga el texto entero»)
+   En su móvil (854 × 384), la ventana de la habilidad especial (una sola, o la tuya y la nueva: .sp-one) medía 500 y
+   530 px: los botones («¡Genial!», «Quedarme con…», «Cambiar por…») quedaban fuera, debajo, y había que deslizar la
+   ventana entera para llegar a ellos. Con varias (.sp-multi) cabía justa en 384, pero no en un iPhone (~290 px). Y en la
+   subida de nivel, las cuatro cartas pedían 260 px y había 239: la de abajo se cortaba a media frase y había que
+   deslizarlas (en el iPhone, solo se veían dos de las cuatro).
+   La solución, sin recortar ningún texto: aprovechar el ancho, que en un móvil tumbado sobra, y que lo que no es el
+   texto ocupe menos. Las cartas de la habilidad especial, una al lado de la otra y más anchas (de 260 a ~400 px, así su
+   texto ocupa la mitad de líneas), con el icono, el nombre y su clase en una cabecera baja; en la subida de nivel, las
+   etiquetas («Nueva», «Activa · Proyectil», el tipo, Física / Mágica, «Quedará sin usar») y las rayitas del nivel, más
+   pequeñas y en menos filas, y el texto de cada carta, entero, en letra algo menor. Medido: todo cabe sin deslizar en
+   384 px de alto (y en 288, el iPhone con las barras de Safari)
+   ====================================================================================================================== */
+@media (orientation: landscape) and (max-height: 500px) {
+  /* - la habilidad especial: una sola, o la tuya y la nueva */
+  .mbox.sp-one { max-width: 860px; padding: 10px 14px 12px; }
+  .mbox.sp-one h2 { margin: 0; font-size: 18px; }
+  .sp-one > .muted { font-size: 11.5px; line-height: 1.3; }
+  .sp-one .lvcards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 400px); justify-content: center; gap: 10px; margin: 8px 0; }
+  .sp-one .lvc { width: auto; padding: 8px 10px 9px; }
+  .sp-one .lvc .h { gap: 8px; }
+  .sp-one .lvc img { width: 36px; height: 36px; }
+  .sp-one .lvc .n { font-size: 13px; }
+  .sp-one .lvc .k { margin-top: 2px; font-size: 11px; }
+  .sp-one .lvc p { margin-top: 6px; font-size: 11.5px; line-height: 15px; }
+  .sp-one .row .btn { padding: 6px 14px; font-size: 14px; }
+  .sp-one .row .btn.big { font-size: 16px; }
+  /* - con varias (la nueva y las tuyas, en una fila): un poco más recogida, para el iPhone */
+  .mbox.sp-multi { padding: 8px 12px 10px; }
+  .sp-multi h2 { font-size: 17px; }
+  .sp-multi > .muted { font-size: 11px; line-height: 1.25; }
+  .sp-all { margin: 6px 0 4px; }
+  .sp-multi .lvc { padding: 6px 7px 7px; }
+  .sp-multi .lvc img { width: 28px; height: 28px; }
+  .sp-multi .lvc .n { font-size: 11.5px; }
+  .sp-multi .lvc .k { margin-top: 1px; font-size: 10px; }
+  .sp-multi .lvc p { margin-top: 4px; font-size: 10px; line-height: 12.5px; }
+  .sp-mine .sp-out { margin-top: 5px; padding: 1px 10px; font-size: 11px; }
+  .sp-multi .btn.big { padding-top: 4px; padding-bottom: 4px; font-size: 14px; }
+  /* - la subida de nivel: las etiquetas y el nivel, más pequeños; el texto, entero */
+  .mbox.lvbox:not(.nxp) { padding: 8px 12px 10px; }
+  /* (el título y «Elige una mejora», en una línea) */
+  .lv-h { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 0 10px; }
+  .mbox.lvbox:not(.nxp) .lv-h h2 { margin: 0; font-size: 17px; line-height: 1.15; }
+  .lv-h .muted { font-size: 11.5px; line-height: 1.2; }
+  .lvcards.lvup { gap: 6px; margin: 6px 0 0; }
+  .lvo { gap: 8px; padding: 6px 8px 6px 6px; }
+  .lvo-ic { width: 38px; height: 38px; }
+  .lvo .lvo-ic img { width: 32px; height: 32px; }
+  .lvo-h { gap: 2px 4px; }
+  .lvo .n { margin-right: 1px; font-size: 12px; line-height: 15px; }
+  .lvo .lvt { padding: 0 5px; font-size: 9.5px; line-height: 13px; }
+  .lvo .tpill, .lvo .cpill { padding: 0 5px 0 3px; font-size: 9.5px; line-height: 13px; }
+  .lvo .tpill .tp-ic { width: 13px; height: 13px; margin: -2px 0 -2px -1px; }
+  .lvo .cpill img, .lvo .cpill svg { width: 11px; height: 11px; }
+  .lvo-h .pips { gap: 2px; margin-top: 0; margin-bottom: 0; }
+  .lvo-h .pips i { width: 9px; height: 5px; }
+  .lvo-h .lvbar { flex-basis: 76px; margin: 0 0 0 auto; gap: 4px; font-size: 10px; }
+  .lvo-h .lvbar > span { height: 5px; }
+  .lvo p { margin-top: 2px; font-size: 10.5px; line-height: 13px; }
+  .mbox.lvbox:not(.nxp) > #lv-rr { margin-top: 6px; padding: 4px 12px; font-size: 13px; }
+}
+/* en los más bajos (un iPhone con las barras de Safari, ~290 px): Rebarajar, arriba a la derecha, en la línea del título;
+   y con varias habilidades especiales, el título y su frase en una línea, sin «Las tuyas» (cada carta ya dice «La tuya»
+   o «Nueva») */
+@media (orientation: landscape) and (max-height: 360px) {
+  .mbox.lvbox:not(.nxp) { position: relative; }
+  .mbox.lvbox:not(.nxp) > #lv-rr { position: absolute; top: 6px; right: 12px; margin: 0; padding: 2px 10px; font-size: 12px; }
+  .lv-h { padding: 0 92px; }
+  .lvo p { line-height: 12.5px; }
+  .sp-multi h2, .sp-multi > .muted { display: inline; }
+  .sp-multi > .muted { margin-left: 10px; }
+  .sp-mine-t { display: none; }
+  .sp-multi .lvc p { font-size: 9.5px; line-height: 12px; }
+  .sp-multi .row { margin-top: 4px; }
+}
