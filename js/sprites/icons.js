@@ -119,14 +119,6 @@
       star(P, 16, 16, 15, 7, 8, '#a8141e', Math.PI / 8); star(P, 16, 16, 11.5, 5.5, 8, '#e8323a', 0); P.circle(16, 16, 5, '#ff7a5a');
       for (const d of [-6, 0, 6]) { P.line(9 + d, 25, 21 + d, 6, '#ffffff', 2); P.line(10 + d, 25, 21 + d, 8, '#ffd0c8', 1); }
     }, 32, 32),
-    // Meditación (pasiva de la partida, 17-12-2026; vida por segundo): una gota turquesa con una cruz blanca y un aro.
-    // Solo mientras carga su icono (assets/passives/meditacion/icono.png, también provisional, de Claude)
-    p_meditacion: I((P) => {
-      P.ellipse(16, 24, 14, 5, '#0b5a5e'); P.ellipse(16, 24, 12.5, 3.8, '#22c8c0');
-      P.poly([[16, 2], [24, 14], [25, 20], [21, 26], [16, 27], [11, 26], [7, 20], [8, 14]], '#0d6a70');
-      P.poly([[16, 5], [22, 15], [23, 20], [20, 24], [16, 25], [12, 24], [9, 20], [10, 15]], '#5fe8da');
-      P.rect(15, 13, 3, 9, '#ffffff'); P.rect(12, 16, 9, 3, '#ffffff'); P.set(12, 11, '#e0fffa');
-    }, 32, 32),
     // ---------- Mejoras nuevas del Entrenamiento (09-12-2026; provisionales, de Claude, hasta que tengan diseño) ----------
     // (Desde el 14-12-2026, las cuatro tienen el diseño del usuario: ver ART, abajo. Estas solo se ven en un lienzo hasta
     // que carga la ilustración)

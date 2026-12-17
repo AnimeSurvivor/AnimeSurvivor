@@ -30,8 +30,7 @@
   // los suyos, adaptados: Vitalidad (+20 de vida y se cura) y Regeneración (+0,9 de vida por segundo), SIN LÍMITE
   // (max: Infinity: siempre pueden salir); Potencia (+10 % de daño), hasta 40; Armadura (−6 % de daño recibido), hasta
   // 12 (−72 %); Manos ágiles (−8 % de recarga), hasta 10 (−80 %); Agilidad (+7 % de velocidad) y Sabelotodo (+12 % de
-  // experiencia), hasta 8, y la Bolsa imantada (+30 % de radio), hasta 6, que al máximo sigue recogiéndolo todo; y una
-  // nueva, Meditación (+1,6 de vida por segundo), hasta 5. Las de
+  // experiencia), hasta 8, y la Bolsa imantada (+30 % de radio), hasta 6, que al máximo sigue recogiéndolo todo. Las de
   // tope bajo se llenan pronto y dejan de salir; a la larga salen sobre todo la Potencia, las dos sin límite y el
   // ramen, que desde ese día también es una carta de siempre (RAMEN_CARTA, js/game.js; la Baya Zidra de allí).
   // (Del 21-11 al 17-12-2026: Manos ágiles +20 % de velocidad de casteo hasta 50; Potencia, Vitalidad +10 % y
@@ -93,12 +92,6 @@
     // ella). Diseño: una armadura plateada con ribetes dorados
     armadura: { name: 'Armadura', tag: 'Coraza', icon: ICON('armadura'), max: 12, s: { red: 0.06 }, fmt: (v) => neg(v.red) + ' de daño recibido',
       desc: 'Recibes menos daño de cada golpe.' },
-    // Meditación (17-12-2026; el «Aqua Ring» de los potenciadores de allí; a petición, «Meditación ponla como pasiva al
-    // subir de nivel»): +1,6 de vida por segundo por nivel, hasta el 5 (+8; el tope, de Claude: sus 5 niveles de cuando
-    // fue técnica pasiva). Más que la Regeneración por nivel, pero con tope. Su icono, provisional, de Claude (una gota
-    // turquesa con una cruz y un aro; tools/icono-meditacion.py), hasta que tenga diseño
-    meditacion: { name: 'Meditación', tag: 'Curación', icon: ICON('meditacion'), max: 5, s: { regen: 1.6 }, fmt: (v) => num(v.regen) + ' de vida por segundo',
-      desc: 'Meditas en pleno combate: un aro de chakra curativo te devuelve vida sin parar.' },
     // Manos ágiles (los «Reflejos»): −8 % de recarga de todas las técnicas por nivel, hasta el 10 (−80 %: se lanzan 5
     // veces más a menudo). Va aparte de la velocidad de casteo (cast) y de la recarga del Entrenamiento y de los Seis Ojos
     // (cdr): multiplica (js/game.js → recalc). Diseño: un reloj de arena dorado
@@ -149,8 +142,8 @@
   // Lo de cada nivel, el de allí: Frenesí (+13 % de Ataque; antes +7 %), Concentración (+13 % de Ataque Mágico; antes
   // +7 %), Impulso (+10 % de velocidad; antes +5 %) y Robustez (−7 % de daño recibido; antes −4 %). Como mucho
   // SS.TEC_PASIVAS_LLEVAR (2) por partida: con dos, ya no salen más (js/game.js → choices). (Ese día, un rato, también
-  // Furia, +11 % de Ataque que se cargaba cada 0,7 s y no iba con Frenesí, y Meditación como técnica pasiva; a petición,
-  // «Furia quítala y Meditación ponla como pasiva al subir de nivel»: ver SS.PASSIVES)
+  // Furia, +11 % de Ataque que se cargaba cada 0,7 s, y Meditación, +1,6 de vida por segundo, primero como técnica
+  // pasiva y luego como pasiva; a petición, se quitaron las dos: «quita meditación, ya tenemos regeneración»)
   SS.TEC_PASIVAS = {
     impulso: { name: 'Impulso', tag: 'Movilidad', color: '#3ecf5a', icon: TICON('impulso'), s: { spd: 0.1 }, fmt: (v) => sgn(v.spd) + ' de velocidad de movimiento',
       desc: 'Aumenta la velocidad de movimiento del personaje, permitiéndole desplazarse y esquivar enemigos con mayor facilidad.' },
