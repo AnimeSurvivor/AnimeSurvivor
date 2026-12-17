@@ -1382,6 +1382,13 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     esquiva), nivel ~7 al minuto 1, ~10 al 2, ~21 al 5, ~42 al 10, ~83 al 20 y 100-140 al 30 (antes: 2, 5, 12, 30, 95 y
     ~155); recién conseguido, ~5 al minuto 1 y ~10 al 5 (antes, 2 y 5). Con las técnicas de la build (4 desde el
     28-11-2026; antes, 5) al máximo hacia el minuto 10-12, desde ahí todo lo que se sube son pasivas.
+  - **Orbes de experiencia** (`XP_ORBE`): cada orbe vale **×5** al recogerlo desde el 17-12-2026 (Sergio: «si
+    actualmente los orbes de la experiencia dan 10, que aumente un ×5 la experiencia»). Caen los mismos orbes que antes
+    (cuántos y de qué tamaño, `dropXp`); solo vale más cada uno (`gainXp`, al cogerlo), los de los enemigos, los jefes y
+    los cofres. En partidas simuladas del personaje recién conseguido (12 personajes, el bot que esquiva), el nivel 5
+    llega hacia el segundo 11 (antes, el 28), el 10 hacia el 24 (antes, el 84) y el 20 hacia el minuto 1,5 (antes, el
+    4,4); al minuto 5, nivel ~43 (antes, ~22), y 10 de 12 siguen vivos al minuto 12 (antes, 1 de 12). Sin morir
+    nunca, al minuto 30 se llega al nivel ~190-290 (antes, ~110-130): hay una carta de mejora cada pocos segundos.
   - **Hordas** (`WAVES`, `hordaPlan`, `startWave`, `hordaTick`, `hordaPunto`, `hordaFin`; 16-12-2026, a petición de
     Sergio: «quiero que aparezca una horda de un tipo en concreto o de dos tipos y que los enemigos que salgan tengan
     ese tipo tanto de primero como de secundario, y que las hordas signifiquen que vienen muchos más enemigos; no quiero
