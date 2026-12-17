@@ -558,7 +558,7 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
 .colx.mob .cx-detail { gap: 6px; padding: 8px 8px 10px; }
 .colx.mob :is(.cd-art, .cd-name, .cd-tags, .cd-act) { order: -1; }
 .colx.mob .cd-art { padding: 2px 4px 0; }
-.colx.mob .cd-art { --cd-h: clamp(80px, calc(var(--cx-h, 240px) - 112px), 180px); }
+.colx.mob .cd-art { --cd-h: clamp(80px, calc(var(--cx-h, var(--cx-dh, 240px)) - 112px), 180px); }
 .colx.mob .cd-art canvas.anim.big { height: var(--cd-h); }
 .colx.mob .cd-art img.portrait.big { width: var(--cd-h); height: var(--cd-h); }
 .colx.mob .anim-cap { display: none; }
@@ -568,6 +568,18 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
 .colx.mob .cd-act { margin: 0; }
 .colx.mob .cd-act .btn { padding: 5px 20px; font-size: 11px; }
 .colx.mob .cd-inuse { padding: 4px 14px; font-size: 11px; }
+/* (en las ventanas muy bajas, de 340 px o menos, como el iPhone con las barras de Safari: la animación a la izquierda y,
+   a su lado, el nombre, la rareza y la serie y el botón; uno debajo del otro no cabían en los ~150 px que quedan) */
+@media (orientation: landscape) and (max-height: 340px) {
+  .colx.mob .cx-detail { display: grid; grid-template-columns: minmax(0, 92px) minmax(0, 1fr); align-content: start; align-items: center; gap: 6px 8px; }
+  .colx.mob .cx-detail > * { grid-column: 1 / -1; }
+  .colx.mob .cx-detail > .cd-art { grid-column: 1; grid-row: span 3; padding: 0; }
+  .colx.mob .cx-detail > :is(.cd-name, .cd-tags, .cd-act) { grid-column: 2; }
+  .colx.mob .cd-art { --cd-h: clamp(70px, calc(var(--cx-h, var(--cx-dh, 240px)) - 40px), 110px); }
+  .colx.mob .cd-name { flex-wrap: wrap; }
+  .colx.mob .cd-name h3 { font-size: 14px; }
+  .colx.mob .cd-act .btn { padding: 5px 12px; }
+}
 /* (las estadísticas, de dos en dos y con la letra algo más pequeña: de tres en tres, en la columna estrecha,
    «Regeneración» se montaba sobre «Crítico». El Crítico, solo, a todo lo ancho; y el estilo de combate, en dos líneas) */
 .colx.mob .cd-stats { gap: 4px; }

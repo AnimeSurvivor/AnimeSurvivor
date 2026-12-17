@@ -2321,31 +2321,36 @@
   // el otro lado para elegir los personajes y filtrar»; hasta entonces, también en una columna, con la ficha encima),
   // .mob: dos columnas que caben entre la cabecera y el dock (.fit, con lo que queda de alto): a la izquierda, la ficha;
   // a la derecha, las pestañas y la barra, más pequeñas, y la rejilla (css/pixelglass.css, «MÓVIL EN HORIZONTAL: LA
-  // COLECCIÓN»). Si ni así quedara un mínimo de alto (140 px), las dos columnas igual, pero se desliza la pantalla entera
-  const MOVIL_H = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
+  // COLECCIÓN»). En los muy bajos (el iPhone con las barras de Safari, unos 290 px), donde a la rejilla le quedaría
+  // menos de una fila de tarjetas (MOB_LIST), como .stick en el escritorio: se desliza la pantalla entera (pestañas, barra
+  // y rejilla) y la ficha se queda quieta a la izquierda, bajo la cabecera y encima del dock, con su propio deslizamiento
+  const MOVIL_H = window.matchMedia('(orientation: landscape) and (max-height: 500px)'), MOB_LIST = 105;
   function fitCol() {
     const x = $('.colx'), scr = $('#screen'), top = $('.cx-top'); if (!x || !top || !$('.cx-main')) return;
     if (scr.classList.contains('hidden')) return; // con el panel cerrado no hay nada que colocar (y se borraría colFit)
     const mob = !scr.classList.contains('docked') && MOVIL_H.matches;
     const wide = mob || (scr.classList.contains('docked') && getComputedStyle(x).getPropertyValue('--cx-wide').trim() === '1');
-    let h = 0, fit = false;
+    let h = 0, y = 0, fit = false;
     x.classList.toggle('mob', mob);
     if (wide) {
       // (con el panel creciendo al abrirse, la distancia que se mide sale con su escala: winK)
-      const y = (x.getBoundingClientRect().top - scr.getBoundingClientRect().top) / winK(scr) - scr.clientTop + scr.scrollTop;
+      y = (x.getBoundingClientRect().top - scr.getBoundingClientRect().top) / winK(scr) - scr.clientTop + scr.scrollTop;
       h = Math.floor(scr.clientHeight - y - (parseFloat(getComputedStyle(scr).paddingBottom) || 0)) - 1;
-      fit = mob ? h >= 140 : h - top.offsetHeight - 12 >= 260;
+      fit = h - top.offsetHeight - (mob ? 8 : 12) >= (mob ? MOB_LIST : 260);
     }
     // (solo se escribe lo que cambia: escribir lo mismo obligaría a volver a medir)
     const sv = (p, v) => { if (v === null) { if (x.style.getPropertyValue(p)) x.style.removeProperty(p); } else if (x.style.getPropertyValue(p) !== v) x.style.setProperty(p, v); };
     x.classList.toggle('fit', fit);
-    x.classList.toggle('stick', wide && !fit && !mob);
+    x.classList.toggle('stick', wide && !fit);
     sv('--cx-h', fit ? h + 'px' : null);
-    let st = 0;
-    if (wide && !fit && !mob) { const head = $('#screen .screen-head'); st = (head ? head.offsetHeight : 0) + 12; }
+    // (.stick: la ficha se queda a st px de arriba y mide dh; en el móvil, donde empieza la Colección y lo que queda
+    // hasta el dock)
+    let st = 0, dh = 0;
+    if (wide && !fit && mob) { st = Math.round(y); dh = Math.max(120, h); }
+    else if (wide && !fit) { const head = $('#screen .screen-head'); st = (head ? head.offsetHeight : 0) + 12; dh = Math.max(200, scr.clientHeight - st - 12); }
     sv('--cx-st', st ? st + 'px' : null);
-    sv('--cx-dh', st ? Math.max(200, scr.clientHeight - st - 12) + 'px' : null);
-    colFit.cls = (mob ? ' mob' : '') + (fit ? ' fit' : wide && !mob ? ' stick' : ''); colFit.style = x.getAttribute('style') || '';
+    sv('--cx-dh', st ? dh + 'px' : null);
+    colFit.cls = (mob ? ' mob' : '') + (fit ? ' fit' : wide ? ' stick' : ''); colFit.style = x.getAttribute('style') || '';
     // alto de las tarjetas que el navegador se salta (ver CV): el de una de verdad (todas miden lo mismo), para que la
     // rejilla mida lo mismo que entera y no salte al deslizarla. Se guarda (colCardH) y la rejilla nueva sale ya con él
     const l = x.querySelector('.cx-list.cv'), cc = l && l.querySelector('.ccard');
@@ -2376,7 +2381,8 @@
     const c = $(`.ccard[data-id="${id}"]`); if (c) c.classList.add('sel');
     dt.dataset.id = id; dt.innerHTML = colDetailHtml(id); dt.scrollTop = 0; bindColDetail(id);
     // (sin animación de entrada: la ficha nueva sale ya en su sitio, y se va a ella de golpe, sin deslizar despacio)
-    if (scroll && !$('.colx').classList.contains('fit')) dt.scrollIntoView({ block: 'start' });
+    // (en el móvil en horizontal, no: la ficha está siempre a la vista, a la izquierda)
+    if (scroll && !$('.colx').matches('.fit, .mob')) dt.scrollIntoView({ block: 'start' });
   }
   // Ponerlo en uso: su tarjeta y la del que estaba pasan a «En uso» / «Seleccionar», su ficha, y el protagonista
   function colEquip(id) {
