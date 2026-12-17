@@ -3336,7 +3336,7 @@
         case 'meteor': { const n = ph2 ? 12 : 8; for (let i = 0; i < n; i++) { const x = P.x + rand(-110, 110), y = P.y + rand(-80, 80); this.tele.push({ type: 'circle', x, y, r: 24, t: 0.8 + i * 0.12, tMax: 0.8 + i * 0.12, meteor: true, onEnd: () => { this.explodeAt(x, y, 24, dm, true, e); } }); } break; }
         case 'push': this.tele.push({ type: 'circle', x: e.x, y: e.y, r: 95, t: 0.9, tMax: 0.9, onEnd: () => { this.addFx({ type: 'ring', x: e.x, y: e.y - 10, r0: 10, r1: 110, c: '#f2f0ff', life: 0.4 }); const dd = Math.hypot(P.x - e.x, P.y - e.y); if (dd < 95 && this.vista(e.x, e.y, P.x, P.y)) { this.hurtPlayer(dm * 1.2, e); const kb = 420 * (1 - Math.min(0.9, this.pasSum('kbIn'))); P.dvx = ((P.x - e.x) / dd) * kb; P.dvy = ((P.y - e.y) / dd) * kb; P.dashT = 0.2; } this.cam.shake = 8; } }); break;
         case 'beam': { const L = Math.max(30, 260 * this.world.rayClip(e.x, e.y, e.x + Math.cos(a) * 260, e.y + Math.sin(a) * 260)), x2 = e.x + Math.cos(a) * L, y2 = e.y + Math.sin(a) * L; e.pat = 'beamWait'; e.patT = 1.1; this.tele.push({ type: 'line', x: e.x, y: e.y - 20, x2, y2: y2 - 20, w: 18, t: 0.9, tMax: 0.9, onEnd: () => { if (L < 259) this.choque(x2, y2 - (Math.sin(a) > 0 ? 0 : 20), SS.TIPOS && SS.TIPOS[tp] ? SS.TIPOS[tp].color : '#ff8a5a'); if (segDist(P.x, P.y - 10, e.x, e.y - 20, x2, y2 - 20) < 14) this.hurtPlayer(dm * 1.4, e); this.cam.shake = 6; } }); break; }
-        case 'teleport': { const tx = P.x + rand(-70, 70), ty = P.y + rand(-60, 60); this.addFx({ type: 'smoke', x: e.x, y: e.y - 20, life: 0.5, size: 1.4 }); e.x = tx; e.y = ty; this.addFx({ type: 'smoke', x: tx, y: ty - 20, life: 0.5, size: 1.4 }); this.tele.push({ type: 'timer', t: 0.35, tMax: 0.35, onEnd: () => { if (!e.dead) { const a2 = Math.atan2(P.y - e.y, P.x - e.x); for (let i = 0; i < 5; i++) shot(a2 + (i - 2) * 0.2); } } }); break; }
+        case 'teleport': { const tx = P.x + rand(-70, 70), ty = P.y + rand(-60, 60); this.addFx({ type: 'smoke', x: e.x, y: e.y - 20, life: 0.5, size: 1.4 }); e.x = tx; e.y = ty; this.addFx({ type: 'smoke', x: tx, y: ty - 20, life: 0.5, size: 1.4 }); this.tele.push({ type: 'timer', ataque: true, t: 0.35, tMax: 0.35, onEnd: () => { if (!e.dead) { const a2 = Math.atan2(P.y - e.y, P.x - e.x); for (let i = 0; i < 5; i++) shot(a2 + (i - 2) * 0.2); } } }); break; }
       }
     }
 
@@ -3383,7 +3383,32 @@
       this.cam.shake = 3;
       // (la partida de prueba de Shenlong, ?shenlong: sin la búsqueda de las bolas, directamente su etapa 3, con su
       // cinemática en la arena redonda; js/bolas.js → bqFase3)
-      if (this.pruebaShenlong && this.bqStart) { this.cine = null; this.bqStart(); this.bqFase3(false); }
+      if (this.pruebaShenlong && this.bqStart) { this.cine = null; this.bqStart(); this.bqFase3(false); return; }
+      // empieza la etapa 2 (la búsqueda de las bolas de dragón): fuera los ataques que quedaban, destello y su nombre
+      this.cambioFase(2);
+    }
+    // Lo de los ataques de los enemigos y de los jefes que seguía en marcha, fuera (17-12-2026, Sergio: «soluciona que
+    // cuando se cambia de fase aparezcan por ahí los ataques»: se quedaban quietos en la pantalla durante las cinemáticas
+    // y luego seguían, y los avisos del suelo aún golpeaban): sus proyectiles, los avisos del suelo y lo que iban a lanzar
+    // (los temporizadores de ataque, q.ataque; los demás temporizadores son de la partida y se quedan), lo de los ataques
+    // de los jefes de js/jefes-grieta.js (también lo que solo se ve, que no es de ningún jefe: gjFin) y lo de Shenlong (sh,
+    // js/shenron.js). Y lo que se quedaba quieto en el aire: los proyectiles de tus técnicas y los números de daño
+    limpiaAtaques() {
+      this.eproj = []; this.sh = []; this.proj = []; this.nums = [];
+      this.tele = this.tele.filter((q) => q.type === 'timer' && !q.ataque);
+      if (this.gjFin) this.gjFin();
+      if (this.bqLimpia) this.bqLimpia(); // (los meteoritos de la búsqueda de las bolas de dragón: js/bolas.js)
+    }
+    // Un cambio de etapa (17-12-2026, Sergio: «cuando se cambia de fase 1 a la 2 o de fase 2 a la 3 haya un destello
+    // blanco y salga …»): al llegar Shenlong en el minuto 30 (n = 2, summonFinal) y al empezar la etapa 3 de la búsqueda de
+    // las bolas de dragón (n = 3, bqFase3 en js/bolas.js). Fuera los ataques (limpiaAtaques), toda la pantalla (también el
+    // HUD) se pone blanca y se va apagando (UI.destello; con «Menos sacudidas y destellos», un velo blanco suave) y sale el
+    // nombre de la etapa en grande (SS.BUSQUEDA.etapas, UI.fasePop)
+    cambioFase(n) {
+      this.limpiaAtaques();
+      if (this.cfg.ui.destello) this.cfg.ui.destello(!!this.save.settings.lowFx);
+      const E = SS.BUSQUEDA && SS.BUSQUEDA.etapas && SS.BUSQUEDA.etapas[n];
+      if (E && this.cfg.ui.fasePop) this.cfg.ui.fasePop(E.fase, E.name, E.color);
     }
     // Escala de dibujo del jefe final: su tamaño (FINAL_BOSS.size), ajustado como el de los jefes (bossScale) para que
     // cada píxel de su hoja ocupe un número entero de píxeles de pantalla si con eso no cambia más de un 10 %
@@ -3589,7 +3614,7 @@
           const n = 12 + Math.round(12 * f), sp = 75 + 45 * f, o = Math.random() * TAU;
           for (let i = 0; i < n; i++) this.finalShot(e, o + (i * TAU) / n, sp, dm * 0.7, 'anillo');
           if (this.shConjuro) this.shConjuro(e, 1.3);
-          if (f >= 0.6) this.tele.push({ type: 'timer', t: 0.35, tMax: 0.35, onEnd: () => { for (let i = 0; i < n; i++) this.finalShot(e, o + ((i + 0.5) * TAU) / n, sp, dm * 0.7, 'anillo'); } });
+          if (f >= 0.6) this.tele.push({ type: 'timer', ataque: true, t: 0.35, tMax: 0.35, onEnd: () => { for (let i = 0; i < n; i++) this.finalShot(e, o + ((i + 0.5) * TAU) / n, sp, dm * 0.7, 'anillo'); } });
           break;
         }
         case 'embestida': {

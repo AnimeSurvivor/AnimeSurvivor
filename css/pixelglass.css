@@ -219,7 +219,7 @@ input[type=range]::-moz-range-thumb { border-radius: 0; width: 15px; height: 18p
 /* las bolas de dragón: un panel de cristal */
 #hud-bolas { clip-path: var(--pg-cut-m); border-image: var(--pg-bi-m); }
 /* los avisos de zona y de jefe: las rayas, de un píxel de 3 px */
-#terrain-pop::before, #terrain-pop::after, #boss-pop::before, #boss-pop::after { height: 3px; }
+#terrain-pop::before, #terrain-pop::after, #boss-pop::before, #boss-pop::after, #fase-pop::before, #fase-pop::after { height: 3px; }
 /* pausa: el recuadro de dentro, hundido; las estadísticas, casillas hundidas */
 .pz-body { border: 3px solid transparent; background-clip: padding-box; border-image: var(--pg-bi-sunk-m); box-shadow: none; }
 .pz-stats > div, .res-stats div { border: 0; clip-path: var(--pg-cut-sunk-s); border-image: var(--pg-bi-sunk-s); }
