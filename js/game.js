@@ -649,6 +649,11 @@
   // de referencia, a los 26 s), el 10 hacia el minuto 1,5 (antes, 2,5) y el 20 hacia el 4 (antes, el 7). (Del 14 al
   // 16-12-2026, [5, 2, 0.25])
   const XP_CURVE = [1.5, 0.75, 0.1];
+  // Lo que vale cada orbe de experiencia al recogerlo: XP_ORBE veces su valor (17-12-2026, Sergio: «si actualmente los
+  // orbes de la experiencia dan 10, que aumente un ×5 la experiencia»; antes, ×1). Los orbes que caen son los mismos
+  // (cuántos y de qué tamaño, dropXp); solo vale más cada uno (gainXp, al cogerlo). Vale para todos: los de los
+  // enemigos, los jefes y los cofres
+  const XP_ORBE = 5;
   // Cambio de terreno: el terreno anterior se desvanece y se difumina durante FADE_T segundos mientras aparece el nuevo
   // (al entrar o salir de una grieta, la imagen de antes durante RIFT_FADE_T)
   const FADE_T = 1.6, RIFT_FADE_T = 0.9;
@@ -4023,7 +4028,7 @@
     collect(p) {
       const P = this.P;
       switch (p.type) {
-        case 'xp': this.gainXp(p.v); SS.Audio && SS.Audio.sfx('xp'); break;
+        case 'xp': this.gainXp(p.v * XP_ORBE); SS.Audio && SS.Audio.sfx('xp'); break; // (×5 desde el 17-12-2026: XP_ORBE)
         case 'ramen': this.heal(P.hpMax * 0.25, true, true); this.stats.ramen++; this.num(P.x, P.y - 52, '¡RAMEN!', '#ffb05a'); SS.Audio && SS.Audio.sfx('ramen'); break;
         case 'ryo': this.stats.ryo += p.v; SS.Audio && SS.Audio.sfx('coin'); break;
         // llave de la Tienda: se apunta en la partida (se guarda al terminar, endRun) y sale «+1 Llave …» a la derecha
