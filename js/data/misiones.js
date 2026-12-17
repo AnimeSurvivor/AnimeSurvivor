@@ -25,7 +25,8 @@
    mitad de tu vida» y «sin revivir», «sin comer ramen»; las habilidades son las técnicas (se lanzan solas) y las
    habilidades especiales, las reliquias; los «enemigos especiales», los élite; los objetos comprados en partida, los
    cofres; la «habilidad definitiva», una técnica al nivel máximo (Nv 5); los niveles, multiplicados (con la experiencia
-   de ahora se sube muy deprisa); las cajas épica y legendaria, llaves (no hay caja épica: la llave legendaria). */
+   de ahora se sube muy deprisa; desde el 17-12-2026, algo menos: subir cuesta más cada 10 niveles, ver XP_DECENA en
+   game.js); las cajas épica y legendaria, llaves (no hay caja épica: la llave legendaria). */
 (function () {
   'use strict';
   const SS = window.SS;
@@ -165,16 +166,17 @@
     { id: 'tie-a2', cat: 'tie', r: 'A', goal: 5, modo: 'max', med: (R) => R.cofres, txt: (k, g) => 'Abre ' + g + ' cofres durante una partida' },
     { id: 'tie-s1', cat: 'tie', r: 'S', goal: 10000, modo: 'sum', med: (R) => R.sk, txt: (k, g) => 'Consigue ' + N(g) + ' ShuriKoins en partidas' },
     // G. Progreso (los niveles, más altos que en el diseño: con la experiencia de ahora se sube muy deprisa; las mejoras,
-    // las cartas elegidas al subir de nivel)
+    // las cartas elegidas al subir de nivel). Desde el 17-12-2026, con subir de nivel más caro cada 10 niveles
+    // (XP_DECENA en game.js), B 35, A 55 y S 70 (antes, 40, 75 y 120): más o menos al mismo minuto de la partida
     { id: 'pro-d1', cat: 'pro', r: 'D', goal: 10, modo: 'max', med: (R) => R.lvl, txt: (k, g) => 'Alcanza el nivel ' + g + ' en una partida' },
     { id: 'pro-d2', cat: 'pro', r: 'D', goal: 10, modo: 'sum', med: (R) => R.mej, txt: (k, g) => 'Consigue ' + g + ' mejoras al subir de nivel' },
     { id: 'pro-c1', cat: 'pro', r: 'C', goal: 20, modo: 'max', med: (R) => R.lvl, txt: (k, g) => 'Alcanza el nivel ' + g + ' en una partida' },
     { id: 'pro-c2', cat: 'pro', r: 'C', goal: 30, modo: 'sum', med: (R) => R.mej, txt: (k, g) => 'Consigue ' + g + ' mejoras al subir de nivel' },
-    { id: 'pro-b1', cat: 'pro', r: 'B', goal: 40, modo: 'max', med: (R) => R.lvl, txt: (k, g) => 'Alcanza el nivel ' + g + ' en una partida' },
+    { id: 'pro-b1', cat: 'pro', r: 'B', goal: 35, modo: 'max', med: (R) => R.lvl, txt: (k, g) => 'Alcanza el nivel ' + g + ' en una partida' },
     { id: 'pro-b2', cat: 'pro', r: 'B', goal: 50, modo: 'max', med: (R) => R.mej, txt: (k, g) => 'Consigue ' + g + ' mejoras en una partida' },
-    { id: 'pro-a1', cat: 'pro', r: 'A', goal: 75, modo: 'max', med: (R) => R.lvl, txt: (k, g) => 'Alcanza el nivel ' + g + ' en una partida' },
+    { id: 'pro-a1', cat: 'pro', r: 'A', goal: 55, modo: 'max', med: (R) => R.lvl, txt: (k, g) => 'Alcanza el nivel ' + g + ' en una partida' },
     { id: 'pro-a2', cat: 'pro', r: 'A', goal: 12, modo: 'max', med: (R) => R.mejDist, txt: (k, g) => 'Consigue ' + g + ' mejoras diferentes en una partida' },
-    { id: 'pro-s1', cat: 'pro', r: 'S', goal: 120, modo: 'max', med: (R) => R.lvl, txt: (k, g) => 'Alcanza el nivel ' + g + ' en una partida' },
+    { id: 'pro-s1', cat: 'pro', r: 'S', goal: 70, modo: 'max', med: (R) => R.lvl, txt: (k, g) => 'Alcanza el nivel ' + g + ' en una partida' },
     // H. Especiales
     { id: 'esp-d1', cat: 'esp', r: 'D', goal: 1, modo: 'sum', key: K.habitual, med: (R, k) => (R.char !== k ? jug(R) : 0), txt: (k) => 'Juega una partida con un personaje que no sea ' + nomC(k) },
     { id: 'esp-c1', cat: 'esp', r: 'C', goal: 1, modo: 'sum', key: K.tipo, med: (R, k) => (R.tipos.includes(k) ? jug(R) : 0), txt: (k) => 'Juega una partida con un personaje de tipo ' + nomT(k) },
@@ -343,16 +345,18 @@
     L('eco', 'A', 'eco8', 'Rey de la tienda', 'Abre 100 cajas', 100, (c) => c.cajas),
     L('eco', 'S', 'eco9', 'Fortuna legendaria', 'Consigue 500.000 ShuriKoins en total', 500000, (c) => c.sk),
     L('eco', 'S', 'eco10', 'El gran inversor', 'Haz 500 compras', 500, (c) => c.compras),
-    // G. Progreso (niveles más altos que en el diseño: ver arriba)
+    // G. Progreso (niveles más altos que en el diseño: ver arriba). Desde el 17-12-2026, con subir de nivel más caro
+    // cada 10 niveles (XP_DECENA), 35, 50, 60, 70 y 80 (antes, 40, 60, 80, 120 y 160) y el secreto, 90 (antes, 250):
+    // cada uno llega más o menos al mismo minuto de la partida que antes; el 90, hacia el minuto 30 o después
     L('pro', 'D', 'pro1', 'Primer nivel', 'Alcanza el nivel 10 en una partida', 10, lvl),
     L('pro', 'D', 'pro2', 'Mejorando', 'Alcanza el nivel 20 en una partida', 20, lvl),
-    L('pro', 'C', 'pro3', 'En crecimiento', 'Alcanza el nivel 40 en una partida', 40, lvl),
-    L('pro', 'C', 'pro4', 'Cada vez más fuerte', 'Alcanza el nivel 60 en una partida', 60, lvl),
-    L('pro', 'B', 'pro5', 'Poder creciente', 'Alcanza el nivel 80 en una partida', 80, lvl),
+    L('pro', 'C', 'pro3', 'En crecimiento', 'Alcanza el nivel 35 en una partida', 35, lvl),
+    L('pro', 'C', 'pro4', 'Cada vez más fuerte', 'Alcanza el nivel 50 en una partida', 50, lvl),
+    L('pro', 'B', 'pro5', 'Poder creciente', 'Alcanza el nivel 60 en una partida', 60, lvl),
     L('pro', 'B', 'pro6', 'Evolución', 'Consigue 8 mejoras diferentes en una partida', 8, (c) => c.mejDist),
-    L('pro', 'A', 'pro7', 'Potencial ilimitado', 'Alcanza el nivel 120 en una partida', 120, lvl),
+    L('pro', 'A', 'pro7', 'Potencial ilimitado', 'Alcanza el nivel 70 en una partida', 70, lvl),
     L('pro', 'A', 'pro8', 'Construcción perfecta', 'Consigue 12 mejoras diferentes en una partida', 12, (c) => c.mejDist),
-    L('pro', 'S', 'pro9', 'Poder máximo', 'Alcanza el nivel 160 en una partida', 160, lvl),
+    L('pro', 'S', 'pro9', 'Poder máximo', 'Alcanza el nivel 80 en una partida', 80, lvl),
     // H. Partidas (completadas: sin abandonar)
     L('par', 'D', 'par1', 'Comienza la aventura', 'Completa 1 partida', 1, fin),
     L('par', 'D', 'par2', 'Habitual', 'Completa 5 partidas', 5, fin),
@@ -385,7 +389,7 @@
     L('sec', 'B', 'sec4', 'Un verdadero guerrero', 'Aguanta 30 segundos con menos del 10 % de vida en una partida', 30, (c) => c.mx.low, { sec: 1 }),
     L('sec', 'B', 'sec5', 'El poder de la amistad', 'Completa 3 partidas seguidas con personajes de 3 animes diferentes', 1, (c) => c.amistad, { sec: 1 }),
     L('sec', 'B', 'sec6', 'No necesito ayuda', 'Sobrevive 15 minutos con un personaje sin mejoras de Entrenamiento', 15 * MIN, (c) => c.mx.sinEntreno, { sec: 1, u: 'min' }),
-    L('sec', 'A', 'sec7', 'Más allá del límite', 'Alcanza el nivel 250 en una partida', 250, lvl, { sec: 1 }),
+    L('sec', 'A', 'sec7', 'Más allá del límite', 'Alcanza el nivel 90 en una partida', 90, lvl, { sec: 1 }),
     L('sec', 'A', 'sec8', 'Coleccionista supremo', 'Consigue todos los personajes de un anime', 1, (c) => c.animeEntero, { sec: 1 }),
     L('sec', 'S', 'sec9', 'El destino del multiverso', 'Consigue todos los demás logros', 0, (c) => c.hechosMenos('sec9'), { sec: 1, nFn: () => SS.LOGROS.length - 1 }),
     L('sec', 'B', 'sec10', '¿Otra partida?', 'Completa 10 partidas en un mismo día', 10, (c) => c.maxDia, { sec: 1 }),
