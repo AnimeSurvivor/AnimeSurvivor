@@ -4222,6 +4222,8 @@
         castMax = false;
         a.t = ok ? s.cd : 0.25;
         if (ok) castSfx();
+        // (misiones y logros, 17-12-2026: las técnicas lanzadas, y las mágicas)
+        if (ok && G.stats) { G.stats.casts++; if ((G.catDe ? G.catDe(J) : J.cat) === 'magica') G.stats.castsMag++; }
         if (ok && pr.gesture && G.castGesture) G.castGesture(); // gesto al lanzarla: un puñetazo al aire
       }
     },

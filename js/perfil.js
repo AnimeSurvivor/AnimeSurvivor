@@ -214,6 +214,38 @@
         put(B, x, y, c); if (big) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) put(B, x + dx, y + dy, c, 0.55);
       }
     },
+    // Renacimiento (17-12-2026: el premio de completar los logros de Prestigio): un pilar de luz que sube desde el suelo,
+    // con anillos a su alrededor y chispas que suben, en un cielo violeta
+    renacer(B, R) {
+      const { w: W, h: H } = B, SKY = P('#06020e', '#0e0520', '#1a0a34', '#2a0f4a', '#3e1660'), BEAM = P('#3e1660', '#7a2a9a', '#c04ac0', '#ff8ae0', '#ffe0f6', '#ffffff');
+      const cx = W * 0.5;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) put(B, x, y, ramp(SKY, 1 - y / H * 0.85, x, y));
+      stars(B, R, Math.round(W * H * 0.006), 0.7, P('#d6b0ff', '#ffffff', '#ff9ae0'));
+      // el pilar: más ancho abajo, con el centro blanco
+      for (let y = 0; y < H; y++) {
+        const t = y / H, half = W * (0.035 + 0.09 * t * t);
+        for (let x = Math.floor(cx - half * 2.2); x <= cx + half * 2.2; x++) {
+          const v = 1 - Math.abs(x + 0.5 - cx) / (half * 2.2); if (v <= 0) continue;
+          const k = v * v * (0.75 + 0.25 * t);
+          if (k > bay(x, y) * 0.35) put(B, x, y, ramp(BEAM, k * 1.15, x, y), Math.min(1, 0.35 + k));
+        }
+      }
+      // anillos (elipses) alrededor del pilar, a varias alturas
+      for (const [fy, fr] of [[0.82, 0.36], [0.6, 0.26], [0.4, 0.17]]) {
+        const ry = H * 0.035, rx = W * fr, yy = H * fy;
+        for (let i = 0; i < 360; i++) {
+          const a = (i / 360) * 6.283, x = cx + Math.cos(a) * rx, y = yy + Math.sin(a) * ry, front = Math.sin(a) > 0;
+          put(B, x, y, hex(front ? '#ffc8f0' : '#a050c0'), front ? 0.95 : 0.5);
+        }
+      }
+      // el suelo, oscuro, con el resplandor del pilar
+      for (let x = 0; x < W; x++) { const yh = Math.round(H * 0.9); for (let y = yh; y < H; y++) { const v = 1 - Math.abs(x - cx) / (W * 0.4); put(B, x, y, v > bay(x, y) ? hex('#5a1a6a') : hex('#14061e')); } }
+      // chispas que suben
+      for (let i = 0; i < W * H * 0.007; i++) {
+        const x = cx + (R() - 0.5) * W * 0.7 * R(), y = R() * H * 0.88, c = hex(R() < 0.5 ? '#ffe0f6' : '#ff8ae0');
+        put(B, x, y, c); if (R() < 0.5) put(B, x, y + 1, hex('#c04ac0'), 0.6);
+      }
+    },
   };
   const fcache = new Map();
   // el fondo id, de w × h celdas (hecho una vez)
@@ -276,6 +308,19 @@
       }
     },
     pinchos(B, cx, cy, ro, C) { for (let i = 0; i < 8; i++) spike(B, cx, cy, (i / 8) * 6.283 + 0.39, ro - 0.5, Math.max(3, Math.round(ro * 0.28)), 2, C); },
+    // Enigma (17-12-2026: el premio de los logros secretos): un «?» arriba, en su medallón, y destellos alrededor
+    enigma(B, cx, cy, ro, C) {
+      const [x, y] = at(cx, cy, ro, 0).map(Math.round);
+      disc(B, x + 0.5, y + 0.5, 5.2, (dx, dy, d) => (d > 4.2 ? C[2] : dx + dy < -2 ? C[1] : C[0]));
+      const Q = ['.###.', '#...#', '....#', '..##.', '..#..', '.....', '..#..'];
+      Q.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === '#') put(B, x - 2 + i, y - 3 + j, C[3]); }));
+      for (const a of [Math.PI / 2, -Math.PI / 2]) gem(B, ...at(cx, cy, ro - 1, a).map(Math.round), 2, C);
+      const R0 = rng(11);
+      for (let i = 0; i < 8; i++) {
+        const [sx, sy] = at(cx, cy, ro + 2 + R0() * 3, 0.5 + (i / 8) * 5.3);
+        put(B, sx, sy, C[3]); if (i % 2 === 0) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) put(B, sx + dx, sy + dy, C[2], 0.7);
+      }
+    },
     laurel(B, cx, cy, ro, C) { // hojas de laurel por abajo, a los dos lados, y una estrella arriba
       // (cada hoja, un óvalo de 2 × 4 celdas inclinado hacia arriba, por fuera del aro, alternando un poco hacia dentro y
       // hacia fuera; de abajo a la mitad de cada lado)

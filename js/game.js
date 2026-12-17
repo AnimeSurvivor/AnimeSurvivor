@@ -32,6 +32,11 @@
   // una de cada 7 u 8 subidas (en 14-19 de 113-120 en 30 minutos), y siempre cuando ya no queda ninguna mejora. Hasta
   // ese día, una «Bolsa de ShuriKoins» de +50 (la carta `ryo`) solo salía, con el ramen, cuando ya no quedaba ninguna
   const BOLSA = { v: 100, w: 1 };
+  // Ramen Ichiraku como carta de siempre (17-12-2026, a petición: la «Baya Zidra» de la tabla de pasivas de otro juego,
+  // «la sitrus berry en mi juego es el ramen»: sin límite, cura el 45 %): sale entre las demás cartas al subir de nivel,
+  // todas las veces que se quiera, y cura v de la vida máxima. w: lo a menudo que sale, como la Bolsa (de Claude). Hasta
+  // ese día solo salía, con la bolsa, cuando ya no quedaba ninguna mejora, y curaba el 40 %
+  const RAMEN_CARTA = { v: 0.45, w: 1 };
   // Nexo Dimensional (11-12-2026): con SS.MAX_SLOTS técnicas adquiridas o más, lo a menudo que salen las nuevas (la
   // mitad: sin límite de adquiridas, si no, taparían las mejoras de las que ya lleva; elegido por Claude). Ver choices
   const NEXO_NEW_W = 0.5;
@@ -605,7 +610,14 @@
   // igual que los enemigos»; como los de las grietas, RIFT_BOSS_VIDA y RIFT_BOSS_DMG): vida, × vida[n] y daño, × dano[n]
   // según el que es en la partida (el 1.º, el 2.º…; desde el último de la lista, se queda en ese). Además de la escala del
   // minuto, que ya tenían, como los enemigos
-  const MAP_BOSS = { every: 180, hp: 0.8, vida: [5, 6, 8, 10], dano: [2, 4, 6] };
+  // Y más jefes (17-12-2026, Sergio: «que haya más probabilidades de que salgan bosses por el mapa»): además del de cada
+  // 3 minutos, en cada minuto de entre medias (el 4, el 5, el 7, el 8… desde extra.desde hasta extra.hasta) sale otro con
+  // probabilidad extra.prob, en cuanto no haya otro jefe del mapa, ni el portal de una grieta abierto o esperando, ni le
+  // falten menos de extra.antes s a la siguiente grieta (para no dejarla esperando), si eso pasa antes de que acabe ese
+  // minuto. Y el de cada 3 minutos, si aún queda otro vivo, sale en cuanto caiga (hasta entonces, ese no salía). Los de
+  // más son tan fuertes como el último de los de cada 3 minutos (vida y dano por el tramo de 3 minutos, no por cuántos
+  // han salido: así se van haciendo más fuertes al mismo ritmo que antes, aunque salgan más). Ver updateTime
+  const MAP_BOSS = { every: 180, hp: 0.8, vida: [5, 6, 8, 10], dano: [2, 4, 6], extra: { prob: 0.4, desde: 4, hasta: 28, antes: 20 } };
   // Vida de los jefes de las grietas: hp × la de su ficha × la escala de los jefes (BOSS_CURVE) en el minuto en que se entra
   // (2,1 desde el 28-11-2026, algo más difíciles; antes, 1,8).
   // Su daño, RIFT_BOSS_DMG veces el de los del mapa, según cuántas grietas llevas en la partida (14-12-2026, Sergio:
@@ -988,7 +1000,8 @@
       // jefe final
       // (riftT: lo que falta para la siguiente grieta; la cuenta empieza a los 2 s de respiro del principio, ver updateTime)
       this.spawnAcc = 0; this.mark = 0; this.riftT = riftGap() - 2; this.riftEspera = false;
-      this.waveMark = 0; this.mapBossMark = 0; // hordas (WAVES) y jefes del mapa (MAP_BOSS) ya salidos
+      this.waveMark = 0; this.mapBossMin = 0; // hordas (WAVES) y jefes del mapa (MAP_BOSS: el último minuto mirado) ya salidos
+      this.mapBossVa = null; // (el jefe del mapa que toca y aún no ha salido: 'fijo', el de cada 3 minutos, o 'mas', uno de más)
       this.iniHecho = false; // (la emboscada del principio, FOE.ini, ya salió)
       this.mapBossN = 0; // (los jefes del mapa que han salido: cada uno, más fuerte, MAP_BOSS.vida y .dano)
       this.horda = null; this.hordaSig = null; // la horda que está llegando y la siguiente, ya elegida (WAVES, hordaPlan)
@@ -1013,7 +1026,7 @@
       this.pruebaShenlong = this.pruebaBolas && !!SS.PRUEBA_SHENLONG; // (?shenlong: directamente su etapa 3, ver summonFinal)
       if (this.prueba || this.pruebaBolas) {
         this.time = FINAL_T; this.finalWarn = true; this.mark = Math.floor(FINAL_T / 300);
-        this.waveMark = Math.floor(FINAL_T / WAVES.every); this.mapBossMark = Math.floor(FINAL_T / MAP_BOSS.every);
+        this.waveMark = Math.floor(FINAL_T / WAVES.every); this.mapBossMin = Math.floor(FINAL_T / 60);
         SS.Anim.need(FINAL_SET);
       }
       this.boss = null; this.portal = null; this.inRift = null; this.riftsThisRun = 0;
@@ -1023,7 +1036,13 @@
       // que mira a this.boss: se mueven y atacan (updateBoss), se les apunta y se les golpea (query, nearest,
       // visibleEnemies) y se dibujan
       this.jefesX = []; this.muertosX = [];
-      this.stats = { kills: 0, elites: 0, bossKills: [], riftsEntered: 0, riftWins: [], ryo: 0, ramen: 0, keys: { normal: 0, rara: 0, legendaria: 0, unica: 0 }, dmgBy: {}, maxLvl: 1, cleared: false, frags: 0, mejoras: {} };
+      this.stats = { kills: 0, elites: 0, bossKills: [], riftsEntered: 0, riftWins: [], ryo: 0, ramen: 0, keys: { normal: 0, rara: 0, legendaria: 0, unica: 0 }, dmgBy: {}, maxLvl: 1, cleared: false, frags: 0, mejoras: {},
+        // (para las misiones y los logros, 17-12-2026; ver misResumen): técnicas lanzadas (y las mágicas), enemigos
+        // derrotados con técnicas físicas, mágicas o con las reliquias, segundos con menos del 10 % de vida, jefes
+        // derrotados sin bajar de la mitad de la vida, más reliquias a la vez, si ha llevado alguna, cuándo bajó por
+        // primera vez de la mitad de la vida y cuándo comió el primer ramen (null: aún no) y los mapas por los que ha pasado
+        casts: 0, castsMag: 0, killsFis: 0, killsMag: 0, killsEsp: 0, lowT: 0, jefeSano: 0, maxRel: 0, conRel: false, tMedia: null, tRamen: null, mapas: {} };
+      this.stats.mapas[this.terrainDef.biome] = 1;
       // Pruebas de Dominio (11-12-2026; ver js/data/dominio.js): lo que cuenta para la prueba del personaje en esta
       // partida (no en el Desafío semanal, que va con un personaje prestado, ni en la partida de prueba del jefe final).
       // k, d, c y b: enemigos derrotados, daño, críticos y daño a jefes, por «técnica|tipo» del golpe (domKey) · cura: la
@@ -1278,9 +1297,15 @@
       S.dmg = W.dmg * (1 + (add.dmg || 0));
       S.spd = BASE_SPD * W.spd * Math.max(0.4, 1 + (add.spd || 0));
       S.armor = W.armor + (add.armor || 0);
-      // velocidad de casteo (Manos ágiles): divide la recarga de las técnicas. cdr: lo que se le quita a esa recarga, aparte
+      // red: −% de daño en cada golpe de la Armadura de la partida (17-12-2026: −6 % por nivel, hasta −72 %), con la
+      // armadura de su ficha (hurtPlayer)
+      S.red = Math.min(0.8, add.red || 0);
+      // velocidad de casteo (cast: Manto del Kyubi…; Manos ágiles de la partida hasta el 17-12-2026): divide la recarga
+      // de las técnicas. cdr: lo que se le quita a esa recarga, aparte
       // (−10 % de los Seis Ojos, 10-12-2026: la recarga × 0,9, sea cual sea la velocidad de casteo)
-      S.cast = (1 + (add.cast || 0)) / (1 - Math.min(0.5, add.cdr || 0));
+      // (Manos ágiles de la partida, desde el 17-12-2026: −8 % de recarga por nivel, add.recarga, hasta −80 %; multiplica
+      // también, aparte de los demás. Hasta entonces, +20 % de velocidad de casteo, add.cast)
+      S.cast = (1 + (add.cast || 0)) / (1 - Math.min(0.5, add.cdr || 0)) / (1 - Math.min(0.8, add.recarga || 0));
       S.area = (b.area || 1) * (1 + (add.area || 0));
       S.crit = W.crit + (add.crit || 0);
       S.regen = W.regen + (add.regen || 0);
@@ -1626,6 +1651,7 @@
       if (this.reunion) { this.bqReunion(dt); return; }
       if (this.bars > 0) this.bars = Math.max(0, this.bars - dt * 1.6); // (sus franjas negras se van al acabar)
       this.time += dt;
+      this.misTick();
       if (this.fade && (this.fade.t += dt) >= this.fade.dur) this.fade = null;
       this.warmNext();
       if (this.slowmo) { this.slowmo -= dt / 0.35; if (this.slowmo <= 0) this.slowmo = 0; }
@@ -1676,6 +1702,9 @@
       // la recarga de las habilidades especiales (el bloqueo de la Arena Protectora de Gaara, la Semilla del Ermitaño…,
       // cada una la suya: P.cds), la cúpula de arena mientras dura (ver blockHit) y la Semilla del Ermitaño (seedTick)
       for (const k in P.cds) if (P.cds[k] > 0) P.cds[k] = Math.max(0, P.cds[k] - dt);
+      // (misiones y logros: el tiempo con menos del 10 % de vida y las reliquias que lleva)
+      if (P.hp > 0 && P.hp < P.hpMax * 0.1) this.stats.lowT += dt;
+      { const nr = this.spIds().length; if (nr) { this.stats.conRel = true; if (nr > this.stats.maxRel) this.stats.maxRel = nr; } }
       if (P.sand && (P.sand.t += dt) >= SAND.T) P.sand = null;
       this.seedTick(dt); this.potTick(dt); this.chainTick(); this.rikaTick(); this.sylphTick(dt); this.zeusTick(dt);
       for (const g of P.ghosts) g.t += dt;
@@ -1746,6 +1775,7 @@
       const d = Math.max(ZONES.burn.min, P.hpMax * ZONES.burn.pct);
       P.hp -= d; P.hitT = 0.12; P.lastHurt = this.time;
       this.stats.dmgTaken = (this.stats.dmgTaken || 0) + d;
+      this.misHerido();
       this.domLow();
       this.num(P.x + rand(-4, 4), P.y - 38, Math.round(d), '#ff8a2a');
       if (P.hp <= 0) { if (this.pas && this.pasRevive()) return; if (this.inRift) this.riftLost(); else { P.hp = 0; this.endRun(); } }
@@ -1833,7 +1863,8 @@
       if (!lethal && this.dif.dmg !== 1) dmg *= this.dif.dmg; // (la dificultad: ×1,5 en Difícil y ×2 en Pesadilla)
       // (contra Shenron, src.final, tu armadura cuenta menos: SS.BUSQUEDA.armadura; 13-12-2026, a petición: «que sus
       // ataques te puedan matar»)
-      const red = (S.armor / (S.armor + 15)) * (src && src.final && SS.BUSQUEDA ? SS.BUSQUEDA.armadura : 1);
+      // (con la Armadura de la partida, S.red, desde el 17-12-2026: lo que deja pasar la una por lo que deja pasar la otra)
+      const red = (1 - (1 - S.armor / (S.armor + 15)) * (1 - (S.red || 0))) * (src && src.final && SS.BUSQUEDA ? SS.BUSQUEDA.armadura : 1);
       let d = lethal ? P.hp : Math.max(1, dmg * tm * (this.clima ? SS.climaMul(this.clima, tp) : 1) * (1 - red)); // (y el clima del Desafío semanal)
       if (!lethal && S.dmgIn) d = Math.max(1, d * (1 - S.dmgIn)); // (−10 % de la Arena Protectora de Gaara; +8 % del Dedo de Sukuna)
       // menos daño por su habilidad pasiva (dmgIn: según el tipo del golpe, su vida, si viene de cerca o si es eficaz
@@ -1854,6 +1885,7 @@
       if (this.pot) { this.pot.fill = 0; this.pot.debt = 0; } // (Potclean: le han pegado, la deuda vuelve a 0)
       P.hp -= d; P.inv = 0.45; P.hitT = 0.18; P.hurtT = P.set && P.set.anims.hurt ? P.set.anims.hurt.dur : 0.25; P.lastHurt = this.time;
       this.stats.dmgTaken = (this.stats.dmgTaken || 0) + d;
+      this.misHerido();
       this.domLow();
       this.num(P.x, P.y - 38, Math.round(d), tm > 1 ? TIPO_NUM.hurtEff : tm < 1 ? TIPO_NUM.hurtWeak : '#ff5a5a', tm > 1);
       this.cam.shake = Math.max(this.cam.shake, lethal ? 8 : 3);
@@ -1977,8 +2009,19 @@
       }
       if (this.horda) this.hordaTick(dt);
       if (t < FINAL_T) {
-        // (con el portal de una grieta abierto, el jefe espera a que se cierre o a que vuelvas de ella: ver RIFT_TRAS_JEFE)
-        const mb = Math.floor(t / MAP_BOSS.every); if (mb > this.mapBossMark && !this.portal) { this.mapBossMark = mb; if (!this.boss) this.callMapBoss(); }
+        // El de cada 3 minutos y, en los minutos de entre medias, a lo mejor uno de más (MAP_BOSS.extra). El que toca
+        // (mapBossVa: 'fijo' o 'mas') sale en cuanto puede: sin otro jefe del mapa vivo o llegando, sin el portal de una
+        // grieta abierto (espera a que se cierre o a que vuelvas de ella: ver RIFT_TRAS_JEFE) y si a la siguiente grieta
+        // le faltan más de extra.antes s (si no, primero ella). El de cada 3 minutos espera lo que haga falta; el de más,
+        // solo hasta que acabe su minuto. (Hasta el 17-12-2026, solo el de cada 3 minutos, y si aún quedaba otro vivo, ese
+        // no salía)
+        const mm = Math.floor(t / 60), X = MAP_BOSS.extra;
+        if (mm > this.mapBossMin) {
+          this.mapBossMin = mm;
+          if ((mm * 60) % MAP_BOSS.every === 0) this.mapBossVa = 'fijo';
+          else if (this.mapBossVa !== 'fijo') this.mapBossVa = X && mm >= X.desde && mm <= X.hasta && Math.random() < X.prob ? 'mas' : null;
+        }
+        if (this.mapBossVa && !this.portal && !this.riftEspera && this.riftT > (X ? X.antes : 0) && !this.jefeMapa()) { this.mapBossVa = null; this.callMapBoss(); }
       }
       // cada 5 minutos: cambia el terreno (con su aviso)
       // (en el Desafío semanal, no: toda la partida en el mapa de la semana; ni en la partida de prueba de un mapa)
@@ -2156,7 +2199,7 @@
     // desvanece difuminándose mientras aparece el nuevo (fade, ver render), y sale el aviso con su nombre.
     setTerrain(n) {
       const P = this.P, T = n === 'final' ? SS.FINAL_TERRAIN : SS.TERRAINS[n], old = this.world;
-      this.terrainDef = T;
+      this.terrainDef = T; this.stats.mapas[T.biome] = 1; // (los mapas por los que pasa: logro «Explorador»)
       // (la Arena Final, desde el 13-12-2026 mucho más grande: en ella se buscan las bolas de dragón, SS.BUSQUEDA.arena)
       const bound = n === 'final' && SS.BUSQUEDA ? SS.BUSQUEDA.arena : undefined;
       this.world = this.mainWorld = new SS.World(T.biome, this.seed + (n === 'final' ? 97 : n) * 7919, { origin: { x: Math.round(P.x), y: Math.round(P.y) }, bound });
@@ -2764,6 +2807,14 @@
     // ================= PRUEBAS DE DOMINIO (11-12-2026; ver js/data/dominio.js) =================
     // Su vida tras un golpe: la más baja de la partida (hasta el minuto 30, cuando llega el jefe final) y la más baja en la
     // pelea contra el jefe que haya ahora
+    // (misiones y logros, 17-12-2026: por debajo de la mitad de la vida, la primera vez, y los jefes que hay ya no cuentan
+    // como derrotados «sin bajar de la mitad de tu vida»)
+    misHerido() {
+      const P = this.P; if (P.hp >= P.hpMax * 0.5) return;
+      if (this.stats.tMedia === null) this.stats.tMedia = this.time;
+      if (this.boss && !this.boss.dead) this.boss.herido = true;
+      for (const b of this.jefesX) if (!b.dead) b.herido = true;
+    }
     domLow() {
       const D = this.dom, P = this.P; if (!D) return;
       const f = Math.max(0, P.hp / P.hpMax);
@@ -2855,6 +2906,8 @@
       const src = o.src || 'otros';
       this.stats.dmgBy[src] = (this.stats.dmgBy[src] || 0) + dealt;
       if (this.dom && !e.final) this.domHit(e, src, tp, dealt, crit);
+      // (misiones: con qué cae; las técnicas, físicas o mágicas, y lo demás, las reliquias: el clon, Nero, Rika…)
+      if (e.hp <= 0 && !e.boss && !e.dead && src !== 'otros') { const JJ = SS.JUTSU && SS.JUTSU[src]; if (!JJ) this.stats.killsEsp++; else if (this.catDe(JJ) === 'magica') this.stats.killsMag++; else this.stats.killsFis++; }
       if (e.hp <= 0) { if (e.boss) this.killBoss(e); else this.killEnemy(e); }
       return dmg;
     }
@@ -3240,8 +3293,11 @@
       // la partida, contada esta); los del mapa, MAP_BOSS.hp, y × MAP_BOSS.vida y .dano según el que es (mapBossN). Los de
       // la búsqueda de las bolas (extra), sin nada de esto: tienen lo suyo (js/bolas.js)
       const B = SS.BOSSES[id], min = this.escMin();
+      // (los del mapa: el que es, contados los de más de MAP_BOSS.extra, pero como mucho el de su tramo de 3 minutos: los de
+      // más son tan fuertes como el último de los de cada 3 minutos)
       if (!riftBoss && !extra) this.mapBossN = (this.mapBossN || 0) + 1;
-      const n = Math.max(1, riftBoss ? this.stats.riftsEntered : this.mapBossN || 1), deN = (L) => (extra ? 1 : L[Math.min(L.length, n) - 1]);
+      const nMapa = Math.min(this.mapBossN || 1, Math.floor(this.time / MAP_BOSS.every));
+      const n = Math.max(1, riftBoss ? this.stats.riftsEntered : nMapa), deN = (L) => (extra ? 1 : L[Math.min(L.length, n) - 1]);
       const vidaX = riftBoss ? RIFT_BOSS_HP * deN(RIFT_BOSS_VIDA) : MAP_BOSS.hp * deN(MAP_BOSS.vida), danoX = deN(riftBoss ? RIFT_BOSS_DMG : MAP_BOSS.dano);
       // (los de la búsqueda, con la escala de los jefes de antes del 15-12-2026: SS.BUSQUEDA.jefes.escala)
       const X = extra && SS.BUSQUEDA ? SS.BUSQUEDA.jefes.escala : null, cv = X ? X.vida : BOSS_CURVE;
@@ -3255,6 +3311,7 @@
       };
       if (this.dif.hp !== 1) e.hp = e.hpMax = e.hp * this.dif.hp; // (la dificultad: más vida)
       e.t0 = this.time; e.low = this.P.hp / this.P.hpMax; // (Pruebas de Dominio: cuándo empezó la pelea y su vida más baja en ella)
+      e.herido = this.P.hp < this.P.hpMax * 0.5; // (misiones: derrotarlo «sin bajar de la mitad de tu vida»; ver misHerido)
       if (riftBoss && this.gjInit) this.gjInit(e); // (los de las grietas: tres fases y sus ataques, js/jefes-grieta.js)
       // (los del mapa, desde el 15-12-2026, con los mismos ataques que en las grietas, todos desde el principio y sin sus
       // fases: su ritmo, el de siempre, BOSS_PACE, más deprisa al enfurecerse. Los de la búsqueda de las bolas, en js/bolas.js)
@@ -3267,6 +3324,7 @@
       return e;
     }
     killBoss(e) {
+      if (!e.dead && !e.herido) this.stats.jefeSano++; // (misiones: sin bajar de la mitad de la vida en toda la pelea)
       e.dead = true; e.deadT = 0; e.hp = 0; e.act = null; e.pat = null; e.dashT = 0;
       // su derrota (y luego se desvanece): sigue dibujándose aparte, ya sin vida ni golpes
       const da = e.set && e.set.anims.dead;
@@ -3567,7 +3625,7 @@
       this.stats.keys.unica++;
       if (this.cfg.ui.keyFlash) this.cfg.ui.keyFlash('unica');
       if (SS.Audio) { SS.Audio.music('final'); SS.Audio.sfx('keyGet'); }
-      if (bq) { this.waveMark = Math.floor(this.time / WAVES.every); this.mapBossMark = Math.floor(this.time / MAP_BOSS.every); this.bqStart(); }
+      if (bq) { this.waveMark = Math.floor(this.time / WAVES.every); this.mapBossMin = Math.floor(this.time / 60); this.mapBossVa = null; this.bqStart(); }
     }
     // La lucha contra Shenron (FINAL_FIGHT): se queda a su distancia, rodeándote (cambia de sentido cada pocos segundos), y
     // te ataca de lejos (finalPattern), antes de cada ataque con su gesto (punch: se encoge y abre las fauces) casi quieto.
@@ -4146,7 +4204,7 @@
       const P = this.P;
       switch (p.type) {
         case 'xp': this.gainXp(p.v * XP_ORBE); SS.Audio && SS.Audio.sfx('xp'); break; // (×3 desde el 17-12-2026: XP_ORBE)
-        case 'ramen': this.heal(P.hpMax * 0.25, true, true); this.stats.ramen++; this.num(P.x, P.y - 52, '¡RAMEN!', '#ffb05a'); SS.Audio && SS.Audio.sfx('ramen'); break;
+        case 'ramen': this.heal(P.hpMax * 0.25, true, true); this.stats.ramen++; if (this.stats.tRamen === null) this.stats.tRamen = this.time; this.num(P.x, P.y - 52, '¡RAMEN!', '#ffb05a'); SS.Audio && SS.Audio.sfx('ramen'); break;
         case 'ryo': this.stats.ryo += p.v; SS.Audio && SS.Audio.sfx('coin'); break;
         // llave de la Tienda: se apunta en la partida (se guarda al terminar, endRun) y sale «+1 Llave …» a la derecha
         case 'key': {
@@ -4460,12 +4518,14 @@
       if (roomTec) for (const id of pool) if (!owned.has(id)) opts.push({ kind: 'new', id, w: (own.includes(id) ? 2.6 : 1.3) * nw });
       // las técnicas pasivas (11-12-2026: Impulso, Robustez, Concentración y Frenesí; js/data/jutsus.js), a cualquier
       // personaje, sea cual sea su tipo: ocupan un hueco, como un ataque
-      if (roomTec) for (const id in SS.TEC_PASIVAS || {}) if (!owned.has(id) && !P.sealed.includes(id)) opts.push({ kind: 'new', id, w: TEC_PASIVA_W * nw });
+      // (como mucho SS.TEC_PASIVAS_LLEVAR por partida, 2; 17-12-2026, a petición, como los potenciadores de otro juego)
+      const tpN = P.owned.filter((a) => SS.isTecPasiva(a.id)).length;
+      if (roomTec && tpN < (SS.TEC_PASIVAS_LLEVAR || Infinity)) for (const id in SS.TEC_PASIVAS || {}) if (!owned.has(id) && !P.sealed.includes(id)) opts.push({ kind: 'new', id, w: TEC_PASIVA_W * nw });
       const np = Object.keys(P.passives).length;
-      for (const pid in P.passives) if (P.passives[pid] < SS.PASSIVES[pid].max) opts.push({ kind: 'pup', id: pid, w: 2.2 }); // hasta su nivel máximo (su tope: ver SS.PASSIVES)
+      for (const pid in P.passives) if (P.passives[pid] < SS.PASSIVES[pid].max) opts.push({ kind: 'pup', id: pid, w: 2.2 }); // hasta su nivel máximo (su tope: ver SS.PASSIVES; Vitalidad y Regeneración, sin límite)
       if (np < (SS.MAX_PASSIVES || SS.MAX_SLOTS)) for (const pid in SS.PASSIVES) if (!P.passives[pid]) opts.push({ kind: 'pnew', id: pid, w: 1.4 });
-      // la Bolsa de ShuriKoins (BOLSA), siempre entre las que pueden salir
-      opts.push({ kind: 'bolsa', w: BOLSA.w });
+      // la Bolsa de ShuriKoins (BOLSA) y, desde el 17-12-2026, el ramen (RAMEN_CARTA), siempre entre las que pueden salir
+      opts.push({ kind: 'bolsa', w: BOLSA.w }, { kind: 'ramen', w: RAMEN_CARTA.w });
       // LEVEL_CHOICES opciones (4 desde el 20-11-2026; antes, 3), al azar según su peso
       const out = [];
       while (out.length < LEVEL_CHOICES && opts.length) {
@@ -4474,8 +4534,8 @@
         for (let i = 0; i < opts.length; i++) { if ((x -= opts[i].w) <= 0) { idx = i; break; } }
         out.push(opts.splice(idx, 1)[0]);
       }
-      // (sin ninguna mejora que dar, solo queda la bolsa: con ella, el ramen)
-      if (!out.some((o) => o.kind !== 'bolsa')) out.unshift({ kind: 'ramen' });
+      // (sin ninguna mejora que dar quedan la bolsa y el ramen, que siempre están: hasta el 17-12-2026, el ramen solo salía
+      // entonces)
       return out;
     }
     // (Mejoras de la partida, 14-12-2026, a petición: «en las estadísticas finales aparezcan así todas las mejoras que
@@ -4514,7 +4574,7 @@
       else if (c.kind === 'up') { const a = P.owned.find((x) => x.id === c.id); a.lvl++; if (P.attacks.includes(a) && SS.Weapons && SS.Weapons.levelUp) SS.Weapons.levelUp(this, a); } // (las Armas orbitales activas sacan ya las nuevas)
       else if (c.kind === 'pnew') P.passives[c.id] = 1;
       else if (c.kind === 'pup') P.passives[c.id]++;
-      else if (c.kind === 'ramen') this.heal(P.hpMax * 0.4, true, true);
+      else if (c.kind === 'ramen') this.heal(P.hpMax * RAMEN_CARTA.v, true, true);
       else if (c.kind === 'bolsa') {
         this.stats.ryo += BOLSA.v; this.stats.bolsas = (this.stats.bolsas || 0) + 1;
         this.num(P.x, P.y - 52, '+' + BOLSA.v + ' ShuriKoins', '#ffd84a', true);
@@ -4620,6 +4680,41 @@
     }
     banner(text, color, dur, big) { this.cfg.ui.banner(text, color, dur, big); }
 
+    // ================= MISIONES Y LOGROS (17-12-2026; ver js/data/misiones.js) =================
+    // El resumen de la partida para las misiones y los logros (lo que lleva; al terminar, el de toda la partida: va en el
+    // resultado, res.mis, y Save.applyRun lo apunta). sk: los ShuriKoins que lleva, más o menos (al terminar, los de
+    // verdad: res.ryo)
+    misResumen() {
+      const P = this.P, s = this.stats, id = this.cfg.charId, ch = SS.CHARS[id] || {}, t = this.time, ML = SS.JUTSU_MAX_LVL || 5;
+      const M = s.mejoras || {}; let mej = 0; for (const k in M) mej += M[k];
+      const cs = this.save && this.save.chars && this.save.chars[id];
+      return {
+        char: id, anime: ch.anime || null, tipos: (SS.CHAR_TIPOS && SS.CHAR_TIPOS[id]) || [], rar: ch.rarity || 0,
+        t, jugada: t >= 60, fin: !this.abandono, win: t >= FINAL_T,
+        kills: s.kills, elites: s.elites, jefes: s.bossKills.length + s.riftWins.length, grietas: s.riftWins.length, grietasIn: s.riftsEntered, vistos: this.mapBossN || 0,
+        lvl: P.lvl, mej, mejDist: Object.keys(M).length, ramen: s.ramen, cofres: s.chests || 0,
+        casts: s.casts, castsMag: s.castsMag, killsFis: s.killsFis, killsMag: s.killsMag, killsEsp: s.killsEsp,
+        sk: Math.round(s.ryo + Math.floor(t / 60) * 25 + s.kills * 0.35),
+        tMedia: s.tMedia === null ? t : s.tMedia, tRamen: s.tRamen === null ? t : s.tRamen, jefeSano: s.jefeSano,
+        maxTec: P.owned.filter((a) => a.lvl >= ML && !(SS.isTecPasiva && SS.isTecPasiva(a.id))).length,
+        rel: s.maxRel, sinRel: !s.conRel, lowT: s.lowT, dif: this.difId, dmgBy: s.dmgBy, mapas: Object.keys(s.mapas),
+        // (sin ninguna mejora del Entrenamiento: el personaje prestado del Desafío semanal tampoco las lleva)
+        sinEntreno: !!this.reto || !cs || !Object.values(cs.training || {}).some((v) => v > 0),
+      };
+    }
+    // Cada segundo: las misiones que esta partida acaba de terminar, con su aviso (una vez cada una). No en las de prueba
+    misTick() {
+      if (this.prueba || this.pruebaBolas || this.over || !SS.Save || !SS.Save.misVivo) return;
+      if (this.time < (this._misT || 0)) return;
+      this._misT = this.time + 1;
+      const ya = this._misYa || (this._misYa = new Set());
+      for (const o of SS.Save.misVivo(this.misResumen())) {
+        if (ya.has(o.id)) continue;
+        ya.add(o.id);
+        if (this.cfg.ui.misionHecha) this.cfg.ui.misionHecha(o);
+      }
+    }
+
     // ================= FIN DE PARTIDA =================
     // La partida solo termina al caer (o al abandonarla). win: aguantó hasta que llegó el jefe final (minuto 30)
     endRun() {
@@ -4656,6 +4751,8 @@
         desafio: this.reto ? { semana: this.reto.semana, meta: this.retoMeta, premio: !!this.stats.retoPremio } : null,
         // (la búsqueda de las bolas de dragón: las conseguidas y las perdidas, en máscaras, y la etapa; null si no llegó)
         bolas: this.bqResult ? this.bqResult() : null,
+        // (las misiones y los logros, 17-12-2026: el resumen de la partida y si se ha abandonado)
+        mis: this.misResumen(), abandono: !!this.abandono,
       };
       SS.Audio && SS.Audio.sfx('lose');
       // la música de la batalla final suena hasta que termina: se apaga poco a poco
@@ -6234,7 +6331,7 @@
   }
   SS.segDist = segDist;
   SS.FINAL_T = FINAL_T; SS.FINAL_BOSS = FINAL_BOSS;
-  SS.BOLSA = BOLSA;
+  SS.BOLSA = BOLSA; SS.RAMEN_CARTA = RAMEN_CARTA;
   // Una carta de las conseguidas en la partida (Game.mejorasPartida), por su clave: { icon, name }. j:<id> una técnica,
   // p:<id> una pasiva, ramen y bolsa (y t:<id>, una mejora del Entrenamiento que no es pasiva; ya no se usa). null si ya
   // no existe

@@ -76,9 +76,15 @@
       selected: SS.STARTER && SS.CHARS[SS.STARTER] ? SS.STARTER : null,
       // stats.bestTime: récord de tiempo (segundos); stats.cleared: partidas en que aguantó hasta el minuto 30;
       // stats.pulls: cajas abiertas en la Tienda (hasta el 01-12-2026, invocaciones: se siguen contando)
-      stats: { kills: 0, bossKills: 0, cleared: 0, riftsEntered: 0, riftWins: 0, pulls: 0, chars: SS.STARTER && SS.CHARS[SS.STARTER] ? 1 : 0, bestLevel: 0, bestTime: 0, runs: 0, playTime: 0, ramen: 0 },
+      stats: { kills: 0, bossKills: 0, cleared: 0, riftsEntered: 0, riftWins: 0, pulls: 0, chars: SS.STARTER && SS.CHARS[SS.STARTER] ? 1 : 0, bestLevel: 0, bestTime: 0, runs: 0, playTime: 0, ramen: 0,
+        // (las de los logros nuevos, 17-12-2026; ver js/data/misiones.js y Save.statsRun): fin (partidas completadas, sin
+        // abandonar), casts (técnicas lanzadas), skTotal (ShuriKoins conseguidos), compras, mejDist (más mejoras distintas
+        // en una partida), racha / rachaMax (completadas seguidas), maxDia (más completadas en un día), legBox (un
+        // legendario o único de una caja), x10 (10 cajas de una vez), amistad (3 seguidas de 3 animes distintos)
+        fin: 0, casts: 0, skTotal: 0, compras: 0, mejDist: 0, racha: 0, rachaMax: 0, maxDia: 0, legBox: 0, x10: 0, amistad: 0 },
       // runs: sus partidas, la más reciente primero (ver addRun), para los rankings de Récords
-      ach: {}, daily: null, runs: [], favs: {},
+      // ach: los logros cobrados; mis: las misiones (ver Save.misAlDia)
+      ach: {}, mis: null, runs: [], favs: {},
       // Ajustes (los de la pantalla de Ajustes, desde el 30-11-2026 en pestañas: ver SCREENS.settings en js/ui.js):
       //  - Sonido: music, sfx (volúmenes, de 0 a 1) y muted (todo en silencio, sin perder los volúmenes).
       //  - Gráficos: quality ('auto', 'high', 'medium', 'low': ver SS.QUALITY en js/game.js), dmgNums (números de daño),
@@ -156,6 +162,54 @@
   // la cuenta que se está poniendo al día (migrate): las técnicas aprendidas con pergaminos (SS.learnedOf) se leen de ella
   // mientras tanto, y no de la que esté abierta
   let MIG = null;
+  // Misiones y logros del sistema nuevo (17-12-2026; ver js/data/misiones.js): lo que guardan los logros en d.stats (con
+  // lo que se puede sacar de antes, una vez: d.misV), los logros de antes ya cobrados que equivalen a uno de ahora, y las
+  // misiones diarias de antes (d.daily) terminadas sin cobrar, que se quedan para cobrarlas (d.mis.pend)
+  function misMigrar(d) {
+    const st = d.stats, obj = (k) => { if (!st[k] || typeof st[k] !== 'object' || Array.isArray(st[k])) st[k] = {}; };
+    for (const k of ['jug', 'finCh', 'tipos10', 'mapas', 'mx']) obj(k);
+    if (!st.dia || typeof st.dia !== 'object') st.dia = { d: '', n: 0 };
+    if (!Array.isArray(st.ult)) st.ult = [];
+    if (!d.misV) {
+      d.misV = 1;
+      const runs = Array.isArray(d.runs) ? d.runs : [], add = (o, k) => { if (k) o[k] = (o[k] || 0) + 1; };
+      st.fin = Math.max(st.fin || 0, st.runs || 0, runs.length);
+      for (const r of runs) {
+        if (!SS.CHARS[r.char]) continue;
+        add(st.jug, r.char); add(st.finCh, r.char);
+        if ((r.time || 0) >= 600) for (const tp of (SS.CHAR_TIPOS && SS.CHAR_TIPOS[r.char]) || []) add(st.tipos10, tp);
+        if (r.dif === 'pesadilla') st.mx.pesadilla = Math.max(st.mx.pesadilla || 0, r.time || 0);
+        if (SS.CHARS[r.char].rarity === 0) st.mx.comun = Math.max(st.mx.comun || 0, r.time || 0);
+      }
+      for (const id in d.maestria || {}) if (SS.CHARS[id] && d.maestria[id].runs > 0 && !st.jug[id]) st.jug[id] = d.maestria[id].runs;
+      if (runs.length && SS.TERRAINS && SS.TERRAINS[0]) st.mapas[SS.TERRAINS[0].biome] = 1;
+      st.skTotal = Math.max(st.skTotal || 0, d.ryo || 0);
+      const dias = {}; for (const r of runs) if (r.at) { const t = new Date(r.at), k = t.getFullYear() + '-' + t.getMonth() + '-' + t.getDate(); dias[k] = (dias[k] || 0) + 1; }
+      st.maxDia = Math.max(st.maxDia || 0, ...Object.values(dias), 0);
+    }
+    // (los logros de antes: los cobrados que equivalen a uno de ahora, cobrados)
+    if (d.ach && SS.LOGROS_ANTES) for (const k in SS.LOGROS_ANTES) if (d.ach[k]) d.ach[SS.LOGROS_ANTES[k]] = 1;
+    // (las misiones diarias de antes, terminadas sin cobrar: también las de otros días que ya se guardaban aparte)
+    if (d.daily && typeof d.daily === 'object') {
+      if (!d.mis || typeof d.mis !== 'object') d.mis = { dia: null, sem: null, racha: { n: 0, cl: {} }, pend: [] };
+      if (!Array.isArray(d.mis.pend)) d.mis.pend = [];
+      const dl = d.daily, R = (r) => SS.MIS_RANGO[r] || SS.MIS_RANGO.D;
+      const viejas = (dl.pend || []).concat((dl.offers || []).filter((o) => (dl.active || []).includes(o.id) && !(dl.claimed || {})[o.id] && (dl.progress && dl.progress[o.id] || 0) >= o.goal));
+      for (const o of viejas) if (!d.mis.pend.some((x) => x.id === o.id)) d.mis.pend.push({ id: o.id, txt: o.text, r: R(o.rank).id, premio: { ryo: o.ryo || R(o.rank).dia.ryo, llaves: o.llaves || R(o.rank).dia.llaves } });
+      delete d.daily;
+    }
+    // (las guardadas: las que ya no tienen plantilla se quitan; se vuelven a sacar al cambiar el día o la semana)
+    const M = d.mis;
+    if (M && typeof M === 'object') {
+      if (M.dia && !Array.isArray(M.dia.list)) M.dia = null;
+      if (M.sem && !Array.isArray(M.sem.list)) M.sem = null;
+      const ok = (o) => o && SS.MIS_TPL[o.tpl];
+      if (M.dia) M.dia.list = M.dia.list.filter(ok);
+      if (M.sem) { M.sem.list = M.sem.list.filter(ok); if (M.sem.esp && !ok(M.sem.esp)) M.sem.esp = null; if (!M.sem.hitos) M.sem.hitos = {}; }
+      if (!Array.isArray(M.pend)) M.pend = [];
+      if (!M.racha || typeof M.racha !== 'object') M.racha = { n: 0, cl: {} };
+    }
+  }
   function migrate(d) {
     MIG = d;
     const f = fresh(d.name);
@@ -248,16 +302,7 @@
       d.stats.cleared = Math.max(d.stats.cleared || 0, d.runs.filter((r) => r.win).length);
       delete d.bestTime; delete d.unlocked;
     }
-    // sus misiones: «Derrota a N enemigos en <territorio>» y «Aguanta 30 minutos en <territorio>», sin territorio
-    if (d.daily) for (const o of d.daily.offers) {
-      if (o.type === 'roundsChar') { o.type = 'timeChar'; if (SS.CHARS[o.key]) o.text = 'Sobrevive ' + o.goal + ' minutos con ' + SS.CHARS[o.key].short; }
-      else if (o.type === 'killsIn') { o.type = 'kills'; o.key = null; o.text = 'Derrota a ' + o.goal + ' enemigos'; }
-      else if (o.type === 'clear') { o.key = null; o.text = 'Aguanta 30 minutos en una partida'; }
-      // (01-12-2026) las invocaciones pasan a ser cajas abiertas, y el premio en tickets, el de llaves de su rango
-      else if (o.type === 'pulls') o.text = o.goal > 1 ? 'Abre ' + o.goal + ' cajas en la Tienda' : 'Abre 1 caja en la Tienda';
-      if (!o.llaves) { const R = SS.MISSION_RANKS.find((x) => x.id === o.rank); o.llaves = Object.assign({}, R ? R.llaves : {}); }
-      delete o.tk;
-    }
+    // (las misiones de antes, d.daily, pasan al sistema nuevo al final: misMigrar)
     // Técnicas que cambiaron de id (04-12-2026, tarde): quien las había comprado en el Entrenamiento o las llevaba de
     // inicio tiene la nueva. Las Invocaciones se separan en dos técnicas, el Banco de Agua y las Criaturas de Sombra, y la
     // genérica, que era la única, se queda sin diseño (no sale en partida): en su lugar, el Banco de Agua. Las cinco
@@ -352,16 +397,7 @@
     }
     d.stats.chars = Object.values(d.chars).filter((c) => c.owned).length;
     d.runs = pruneRuns(d.runs.filter((r) => SS.CHARS[r.char]));
-    // (las misiones de una técnica que aún no sale en partida, por no tener diseño, también se quitan)
-    // (y la de encontrar tickets en combate, que ya no hay: 01-12-2026)
-    // (y las de evolucionar una técnica, derrotar a enemigos de un tipo o a un jefe, que ya no cuentan: 02-12-2026)
-    const gone = (o) => o.type === 'fusions' || o.type === 'tickets' ||(o.type === 'timeChar' && !SS.CHARS[o.key]) || (o.type === 'dmgJutsu' && !(SS.jutsuReady ? SS.jutsuReady(o.key) : SS.JUTSU[o.key]))
-      || o.type === 'evo' || o.type === 'killsType' || o.type === 'boss'
-      // (riftWin: «vence a <jefe> en <grieta>», de cuando cada grieta tenía su jefe; ahora sale uno al azar: riftBoss)
-      || o.type === 'riftWin' || (o.type === 'riftBoss' && !SS.riftBosses().includes(o.key))
-      // (y las de una técnica que ninguno de sus personajes puede usar: desde el 05-12-2026, solo las de su tipo)
-      || (o.type === 'dmgJutsu' && SS.jutsuFits && !Object.keys(d.chars).some((id) => d.chars[id].owned && SS.CHARS[id] && SS.jutsuFits(SS.CHARS[id], o.key)));
-    if (d.daily) { d.daily.offers = d.daily.offers.filter((o) => !gone(o)); d.daily.active = d.daily.active.filter((id) => d.daily.offers.some((o) => o.id === id)); }
+    misMigrar(d);
     MIG = null;
     return d;
   }
@@ -443,7 +479,13 @@
     },
 
     // ---- Economía ----
-    spend(ryo) { const d = this.data; if (d.ryo < ryo) return false; d.ryo -= ryo; this.persist(); return true; },
+    // gasta ShuriKoins: una compra (en la Tienda o el Entrenamiento: cuenta para las misiones y los logros de compras),
+    // salvo noCompra (cambiar una misión)
+    spend(ryo, noCompra) {
+      const d = this.data; if (d.ryo < ryo) return false; d.ryo -= ryo;
+      if (!noCompra && ryo > 0) { d.stats.compras = (d.stats.compras || 0) + 1; this.misEvento('compras', 1); }
+      this.persist(); return true;
+    },
     charState(id) { const d = this.data; if (!d.chars[id]) d.chars[id] = { owned: false, rank: 0, loadout: SS.CHARS[id].start.slice(), training: {}, techs: [] }; return d.chars[id]; },
     // ---- Entrenamiento (de cada personaje; ver SS.START_JUTSU en js/data/progression.js) ----
     // nivel de la mejora tid en el personaje id
@@ -719,80 +761,229 @@
         const rarity = SS.CHARS[id].rarity, isNew = this.ownChar(id), dupe = isNew ? 0 : SS.DUPE_RYO[rarity];
         d.ryo += dupe;
         d.stats.pulls++;
+        if (rarity >= 3) d.stats.legBox = 1; // (logro secreto «El elegido»)
         out.push({ id, rarity, isNew, dupe, anime, box: boxId });
       }
-      if (out.length) { this.missionEvent('pulls', null, out.length); this.persist(); }
+      if (out.length >= 10) d.stats.x10 = 1; // (logro secreto «La suerte está de tu lado»: 10 de una vez)
+      if (out.length) { this.misEvento('cajas', out.length); this.persist(); }
       return out;
     },
 
-    // ---- Misiones diarias: el «asistente de la Mesa de Misiones» ----
-    ensureDaily() {
-      const d = this.data, t = today();
-      if (!d.daily || d.daily.date !== t) d.daily = { date: t, offers: this.genOffers(t, 0), active: [], progress: {}, claimed: {}, rerolls: 0 };
+    // ---- Misiones y logros (17-12-2026, el sistema nuevo de Sergio; ver js/data/misiones.js) ----
+    // d.mis: { dia: { date, list, prev (las plantillas de ayer), cambios }, sem: { week, list, esp, prev, hitos },
+    // racha: { n, cl }, pend (las terminadas y sin cobrar de otro día o semana: { id, txt, r, premio }) }. Cada misión:
+    // { id, tpl (su plantilla), r, cat, k (lo que pide), goal, p (lo que lleva), s (en las de cosas distintas, cuáles), cl }
+    // lo que se sabe de la cuenta para elegir misiones (ver K en js/data/misiones.js)
+    misCtx() {
+      const d = this.data, owned = SS.CHAR_ORDER.filter((id) => d.chars[id] && d.chars[id].owned);
+      const animes = [...new Set(owned.map((id) => SS.CHARS[id].anime))].filter(Boolean);
+      const tipos = [...new Set(owned.flatMap((id) => (SS.CHAR_TIPOS && SS.CHAR_TIPOS[id]) || []))];
+      const cnt = {}; for (const r of d.runs || []) cnt[r.char] = (cnt[r.char] || 0) + 1;
+      const habitual = owned.slice().sort((a, b) => (cnt[b] || 0) - (cnt[a] || 0))[0] || null;
+      // (las técnicas: las de inicio de sus personajes, que seguro puede lanzar)
+      const jutsus = [...new Set(owned.flatMap((id) => (SS.CHARS[id].start || []).concat((d.chars[id] && d.chars[id].loadout) || [])))].filter((j) => SS.JUTSU[j] && (!SS.jutsuReady || SS.jutsuReady(j)) && !(SS.isTecPasiva && SS.isTecPasiva(j)));
+      return { owned, animes, tipos, habitual: habitual && cnt[habitual] ? habitual : owned[0] || null, comunes: owned.filter((id) => SS.CHARS[id].rarity <= 1), jutsus };
     },
-    rerollOffers() {
-      const dl = this.data.daily, cost = dl.rerolls === 0 ? 0 : 300 * dl.rerolls;
-      if (cost && !this.spend(cost)) return { ok: false, msg: 'Necesitas ' + cost + ' ShuriKoins.' };
-      dl.rerolls++;
-      const keep = dl.offers.filter((o) => dl.active.includes(o.id));
-      const fresh2 = this.genOffers(dl.date, dl.rerolls).filter((o) => !keep.some((k) => k.text === o.text));
-      dl.offers = keep.concat(fresh2).slice(0, Math.max(5, keep.length + 2));
-      this.persist();
-      return { ok: true };
+    // una misión de la plantilla T (null si no puede salir: le falta lo que pide)
+    misNueva(T, cx, rnd, pre) {
+      const k = T.key ? T.key(cx, rnd) : undefined;
+      if (T.key && (k === null || k === undefined)) return null;
+      const goal = typeof T.goal === 'function' ? T.goal(cx) : T.goal;
+      const o = { id: pre + ':' + T.id, tpl: T.id, r: T.r || 'S', cat: T.cat || null, goal, p: 0, cl: 0 };
+      if (k !== undefined) o.k = k;
+      if (T.modo === 'set') o.s = [];
+      return o;
     },
-    genOffers(date, salt) {
-      const d = this.data, r = PX.rng(PX.strHash(date + ':' + d.name + ':' + salt));
-      const pick = (a) => a[Math.floor(r() * a.length)];
-      const owned = SS.CHAR_ORDER.filter((id) => d.chars[id] && d.chars[id].owned);
-      // (solo las que salen en partida y puede usar alguno de sus personajes: las de sus tipos, desde el 05-12-2026)
-      const jutsus = (SS.GENERIC_JUTSU || []).filter((j) => SS.jutsuReady(j) && owned.some((id) => !SS.jutsuFits || SS.jutsuFits(SS.CHARS[id], j)));
-      const rifts = SS.riftBosses(); // (los jefes que pueden salir en las grietas: sin ninguno, no se abren)
-      // Cada plantilla solo se usa si existe lo que necesita (jefes, personajes, técnicas…). (Las de los territorios,
-      // «en <territorio>», y la de sus jefes por minuto se quitaron con ellos el 29-11-2026)
-      const T = [
-        (k) => { const n = [150, 300, 500, 800, 1200][k]; return { type: 'kills', key: null, goal: n, text: 'Derrota a ' + n + ' enemigos' }; },
-        owned.length && ((k) => { const c = pick(owned), n = [3, 6, 10, 15, 25][k]; return { type: 'timeChar', key: c, goal: n, text: 'Sobrevive ' + n + ' minutos con ' + SS.CHARS[c].short }; }),
-        rifts.length && ((k) => { const n = [1, 1, 2, 3, 4][k]; return { type: 'riftEnter', key: null, goal: n, text: n > 1 ? 'Entra en ' + n + ' grietas dimensionales' : 'Entra en 1 grieta dimensional' }; }),
-        rifts.length && ((k) => { const b = pick(rifts); return { type: 'riftBoss', key: b, goal: 1, text: 'Derrota a ' + SS.BOSSES[b].name + ' en una grieta dimensional', minK: 2 }; }),
-        (k) => { const n = [3, 6, 10, 15, 22][k]; return { type: 'ramen', key: null, goal: n, text: 'Come ' + n + ' cuencos de ramen Ichiraku en combate' }; },
-        (k) => { const n = [8, 12, 16, 22, 28][k]; return { type: 'lvl', key: null, goal: n, text: 'Alcanza el nivel ' + n + ' en una partida' }; },
-        (k) => { const n = [1, 3, 5, 10, 20][k]; return { type: 'pulls', key: null, goal: n, text: n > 1 ? 'Abre ' + n + ' cajas en la Tienda' : 'Abre 1 caja en la Tienda' }; },
-        jutsus.length && ((k) => { const j = pick(jutsus), n = [3000, 8000, 20000, 50000, 120000][k]; return { type: 'dmgJutsu', key: j, goal: n, text: 'Inflige ' + n.toLocaleString('es-ES') + ' de daño con ' + SS.JUTSU[j].name }; }),
-        () => ({ type: 'clear', key: null, goal: 1, text: 'Aguanta 30 minutos en una partida', minK: 4 }),
-      ].filter(Boolean);
-      const out = [];
-      for (let k = 0; k < 5; k++) {
-        let o, guard = 0;
-        do { o = pick(T)(k); guard++; } while (guard < 20 && ((o.minK && k < o.minK) || out.some((x) => x.text === o.text)));
-        const R = SS.MISSION_RANKS[k];
-        o.rank = R.id; o.ryo = R.ryo; o.llaves = Object.assign({}, R.llaves); o.id = date + ':' + salt + ':' + k;
-        out.push(o);
+    // las 5 del día date: una de cada rango, cada una de una categoría distinta, sin las de ayer (prev) si se puede
+    misGenDia(date, prev, salt = 0) {
+      const d = this.data, cx = this.misCtx(), rnd = PX.rng(PX.strHash('mis:' + date + ':' + d.name + ':' + salt));
+      const mix = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const cats = mix(SS.MIS_CATS.map((c) => c.id)), used = new Set(), list = [];
+      for (const rk of ['D', 'C', 'B', 'A', 'S']) {
+        let got = null;
+        for (let pass = 0; pass < 2 && !got; pass++) for (const cat of cats) {
+          if (used.has(cat)) continue;
+          for (const T of mix(SS.MIS_DIARIAS.filter((x) => x.cat === cat && x.r === rk && (pass || !prev.includes(x.id))))) { got = this.misNueva(T, cx, rnd, date); if (got) break; }
+          if (got) { used.add(cat); break; }
+        }
+        if (got) list.push(got);
+      }
+      return list;
+    },
+    // las 10 de la semana week (1 C, 2 B, 4 A y 3 S) y su especial
+    misGenSem(week, prev) {
+      const d = this.data, cx = this.misCtx(), rnd = PX.rng(PX.strHash('mis-sem:' + week + ':' + d.name)), list = [], usados = new Set();
+      for (const rk of SS.MIS_SEM_REPARTO) {
+        let got = null;
+        for (let pass = 0; pass < 2 && !got; pass++) {
+          const opts = SS.MIS_SEMANALES.filter((T) => T.r === rk && !usados.has(T.id) && (pass || !prev.includes(T.id)));
+          for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+          for (const T of opts) { got = this.misNueva(T, cx, rnd, week); if (got) { usados.add(T.id); break; } }
+        }
+        if (got) list.push(got);
+      }
+      const E = SS.misEspecial(week), esp = this.misNueva(E, cx, rnd, week);
+      return { list, esp };
+    },
+    // terminada (y sin cobrar)
+    misLista(o) { return !o.cl && o.p >= o.goal; },
+    // pone al día las misiones: las del día y de la semana de hoy (las terminadas sin cobrar de antes pasan a pend)
+    ensureDaily() { this.misAlDia(); },
+    misAlDia() {
+      const d = this.data; if (!d) return;
+      if (!d.mis || typeof d.mis !== 'object') d.mis = { dia: null, sem: null, racha: { n: 0, cl: {} }, pend: [] };
+      const M = d.mis, t = today(), w = SS.misSemana();
+      if (!Array.isArray(M.pend)) M.pend = [];
+      if (!M.racha) M.racha = { n: 0, cl: {} };
+      const guarda = (o, premio) => { if (this.misLista(o)) M.pend.push({ id: o.id, txt: SS.misTexto(o), r: o.r, premio }); };
+      if (!M.dia || M.dia.date !== t) {
+        const old = M.dia;
+        if (old) for (const o of old.list) guarda(o, SS.MIS_RANGO[o.r].dia);
+        const prev = old ? old.list.map((o) => o.tpl) : [];
+        M.dia = { date: t, list: this.misGenDia(t, prev), prev, cambios: 0 };
+      }
+      if (!M.sem || M.sem.week !== w) {
+        const old = M.sem;
+        if (old) { for (const o of old.list) guarda(o, SS.MIS_RANGO[o.r].sem); if (old.esp) guarda(old.esp, (SS.MIS_TPL[old.esp.tpl] || {}).premio || {}); }
+        const prev = old ? old.list.map((o) => o.tpl) : [];
+        const G = this.misGenSem(w, prev);
+        M.sem = { week: w, list: G.list, esp: G.esp, prev, hitos: {} };
+      }
+    },
+    // lo que suma una partida (R: su resumen, de js/game.js → misResumen) a la misión o, sin cambiarla; su nuevo valor
+    misValor(o, R) {
+      const T = SS.MIS_TPL[o.tpl]; if (!T || !T.med || o.cl) return o.p;
+      const v = T.med(R, o.k);
+      if (T.modo === 'set') { if (v === null || v === undefined) return o.p; const s = o.s || []; return Math.min(o.goal, s.length + (s.includes(v) ? 0 : 1)); }
+      if (T.modo === 'max') return Math.max(o.p, Math.min(o.goal, Math.floor(v || 0)));
+      return Math.min(o.goal, o.p + Math.floor(v || 0));
+    },
+    misTodas() { const M = this.data.mis; return M ? M.dia.list.concat(M.sem.list, M.sem.esp ? [M.sem.esp] : []) : []; },
+    // al terminar una partida: avanza las misiones. Devuelve las que acaba de terminar ([{ o, sem }])
+    misAplicar(R) {
+      this.misAlDia();
+      const out = [], M = this.data.mis;
+      for (const o of this.misTodas()) {
+        if (o.cl) continue;
+        const antes = o.p, T = SS.MIS_TPL[o.tpl]; if (!T || !T.med) continue;
+        if (T.modo === 'set') { const v = T.med(R, o.k); if (v !== null && v !== undefined && !o.s.includes(v)) o.s.push(v); o.p = Math.min(o.goal, o.s.length); }
+        else o.p = this.misValor(o, R);
+        if (antes < o.goal && o.p >= o.goal) out.push({ o, sem: !M.dia.list.includes(o) });
       }
       return out;
     },
-    acceptMission(id) { const dl = this.data.daily; if (dl.active.length >= 3 || dl.active.includes(id)) return false; dl.active.push(id); dl.progress[id] = 0; this.persist(); return true; },
-    missionEvent(type, key, n) {
-      const dl = this.data && this.data.daily; if (!dl) return;
-      for (const o of dl.offers) {
-        if (!dl.active.includes(o.id) || dl.claimed[o.id]) continue;
-        if (o.type !== type) continue;
-        if (o.key && key !== undefined && key !== null && o.key !== key) continue;
-        if (o.key && (key === undefined || key === null)) continue;
-        if (type === 'lvl') dl.progress[o.id] = Math.max(dl.progress[o.id] || 0, n);
-        else dl.progress[o.id] = Math.min(o.goal, (dl.progress[o.id] || 0) + n);
+    // durante la partida: las que esta partida (R, lo que lleva) terminaría, sin cambiar nada (para avisar al momento)
+    misVivo(R) {
+      if (!this.data || !this.data.mis) return [];
+      return this.misTodas().filter((o) => !o.cl && o.p < o.goal && this.misValor(o, R) >= o.goal);
+    },
+    // fuera de las partidas: cajas abiertas y compras (ev: 'cajas' o 'compras')
+    misEvento(ev, n) {
+      if (!this.data) return;
+      this.misAlDia();
+      for (const o of this.misTodas()) { const T = SS.MIS_TPL[o.tpl]; if (T && T.ev === ev && !o.cl) o.p = Math.min(o.goal, o.p + n); }
+    },
+    // da un premio ({ ryo, llaves, perg, rel }) y lo devuelve con lo que ha tocado (perg: ids de pergamino; rel: de
+    // reliquia), para avisar
+    darPremio(pr) {
+      const d = this.data, out = { ryo: pr.ryo || 0, llaves: pr.llaves || {}, perg: [], rel: [] };
+      if (out.ryo) { d.ryo += out.ryo; d.stats.skTotal = (d.stats.skTotal || 0) + out.ryo; }
+      addKeys(d, out.llaves);
+      // (un pergamino de los que puede usar alguno de sus personajes; si no, cualquiera)
+      for (let i = 0; i < (pr.perg || 0) && SS.PERGAMINOS && SS.PERGAMINOS.length; i++) {
+        const own = Object.keys(d.chars).filter((id) => d.chars[id].owned && SS.CHARS[id]);
+        const ok = SS.PERGAMINOS.filter((p) => SS.JUTSU[p.jutsu] && own.some((id) => (p.chars || []).includes(id) || (SS.jutsuFitsTipo && SS.jutsuFitsTipo(SS.CHARS[id], p.jutsu))));
+        const L = ok.length ? ok : SS.PERGAMINOS, p = L[Math.floor(Math.random() * L.length)];
+        if (!d.pergaminos) d.pergaminos = {};
+        d.pergaminos[p.id] = (d.pergaminos[p.id] || 0) + 1; out.perg.push(p.id);
       }
+      for (let i = 0; i < (pr.rel || 0); i++) {
+        const L = Object.keys(SS.OBJ_PRICE || {}).filter((k) => SS.SPECIALS && SS.SPECIALS[k]); if (!L.length) break;
+        const k = L[Math.floor(Math.random() * L.length)];
+        if (!d.objetos) d.objetos = {};
+        d.objetos[k] = (d.objetos[k] || 0) + 1; out.rel.push(k);
+      }
+      this.persist();
+      return out;
     },
-    claimMission(id) {
-      const dl = this.data.daily, o = dl.offers.find((x) => x.id === id);
-      if (!o || dl.claimed[id] || (dl.progress[id] || 0) < o.goal) return null;
-      dl.claimed[id] = true; this.data.ryo += o.ryo; addKeys(this.data, o.llaves); this.persist();
-      return o;
+    // cobra: tipo 'dia', 'sem', 'esp', 'pend' (id de la misión), 'racha' o 'hito' (id: su n). Devuelve el premio dado o null
+    misCobrar(tipo, id) {
+      this.misAlDia();
+      const M = this.data.mis;
+      if (tipo === 'pend') { const i = M.pend.findIndex((x) => x.id === id); if (i < 0) return null; const x = M.pend.splice(i, 1)[0]; return this.darPremio(x.premio || {}); }
+      if (tipo === 'racha') {
+        const H = SS.MIS_RACHAS.find((x) => String(x.n) === String(id)); if (!H || M.racha.cl[H.n] || M.racha.n < H.n) return null;
+        M.racha.cl[H.n] = 1;
+        // (con las cuatro cobradas, la racha vuelve a empezar: lo que pase de 30 se queda)
+        if (SS.MIS_RACHAS.every((x) => M.racha.cl[x.n])) { const top = SS.MIS_RACHAS[SS.MIS_RACHAS.length - 1].n; M.racha.n = Math.max(0, M.racha.n - top); M.racha.cl = {}; }
+        return this.darPremio(H.premio);
+      }
+      if (tipo === 'hito') {
+        const H = SS.MIS_SEM_HITOS.find((x) => String(x.n) === String(id)); if (!H || M.sem.hitos[H.n] || this.misSemHechas() < H.n) return null;
+        M.sem.hitos[H.n] = 1; return this.darPremio(H.premio);
+      }
+      const o = tipo === 'esp' ? M.sem.esp : (tipo === 'sem' ? M.sem.list : M.dia.list).find((x) => x.id === id);
+      if (!o || !this.misLista(o)) return null;
+      o.cl = 1;
+      if (tipo === 'dia') M.racha.n++;
+      return this.darPremio(tipo === 'esp' ? (SS.MIS_TPL[o.tpl] || {}).premio || {} : SS.MIS_RANGO[o.r][tipo === 'dia' ? 'dia' : 'sem']);
     },
+    // las semanales cobradas (con las 10 y la especial, 11: el último hito)
+    misSemHechas() { const S = this.data.mis.sem, n = S.list.filter((o) => o.cl).length; return n + (n >= S.list.length && S.list.length && S.esp && S.esp.cl ? 1 : 0); },
+    // cambia una misión diaria sin terminar por otra del mismo rango (la primera del día, gratis; luego, 300 ShuriKoins
+    // más cada vez). Devuelve { ok, msg }
+    misCambiar(id) {
+      this.misAlDia();
+      const M = this.data.mis, D = M.dia, i = D.list.findIndex((o) => o.id === id), o = D.list[i];
+      if (!o || o.cl || o.p >= o.goal) return { ok: false, msg: 'Esa misión ya no se puede cambiar.' };
+      const cost = 300 * D.cambios;
+      const cx = this.misCtx(), rnd = PX.rng(PX.strHash('mis-cambio:' + D.date + ':' + this.data.name + ':' + D.cambios));
+      const usados = new Set(D.list.map((x) => x.tpl)), cats = new Set(D.list.filter((x) => x !== o).map((x) => x.cat));
+      const opts = SS.MIS_DIARIAS.filter((T) => T.r === o.r && !usados.has(T.id) && !D.prev.includes(T.id));
+      // (mejor de una categoría que no tenga hoy otra misión)
+      opts.sort((a, b) => (cats.has(a.cat) ? 1 : 0) - (cats.has(b.cat) ? 1 : 0) || rnd() - 0.5);
+      let nueva = null; for (const T of opts) { nueva = this.misNueva(T, cx, rnd, D.date + ':c' + D.cambios); if (nueva) break; }
+      if (!nueva) return { ok: false, msg: 'No hay otra misión de este rango para hoy.' };
+      if (cost && !this.spend(cost, true)) return { ok: false, msg: 'Necesitas ' + cost + ' ShuriKoins.' };
+      D.cambios++; D.list[i] = nueva; this.persist();
+      return { ok: true };
+    },
+    // cuántas hay por cobrar (el aviso del dock y de las pestañas): diarias (con las de otros días y la racha) y semanales
+    misPendDia() { this.misAlDia(); const M = this.data.mis; return M.dia.list.filter((o) => this.misLista(o)).length + M.pend.length + SS.MIS_RACHAS.filter((H) => M.racha.n >= H.n && !M.racha.cl[H.n]).length; },
+    misPendSem() { this.misAlDia(); const M = this.data.mis, n = this.misSemHechas(); return M.sem.list.filter((o) => this.misLista(o)).length + (M.sem.esp && this.misLista(M.sem.esp) ? 1 : 0) + SS.MIS_SEM_HITOS.filter((H) => n >= H.n && !M.sem.hitos[H.n]).length; },
+    pendingMissions() { return this.misPendDia() + this.misPendSem(); },
     // ---- Logros ----
-    achProgress(a) { const s = this.data.stats; return s[a.stat] || 0; },
-    claimAch(id) { const a = SS.ACHIEVEMENTS.find((x) => x.id === id); if (!a || this.data.ach[id] || this.achProgress(a) < a.n) return null; this.data.ach[id] = 1; this.data.ryo += a.ryo; addKeys(this.data, a.llaves); this.persist(); return a; },
-    pendingAch() { return SS.ACHIEVEMENTS.filter((a) => !this.data.ach[a.id] && this.achProgress(a) >= a.n).length; },
-    pendingMissions() { const dl = this.data.daily; return dl.offers.filter((o) => dl.active.includes(o.id) && !dl.claimed[o.id] && (dl.progress[o.id] || 0) >= o.goal).length; },
+    logroCtx() { return SS.logroCtx(this.data); },
+    logroCobrar(id) {
+      const a = SS.LOGRO[id], c = this.logroCtx(); if (!a || this.data.ach[id] || !c.done(a)) return null;
+      this.data.ach[id] = 1;
+      return this.darPremio(SS.MIS_RANGO[a.r].logro);
+    },
+    pendingAch(c = this.logroCtx()) { return SS.LOGROS.filter((a) => !this.data.ach[a.id] && c.done(a)).length; },
+    // los logros conseguidos (para ver cuáles acaba de conseguir una partida)
+    logrosHechos() { const c = this.logroCtx(); return new Set(SS.LOGROS.filter((a) => c.done(a)).map((a) => a.id)); },
+    // lo de la partida que guardan los logros (d.stats), de su resumen R (y res: el resultado de js/game.js)
+    statsRun(R, res) {
+      const d = this.data, st = d.stats, mx = st.mx;
+      const add = (o, k) => { if (k) o[k] = (o[k] || 0) + 1; };
+      st.casts += R.casts || 0; st.skTotal += res.ryo || 0;
+      if (R.jugada || R.fin) add(st.jug, R.char);
+      if (R.fin) { st.fin++; add(st.finCh, R.char); st.racha++; st.rachaMax = Math.max(st.rachaMax, st.racha); } else st.racha = 0;
+      if (R.t >= 600) for (const tp of R.tipos || []) add(st.tipos10, tp);
+      for (const b of R.mapas || []) add(st.mapas, b);
+      st.mejDist = Math.max(st.mejDist, R.mejDist || 0);
+      const up = (k, v) => { mx[k] = Math.max(mx[k] || 0, Math.floor(v || 0)); };
+      if (R.sinRel) up('sinRel', R.t);
+      if (R.rar === 0) up('comun', R.t);
+      up('sano', R.tMedia);
+      if (R.dif === 'pesadilla') up('pesadilla', R.t);
+      up('rel', R.rel); up('low', R.lowT);
+      if (R.sinEntreno) up('sinEntreno', R.t);
+      // (partidas completadas en un mismo día)
+      const t = today(); if (st.dia.d !== t) st.dia = { d: t, n: 0 }; if (R.fin) st.dia.n++; st.maxDia = Math.max(st.maxDia, st.dia.n);
+      // (tres seguidas sin abandonar, cada una con un personaje de un anime distinto: las tres últimas de d.runs)
+      if (R.fin) { st.ult = (st.ult || []).concat(R.anime).slice(-3); if (st.ult.length === 3 && new Set(st.ult).size === 3) st.amistad = 1; } else st.ult = [];
+    },
 
     // ---- Desafío semanal (10-12-2026; ver js/data/desafio.js) ----
     // cómo está el desafío de esta semana (R: SS.desafioSemana()) en la cuenta: { jugado (ya ha gastado el intento),
@@ -829,14 +1020,16 @@
       const prev = st.bestTime || 0, record = secs > prev;
       st.bestTime = Math.max(prev, secs);
       if (res.win) st.cleared = (st.cleared || 0) + 1;
-      this.missionEvent('kills', null, s.kills);
-      this.missionEvent('timeChar', res.charId, Math.floor(secs / 60));
-      this.missionEvent('riftEnter', null, s.riftsEntered);
-      for (const rw of s.riftWins) this.missionEvent('riftBoss', rw, 1); // (los jefes de las grietas vencidas)
-      this.missionEvent('ramen', null, s.ramen);
-      this.missionEvent('lvl', null, res.lvl);
-      for (const j in s.dmgBy) this.missionEvent('dmgJutsu', j, Math.round(s.dmgBy[j]));
-      if (res.win) this.missionEvent('clear', null, 1);
+      // misiones y logros (17-12-2026): lo de la partida (su resumen, res.mis, de js/game.js), salvo en las de prueba.
+      // misNuevas: las misiones que acaba de terminar; logNuevos, los logros que acaba de conseguir (para los resultados)
+      let misNuevas = [], logNuevos = [];
+      if (res.mis && !res.prueba) {
+        const antes = this.logrosHechos();
+        const R = Object.assign({}, res.mis, { sk: res.ryo || 0, fin: !res.abandono, t: secs });
+        this.statsRun(R, res);
+        misNuevas = this.misAplicar(R);
+        const ahora = this.logrosHechos(); logNuevos = SS.LOGROS.filter((a) => ahora.has(a.id) && !antes.has(a.id));
+      }
       // (la del Desafío semanal: su resultado, en d.desafio, si sigue siendo el de esa semana; y en las partidas, con su
       // semana, para su ranking)
       const des = res.desafio && res.desafio.semana;
@@ -873,7 +1066,7 @@
         dom = { P: PD, before: before.have, after, nuevas: after.tiers.filter((T, i) => T.done && !before.tiers[i].done) };
       }
       this.persist();
-      return { record, prev, best: st.bestTime, mae, dom, difNueva, prest };
+      return { record, prev, best: st.bestTime, mae, dom, difNueva, prest, misNuevas, logNuevos };
     },
     // ---- Dificultad y Maestría (10-12-2026; ver js/data/dificultad.js y js/data/maestria.js) ----
     // la dificultad elegida ('normal', 'dificil' o 'pesadilla') y elegir otra

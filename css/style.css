@@ -900,6 +900,7 @@ table { border-collapse: collapse; }
 .lvo .n { margin-right: 2px; font-size: 12px; font-family: var(--galmuri11); font-weight: 700; line-height: 18px; color: var(--cream); }
 .lvo-h .pips, .lvo-h .lvbar { margin: 0 0 0 auto; }
 .lvo-h .lvbar { flex: 0 0 120px; }
+.lvo-h .lvbar.inf { flex: 0 0 auto; } /* (pasivas sin límite, 17-12-2026: solo «Sin límite») */
 .lvo p { margin: 5px 0 0; font-size: 12px; font-family: var(--galmuri11); line-height: 16px; color: var(--cream); }
 /* etiquetas de la fila: NUEVA (amarilla), el nivel al que sube, activa (naranja) o pasiva (azul) con su tipo */
 .lvt { display: inline-block; padding: 1px 6px; font-size: 12px; font-family: var(--galmuri11); line-height: 14px; white-space: nowrap; color: var(--cream); background: var(--tp-2); border: 2px solid var(--px-rim2); border-radius: var(--px-r-s); }
