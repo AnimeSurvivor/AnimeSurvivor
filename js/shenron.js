@@ -173,7 +173,7 @@
           } });
         };
         fire(0);
-        if (n > 1) this.tele.push({ type: 'timer', t: w + 0.5, tMax: 0, onEnd: () => fire(1) });
+        if (n > 1) this.tele.push({ type: 'timer', ataque: true, t: w + 0.5, tMax: 0, onEnd: () => fire(1) });
         break;
       }
       case 'esferas': {

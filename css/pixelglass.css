@@ -101,7 +101,7 @@ h1, h2, h3, b, strong { font-weight: inherit; }
 :where(body) :where(*) { border-radius: 0 !important; }
 /* (los círculos de verdad, círculos) */
 :is(.dot, .hc-aura, .hc-floor, .hc-ring, .dk-orb, .cx-dot, .cd-pips i, .hd-lv b, .assistant .emblem, #hud-pause, .act, .tp-dot0, .dif-dot,
-  #hero-prof .hp-av, .mp-face, .mp-ic, .mc-av .rk-av, .mae-ic, #nexo-pop .np-glow, #hud-bolas .hb-b, #joy, #joy-knob, #joy-edit .je-joy, #joy-edit .je-joy i,
+  #hero-prof .hp-av, .mp-face, .mp-ic, .mc-av .rk-av, .mae-ic, #nexo-pop .np-glow, #hud-bolas .hb-b, #joy, #joy-knob, #aim, #aim-knob, #joy-edit .je-joy, #joy-edit .je-joy i,
   .co-halo, .co-spot, .co-disc, .sello, .sello *) { border-radius: 50% !important; }
 
 /* ---------- Cristal pixelado: marco y escalera ---------- */
@@ -219,7 +219,7 @@ input[type=range]::-moz-range-thumb { border-radius: 0; width: 15px; height: 18p
 /* las bolas de dragón: un panel de cristal */
 #hud-bolas { clip-path: var(--pg-cut-m); border-image: var(--pg-bi-m); }
 /* los avisos de zona y de jefe: las rayas, de un píxel de 3 px */
-#terrain-pop::before, #terrain-pop::after, #boss-pop::before, #boss-pop::after { height: 3px; }
+#terrain-pop::before, #terrain-pop::after, #boss-pop::before, #boss-pop::after, #fase-pop::before, #fase-pop::after { height: 3px; }
 /* pausa: el recuadro de dentro, hundido; las estadísticas, casillas hundidas */
 .pz-body { border: 3px solid transparent; background-clip: padding-box; border-image: var(--pg-bi-sunk-m); box-shadow: none; }
 .pz-stats > div, .res-stats div { border: 0; clip-path: var(--pg-cut-sunk-s); border-image: var(--pg-bi-sunk-s); }
@@ -412,4 +412,54 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
   /* - Las pantallas (a pantalla completa en el móvil), más opacas: sin desenfoque, los personajes del fondo «Mundo» se
        veían pasear nítidos por detrás de lo que hay que leer */
   #screen:not(.docked) { background: radial-gradient(120% 80% at 50% 0%, rgba(36,34,38,.9), rgba(10,11,13,.95)); }
+}
+
+/* ======================================================================================================================
+   MÓVIL EN HORIZONTAL: EL HUD DE LA PARTIDA, PEQUEÑO (17-12-2026, Sergio: «minimizar barra de vida… barra de experiencia,
+   foto del personaje, las monedas conseguidas» y «la barra de vida de los bosses salen en medio de la pantalla en móvil:
+   al minimizarlo todo, haz que salga arriba»). En una pantalla de 384 px de alto (la suya), el HUD de arriba ocupaba
+   90 px y la barra del jefe, de 124 a 184: encima del personaje, que va en el centro. Ahora, arriba, unos 50 px, y la
+   barra del jefe, justo debajo del reloj, más estrecha y sin su título (solo el nombre y sus tipos)
+   ====================================================================================================================== */
+@media (orientation: landscape) and (max-height: 500px) {
+  #hud-top { padding: 0 8px; }
+  #hud-xp { height: 14px; margin: 4px 0 0; }
+  #hud-xp span { top: 0; font-size: 9px; line-height: 8px; }
+  #hud-row { margin-top: 4px; gap: 8px; }
+  #hud-portrait canvas, #hud-portrait canvas.face, #hud-portrait .emblem, #hud-portrait img.portrait { width: 32px; height: 32px; }
+  #hud-portrait .emblem img { width: 22px; height: 22px; }
+  #hud-me { gap: 4px; }
+  #hud-hp { width: min(170px, 24vw); height: 14px; }
+  #hud-hp span { font-size: 9px; line-height: 8px; }
+  #hud-slots { max-width: min(180px, 26vw); gap: 3px; }
+  #hud-slots .hs { width: 22px; height: 22px; }
+  #hud-slots .hs img { width: 16px; height: 16px; }
+  #hud-slots .hs b, #hud-slots .hs.tp b { font-size: 8px; padding: 0 2px; right: -5px; bottom: -5px; }
+  /* el reloj, en el centro como en el ordenador (no en la fila, como en el móvil en vertical), más pequeño */
+  #hud-timer { position: absolute; left: 50%; top: 19px; transform: translateX(-50%); }
+  #hud-timer b { font-size: 20px; }
+  #hud-timer .info { gap: 6px; margin-bottom: 2px; font-size: 10px; }
+  #hud-timer .info img { width: 12px; height: 12px; }
+  #hud-timer small { font-size: 10px; }
+  #hud-loot { height: 26px; padding: 0 9px; gap: 6px; font-size: 11px; }
+  #hud-loot img { width: 14px; height: 14px; }
+  #hud-pause { width: 28px; height: 28px; }
+  #hud-pause .gi { width: 14px; height: 14px; }
+  #hud-bolas { top: 54px; }
+  /* la barra del jefe: debajo del reloj (--bb-y: hasta dónde llega, con su aviso; ver hudFit en js/ui.js) */
+  #bossbar { top: var(--bb-y, 56px); width: min(380px, 46vw); }
+  #bossbar .bname { font-size: 10px; line-height: 12px; }
+  #bossbar .bname small { display: none; }
+  #bossbar .bb-tp { margin-left: 5px; }
+  #bossbar .tpill { font-size: 9px; line-height: 11px; padding: 0 4px 0 3px; }
+  #bossbar .tpill .tp-ic { width: 12px; height: 12px; margin: -2px 0 -2px -2px; }
+  #bossbar .bb-fase { display: inline; margin: 0 0 0 6px; font-size: 9px; }
+  #bossbar .bbar { height: 13px; margin-top: 2px; }
+  #bossbar .bdmg { margin-top: 2px; font-size: 10px; }
+  /* (las casillas de las técnicas de abajo, algo más pequeñas: 44 px, lo justo para tocarlas bien) */
+  #hud-build { --hs: 44px; gap: 7px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+}
+/* (en los estrechos, el marcador de las bolas de dragón tocaría por la derecha la barra del jefe: va debajo de ella) */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
+  #hud-bolas { top: calc(var(--bb-y, 56px) + 34px); }
 }

@@ -1714,6 +1714,17 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       Prueba: **`?shenlong`** en la dirección (`SS.PRUEBA_SHENLONG`): la partida de prueba de la búsqueda (con su
       build), pero al minuto 30 va directamente a la etapa 3 (la arena redonda, con su cinemática), con los
       debilitamientos a su ritmo de siempre y sus ataques en orden al azar sin repetir hasta que han salido todos.
+    - **Cambios de fase** (17-12-2026, Sergio: «soluciona que cuando se cambia de fase aparezcan por ahí los ataques;
+      cuando se cambia de fase 1 a la 2 o de fase 2 a la 3 haya un destello blanco y salga … Fase 2: Búsqueda de las
+      bolas de dragón … Los deseos de Shenlong»). Al llegar Shenlong (minuto 30) y al empezar la etapa 3 (tras reunir
+      las siete bolas), `cambioFase` en `js/game.js`: fuera todo lo de los ataques que seguía en marcha
+      (`limpiaAtaques`: proyectiles, avisos del suelo, temporizadores de ataque marcados con `ataque: true`, lo de
+      `js/jefes-grieta.js` aunque solo se vea, lo de Shenlong, tus proyectiles en vuelo, los números de daño, los
+      meteoritos y las brechas de jefes de la búsqueda); antes se quedaba quieto durante las cinemáticas y luego seguía.
+      Toda la pantalla, también el HUD, se pone blanca y se apaga en 1,1 s (`#destello`; con «Menos sacudidas y
+      destellos», un velo blanco suave) y sale el nombre de la etapa en grande (`#fase-pop`, `UI.fasePop`;
+      `SS.BUSQUEDA.etapas`): «Fase 2 · Búsqueda de las bolas de dragón» en naranja y «Fase 3 · Los deseos de Shenlong»
+      en verde, que se va antes de que se abra la brecha de Shenlong. La reunión de las siete también limpia los ataques.
   - **Kurama** (`kurama`, el primero; exportación de PixelLab en `assets/bosses/src/kurama/`, original en
     `PERSONAJES/JEFES DE LAS GRIETAS/KURAMA/`): el Zorro de Nueve Colas, de unos 94 px del juego de alto (algo menos
     del doble que el jugador). Quieto (la exportación no trae reposo animado: la imagen de cada dirección), caminando

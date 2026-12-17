@@ -42,6 +42,10 @@
   const NEXO_OFF = 0.3, NEXO_LONG = { minion: 1, trap: 1, orb: 1, dep: 1, zone: 1 }, NEXO_FRAG_T = 2;
   // segundos que el personaje sigue mirando hacia donde lanzó una técnica a distancia (ver aim)
   const AIM_HOLD = 0.35;
+  // Apuntar con el dedo (17-12-2026): a cuántos px del juego delante del personaje queda el punto al que se apunta con el
+  // joystick de apuntar (touchAim; ver mouseAim). Las técnicas solo usan su dirección (el Rastreador, el enemigo más
+  // cercano a ese punto)
+  const TOUCH_AIM_R = 140;
   // La partida empieza con la técnica inicial que el personaje tiene elegida en su Entrenamiento (cfg.loadout, de
   // Save.startTech en js/ui.js); si no llega ninguna que salga en partida, con esta (sin golpes, no tendría cómo hacer
   // daño; ver SS.START_JUTSU en js/data/progression.js)
@@ -267,13 +271,18 @@
   // personaje para que se vea que la tiene (10-12-2026, a petición): sabio, los dos ojos del Modo Sabio en una imagen;
   // mangekyo, un ojo del Mangekyō Sharingan dibujado dos veces, uno al lado del otro (gap px entre ellos). w: ancho de
   // cada imagen en px del juego (assets/specials/<carpeta>/, hechas con tools/pack-especial.py recorte). Flotan
-  // EYES_POS.gap px sobre la cabeza, subiendo y bajando bob px.
+  // EYES_POS.gap px sobre la cabeza (su borde de abajo), subiendo y bajando bob px. Con las dos (Segundo y Tercer
+  // objeto), una fila encima de la otra, en el orden de sus huecos (la primera, la más cerca de la cabeza), con sep px de
+  // aire entre el borde de arriba de una y el de abajo de la siguiente (17-12-2026, Sergio: «que salga una la otra arriba
+  // para que no se superpongan»; hasta entonces, el centro de la primera iba a 2 px sobre la cabeza y el de la otra, a la
+  // altura de la primera + 2 px: se tocaban, en el móvil se montaban, y los del Mangekyō rozaban el pelo al andar). Lo que
+  // sale encima de la cabeza después, como la Semilla del Ermitaño, sube desde encima de la última (ver eyesStack)
   const EYES = {
     sabio: { src: 'assets/specials/modo-sabio/ojos.png', w: 22, n: 1 },
     mangekyo: { src: 'assets/specials/mangekyo/ojo.png', w: 8, n: 2, gap: 3 },
   };
   for (const k in EYES) { EYES[k].img = new Image(); EYES[k].img.src = EYES[k].src; }
-  const EYES_POS = { gap: 2, bob: 0.8 };
+  const EYES_POS = { gap: 1, bob: 0.8, sep: 3 };
   // Llamas negras de Amaterasu (Mangekyō Sharingan; ver amaterasuOn y drawAmaterasu): tres lenguas negras con el borde
   // rojo oscuro (edge) a los pies del enemigo, como las de las quemaduras pero negras, y su silueta oscurecida
   // parpadeando (tint: color y opacidad, como FOE_BURN)
@@ -964,6 +973,9 @@
       this.time = 0; this.realTime = 0; this.paused = false; this.over = false; this.queue = 0;
       this.cam = { x: 0, y: 0, shake: 0 };
       this.keys = {}; this.joy = { x: 0, y: 0, on: false };
+      // el joystick de apuntar (Apuntar con el dedo, 17-12-2026; lo mueve js/ui.js): null o { x, y }, la dirección
+      // (de largo 1) hacia la que se arrastra
+      this.touchAim = null;
       // reloj (this.time, segundos sobrevividos): aparición de enemigos, grietas, avisos cada 5 minutos (mark) y el
       // jefe final
       // (riftT: lo que falta para la siguiente grieta; la cuenta empieza a los 2 s de respiro del principio, ver updateTime)
@@ -1104,7 +1116,12 @@
     // (desactivado, o el ratón aún no se ha movido sobre la partida). Con él, el Proyectil recto y el Ataque distante en
     // línea salen hacia el ratón en vez de hacia el enemigo más cercano (js/attacks.js). Siguen lanzándose solo con algún
     // enemigo a su alcance
+    // Apuntar con el dedo (17-12-2026, a petición: «crea el sistema para que se pueda apuntar en el móvil»): mientras se
+    // arrastra el joystick de apuntar (touchAim, desde js/ui.js), el punto a TOUCH_AIM_R px en esa dirección, a la altura
+    // de donde salen sus técnicas (12 px sobre sus pies); manda sobre el ratón
     mouseAim() {
+      const TA = this.touchAim;
+      if (TA) { const P = this.P; return { x: P.x + TA.x * TOUCH_AIM_R, y: P.y - 12 + TA.y * TOUCH_AIM_R }; }
       if (!this.save.settings.mouseAim || !this.mouse) return null;
       const r = this.cv.getBoundingClientRect(); if (!r.width || !r.height) return null;
       return { x: this.cam.x + ((this.mouse.x - r.left) * this.vw) / r.width, y: this.cam.y + ((this.mouse.y - r.top) * this.vh) / r.height };
@@ -3370,7 +3387,7 @@
         case 'meteor': { const n = ph2 ? 12 : 8; for (let i = 0; i < n; i++) { const x = P.x + rand(-110, 110), y = P.y + rand(-80, 80); this.tele.push({ type: 'circle', x, y, r: 24, t: 0.8 + i * 0.12, tMax: 0.8 + i * 0.12, meteor: true, onEnd: () => { this.explodeAt(x, y, 24, dm, true, e); } }); } break; }
         case 'push': this.tele.push({ type: 'circle', x: e.x, y: e.y, r: 95, t: 0.9, tMax: 0.9, onEnd: () => { this.addFx({ type: 'ring', x: e.x, y: e.y - 10, r0: 10, r1: 110, c: '#f2f0ff', life: 0.4 }); const dd = Math.hypot(P.x - e.x, P.y - e.y); if (dd < 95 && this.vista(e.x, e.y, P.x, P.y)) { this.hurtPlayer(dm * 1.2, e); const kb = 420 * (1 - Math.min(0.9, this.pasSum('kbIn'))); P.dvx = ((P.x - e.x) / dd) * kb; P.dvy = ((P.y - e.y) / dd) * kb; P.dashT = 0.2; } this.cam.shake = 8; } }); break;
         case 'beam': { const L = Math.max(30, 260 * this.world.rayClip(e.x, e.y, e.x + Math.cos(a) * 260, e.y + Math.sin(a) * 260)), x2 = e.x + Math.cos(a) * L, y2 = e.y + Math.sin(a) * L; e.pat = 'beamWait'; e.patT = 1.1; this.tele.push({ type: 'line', x: e.x, y: e.y - 20, x2, y2: y2 - 20, w: 18, t: 0.9, tMax: 0.9, onEnd: () => { if (L < 259) this.choque(x2, y2 - (Math.sin(a) > 0 ? 0 : 20), SS.TIPOS && SS.TIPOS[tp] ? SS.TIPOS[tp].color : '#ff8a5a'); if (segDist(P.x, P.y - 10, e.x, e.y - 20, x2, y2 - 20) < 14) this.hurtPlayer(dm * 1.4, e); this.cam.shake = 6; } }); break; }
-        case 'teleport': { const tx = P.x + rand(-70, 70), ty = P.y + rand(-60, 60); this.addFx({ type: 'smoke', x: e.x, y: e.y - 20, life: 0.5, size: 1.4 }); e.x = tx; e.y = ty; this.addFx({ type: 'smoke', x: tx, y: ty - 20, life: 0.5, size: 1.4 }); this.tele.push({ type: 'timer', t: 0.35, tMax: 0.35, onEnd: () => { if (!e.dead) { const a2 = Math.atan2(P.y - e.y, P.x - e.x); for (let i = 0; i < 5; i++) shot(a2 + (i - 2) * 0.2); } } }); break; }
+        case 'teleport': { const tx = P.x + rand(-70, 70), ty = P.y + rand(-60, 60); this.addFx({ type: 'smoke', x: e.x, y: e.y - 20, life: 0.5, size: 1.4 }); e.x = tx; e.y = ty; this.addFx({ type: 'smoke', x: tx, y: ty - 20, life: 0.5, size: 1.4 }); this.tele.push({ type: 'timer', ataque: true, t: 0.35, tMax: 0.35, onEnd: () => { if (!e.dead) { const a2 = Math.atan2(P.y - e.y, P.x - e.x); for (let i = 0; i < 5; i++) shot(a2 + (i - 2) * 0.2); } } }); break; }
       }
     }
 
@@ -3417,7 +3434,32 @@
       this.cam.shake = 3;
       // (la partida de prueba de Shenlong, ?shenlong: sin la búsqueda de las bolas, directamente su etapa 3, con su
       // cinemática en la arena redonda; js/bolas.js → bqFase3)
-      if (this.pruebaShenlong && this.bqStart) { this.cine = null; this.bqStart(); this.bqFase3(false); }
+      if (this.pruebaShenlong && this.bqStart) { this.cine = null; this.bqStart(); this.bqFase3(false); return; }
+      // empieza la etapa 2 (la búsqueda de las bolas de dragón): fuera los ataques que quedaban, destello y su nombre
+      this.cambioFase(2);
+    }
+    // Lo de los ataques de los enemigos y de los jefes que seguía en marcha, fuera (17-12-2026, Sergio: «soluciona que
+    // cuando se cambia de fase aparezcan por ahí los ataques»: se quedaban quietos en la pantalla durante las cinemáticas
+    // y luego seguían, y los avisos del suelo aún golpeaban): sus proyectiles, los avisos del suelo y lo que iban a lanzar
+    // (los temporizadores de ataque, q.ataque; los demás temporizadores son de la partida y se quedan), lo de los ataques
+    // de los jefes de js/jefes-grieta.js (también lo que solo se ve, que no es de ningún jefe: gjFin) y lo de Shenlong (sh,
+    // js/shenron.js). Y lo que se quedaba quieto en el aire: los proyectiles de tus técnicas y los números de daño
+    limpiaAtaques() {
+      this.eproj = []; this.sh = []; this.proj = []; this.nums = [];
+      this.tele = this.tele.filter((q) => q.type === 'timer' && !q.ataque);
+      if (this.gjFin) this.gjFin();
+      if (this.bqLimpia) this.bqLimpia(); // (los meteoritos de la búsqueda de las bolas de dragón: js/bolas.js)
+    }
+    // Un cambio de etapa (17-12-2026, Sergio: «cuando se cambia de fase 1 a la 2 o de fase 2 a la 3 haya un destello
+    // blanco y salga …»): al llegar Shenlong en el minuto 30 (n = 2, summonFinal) y al empezar la etapa 3 de la búsqueda de
+    // las bolas de dragón (n = 3, bqFase3 en js/bolas.js). Fuera los ataques (limpiaAtaques), toda la pantalla (también el
+    // HUD) se pone blanca y se va apagando (UI.destello; con «Menos sacudidas y destellos», un velo blanco suave) y sale el
+    // nombre de la etapa en grande (SS.BUSQUEDA.etapas, UI.fasePop)
+    cambioFase(n) {
+      this.limpiaAtaques();
+      if (this.cfg.ui.destello) this.cfg.ui.destello(!!this.save.settings.lowFx);
+      const E = SS.BUSQUEDA && SS.BUSQUEDA.etapas && SS.BUSQUEDA.etapas[n];
+      if (E && this.cfg.ui.fasePop) this.cfg.ui.fasePop(E.fase, E.name, E.color);
     }
     // Escala de dibujo del jefe final: su tamaño (FINAL_BOSS.size), ajustado como el de los jefes (bossScale) para que
     // cada píxel de su hoja ocupe un número entero de píxeles de pantalla si con eso no cambia más de un 10 %
@@ -3628,7 +3670,7 @@
           const n = 12 + Math.round(12 * f), sp = 75 + 45 * f, o = Math.random() * TAU;
           for (let i = 0; i < n; i++) this.finalShot(e, o + (i * TAU) / n, sp, dm * 0.7, 'anillo');
           if (this.shConjuro) this.shConjuro(e, 1.3);
-          if (f >= 0.6) this.tele.push({ type: 'timer', t: 0.35, tMax: 0.35, onEnd: () => { for (let i = 0; i < n; i++) this.finalShot(e, o + ((i + 0.5) * TAU) / n, sp, dm * 0.7, 'anillo'); } });
+          if (f >= 0.6) this.tele.push({ type: 'timer', ataque: true, t: 0.35, tMax: 0.35, onEnd: () => { for (let i = 0; i < n; i++) this.finalShot(e, o + ((i + 0.5) * TAU) / n, sp, dm * 0.7, 'anillo'); } });
           break;
         }
         case 'embestida': {
@@ -4775,6 +4817,7 @@
         this.drawRiftGuide(ctx, cx, cy);
         if (!this.inRift) this.drawArrow(ctx, this.portal.x, this.portal.y - 20, this.portal.def.color, cx, cy, Math.ceil(this.portal.t) + 's', false, true);
       }
+      if (this.touchAim && P.hp > 0 && !this.over && !this.cine) this.drawTouchAim(ctx, cx, cy); // (hacia dónde apunta el dedo)
       // las llaves del suelo que aún no vienen hacia ti, con una flecha de su color (como los tickets hasta el 01-12-2026)
       for (const p of this.picks) if (p.type === 'key' && !p.mag) this.drawArrow(ctx, p.x, p.y, (SS.KEY[p.k] || {}).color || '#ffd84a', cx, cy, null, true);
       // (y las habilidades especiales, con la del color de cada una: SPECIAL_DROP)
@@ -5131,7 +5174,9 @@
       const P = this.P, f = P.seedFx, im = SEED_FX.img;
       if (!f || !P.set || !(im.complete && im.naturalWidth)) return;
       const u = f.t / SEED_FX.life, s = SEED_FX.size * (u < 0.15 ? 0.6 + (0.4 * u) / 0.15 : 1), a = u > 0.7 ? (1 - u) / 0.3 : 1;
-      const y = P.y - cy - this.auraH(P.set) - 6 - SEED_FX.rise * Math.sin((Math.min(1, u * 1.4) * Math.PI) / 2);
+      // (con ojos encima de la cabeza, el Modo Sabio o el Mangekyō, sale por encima de ellos, sin taparlos: 17-12-2026)
+      const E = this.eyesStack(), off = E.rows.length ? Math.max(6, E.top + EYES_POS.sep + SEED_FX.size / 2) : 6;
+      const y = P.y - cy - this.auraH(P.set) - off - SEED_FX.rise * Math.sin((Math.min(1, u * 1.4) * Math.PI) / 2);
       ctx.save(); ctx.globalAlpha *= a; ctx.imageSmoothingEnabled = true;
       ctx.drawImage(im, P.x - cx - s / 2, y - s / 2, s, s);
       ctx.restore();
@@ -5202,18 +5247,29 @@
     drawEyes(ctx, cx, cy) {
       const P = this.P;
       if (!P.set || (this.over && P.hp <= 0) || (P.warp && P.warp.hide > 0)) return;
-      let y = P.y - cy - this.auraH(P.set) - EYES_POS.gap + Math.sin(this.realTime * 3) * EYES_POS.bob;
-      const x = P.x - cx;
+      const S = this.eyesStack();
+      if (!S.rows.length) return;
+      const base = P.y - cy - this.auraH(P.set) + Math.sin(this.realTime * 3) * EYES_POS.bob, x = P.x - cx;
+      ctx.save(); ctx.imageSmoothingEnabled = true;
+      for (const r of S.rows) {
+        const E = r.E, w = E.w, h = r.h, y = base - r.y, step = E.n > 1 ? w + (E.gap || 0) : 0;
+        for (let i = 0; i < E.n; i++) ctx.drawImage(E.img, x - w / 2 + (i - (E.n - 1) / 2) * step, y - h / 2, w, h);
+      }
+      ctx.restore();
+    }
+    // Las filas de ojos que lleva (EYES), de abajo arriba: de cada una, su dibujo (E), su alto (h) y su centro (y), en px
+    // del juego sobre lo alto de su cabeza (auraH), sin el vaivén; la primera, con su borde de abajo a EYES_POS.gap, y
+    // cada una, sep px por encima del borde de arriba de la anterior. top: el borde de arriba de la última (0 sin ojos)
+    eyesStack() {
+      const rows = [];
+      let top = 0;
       for (const id of this.spIds()) {
         const E = EYES[SS.SPECIALS[id].eyes];
         if (!E || !(E.img.complete && E.img.naturalWidth)) continue;
-        const w = E.w, h = (w * E.img.naturalHeight) / E.img.naturalWidth;
-        ctx.save(); ctx.imageSmoothingEnabled = true;
-        const step = E.n > 1 ? w + (E.gap || 0) : 0;
-        for (let i = 0; i < E.n; i++) ctx.drawImage(E.img, x - w / 2 + (i - (E.n - 1) / 2) * step, y - h / 2, w, h);
-        ctx.restore();
-        y -= h + 2;
+        const h = (E.w * E.img.naturalHeight) / E.img.naturalWidth, y = (rows.length ? top + EYES_POS.sep : EYES_POS.gap) + h / 2;
+        rows.push({ E, h, y }); top = y + h / 2;
       }
+      return { rows, top };
     }
     // las auras de las que la tienen (con el Segundo y el Tercer objeto, 10-12-2026, puede llevar varias: todas, en el
     // orden de sus huecos)
@@ -5974,6 +6030,15 @@
       if (!FX.drawGuide(ctx, ax, ay, a, this.realTime, this.rs)) { const s = FX.arrow(col, a); ctx.drawImage(s, Math.round(ax - s.width / 2), Math.round(ay - s.height / 2)); }
       const LR = art ? R + 20 : R + 15, lx = P.x + Math.cos(a) * LR - cx, ly = P.y - 14 + Math.sin(a) * (LR - 2) * 0.85 - cy;
       FX.number(ctx, lx, ly - 3, Math.max(1, Math.round(d / 16)) + 'm', col);
+    }
+    // Apuntar con el dedo: una flecha naranja junto al personaje, hacia donde apunta el joystick de apuntar, con dos
+    // puntos que llevan a ella (desde la altura de donde salen sus técnicas)
+    drawTouchAim(ctx, cx, cy) {
+      const P = this.P, A = this.touchAim, a = Math.atan2(A.y, A.x), x0 = P.x - cx, y0 = P.y - 12 - cy, col = '#ff8a3a';
+      ctx.fillStyle = col;
+      for (const r of [17, 23]) ctx.fillRect(Math.round(x0 + A.x * r) - 1, Math.round(y0 + A.y * r) - 1, 2, 2);
+      const s = FX.arrow(col, a), R = 33;
+      ctx.drawImage(s, Math.round(x0 + A.x * R - s.width / 2), Math.round(y0 + A.y * R - s.height / 2));
     }
     vignette() {
       if (this._vig && this._vig.width === this.vw && this._vig.height === this.vh) return this._vig;
