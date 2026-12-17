@@ -670,12 +670,13 @@
   // 16-12-2026, [5, 2, 0.25])
   const XP_CURVE = [1.5, 0.75, 0.1];
   // Cada 10 niveles, subir cuesta más (17-12-2026, Sergio: «cada 10 niveles sea más complicado subir de experiencia y
-  // que aumente proceduralmente la cantidad de experiencia que necesitas»): la experiencia de XP_CURVE se multiplica
-  // por XP_DECENA una vez por cada decena de niveles que ya llevas (nivel 1-9, ×1; 10-19, ×1,3; 20-29, ×1,69;
-  // 30-39, ×2,2…; 50-59, ×3,7; 100-109, ×13,8), así que cada decena es un 30 % más cara que la anterior, sin fin. Los
-  // niveles 1 a 9 siguen igual de rápidos. En partidas simuladas, al minuto 30 se llega al nivel ~85 (antes, ~220) y
-  // con el personaje recién conseguido se muere más (ver README, Niveles). Ver xpNeed
-  const XP_DECENA = 1.3;
+  // que aumente proceduralmente la cantidad de experiencia que necesitas»; «endurecelo un 15 % en vez de un 30»): la
+  // experiencia de XP_CURVE se multiplica por XP_DECENA una vez por cada decena de niveles que ya llevas (nivel 1-9,
+  // ×1; 10-19, ×1,15; 20-29, ×1,32; 30-39, ×1,52…; 50-59, ×2; 100-109, ×4), así que cada decena es un 15 % más cara
+  // que la anterior, sin fin. Los niveles 1 a 9 siguen igual de rápidos. En partidas simuladas, al minuto 30 se llega
+  // al nivel ~100-125 (antes, ~220) y con el personaje recién conseguido se muere algo más (ver README, Niveles). Ver
+  // xpNeed. (Esa misma tarde, primero, 1,3: nivel ~85 al minuto 30)
+  const XP_DECENA = 1.15;
   // Lo que vale cada orbe de experiencia al recogerlo: XP_ORBE veces su valor (17-12-2026, Sergio: «si actualmente los
   // orbes de la experiencia dan 10, que aumente un ×5 la experiencia»; antes, ×1). Los orbes que caen son los mismos
   // (cuántos y de qué tamaño, dropXp); solo vale más cada uno (gainXp, al cogerlo). Vale para todos: los de los
