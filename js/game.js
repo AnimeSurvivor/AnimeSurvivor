@@ -38,7 +38,8 @@
   // ese día solo salía, con la bolsa, cuando ya no quedaba ninguna mejora, y curaba el 40 %
   const RAMEN_CARTA = { v: 0.45, w: 1 };
   // Nexo Dimensional (11-12-2026): con SS.MAX_SLOTS técnicas adquiridas o más, lo a menudo que salen las nuevas (la
-  // mitad: sin límite de adquiridas, si no, taparían las mejoras de las que ya lleva; elegido por Claude). Ver choices
+  // mitad: sin límite de adquiridas, si no, taparían las mejoras de las que ya lleva; elegido por Claude). Ver choices.
+  // Desde el 17-12-2026, solo las técnicas pasivas: los ataques nuevos tienen su tope, SS.NEXO.activas
   const NEXO_NEW_W = 0.5;
   // (al cambiar la técnica suelta por una de la reserva, lo que había dejado en el campo y dura se deshace en NEXO_OFF s:
   // las partes de esos efectos, NEXO_LONG; ver nexoOff. Y lo que se espera, al ganar un Fragmento de Nexo en la grieta,
@@ -4519,7 +4520,8 @@
       // SS.MAX_SLOTS + 1 (5: el Nexo entero y la suelta) o más, las nuevas salen la mitad de a menudo (NEXO_NEW_W), para
       // que no tapen las mejoras de las que ya lleva. (Hasta entonces, con 4 técnicas, ya no salían nuevas.) Con varios
       // Nexos (11-12-2026), por cada Nexo ya completo, SS.MAX_SLOTS más antes de bajar (las del siguiente Nexo), hasta
-      // SS.NEXO.maxNexos
+      // SS.NEXO.maxNexos. (Desde el 17-12-2026, eso solo con las técnicas pasivas: los ataques nuevos, como mucho
+      // SS.NEXO.activas fuera de los Nexos completos; ver abajo)
       // (las técnicas pasivas, hasta su nivel máximo, SS.TEC_PASIVA_MAX)
       for (const a of P.owned) if (a.lvl < (SS.isTecPasiva(a.id) ? SS.TEC_PASIVA_MAX : ML)) opts.push({ kind: 'up', id: a.id, w: on.has(a.id) ? 3 : 1.5 });
       const nFull = P.nexos.filter((X) => X.cap >= SS.MAX_SLOTS).length, nMax = (SS.NEXO && SS.NEXO.maxNexos) || 1;
@@ -4527,7 +4529,17 @@
       // (y un tope de técnicas por partida, SS.NEXO.maxTec: 11-12-2026, a petición: «añade un tope de ataques que se pueden
       // conseguir: el límite en 12». Cuentan todas, las pasivas también. Con él, ya no salen técnicas nuevas)
       const roomTec = P.owned.length < ((SS.NEXO && SS.NEXO.maxTec) || Infinity);
-      if (roomTec) for (const id of pool) if (!owned.has(id)) opts.push({ kind: 'new', id, w: (own.includes(id) ? 2.6 : 1.3) * nw });
+      // Habilidades activas por Nexo (17-12-2026, a petición de Sergio: «el número máximo de habilidades activas que te
+      // podrá salir será de 4 hasta que logres unirlas con un nexo, que te podrán salir más para otro nexo; así propicias
+      // que se puedan subir más fácil las habilidades que ya has elegido»): los ataques (las técnicas que no son pasivas:
+      // esas tienen su tope, SS.TEC_PASIVAS_LLEVAR) que no están en un Nexo ya completo (con sus SS.MAX_SLOTS técnicas)
+      // son como mucho SS.NEXO.activas (4), la del principio de la partida incluida: con 4, ya no salen ataques nuevos, y
+      // solo sus mejoras. Al completar un Nexo, los suyos dejan de contar y pueden salir otros 4 para el siguiente.
+      // (Hasta ese día, sin tope: con 5 o más técnicas adquiridas, salían la mitad de a menudo, NEXO_NEW_W.)
+      const nxLleno = P.nexos.filter((X) => X.t.length >= SS.MAX_SLOTS);
+      const actLibres = P.owned.filter((a) => !SS.isTecPasiva(a.id) && !nxLleno.some((X) => X.t.includes(a))).length;
+      const roomAct = actLibres < ((SS.NEXO && SS.NEXO.activas) || Infinity);
+      if (roomTec && roomAct) for (const id of pool) if (!owned.has(id)) opts.push({ kind: 'new', id, w: own.includes(id) ? 2.6 : 1.3 });
       // las técnicas pasivas (11-12-2026: Impulso, Robustez, Concentración y Frenesí; js/data/jutsus.js), a cualquier
       // personaje, sea cual sea su tipo: ocupan un hueco, como un ataque
       // (como mucho SS.TEC_PASIVAS_LLEVAR por partida, 2; 17-12-2026, a petición, como los potenciadores de otro juego)
