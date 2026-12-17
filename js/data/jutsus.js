@@ -30,7 +30,8 @@
   // los suyos, adaptados: Vitalidad (+20 de vida y se cura) y Regeneración (+0,9 de vida por segundo), SIN LÍMITE
   // (max: Infinity: siempre pueden salir); Potencia (+10 % de daño), hasta 40; Armadura (−6 % de daño recibido), hasta
   // 12 (−72 %); Manos ágiles (−8 % de recarga), hasta 10 (−80 %); Agilidad (+7 % de velocidad) y Sabelotodo (+12 % de
-  // experiencia), hasta 8, y la Bolsa imantada (+30 % de radio), hasta 6, que al máximo sigue recogiéndolo todo. Las de
+  // experiencia), hasta 8, y la Bolsa imantada (+30 % de radio), hasta 6, que al máximo sigue recogiéndolo todo; y una
+  // nueva, Meditación (+1,6 de vida por segundo), hasta 5. Las de
   // tope bajo se llenan pronto y dejan de salir; a la larga salen sobre todo la Potencia, las dos sin límite y el
   // ramen, que desde ese día también es una carta de siempre (RAMEN_CARTA, js/game.js; la Baya Zidra de allí).
   // (Del 21-11 al 17-12-2026: Manos ágiles +20 % de velocidad de casteo hasta 50; Potencia, Vitalidad +10 % y
@@ -92,6 +93,12 @@
     // ella). Diseño: una armadura plateada con ribetes dorados
     armadura: { name: 'Armadura', tag: 'Coraza', icon: ICON('armadura'), max: 12, s: { red: 0.06 }, fmt: (v) => neg(v.red) + ' de daño recibido',
       desc: 'Recibes menos daño de cada golpe.' },
+    // Meditación (17-12-2026; el «Aqua Ring» de los potenciadores de allí; a petición, «Meditación ponla como pasiva al
+    // subir de nivel»): +1,6 de vida por segundo por nivel, hasta el 5 (+8; el tope, de Claude: sus 5 niveles de cuando
+    // fue técnica pasiva). Más que la Regeneración por nivel, pero con tope. Su icono, provisional, de Claude (una gota
+    // turquesa con una cruz y un aro; tools/icono-meditacion.py), hasta que tenga diseño
+    meditacion: { name: 'Meditación', tag: 'Curación', icon: ICON('meditacion'), max: 5, s: { regen: 1.6 }, fmt: (v) => num(v.regen) + ' de vida por segundo',
+      desc: 'Meditas en pleno combate: un aro de chakra curativo te devuelve vida sin parar.' },
     // Manos ágiles (los «Reflejos»): −8 % de recarga de todas las técnicas por nivel, hasta el 10 (−80 %: se lanzan 5
     // veces más a menudo). Va aparte de la velocidad de casteo (cast) y de la recarga del Entrenamiento y de los Seis Ojos
     // (cdr): multiplica (js/game.js → recalc). Diseño: un reloj de arena dorado
@@ -140,12 +147,10 @@
   // Potenciadores (17-12-2026, a petición, de la misma tabla de otro juego que las pasivas: «Boosts… puedes llevar como
   // máximo 2, y Danza Espada y Danza Dragón comparten contador»): las técnicas pasivas son los potenciadores del juego.
   // Lo de cada nivel, el de allí: Frenesí (+13 % de Ataque; antes +7 %), Concentración (+13 % de Ataque Mágico; antes
-  // +7 %), Impulso (+10 % de velocidad; antes +5 %) y Robustez (−7 % de daño recibido; antes −4 %); y dos nuevas:
-  // Meditación (+1,6 de vida por segundo) y Furia (+11 % de Ataque, la que se carga más deprisa: una carga cada `sube`
-  // s, 0,7, en vez de SS.TEC_CARGAS.sube). Como mucho SS.TEC_PASIVAS_LLEVAR (2) por partida: con dos, ya no salen
-  // más; y Frenesí y Furia, del mismo `grupo` (las dos suben el Ataque: el contador compartido de allí), nunca juntas:
-  // con una, la otra ya no sale (js/game.js → choices). Las ideas de Meditación y Furia y sus dibujos, de Claude
-  //   (sube: cada cuántos segundos gana una carga, si no es la de todas · grupo: las del mismo, una sola)
+  // +7 %), Impulso (+10 % de velocidad; antes +5 %) y Robustez (−7 % de daño recibido; antes −4 %). Como mucho
+  // SS.TEC_PASIVAS_LLEVAR (2) por partida: con dos, ya no salen más (js/game.js → choices). (Ese día, un rato, también
+  // Furia, +11 % de Ataque que se cargaba cada 0,7 s y no iba con Frenesí, y Meditación como técnica pasiva; a petición,
+  // «Furia quítala y Meditación ponla como pasiva al subir de nivel»: ver SS.PASSIVES)
   SS.TEC_PASIVAS = {
     impulso: { name: 'Impulso', tag: 'Movilidad', color: '#3ecf5a', icon: TICON('impulso'), s: { spd: 0.1 }, fmt: (v) => sgn(v.spd) + ' de velocidad de movimiento',
       desc: 'Aumenta la velocidad de movimiento del personaje, permitiéndole desplazarse y esquivar enemigos con mayor facilidad.' },
@@ -153,17 +158,8 @@
       desc: 'Fortalece la resistencia del personaje, reduciendo porcentualmente el daño recibido por cualquier ataque enemigo.' },
     concentracion: { name: 'Concentración', tag: 'Potencia mágica', color: '#a24dff', icon: TICON('concentracion'), s: { matk: 0.13 }, fmt: (v) => sgn(v.matk) + ' de Ataque Mágico',
       desc: 'Permite al personaje concentrar su energía interior, aumentando la potencia de todas sus técnicas de categoría Mágica.' },
-    frenesi: { name: 'Frenesí', tag: 'Potencia física', color: '#e8323a', icon: TICON('frenesi'), s: { atk: 0.13 }, fmt: (v) => sgn(v.atk) + ' de Ataque', grupo: 'atk',
+    frenesi: { name: 'Frenesí', tag: 'Potencia física', color: '#e8323a', icon: TICON('frenesi'), s: { atk: 0.13 }, fmt: (v) => sgn(v.atk) + ' de Ataque',
       desc: 'Desata la fuerza corporal y el instinto de combate del personaje, aumentando la potencia de todas sus técnicas de categoría Física.' },
-    // Meditación (17-12-2026; el «Aqua Ring» de allí): cura sola mientras la lleva. Su icono, provisional, de Claude
-    // (una gota turquesa con una cruz y un aro; tools/iconos-tecnicas-pasivas.py), hasta que tenga diseño
-    meditacion: { name: 'Meditación', tag: 'Curación', color: '#22c8c0', icon: TICON('meditacion'), s: { regen: 1.6 }, fmt: (v) => num(v.regen) + ' de vida por segundo',
-      desc: 'El personaje medita en pleno combate: un aro de chakra curativo le rodea y le devuelve vida sin parar.' },
-    // Furia (17-12-2026; la «Danza Dragón»): algo menos de Ataque que Frenesí, pero se carga casi tres veces más deprisa.
-    // Su icono, provisional, de Claude (una llama naranja con dos flechas; tools/iconos-tecnicas-pasivas.py), hasta que
-    // tenga diseño
-    furia: { name: 'Furia', tag: 'Potencia física', color: '#ff8a1e', icon: TICON('furia'), s: { atk: 0.11 }, fmt: (v) => sgn(v.atk) + ' de Ataque', grupo: 'atk', sube: 0.7,
-      desc: 'Una rabia que se enciende enseguida: aumenta la potencia de todas sus técnicas de categoría Física y se carga mucho más deprisa, pero no se puede llevar junto a Frenesí.' },
   };
   SS.TEC_PASIVAS_LLEVAR = 2;
   SS.TEC_PASIVA_MAX = 5;

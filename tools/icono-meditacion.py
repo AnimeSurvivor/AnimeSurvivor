@@ -1,6 +1,6 @@
-# Iconos provisionales de Meditación y Furia (17-12-2026, de Claude): 64 px de pixel art, ×2 → 128, al estilo de los de
-# las técnicas pasivas. Uso: python3 tools/iconos-tecnicas-pasivas.py <carpeta> → <carpeta>/<id>.png (128, el icono.png de
-# assets/attacks/<id>/) y <id>-64.png (el de src/)
+# Icono provisional de la pasiva Meditación (17-12-2026, de Claude): 64 px de pixel art, ×2 → 128, al estilo de los de
+# las técnicas pasivas. Uso: python3 tools/icono-meditacion.py <carpeta> → <carpeta>/meditacion.png (128, el icono.png de
+# assets/passives/meditacion/) y meditacion-64.png (el de src/). (Ese día hubo también uno de Furia, que se quitó)
 import sys
 from PIL import Image, ImageDraw, ImageFilter
 N = 64
@@ -50,24 +50,6 @@ def meditacion():
     for (x, y, s) in ((10, 12, 2), (53, 10, 2), (56, 24, 1), (7, 26, 1)): spark(d, x, y, (200, 255, 245, 255), s)
     return im
 
-def furia():
-    im = new(); d = ImageDraw.Draw(im)
-    # la llama: capas de rojo oscuro, naranja, amarillo y blanco
-    def flame(scale, col, dy=0):
-        cx, cy = 28, 40 + dy
-        pts = [(-14, 10), (-17, -2), (-12, -12), (-8, -6), (-6, -20), (0, -10), (4, -28), (9, -12), (13, -18), (16, -4), (14, 8), (6, 15), (-6, 15)]
-        d.polygon([(cx + x * scale, cy + y * scale) for x, y in pts], fill=col)
-    flame(1.15, (150, 30, 0, 255)); flame(1.0, (255, 110, 20, 255), 1); flame(0.72, (255, 180, 60, 255), 4); flame(0.42, (255, 240, 190, 255), 7)
-    # dos flechas de subida (se carga deprisa), a la derecha
-    for oy in (14, 26):
-        for w, c in ((7, (120, 40, 0, 255)), (4, (255, 140, 30, 255)), (1, (255, 230, 160, 255))):
-            d.line([(44, oy + 8), (52, oy), (60, oy + 8)], fill=c, width=w, joint='curve')
-    im = outline(im)
-    im = glow(im, (255, 100, 20, 255), 2, 0.6)
-    d = ImageDraw.Draw(im)
-    for (x, y, s) in ((8, 10, 2), (20, 6, 1), (56, 48, 2), (4, 30, 1)): spark(d, x, y, (255, 230, 170, 255), s)
-    return im
-
 out = sys.argv[1]
-for name, fn in (('meditacion', meditacion), ('furia', furia)):
+for name, fn in (('meditacion', meditacion),):
     im = fn(); im.save(f'{out}/{name}-64.png'); im.resize((128, 128), Image.NEAREST).save(f'{out}/{name}.png')
