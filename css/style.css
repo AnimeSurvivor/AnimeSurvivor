@@ -871,6 +871,10 @@ table { border-collapse: collapse; }
 .act.cd { opacity: .55; }
 #joy { position: absolute; left: 0; top: 0; width: 120px; height: 120px; border-radius: 50%; border: 3px solid rgba(240,200,255,.4); background: rgba(36,8,66,.3); display: none; pointer-events: none; }
 #joy-knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(255,200,90,.75); border: 3px solid #fff; }
+/* el joystick de apuntar (Apuntar con el dedo, 17-12-2026; ver aimZone en js/ui.js): como el de moverse, con el mando
+   naranja, el color de la flecha que se ve junto al personaje; solo mientras se toca */
+#aim { position: absolute; left: 0; top: 0; width: 120px; height: 120px; border-radius: 50%; border: 3px solid rgba(255,170,110,.45); background: rgba(60,20,8,.22); display: none; pointer-events: none; }
+#aim-knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(255,138,58,.8); border: 3px solid #fff; }
 #modal { position: absolute; inset: 0; background: rgba(14,3,28,.66); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 12px; overflow: auto; }
 .mbox { padding: 18px; max-width: 980px; width: 100%; text-align: center; }
 /* centrada con margen automático (no con align-items de #modal): si es más alta que la pantalla (un móvil tumbado),
@@ -2018,7 +2022,7 @@ html.cjk .tp-ch .tpill { text-orientation: upright; transform: none; }
 /* La cinemática del jefe final (05-12-2026; UI.cine): mientras dura, el HUD se aparta difuminándose (sus avisos, no) */
 #hud-top, #hud-build, #hud-actions, #bossbar { transition: opacity .6s; }
 #hud.cine #hud-top, #hud.cine #hud-build, #hud.cine #hud-actions, #hud.cine #bossbar { opacity: 0; pointer-events: none; }
-#hud.cine #joy { visibility: hidden; }
+#hud.cine #joy, #hud.cine #aim { visibility: hidden; }
 /* y al acabar, el nombre del jefe final (UI.finalIntro): carmesí, más pequeño que el de los jefes de las grietas (es
    más largo), más lento y con una línea debajo («Sobrevive todo lo que puedas») */
 #boss-pop.final { top: 24%; }

@@ -42,6 +42,10 @@
   const NEXO_OFF = 0.3, NEXO_LONG = { minion: 1, trap: 1, orb: 1, dep: 1, zone: 1 }, NEXO_FRAG_T = 2;
   // segundos que el personaje sigue mirando hacia donde lanzó una técnica a distancia (ver aim)
   const AIM_HOLD = 0.35;
+  // Apuntar con el dedo (17-12-2026): a cuántos px del juego delante del personaje queda el punto al que se apunta con el
+  // joystick de apuntar (touchAim; ver mouseAim). Las técnicas solo usan su dirección (el Rastreador, el enemigo más
+  // cercano a ese punto)
+  const TOUCH_AIM_R = 140;
   // La partida empieza con la técnica inicial que el personaje tiene elegida en su Entrenamiento (cfg.loadout, de
   // Save.startTech en js/ui.js); si no llega ninguna que salga en partida, con esta (sin golpes, no tendría cómo hacer
   // daño; ver SS.START_JUTSU en js/data/progression.js)
@@ -961,6 +965,9 @@
       this.time = 0; this.realTime = 0; this.paused = false; this.over = false; this.queue = 0;
       this.cam = { x: 0, y: 0, shake: 0 };
       this.keys = {}; this.joy = { x: 0, y: 0, on: false };
+      // el joystick de apuntar (Apuntar con el dedo, 17-12-2026; lo mueve js/ui.js): null o { x, y }, la dirección
+      // (de largo 1) hacia la que se arrastra
+      this.touchAim = null;
       // reloj (this.time, segundos sobrevividos): aparición de enemigos, grietas, avisos cada 5 minutos (mark) y el
       // jefe final
       // (riftT: lo que falta para la siguiente grieta; la cuenta empieza a los 2 s de respiro del principio, ver updateTime)
@@ -1101,7 +1108,12 @@
     // (desactivado, o el ratón aún no se ha movido sobre la partida). Con él, el Proyectil recto y el Ataque distante en
     // línea salen hacia el ratón en vez de hacia el enemigo más cercano (js/attacks.js). Siguen lanzándose solo con algún
     // enemigo a su alcance
+    // Apuntar con el dedo (17-12-2026, a petición: «crea el sistema para que se pueda apuntar en el móvil»): mientras se
+    // arrastra el joystick de apuntar (touchAim, desde js/ui.js), el punto a TOUCH_AIM_R px en esa dirección, a la altura
+    // de donde salen sus técnicas (12 px sobre sus pies); manda sobre el ratón
     mouseAim() {
+      const TA = this.touchAim;
+      if (TA) { const P = this.P; return { x: P.x + TA.x * TOUCH_AIM_R, y: P.y - 12 + TA.y * TOUCH_AIM_R }; }
       if (!this.save.settings.mouseAim || !this.mouse) return null;
       const r = this.cv.getBoundingClientRect(); if (!r.width || !r.height) return null;
       return { x: this.cam.x + ((this.mouse.x - r.left) * this.vw) / r.width, y: this.cam.y + ((this.mouse.y - r.top) * this.vh) / r.height };
@@ -4715,6 +4727,7 @@
         this.drawRiftGuide(ctx, cx, cy);
         if (!this.inRift) this.drawArrow(ctx, this.portal.x, this.portal.y - 20, this.portal.def.color, cx, cy, Math.ceil(this.portal.t) + 's', false, true);
       }
+      if (this.touchAim && P.hp > 0 && !this.over && !this.cine) this.drawTouchAim(ctx, cx, cy); // (hacia dónde apunta el dedo)
       // las llaves del suelo que aún no vienen hacia ti, con una flecha de su color (como los tickets hasta el 01-12-2026)
       for (const p of this.picks) if (p.type === 'key' && !p.mag) this.drawArrow(ctx, p.x, p.y, (SS.KEY[p.k] || {}).color || '#ffd84a', cx, cy, null, true);
       // (y las habilidades especiales, con la del color de cada una: SPECIAL_DROP)
@@ -5914,6 +5927,15 @@
       if (!FX.drawGuide(ctx, ax, ay, a, this.realTime, this.rs)) { const s = FX.arrow(col, a); ctx.drawImage(s, Math.round(ax - s.width / 2), Math.round(ay - s.height / 2)); }
       const LR = art ? R + 20 : R + 15, lx = P.x + Math.cos(a) * LR - cx, ly = P.y - 14 + Math.sin(a) * (LR - 2) * 0.85 - cy;
       FX.number(ctx, lx, ly - 3, Math.max(1, Math.round(d / 16)) + 'm', col);
+    }
+    // Apuntar con el dedo: una flecha naranja junto al personaje, hacia donde apunta el joystick de apuntar, con dos
+    // puntos que llevan a ella (desde la altura de donde salen sus técnicas)
+    drawTouchAim(ctx, cx, cy) {
+      const P = this.P, A = this.touchAim, a = Math.atan2(A.y, A.x), x0 = P.x - cx, y0 = P.y - 12 - cy, col = '#ff8a3a';
+      ctx.fillStyle = col;
+      for (const r of [17, 23]) ctx.fillRect(Math.round(x0 + A.x * r) - 1, Math.round(y0 + A.y * r) - 1, 2, 2);
+      const s = FX.arrow(col, a), R = 33;
+      ctx.drawImage(s, Math.round(x0 + A.x * R - s.width / 2), Math.round(y0 + A.y * R - s.height / 2));
     }
     vignette() {
       if (this._vig && this._vig.width === this.vw && this._vig.height === this.vh) return this._vig;
