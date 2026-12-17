@@ -637,6 +637,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { ic: 'i_access', t: 'Apuntar a mano, en Accesibilidad', p: 'En Ajustes → Accesibilidad, y también en la pausa, sale ahora la forma de apuntar de tu aparato: en el móvil, apuntar con el dedo, y en el ordenador, apuntar con el ratón. Y al apuntar con el dedo ya no sale la flecha naranja alrededor de tu personaje: te guía el joystick de apuntar.' },
     { ic: 'i_gear', t: 'Mejor en el iPhone y sin destellos al subir de nivel', p: 'Con el móvil en horizontal y las barras del navegador a la vista, el inicio ya no queda apretado: la tarjeta de tu personaje es más grande, y su nombre, el de tu perfil y los del menú de abajo se leen enteros. En el iPhone, nada queda debajo de la isla ni de las esquinas de la pantalla. Para jugar sin las barras de Safari, añade el juego a la pantalla de inicio (botón Compartir → «Añadir a pantalla de inicio»). Y al subir varios niveles seguidos, la ventana ya no parpadea: cada mejora sale en la misma ventana, con el nivel que toca.' },
     { ic: 'i_skull', t: 'Todos los ataques chocan con los muros', p: 'Ahora todos los ataques, absolutamente todos, chocan con los muros: los tuyos, los de los enemigos, los de los jefes del mapa y de las grietas y los de Shenlong. Lo que cae del cielo o sale del suelo solo aparece donde el jefe te ve, las ondas, los alientos y los anillos se cortan en el muro y lo que avanza choca con él: esconderte detrás de un muro te protege. Y en las grietas, los pilares de refugio que salen en los cambios de fase también paran todos los ataques, los tuyos también.' },
     { img: 'assets/bosses/shenron-icono.png', t: 'Cambios de fase con nombre y destello', p: 'Al llegar al minuto 30 y al reunir las siete bolas de dragón, la pantalla se pone blanca con un destello y sale el nombre de la nueva fase en grande: «Fase 2: Búsqueda de las bolas de dragón» y «Fase 3: Los deseos de Shenlong». Y ya no se quedan ataques a medias en la pantalla: al cambiar de fase desaparece todo lo que los jefes estaban lanzando, sus avisos del suelo y los números de daño. Con «Menos sacudidas y destellos» en los Ajustes, el destello es un velo blanco suave.' },
@@ -4193,17 +4194,20 @@
         + setRow('Vibración', 'Al recibir daño y con los golpes fuertes, si tu mando vibra.', setYN('padVib', s.padVib !== false) + '<button class="btn small ghost" id="pad-test">Probar</button>')
         + '<h3 class="set-h">Joystick (móviles y tablets)</h3>'
         + setRow('Tamaño', 'El joystick para moverte con el dedo.', setSeg('joySize', [['l', 'Grande'], ['m', 'Mediano'], ['s', 'Pequeño']], JOY_SIZE[s.joySize] ? s.joySize : 'm'))
-        + setRow('Posición', s.joyMode === 'fixed' ? 'Siempre en el mismo sitio. Toca «Colocar» para elegirlo.' : 'Aparece donde pongas el dedo, en la parte izquierda de la pantalla.', setSeg('joyMode', [['float', 'Donde pulses'], ['fixed', 'Fijo']], s.joyMode === 'fixed' ? 'fixed' : 'float') + (s.joyMode === 'fixed' ? '<button class="btn small blue" id="joy-place">Colocar</button>' : ''))
-        // (17-12-2026: el joystick de apuntar, ver aimZone)
-        + setRow('Apuntar con el dedo', 'Arrastra otro dedo en la parte de la pantalla contraria al joystick y tus técnicas dirigidas saldrán hacia allí. Al soltarlo, vuelven a apuntar solas al enemigo más cercano.', setYN('touchAim', s.touchAim !== false));
+        + setRow('Posición', s.joyMode === 'fixed' ? 'Siempre en el mismo sitio. Toca «Colocar» para elegirlo.' : 'Aparece donde pongas el dedo, en la parte izquierda de la pantalla.', setSeg('joyMode', [['float', 'Donde pulses'], ['fixed', 'Fijo']], s.joyMode === 'fixed' ? 'fixed' : 'float') + (s.joyMode === 'fixed' ? '<button class="btn small blue" id="joy-place">Colocar</button>' : ''));
     },
     // Accesibilidad: idioma (cambiarlo vuelve a cargar la página en el nuevo: ver js/i18n.js; por eso no sale en la pausa
-    // de la partida, inGame: solo en Ajustes) y apuntar con el ratón (solo con ratón: en pantallas táctiles sin ratón,
-    // desactivado)
+    // de la partida, inGame: solo en Ajustes) y apuntar a mano, según el aparato (17-12-2026, Sergio: «distingue entre
+    // versión de ordenador y de móvil en el apartado de accesibilidad: saldrá el apuntado a mano en móvil y el apuntado a
+    // ratón en PC»): en el móvil o la tableta (se maneja con el dedo: pointer coarse), apuntar con el dedo (el joystick
+    // de apuntar, ver aimZone; antes en Controles); en el ordenador, apuntar con el ratón (sin ratón, desactivado)
     access: (s, d, inGame) => {
-      const fine = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
+      const mm = (q) => !!(window.matchMedia && window.matchMedia(q).matches);
+      const movil = mm('(pointer: coarse)'), fine = mm('(pointer: fine)');
       return (inGame ? '' : setRow('Idioma', 'El idioma de todo el juego.', setSeg('lang', LANGS, SS.I18N ? SS.I18N.lang : 'es')))
-        + setRow('Apuntar con el ratón', fine ? 'Solo en ordenador. Tus técnicas dirigidas (el proyectil recto y el rayo en línea) salen hacia donde apunta el ratón.' : 'Solo en ordenador, con ratón.', fine ? setYN('mouseAim', s.mouseAim) : '<span class="set-tag">Sin ratón</span>');
+        + (movil
+          ? setRow('Apuntar con el dedo', 'Arrastra otro dedo en la parte de la pantalla contraria al joystick y tus técnicas dirigidas saldrán hacia allí. Al soltarlo, vuelven a apuntar solas al enemigo más cercano.', setYN('touchAim', s.touchAim !== false))
+          : setRow('Apuntar con el ratón', fine ? 'Solo en ordenador. Tus técnicas dirigidas (el proyectil recto y el rayo en línea) salen hacia donde apunta el ratón.' : 'Solo en ordenador, con ratón.', fine ? setYN('mouseAim', s.mouseAim) : '<span class="set-tag">Sin ratón</span>'));
     },
     account: (s, d) => setRow('Apodo', 'Tu nombre en el juego.', `<b class="set-name">${escN(d.name)}</b>`)
       + setRow('Tipo de cuenta', 'Por ahora, tu cuenta se guarda solo en este dispositivo. Más adelante podrás vincularla a Google o a tu correo.', '<span class="set-tag">Local · este dispositivo</span>')
@@ -5113,8 +5117,9 @@
   // joystick, el de apuntar (#aim, del tamaño del de moverse), que aparece donde se pone otro dedo en la parte de la
   // pantalla que no es la del joystick de moverse: con el que aparece donde se pulsa (que es el del 60 % izquierdo), el
   // 40 % derecho; con el fijo, la mitad contraria a la suya. Mientras se arrastra, las técnicas dirigidas salen hacia
-  // allí (game.touchAim: la dirección; ver mouseAim en js/game.js) y junto al personaje se ve una flecha naranja; al
-  // soltar, vuelven a apuntar solas al enemigo más cercano. Se quita en Ajustes → Controles (touchAim)
+  // allí (game.touchAim: la dirección; ver mouseAim en js/game.js; sin flecha junto al personaje desde el 17-12-2026, a
+  // petición: «quita la flecha que sale alrededor del personaje cuando está apuntando»); al soltar, vuelven a apuntar
+  // solas al enemigo más cercano. Se quita en Ajustes → Accesibilidad, en el móvil (touchAim)
   const aimOn = () => !!(D() && D().settings.touchAim !== false);
   const aimZone = (t) => {
     const W = window.innerWidth;
