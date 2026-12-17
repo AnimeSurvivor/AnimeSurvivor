@@ -610,7 +610,14 @@
   // igual que los enemigos»; como los de las grietas, RIFT_BOSS_VIDA y RIFT_BOSS_DMG): vida, × vida[n] y daño, × dano[n]
   // según el que es en la partida (el 1.º, el 2.º…; desde el último de la lista, se queda en ese). Además de la escala del
   // minuto, que ya tenían, como los enemigos
-  const MAP_BOSS = { every: 180, hp: 0.8, vida: [5, 6, 8, 10], dano: [2, 4, 6] };
+  // Y más jefes (17-12-2026, Sergio: «que haya más probabilidades de que salgan bosses por el mapa»): además del de cada
+  // 3 minutos, en cada minuto de entre medias (el 4, el 5, el 7, el 8… desde extra.desde hasta extra.hasta) sale otro con
+  // probabilidad extra.prob, en cuanto no haya otro jefe del mapa, ni el portal de una grieta abierto o esperando, ni le
+  // falten menos de extra.antes s a la siguiente grieta (para no dejarla esperando), si eso pasa antes de que acabe ese
+  // minuto. Y el de cada 3 minutos, si aún queda otro vivo, sale en cuanto caiga (hasta entonces, ese no salía). Los de
+  // más son tan fuertes como el último de los de cada 3 minutos (vida y dano por el tramo de 3 minutos, no por cuántos
+  // han salido: así se van haciendo más fuertes al mismo ritmo que antes, aunque salgan más). Ver updateTime
+  const MAP_BOSS = { every: 180, hp: 0.8, vida: [5, 6, 8, 10], dano: [2, 4, 6], extra: { prob: 0.4, desde: 4, hasta: 28, antes: 20 } };
   // Vida de los jefes de las grietas: hp × la de su ficha × la escala de los jefes (BOSS_CURVE) en el minuto en que se entra
   // (2,1 desde el 28-11-2026, algo más difíciles; antes, 1,8).
   // Su daño, RIFT_BOSS_DMG veces el de los del mapa, según cuántas grietas llevas en la partida (14-12-2026, Sergio:
@@ -993,7 +1000,8 @@
       // jefe final
       // (riftT: lo que falta para la siguiente grieta; la cuenta empieza a los 2 s de respiro del principio, ver updateTime)
       this.spawnAcc = 0; this.mark = 0; this.riftT = riftGap() - 2; this.riftEspera = false;
-      this.waveMark = 0; this.mapBossMark = 0; // hordas (WAVES) y jefes del mapa (MAP_BOSS) ya salidos
+      this.waveMark = 0; this.mapBossMin = 0; // hordas (WAVES) y jefes del mapa (MAP_BOSS: el último minuto mirado) ya salidos
+      this.mapBossVa = null; // (el jefe del mapa que toca y aún no ha salido: 'fijo', el de cada 3 minutos, o 'mas', uno de más)
       this.iniHecho = false; // (la emboscada del principio, FOE.ini, ya salió)
       this.mapBossN = 0; // (los jefes del mapa que han salido: cada uno, más fuerte, MAP_BOSS.vida y .dano)
       this.horda = null; this.hordaSig = null; // la horda que está llegando y la siguiente, ya elegida (WAVES, hordaPlan)
@@ -1018,7 +1026,7 @@
       this.pruebaShenlong = this.pruebaBolas && !!SS.PRUEBA_SHENLONG; // (?shenlong: directamente su etapa 3, ver summonFinal)
       if (this.prueba || this.pruebaBolas) {
         this.time = FINAL_T; this.finalWarn = true; this.mark = Math.floor(FINAL_T / 300);
-        this.waveMark = Math.floor(FINAL_T / WAVES.every); this.mapBossMark = Math.floor(FINAL_T / MAP_BOSS.every);
+        this.waveMark = Math.floor(FINAL_T / WAVES.every); this.mapBossMin = Math.floor(FINAL_T / 60);
         SS.Anim.need(FINAL_SET);
       }
       this.boss = null; this.portal = null; this.inRift = null; this.riftsThisRun = 0;
@@ -2001,8 +2009,19 @@
       }
       if (this.horda) this.hordaTick(dt);
       if (t < FINAL_T) {
-        // (con el portal de una grieta abierto, el jefe espera a que se cierre o a que vuelvas de ella: ver RIFT_TRAS_JEFE)
-        const mb = Math.floor(t / MAP_BOSS.every); if (mb > this.mapBossMark && !this.portal) { this.mapBossMark = mb; if (!this.boss) this.callMapBoss(); }
+        // El de cada 3 minutos y, en los minutos de entre medias, a lo mejor uno de más (MAP_BOSS.extra). El que toca
+        // (mapBossVa: 'fijo' o 'mas') sale en cuanto puede: sin otro jefe del mapa vivo o llegando, sin el portal de una
+        // grieta abierto (espera a que se cierre o a que vuelvas de ella: ver RIFT_TRAS_JEFE) y si a la siguiente grieta
+        // le faltan más de extra.antes s (si no, primero ella). El de cada 3 minutos espera lo que haga falta; el de más,
+        // solo hasta que acabe su minuto. (Hasta el 17-12-2026, solo el de cada 3 minutos, y si aún quedaba otro vivo, ese
+        // no salía)
+        const mm = Math.floor(t / 60), X = MAP_BOSS.extra;
+        if (mm > this.mapBossMin) {
+          this.mapBossMin = mm;
+          if ((mm * 60) % MAP_BOSS.every === 0) this.mapBossVa = 'fijo';
+          else if (this.mapBossVa !== 'fijo') this.mapBossVa = X && mm >= X.desde && mm <= X.hasta && Math.random() < X.prob ? 'mas' : null;
+        }
+        if (this.mapBossVa && !this.portal && !this.riftEspera && this.riftT > (X ? X.antes : 0) && !this.jefeMapa()) { this.mapBossVa = null; this.callMapBoss(); }
       }
       // cada 5 minutos: cambia el terreno (con su aviso)
       // (en el Desafío semanal, no: toda la partida en el mapa de la semana; ni en la partida de prueba de un mapa)
@@ -3274,8 +3293,11 @@
       // la partida, contada esta); los del mapa, MAP_BOSS.hp, y × MAP_BOSS.vida y .dano según el que es (mapBossN). Los de
       // la búsqueda de las bolas (extra), sin nada de esto: tienen lo suyo (js/bolas.js)
       const B = SS.BOSSES[id], min = this.escMin();
+      // (los del mapa: el que es, contados los de más de MAP_BOSS.extra, pero como mucho el de su tramo de 3 minutos: los de
+      // más son tan fuertes como el último de los de cada 3 minutos)
       if (!riftBoss && !extra) this.mapBossN = (this.mapBossN || 0) + 1;
-      const n = Math.max(1, riftBoss ? this.stats.riftsEntered : this.mapBossN || 1), deN = (L) => (extra ? 1 : L[Math.min(L.length, n) - 1]);
+      const nMapa = Math.min(this.mapBossN || 1, Math.floor(this.time / MAP_BOSS.every));
+      const n = Math.max(1, riftBoss ? this.stats.riftsEntered : nMapa), deN = (L) => (extra ? 1 : L[Math.min(L.length, n) - 1]);
       const vidaX = riftBoss ? RIFT_BOSS_HP * deN(RIFT_BOSS_VIDA) : MAP_BOSS.hp * deN(MAP_BOSS.vida), danoX = deN(riftBoss ? RIFT_BOSS_DMG : MAP_BOSS.dano);
       // (los de la búsqueda, con la escala de los jefes de antes del 15-12-2026: SS.BUSQUEDA.jefes.escala)
       const X = extra && SS.BUSQUEDA ? SS.BUSQUEDA.jefes.escala : null, cv = X ? X.vida : BOSS_CURVE;
@@ -3603,7 +3625,7 @@
       this.stats.keys.unica++;
       if (this.cfg.ui.keyFlash) this.cfg.ui.keyFlash('unica');
       if (SS.Audio) { SS.Audio.music('final'); SS.Audio.sfx('keyGet'); }
-      if (bq) { this.waveMark = Math.floor(this.time / WAVES.every); this.mapBossMark = Math.floor(this.time / MAP_BOSS.every); this.bqStart(); }
+      if (bq) { this.waveMark = Math.floor(this.time / WAVES.every); this.mapBossMin = Math.floor(this.time / 60); this.mapBossVa = null; this.bqStart(); }
     }
     // La lucha contra Shenron (FINAL_FIGHT): se queda a su distancia, rodeándote (cambia de sentido cada pocos segundos), y
     // te ataca de lejos (finalPattern), antes de cada ataque con su gesto (punch: se encoge y abre las fauces) casi quieto.

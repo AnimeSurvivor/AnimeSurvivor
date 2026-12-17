@@ -85,15 +85,18 @@
     //    exponencial, y cada jefe pega distinto según cuándo sale (y sigue creciendo mientras dura). (Desde las 21:35 UTC
     //    del 13-12-2026, «aumenta el daño de los enemigos»: base 1,6 en vez de 1,25 y tope 10 en vez de 8, un 28 % más)
     //  Su defensa y su daño se rehacen cada `rehacer` s. Todo esto, solo en la búsqueda: sus fichas no cambian
+    //  (17-12-2026, Sergio: «bajarle el daño un poco a los bosses de la fase 2, reducir un poco la cadencia de los
+    //  ataques»: dano base 1,3 y tope 8, un 19-20 % menos (antes 1,6 y 10), y entre un ataque y el siguiente, ritmo de 1,6
+    //  a 2,5 s (antes de 1,1 a 1,8): con lo que dura cada ataque, cada jefe ataca un 15 % menos a menudo)
     jefes: {
       primero: 3, cada: [6, 8], fuera: 40, pausa: 2,
       max: { base: 4, bola: 1, cadaMin: 3, tope: 10 },
-      ritmo: [1.1, 1.8], ritmoBola: 0.05, ritmoMin: 0.65,
+      ritmo: [1.6, 2.5], ritmoBola: 0.05, ritmoMin: 0.65,
       lejos: 0.45, lejosD: [120, 190], cerca: 40, separa: 2, tam: 0.8,
       deSusPatrones: { fan: 'abanico', beam: 'abanico', dash: 'linea', slam: 'zona', meteor: 'descargas', snakes: 'estela', teleport: 'estela', spiral: 'proyectil', ring: 'anillos', push: 'onda' },
       vida: 8, rehacer: 1,
       defensa: { base: 0.35, min: 0.01, bola: 0.02, max: 0.6 },
-      dano: { base: 1.6, min: 1.06, bola: 1.08, max: 10 },
+      dano: { base: 1.3, min: 1.06, bola: 1.08, max: 8 },
       // La vida y el daño «normales» de un jefe en un minuto, sobre los que van vida y dano: los de los jefes y los
       // enemigos de la partida hasta el 15-12-2026 (vida: BOSS_CURVE; daño: base, BOSS_DMG, × 1 + dano[0] × minuto +
       // dano[1] × minuto², la de FOE.dmgCurve). Ese día se equilibró la partida (más suave con el minuto: ver js/game.js)
