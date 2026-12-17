@@ -546,3 +546,21 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
   .cm-x, .cm-new { top: 2px; font-size: 10px; }
   .cm-x { right: 2px; } .cm-new { left: 2px; }
 }
+/* (y con muy poco alto, como el iPhone en horizontal con las barras de Safari, ~288 px: la ventana de contenido aún más
+   apretada, para que se vea al menos una fila entera de personajes) */
+@media (max-height: 360px) {
+  .mbox.shop-info { padding: 10px 14px 12px; }
+  .si-h { gap: 8px; margin-bottom: 6px; }
+  .si-box { width: 40px; height: 40px; }
+  /* (el anime, a la derecha del nombre de la caja, en su misma línea) */
+  .si-t { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+  .si-t small { order: 1; }
+  .si-k { order: 2; flex-basis: 100%; }
+  .mbox .si-t h2 { margin: 0 0 2px; font-size: 16px; }
+  .si-list { min-height: 0; gap: 6px; }
+  .si-th { margin-bottom: 3px; }
+  .si-chars { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); }
+  .si-notes { margin-top: 6px; font-size: 10px; line-height: 1.3; }
+  .si-btns { margin-top: 6px; }
+  .si-btns .btn { padding-top: 6px; padding-bottom: 6px; }
+}
