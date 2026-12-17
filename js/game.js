@@ -542,6 +542,9 @@
   const FINAL_T = 30 * 60, WAVE_T = 120;
   // el choque de un ataque con un muro (choque, fx 'choque'): lo que dura (s) y cuántos puede haber a la vez
   const CHOQUE_LIFE = 0.3, CHOQUE_MAX = 24;
+  // (17-12-2026) ¿Choca con un muro (solidAt: las mesetas y los Pilares de refugio) lo que va de (x0, y0) a (x1, y1) en
+  // el suelo? La fracción del camino hasta donde llega (1: no choca). Lo que se mueve 4 px o menos, solo su punto final
+  const muro = (W, x0, y0, x1, y1) => (Math.abs(x1 - x0) + Math.abs(y1 - y0) > 4 ? W.rayClip(x0, y0, x1, y1) : W.solidAt(x1, y1) ? 0 : 1);
   // El «alcance» de cada tipo de ataque (perfil de js/attacks.js), lo que agranda el alcance de las habilidades pasivas
   // de los personajes (pasCast; 09-12-2026): la distancia a la que llega o a la que busca enemigos. El Ataque en círculo
   // bajo el jugador no tiene (su radio es su área)
@@ -1471,9 +1474,9 @@
         N.x += N.dx * step; N.y += N.dy * step; if (!N.tg) N.left -= step;
         if (Math.abs(N.dx) > 0.2) N.face = N.dx > 0 ? 1 : -1;
         N.alt += (C.dive - N.alt) * Math.min(1, dt * 10);
-        // daña a los que atraviesa
+        // daña a los que atraviesa (desde el 17-12-2026, solo los que se ven desde el personaje: no a través de un muro)
         for (const e of this.enemiesIn(N.x, N.y, C.r)) {
-          if ((N.hits.get(e) || 0) > this.time) continue;
+          if ((N.hits.get(e) || 0) > this.time || !this.vista(P.x, P.y, e.x, e.y)) continue;
           N.hits.set(e, this.time + C.hitCd);
           this.hitEnemy(e, C.dmg * this.S.dmg, { src: 'nero' });
         }
@@ -2553,6 +2556,47 @@
       for (let i = 1; i < n; i++) { const t = i / n; if (W.solidAt(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)) return false; }
       return true;
     }
+    // (17-12-2026, Sergio: «todos los ataques, absolutamente todos, deben chocar contra las paredes») Hasta dónde llega
+    // (fracción del camino, de 0 a 1; 1: no choca) lo que sale de (x1, y1) hacia (x2, y2), en el suelo, sin pasar un muro
+    // (solidAt). Como rayClip, pero lo que sale de quien vuela por encima de un muro (Shenlong sobre una meseta) no
+    // choca con ese: sale de él y choca con el siguiente
+    libre(x1, y1, x2, y2) {
+      const W = this.world, n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 4));
+      let fuera = !W.solidAt(x1, y1);
+      for (let i = 1; i <= n; i++) {
+        const t = i / n, m = W.solidAt(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t);
+        if (!fuera) { if (!m) fuera = true; continue; }
+        if (m) return (i - 1) / n;
+      }
+      return 1;
+    }
+    // El punto hasta donde llega desde (x1, y1) hacia (x2, y2) sin pasar un muro (libre): (x2, y2) mismo si llega; si no,
+    // m px antes del muro (muro: true)
+    hasta(x1, y1, x2, y2, m = 8) {
+      const k = this.libre(x1, y1, x2, y2);
+      if (k >= 1) return { x: x2, y: y2, muro: false };
+      const L = Math.hypot(x2 - x1, y2 - y1) || 1, d = Math.max(0, k * L - m);
+      return { x: x1 + ((x2 - x1) * d) / L, y: y1 + ((y2 - y1) * d) / L, muro: true };
+    }
+    // El contorno de lo que se ve desde (x, y) hasta R px, en n direcciones (con libre; donde no hay muro, algo más allá
+    // de R, para no cortar los bordes gruesos): para recortar el dibujo de lo que se extiende desde ahí (ondas, anillos,
+    // alientos, círculos en el suelo) en los muros, con conVista. null si no hay ningún muro a su alcance
+    poliVista(x, y, R, n = 180) {
+      const V = new Float32Array(n * 2); let corta = false;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * TAU, c = Math.cos(a), s = Math.sin(a), k = this.libre(x, y, x + c * R, y + s * R);
+        const d = k >= 1 ? R * 1.35 + 30 : k * R + 2; if (k < 1) corta = true;
+        V[2 * i] = x + c * d; V[2 * i + 1] = y + s * d;
+      }
+      return corta ? V : null;
+    }
+    // dibuja fn recortado a V (poliVista; dy: a la altura a la que se dibuja). Sin V, tal cual
+    conVista(ctx, V, cx, cy, fn, dy = 0) {
+      if (!V) { fn(); return; }
+      ctx.save(); ctx.beginPath(); ctx.moveTo(V[0] - cx, V[1] - cy + dy);
+      for (let i = 2; i < V.length; i += 2) ctx.lineTo(V[i] - cx, V[i + 1] - cy + dy);
+      ctx.closePath(); ctx.clip(); fn(); ctx.restore();
+    }
     // Un ataque que choca con un muro en (x, y) (a la altura a la que va; c: su color): su choque, un destello pequeño con
     // chispas (fx 'choque', drawFx). Solo los que se ven, y no más de CHOQUE_MAX a la vez
     choque(x, y, c) {
@@ -2924,7 +2968,7 @@
       let best = null, bs = -Infinity;
       for (const e of this.visibleEnemies()) {
         if (e.dead || e.hp <= 0 || e.chest || e.prop || e.boss || e.bindT > this.time) continue;
-        const d = Math.hypot(e.x - P.x, e.y - P.y); if (d > C.range) continue;
+        const d = Math.hypot(e.x - P.x, e.y - P.y); if (d > C.range || !this.vista(P.x, P.y, e.x, e.y)) continue; // (no a través de un muro)
         const sc = (e.elite ? 1e12 : 0) + Math.min(1e9, e.dmg || 0) * 1000 - d;
         if (sc > bs) { bs = sc; best = e; }
       }
@@ -2943,7 +2987,9 @@
       if (!K || P.cds.rika > 0 || P.hp <= 0 || this.over) return;
       const vis = this.visibleEnemies().filter((e) => !e.dead && e.hp > 0 && !e.chest && !e.prop && Math.hypot(e.x - P.x, e.y - P.y) < K.range);
       let best = null, bs = 0;
+      // (17-12-2026: va a por uno que se ve desde el personaje, sin un muro en medio; los de alrededor que golpea, igual)
       for (const e of vis) {
+        if (!this.vista(P.x, P.y, e.x, e.y)) continue;
         let n = 0; for (const o of vis) if (Math.hypot(o.x - e.x, o.y - e.y) < K.r) n += o.boss ? 3 : 1;
         if (n > bs) { bs = n; best = e; }
       }
@@ -3567,7 +3613,9 @@
     // Un orbe de Shenlong: sale de su boca (FINAL_BOSS.mouth), dorado
     // (src: él, para hurtPlayer: contra él tu armadura cuenta menos, SS.BUSQUEDA.armadura). ve: el ataque del que sale, con
     // su aspecto (sus estrellas, sus gemas de jade, sus cristales: js/shenron.js)
-    finalShot(e, a, sp, dmg, ve) { this.enemyShot(e.x, e.y - FINAL_BOSS.mouth, a, sp, dmg, { h: FINAL_BOSS.mouth, col: FINAL_BOSS.orb, r: 5, life: 5, src: e, ve, draw: ve && this.shDisparo ? this.shDisparo : undefined }); }
+    // (vuela: sale de encima de un muro sin chocar con él, si Shenlong vuela sobre una meseta; con el siguiente, sí: ver
+    // updateEProj)
+    finalShot(e, a, sp, dmg, ve) { this.enemyShot(e.x, e.y - FINAL_BOSS.mouth, a, sp, dmg, { h: FINAL_BOSS.mouth, col: FINAL_BOSS.orb, r: 5, life: 5, src: e, ve, draw: ve && this.shDisparo ? this.shDisparo : undefined, vuela: true }); }
     // Sus ataques (f: lo avanzada que va la lucha, de 0 a 1; ver FINAL_FIGHT). Todos se pueden esquivar: los orbes van
     // apuntados a donde estás (no te siguen) y lo demás avisa en el suelo (warn)
     //  - orbes: un abanico de 3 orbes (5 desde f = 0,4 y 7 desde 0,8), cada vez más rápidos;
@@ -3591,7 +3639,8 @@
         case 'lluvia': {
           const n = 3 + Math.round(5 * f), r = 26 + 6 * f;
           for (let i = 0; i < n; i++) {
-            const a = Math.random() * TAU, dd = i ? rand(40, 130) : 0, x = P.x + Math.cos(a) * dd, y = P.y + Math.sin(a) * dd * 0.8, tt = w + i * 0.08;
+            // (17-12-2026: solo donde él ve, sin un muro en medio; detrás de uno, delante del muro: ver hasta)
+            const a = Math.random() * TAU, dd = i ? rand(40, 130) : 0, c = this.hasta(sx, sy, P.x + Math.cos(a) * dd, P.y + Math.sin(a) * dd * 0.8), x = c.x, y = c.y, tt = w + i * 0.08;
             // (con su aspecto, una estrella que cae del cielo y estalla en un destello dorado: js/shenron.js)
             const ve = this.shEstrellaCae && this.shEstrellaCae(x, y, r, tt);
             this.tele.push({ type: 'circle', x, y, r, t: tt, tMax: tt, col: FINAL_BOSS.aviso, onEnd: () => { this.explodeAt(x, y, r, dm, true, e); if (!ve) this.addFx({ type: 'ring', x, y: y - 4, r0: 4, r1: r + 12, c: col, w: 3, life: 0.35 }); } });
@@ -3602,11 +3651,13 @@
           const n = f >= 0.55 ? 3 : 1, L = 340, bw = 18 + 8 * f;
           e.hold = true;
           for (let i = 0; i < n; i++) {
-            const a = ga + (i - (n - 1) / 2) * 0.32, x2 = sx + Math.cos(a) * L, y2 = sy + Math.sin(a) * L;
+            // (17-12-2026: lo corta un muro, con su choque; ver libre)
+            const a = ga + (i - (n - 1) / 2) * 0.32, k = this.libre(sx, sy, sx + Math.cos(a) * L, sy + Math.sin(a) * L), x2 = sx + Math.cos(a) * L * k, y2 = sy + Math.sin(a) * L * k;
             // (con su aspecto, la carga en su boca y un relámpago encadenado: js/shenron.js)
             const ve = this.shAliento && this.shAliento(e, sx, sy, x2, y2, bw, w, i);
             this.tele.push({ type: 'line', x: sx, y: sy, x2, y2, w: bw, t: w, tMax: w, col: FINAL_BOSS.aviso, onEnd: () => {
               e.hold = false;
+              if (k < 1) this.choque(x2, y2 - 16, col);
               if (segDist(P.x, P.y, sx, sy, x2, y2) < bw / 2 + 4) this.hurtPlayer(dm * 1.3, e);
               if (!ve) this.addFx({ type: 'rayo', x: sx, y: sy - 16, x2, y2: y2 - 16, w: bw, c: col, life: 0.32 });
               this.cam.shake = Math.max(this.cam.shake, 5);
@@ -4447,11 +4498,14 @@
         const p = this.proj[i];
         p.t += dt;
         if (p.steer) p.steer(this, p, dt); // (los que cambian de rumbo en vuelo: el Proyectil teledirigido, js/attacks.js)
+        const x0 = p.x, y0 = p.y;
         p.x += p.vx * dt; p.y += p.vy * dt;
         let done = p.t >= p.life;
         // Las mesetas frenan los jutsus (desde la noche del 02-12-2026; antes, los elementos grandes, que ahora atraviesan:
-        // ver solidAt en js/world.js; sin sonido al chocar desde el 28-11-2026; antes, `clank`)
-        if (!done && W.solidAt(p.x, p.y + (p.h === undefined ? 12 : p.h))) { done = true; this.choque(p.x, p.y + (p.vy > 0 ? (p.h === undefined ? 12 : p.h) : 0), p.color); } // (con su choque; si baja, choca con el borde de arriba del muro: en el suelo)
+        // ver solidAt en js/world.js; sin sonido al chocar desde el 28-11-2026; antes, `clank`). Desde el 17-12-2026, en
+        // todo lo que recorre en el fotograma, cada 4 px (muro): uno rápido, o con pocos fotogramas, ya no se salta la
+        // esquina fina de un muro; se queda donde choca
+        if (!done) { const h = p.h === undefined ? 12 : p.h, k = muro(W, x0, y0 + h, p.x, p.y + h); if (k < 1) { done = true; p.x = x0 + (p.x - x0) * k; p.y = y0 + (p.y - y0) * k; this.choque(p.x, p.y + (p.vy > 0 ? h : 0), p.color); } } // (con su choque; si baja, choca con el borde de arriba del muro: en el suelo)
         if (!done) {
           this.query(p.x, p.y, p.r, (e) => {
             if (p.hit.has(e)) return;
@@ -4476,11 +4530,17 @@
         const q = this.eproj[i];
         q.life -= dt; q.t = (q.t || 0) + dt;
         if (q.home) { const a = Math.atan2(P.y - 10 - q.y, P.x - q.x), cur = Math.atan2(q.vy, q.vx), sp = Math.hypot(q.vx, q.vy); let da = a - cur; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; const na = cur + clamp(da, -q.home * dt, q.home * dt); q.vx = Math.cos(na) * sp; q.vy = Math.sin(na) * sp; }
+        const x0 = q.x, y0 = q.y;
         q.x += q.vx * dt; q.y += q.vy * dt;
         if (q.life <= 0) { end(i, q); continue; }
-        // también chocan con edificios, objetos y cofres: sirven de cobertura
+        // también chocan con edificios, objetos y cofres: sirven de cobertura (los muros, en todo lo que recorre en el
+        // fotograma, como los del jugador: ver muro)
+        // (q.vuela: el de quien vuela, mientras sigue sobre el muro del que sale, no choca con él)
+        if (q.vuela && !this.world.solidAt(q.x, q.y + (q.h || 13))) q.vuela = false;
+        const kq = q.vuela ? 1 : muro(this.world, x0, y0 + (q.h || 13), q.x, q.y + (q.h || 13));
+        if (kq < 1) { q.x = x0 + (q.x - x0) * kq; q.y = y0 + (q.y - y0) * kq; }
         const gy = q.y + (q.h || 13);
-        if (this.world.solidAt(q.x, gy)) { this.choque(q.x, q.vy > 0 ? gy : q.y, q.color || (q.tipo && SS.TIPOS && SS.TIPOS[q.tipo] ? SS.TIPOS[q.tipo].color : null) || '#ff8a5a'); end(i, q); continue; }
+        if (kq < 1) { this.choque(q.x, q.vy > 0 ? gy : q.y, q.color || (q.tipo && SS.TIPOS && SS.TIPOS[q.tipo] ? SS.TIPOS[q.tipo].color : null) || '#ff8a5a'); end(i, q); continue; }
         if (this.chests.some((c) => Math.abs(c.x - q.x) < 12 && Math.abs(c.y - 4 - gy) < 8) || this.vaults.some((v) => Math.abs(v.x - q.x) < 20 && Math.abs(v.y - 5 - gy) < 10)) { end(i, q); continue; }
         // (q.tipo: el de quien lo lanzó. Si el golpe le saca de una grieta, la lista de proyectiles ya es otra, vacía: se
         // para aquí; antes seguía recorriendo la vieja con los índices de la nueva y la partida se quedaba colgada)

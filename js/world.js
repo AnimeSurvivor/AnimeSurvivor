@@ -83,6 +83,9 @@
       this.bound = opts.bound !== undefined ? opts.bound : this.b.bound || 0;
       this.round = !!opts.round && !!this.bound;
       this.circles = [];
+      // (17-12-2026) los Pilares de refugio de la grieta que están en pie ({ x, y, r, baja }: js/jefes-grieta.js), que
+      // paran los ataques como un muro: ver solidAt
+      this.pilares = [];
       this.chunks = new Map();
       this.order = [];
       this.cells = new Map();
@@ -283,7 +286,14 @@
     // mesetas (su cara de arriba y su pared, sus casillas de TC px: highCell), que ya no atraviesan; los elementos del
     // mapa no los paran: los pequeños y medianos los rompen (js/game.js) y los grandes los atraviesan. (Antes era al
     // revés: los paraban los elementos que no eran pequeños y pasaban por encima de las mesetas)
-    solidAt(x, y) { return this.highCell(Math.floor(x / TC), Math.floor(y / TC)); }
+    // Desde el 17-12-2026 (Sergio: «los bloques que aparecen para protegerte también deben parar tus propios ataques»),
+    // también los Pilares de refugio de las grietas mientras están en pie (this.pilares: su base, un círculo de radio r)
+    solidAt(x, y) {
+      if (this.highCell(Math.floor(x / TC), Math.floor(y / TC))) return true;
+      const L = this.pilares;
+      if (L.length) for (const p of L) if (p.baja === undefined && (x - p.x) * (x - p.x) + (y - p.y) * (y - p.y) < p.r * p.r) return true;
+      return false;
+    }
     // Fracción (0-1) del segmento que se puede recorrer antes de chocar con algo sólido
     rayClip(x1, y1, x2, y2) {
       const n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 4));
