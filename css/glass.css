@@ -2522,3 +2522,54 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   html, body { overscroll-behavior: none; }
   #screen { overscroll-behavior: contain; }
 }
+
+/* ======================================================================================================================
+   iPHONE EN HORIZONTAL (17-12-2026, Sergio, con una captura de Safari en horizontal: «en el iPhone se sigue viendo mal»)
+   - Con la barra de direcciones y la de pestañas de Safari, al juego le quedan unos 850 × 290 px (con el móvil en
+     horizontal, Safari no las esconde: la página no se desliza). El inicio quedaba apretado: la tarjeta del personaje,
+     del mínimo (96 px) y con el nombre cortado («Nar…»), la píldora del perfil cortada («nej…»), los nombres del dock
+     cortados («Entrenamie…») y mucho hueco a los lados.
+   - Y por los lados, la isla (o la muesca) y las esquinas redondas de la pantalla, y abajo la raya de inicio: con
+     viewport-fit=cover (index.html) la página llega hasta debajo de ellas. Ahora, lo de los lados se aparta lo que
+     dice el iPhone (env(safe-area-inset-*); en el resto de pantallas es 0 y no cambia nada).
+   ====================================================================================================================== */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --sa-l: env(safe-area-inset-left, 0px); --sa-r: env(safe-area-inset-right, 0px); --sa-b: env(safe-area-inset-bottom, 0px); }
+  /* (el dock, más ancho: con 500 px, «Entrenamiento» no cabía y se cortaba) */
+  :root { --dock-w: 680px; }
+  #menu { padding-left: max(12px, var(--sa-l)); padding-right: max(12px, var(--sa-r)); }
+  #screen { padding-left: max(12px, var(--sa-l)); padding-right: max(12px, var(--sa-r)); }
+  #modal, #dialog { padding-left: max(8px, var(--sa-l)); padding-right: max(8px, var(--sa-r)); }
+  #mainnav.dock { width: min(var(--dock-w), calc(100vw - 16px - var(--sa-l) - var(--sa-r))); }
+  /* (lo que va debajo del dock cuenta también la raya de inicio, que lo sube) */
+  :root { --dock-space: calc(var(--dock-y) + var(--dock-h) + var(--dock-orb) * .4 + 8px + var(--sa-b)); }
+  #hud #hud-top { padding-left: max(8px, var(--sa-l)); padding-right: max(8px, var(--sa-r)); }
+  #hud #hud-actions { right: max(16px, var(--sa-r)); }
+  #hud-bolas { right: max(8px, var(--sa-r)); }
+}
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 599px) {
+  #menu { padding-left: max(8px, var(--sa-l)); padding-right: max(8px, var(--sa-r)); }
+}
+/* Ventanas muy bajas (360 px o menos: el móvil en horizontal con las barras del navegador a la vista):
+   - la barra de arriba y el dock, más bajos, y el dock, más ancho, para que se lean enteros sus nombres;
+   - la píldora del perfil, a la derecha de la tarjeta, encima de los récords (no encima de la tarjeta): así la tarjeta
+     tiene todo el alto entre la barra y el dock;
+   - la placa del nombre, del ancho del nombre (puede pasar algo del de la tarjeta), sin cortarlo;
+   - el dock, algo más abajo: la raya de inicio del iPhone es fina y está pegada al borde */
+@media (orientation: landscape) and (max-height: 360px) {
+  :root { --dock-h: 46px; --dock-orb: 36px; --dock-r: 20px; --dock-y: 4px;
+    --dock-space: calc(var(--dock-y) + var(--dock-h) + var(--dock-orb) * .4 + 8px + max(0px, var(--sa-b) - 10px)); }
+  #mainnav.dock { bottom: calc(var(--dock-y) + max(0px, var(--sa-b) - 10px)); }
+  .dk-ic .dk-pic { width: 26px; height: 26px; }
+  .dk-ic .dk-pic-play, .dk-ic .dk-pic-train { width: 27px; height: 27px; }
+  #menu { padding-top: 6px; gap: 6px; --hero-h: clamp(96px, calc(100vh - var(--dock-space) - 74px), 230px); }
+  @supports (height: 100dvh) { #menu { --hero-h: clamp(96px, calc(100dvh - var(--dock-space) - 74px), 230px); } }
+  #topbar .pill, #topbar .pill.btn { height: 32px; }
+  #topbar #tb-set, #topbar #tb-sound, #topbar #tb-bg, #topbar #tb-save, #topbar #tb-full, #topbar #tb-news, #topbar #tb-donate, #topbar #tb-exit, #topbar #tb-reto, #topbar #tb-mae { width: 32px; }
+  #hero { grid-template-columns: var(--hero-h) auto; grid-template-rows: auto auto; gap: 8px 16px; align-items: center; }
+  #hero-card { grid-column: 1; grid-row: 1 / span 2; }
+  #hero-prof { grid-column: 2; grid-row: 1; align-self: end; justify-self: start; max-width: 100%; }
+  #hero-stats { grid-column: 2; grid-row: 2; align-self: start; }
+  #hero-card .plate { max-width: none; width: max-content; min-width: 70%; margin-left: -20px; margin-right: -20px; justify-self: center; }
+  #hero > .sello { top: calc(var(--hero-h) / 2); }
+}
