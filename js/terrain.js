@@ -48,7 +48,8 @@
     // y la arena cerrada de las grietas (12-12-2026 por la noche, Sergio: «vamos a cambiar también los mapas de la grieta
     // y también del final igual que los otros mapas»; su cuadrado, RIFT_R en js/game.js). Como antes, sin baldosas de
     // curación; sus charcos (antes no tenía), de electricidad (Claude). Su color, desde que Sergio pidió «la grieta hazla
-    // de otro color» (era morada, como la de antes): rojo carmesí (Claude), ver tools/colorear-mapas.py
+    // de otro color» (era morada, como la de antes): rojo carmesí (Claude), ver tools/colorear-mapas.py. Sus objetos,
+    // desde el 17-12-2026, repartidos al azar en cada grieta (ver arenaPlan; ?mapa=grieta, la de prueba, los de siempre)
     grieta: { konoha: true, dir: 'grieta', dark: true, heal: 0, charcos: [['elec', 1]] },
     // La Arena Final, la del jefe final, sigue como antes (scene, abajo): su suelo de mármol, sin nada encima. (Esa noche
     // tuvo un rato el diseño de Konoha; Sergio: «la arena final déjala como estaba antes».) suelo: su textura
@@ -386,6 +387,18 @@
     muro: { p: [0.75, 0.3], w: [9, 16], h: [4, 8], min: [5, 3], tinte: 'rgba(214,226,96,0.42)', borde: 'rgba(250,255,190,0.55)', lbor: 4, contorno: 3, color: '#121a0c', formas: [
       ['meseta', 4], ['cordillera', 3], ['escalera', 2], ['ele', 1], ['herradura', 1], ['cruz', 1],
     ] },
+    // la arena de las grietas (17-12-2026, Sergio: «cambia la configuración de la grieta para que aparezcan
+    // aleatoriamente los árboles, piedras y demás objetos»; ver arenaPlan): lo que se reparte al azar por ella, cada
+    // grieta de una manera. tapan: de n[0] a n[1] de los que tapan (con su peso), con hueco baldosas libres entre ellos;
+    // adorno: los que no tapan (arbustos y setas, que se rompen); campo: matas de hierba de campo (de matas[0] a
+    // matas[1] cada una). Nada a menos de centro px del centro (donde sale el jefe y adonde vuelve en sus cambios de fase)
+    // ni de tu.r px de donde apareces (tu.x, tu.y desde el centro). Los números, de Claude
+    arena: {
+      centro: 72, tu: { x: 0, y: 110, r: 44 },
+      tapan: { n: [6, 9], hueco: 1, items: [['arbol', 3], ['arbol-2', 3], ['pino', 2], ['pino-2', 2], ['roca-musgo', 3], ['roca-grande', 2], ['tronco-1', 1], ['tronco-2', 1], ['tronco-3', 1], ['tronco-4', 1]] },
+      adorno: { n: [5, 9], items: [['arbusto-1', 1], ['arbusto-2', 1], ['arbusto-3', 1], ['arbusto-4', 1], ['arbusto-5', 1], ['arbusto-6', 1], ['seta-1', 1], ['seta-2', 1], ['seta-3', 1], ['seta-4', 1], ['seta-5', 1], ['seta-6', 1]] },
+      campo: { n: [2, 4], matas: [2, 5] },
+    },
     // qué es cada dibujo: si se rompe (brk), si va plano bajo los personajes (flat), su sombra (sw: ancho; 0, ninguna).
     // La hierba de campo (12-12-2026, Sergio: «añade animación a la hierba para que parezca que se mueve con la brisa,
     // pero muy poquito; también la hierba se podrá romper con los ataques y soltará ramens de vez en cuando»): se mece
@@ -655,6 +668,66 @@
       return out;
     }
 
+    // ---- la arena de una grieta (world.arena: ver Game.enterRift en js/game.js) ----
+    // (17-12-2026, Sergio: «cambia la configuración de la grieta para que aparezcan aleatoriamente los árboles, piedras y
+    // demás objetos».) Antes salía de los bosques y llanuras del mapa, que en su cuadrado dejaban uno o dos árboles y una
+    // roca, y los mismos en todas las grietas de la partida (su semilla era siempre la misma). Ahora, cada grieta reparte
+    // al azar (con su semilla, otra en cada una) por toda su arena lo de KONOHA.arena: los que tapan (árboles, pinos,
+    // rocas y troncos: de los especiales y, en la grieta, de todos los ataques), los de adorno y unas matas de hierba de
+    // campo. Lo de todas sus baldosas: [{ k, tx, ty, cat }], como lo de place (que reparte por sectores)
+    function arenaPlan(world) {
+      if (world._arena) return world._arena;
+      const A = KONOHA.arena, o = world.origin, b = world.bound, out = [];
+      const r = SS.PX.rng((hash2(7, 11, world.seed + 901) * 4294967296) >>> 0), ri = (v) => v[0] + Math.floor(r() * (v[1] - v[0] + 1));
+      const pick = (L) => { let tot = 0; for (const [, w] of L) tot += w; let v = r() * tot; for (const [k, w] of L) if ((v -= w) <= 0) return k; return L[0][0]; };
+      // sus baldosas: de i0, j0 a i0 + N, j0 + N. 1 = no va nada (fuera, el centro, donde apareces, los charcos y muros
+      // grandes); 2 = un objeto que tapa (y alrededor, su hueco: 3); 4 = otro objeto
+      const i0 = Math.floor((o.x - b) / KT), j0 = Math.floor((o.y - b) / KT), N = Math.ceil((2 * b) / KT) + 1, occ = new Uint8Array(N * N);
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        const tx = i0 + i, ty = j0 + j, x = tx * KT + KT / 2, y = ty * KT + KT / 2;
+        if (fuera(world, tx, ty) || Math.max(Math.abs(x - o.x), Math.abs(y - o.y)) < A.centro + KT / 2 || Math.hypot(x - o.x - A.tu.x, y - o.y - A.tu.y) < A.tu.r + KT / 2) occ[j * N + i] = 1;
+      }
+      const R = KONOHA.grande.reg * KN;
+      for (let ry = Math.floor(j0 / R); ry <= Math.floor((j0 + N) / R); ry++) for (let rx = Math.floor(i0 / R); rx <= Math.floor((i0 + N) / R); rx++) {
+        for (const q of grandes(world, rx, ry)) for (const [x, y] of q.b) for (let d = -1; d <= 1; d++) for (let c = -1; c <= 1; c++) { const i = x + c - i0, j = y + d - j0; if (i >= 0 && j >= 0 && i < N && j < N) occ[j * N + i] = 1; }
+      }
+      const cabe = (k, i, j, libre) => {
+        const [w, h] = KONOHA_ATLAS[k].t;
+        if (i < 0 || j < 0 || i + w > N || j + h > N) return false;
+        for (let d = 0; d < h; d++) for (let c = 0; c < w; c++) if (!libre(occ[(j + d) * N + i + c])) return false;
+        return true;
+      };
+      const pon = (k, i, j, cat, v, hueco) => {
+        const [w, h] = KONOHA_ATLAS[k].t;
+        for (let d = -hueco; d < h + hueco; d++) for (let c = -hueco; c < w + hueco; c++) {
+          const ii = i + c, jj = j + d; if (ii < 0 || jj < 0 || ii >= N || jj >= N) continue;
+          const t = jj * N + ii, dentro = c >= 0 && d >= 0 && c < w && d < h;
+          if (dentro) occ[t] = v; else if (!occ[t]) occ[t] = 3;
+        }
+        out.push({ k, tx: i0 + i, ty: j0 + j, cat });
+      };
+      // los que tapan, separados (ni encima ni en el hueco de otro); luego los de adorno y las matas, donde quede sitio
+      const T = KONOHA.arena.tapan;
+      for (let n = ri(T.n); n > 0; n--) {
+        const k = pick(T.items), [w, h] = KONOHA_ATLAS[k].t;
+        for (let tries = 0; tries < 40; tries++) { const i = Math.floor(r() * (N - w + 1)), j = Math.floor(r() * (N - h + 1)); if (cabe(k, i, j, (v) => !v)) { pon(k, i, j, 'veg', 2, T.hueco); break; } }
+      }
+      const AD = A.adorno;
+      for (let n = ri(AD.n); n > 0; n--) {
+        const k = pick(AD.items), [w, h] = KONOHA_ATLAS[k].t;
+        for (let tries = 0; tries < 30; tries++) { const i = Math.floor(r() * (N - w + 1)), j = Math.floor(r() * (N - h + 1)); if (cabe(k, i, j, (v) => !v || v === 3)) { pon(k, i, j, 'deco', 4, 0); break; } }
+      }
+      const CA = A.campo;
+      for (let n = ri(CA.n); n > 0; n--) {
+        let i = Math.floor(r() * N), j = Math.floor(r() * N);
+        for (let m = ri(CA.matas), tries = 0; m > 0 && tries < 20; tries++) {
+          if (i >= 0 && j >= 0 && i < N && j < N && (!occ[j * N + i] || occ[j * N + i] === 3)) { occ[j * N + i] = 4; out.push({ k: r() < 0.5 ? 'hierba-campo' : 'hierba-campo-2', tx: i0 + i, ty: j0 + j, cat: 'campo' }); m--; }
+          if (r() < 0.5) i += r() < 0.5 ? -1 : 1; else j += r() < 0.5 ? -1 : 1;
+        }
+      }
+      return (world._arena = out);
+    }
+
     // ---- lo que hay en cada sector: [{ k: dibujo, tx, ty: su baldosa de arriba a la izquierda }] y los charcos y muros
     // grandes que lo tocan (con 1 baldosa de margen, por sus sombras) ----
     function place(world, cx, cy) {
@@ -699,6 +772,12 @@
           const i = x - tx0, j = y - ty0; if (i >= 0 && j >= 0 && i < KN && j < KN) occ[j * KN + i] = q.cat === 'charco' ? 3 : 2;
         }
         out.push(q);
+      }
+      // (la arena de una grieta: lo que su plan pone en este sector, en vez de bosques y llanuras; ver arenaPlan)
+      if (world.arena) {
+        for (const q of arenaPlan(world)) if (q.tx >= tx0 && q.tx < tx0 + KN && q.ty >= ty0 && q.ty < ty0 + KN) out.push(q);
+        pc.set(key, out);
+        return out;
       }
       // cuánto bosque hay en cada baldosa y en todo el sector (de 0 a 1)
       const dens = new Float32Array(KN * KN);

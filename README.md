@@ -1077,7 +1077,11 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     0,85 al minuto 2, 1,4 al 5), sin los de `FOE.capIni` (14 a la vez al empezar) y una emboscada de 5 (`FOE.ini.n`).
     En partidas simuladas del personaje recién conseguido (24 con cada opción, bot que esquiva), a los 15-30 s hay 4-5
     vivos y 2-3 en pantalla (antes, 13-14 y 9), mueren 3 de 24 antes del minuto 2 (antes, 6) y la mediana sube de 4 a
-    7 min. Va junto con los niveles más baratos (ver **Niveles**).
+    7 min. Va junto con los niveles más baratos (ver **Niveles**). **El 17-12-2026, un poco menos** (Sergio: «haz
+    que salgan un poco menos de personajes al principio de una partida»): `FOE.rateIni` [0,2, 8] (0,45 por segundo al
+    empezar, 0,7 al minuto 2, 1,3 al 5) y una emboscada de 4. En partidas reales de 90 s (quieto, sin morir), salen 18
+    en los primeros 30 s (antes, 23); en las simuladas (12 personajes recién conseguidos), a los 15 s hay 4 vivos y 2
+    en pantalla (antes, 6 y 3), y 10 de 12 siguen vivos al minuto 12 (antes, 8 de 12).
     Desde el minuto 3 llegan en grupos del mismo personaje (de 1 a 3;
     hasta 5 desde el minuto 8). Como mucho, `FOE.cap` = 14 + 6 × minuto vivos a la vez (hasta 160; hasta el 15-12-2026,
     20 + 6 × minuto).
@@ -1144,6 +1148,14 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     de salir; los que quedan vivos siguen). Los nuevos se eligen por rareza: al empezar solo Comunes y Raros; los
     Épicos desde el minuto 1,5, los Legendarios desde el 4 y los Únicos desde el 8 (`FOE.from`), y las rarezas
     altas ganan peso con los minutos (`FOE.weight` y `FOE.bias`).
+    **Más variados desde el 17-12-2026** (Sergio: «que sean más variados»; cómo, elección de Claude): al elegir uno
+    nuevo para el grupo, si ya hay otros de su anime, vale 0,35 veces menos por cada uno, y si hay otros de su tipo (el
+    primero), 0,5 (`FOE.vario`); cada enemigo (o grupo) sale de uno de los preparados que no haya salido en las últimas
+    veces (la mitad de los que hay; `foeElige`), así que se turnan; la emboscada espera hasta el segundo 3 a que haya 4
+    preparados y cada uno de los suyos es de un personaje distinto; y durante los primeros 4 minutos el relevo es cada
+    40 s en vez de cada 75 (`FOE.rotIni`). En partidas reales (4 con cada versión, 90 s, quieto), en los primeros 30 s
+    salen 8 personajes distintos de 5 animes, y el que más se repite, 3-4 veces (antes, 6-7 personajes de 3-5 animes,
+    y el que más, 5-7 veces); en 90 s, 11-12 personajes y el que más, 8 veces (antes, 10 y 11-14 veces).
   - **Se ven** con su hoja a 0,85 del tamaño del jugador (`FOE.scale`), con una **mancha roja** bajo los pies (dorada
     los élite) para distinguirlos del jugador, un **borde rojo** alrededor (desde el 21-11-2026, para que resalten:
     `FOE.outline`, `#ff2436`, de 1 px del juego, 2 px de pantalla en un monitor normal; también los élite y los jefes,
@@ -1382,7 +1394,10 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     esquiva), nivel ~7 al minuto 1, ~10 al 2, ~21 al 5, ~42 al 10, ~83 al 20 y 100-140 al 30 (antes: 2, 5, 12, 30, 95 y
     ~155); recién conseguido, ~5 al minuto 1 y ~10 al 5 (antes, 2 y 5). Con las técnicas de la build (4 desde el
     28-11-2026; antes, 5) al máximo hacia el minuto 10-12, desde ahí todo lo que se sube son pasivas.
-  - **Orbes de experiencia** (`XP_ORBE`): cada orbe vale **×5** al recogerlo desde el 17-12-2026 (Sergio: «si
+  - **Orbes de experiencia** (`XP_ORBE`): cada orbe vale **×3** al recogerlo (esa misma noche, Sergio: «cambia el ×5
+    de experiencia por un ×3»). Con ×3 (y algo menos de enemigos al principio), en partidas simuladas del personaje
+    recién conseguido el nivel 5 llega hacia el segundo 13, el 10 hacia el 38 y el 20 hacia el minuto 2,4; al minuto 5,
+    nivel ~38 (con ×5: 9, 23 s, 1,4 min y ~47). Primero, ×5, desde el 17-12-2026 (Sergio: «si
     actualmente los orbes de la experiencia dan 10, que aumente un ×5 la experiencia»). Caen los mismos orbes que antes
     (cuántos y de qué tamaño, `dropXp`); solo vale más cada uno (`gainXp`, al cogerlo), los de los enemigos, los jefes y
     los cofres. En partidas simuladas del personaje recién conseguido (12 personajes, el bot que esquiva), el nivel 5

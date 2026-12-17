@@ -660,8 +660,8 @@
   // Lo que vale cada orbe de experiencia al recogerlo: XP_ORBE veces su valor (17-12-2026, Sergio: «si actualmente los
   // orbes de la experiencia dan 10, que aumente un ×5 la experiencia»; antes, ×1). Los orbes que caen son los mismos
   // (cuántos y de qué tamaño, dropXp); solo vale más cada uno (gainXp, al cogerlo). Vale para todos: los de los
-  // enemigos, los jefes y los cofres
-  const XP_ORBE = 5;
+  // enemigos, los jefes y los cofres. (×3 desde esa noche, Sergio: «cambia el ×5 de experiencia por un ×3»)
+  const XP_ORBE = 3;
   // Cambio de terreno: el terreno anterior se desvanece y se difumina durante FADE_T segundos mientras aparece el nuevo
   // (al entrar o salir de una grieta, la imagen de antes durante RIFT_FADE_T)
   const FADE_T = 1.6, RIFT_FADE_T = 0.9;
@@ -740,6 +740,11 @@
     // foeOutline y SS.Anim.prepare); el de los jefes, al dibujar cada fotograma por primera vez
     outline: { c: '#ff2436', w: 1, a: 0.95 },
     roster: 8, swap: 2, rotate: 75, // tipos a la vez (con su hoja descargada y preparada); cada `rotate` s cambian `swap`
+    // (17-12-2026, a petición de Sergio: «que sean más variados» los enemigos del principio; elección de Claude: hasta
+    // el minuto rotIni[1], el relevo es cada rotIni[0] s en vez de cada `rotate`, y así al minuto 4 han salido ~16
+    // personajes distintos en vez de ~12. Y al elegir los del grupo, un personaje del mismo anime que otro que ya está
+    // vale vario.anime veces menos por cada uno, y uno del mismo tipo (el primero), vario.tipo: ver addFoe y foeElige)
+    rotIni: [40, 4], vario: { anime: 0.35, tipo: 0.5 },
     // Equilibrado el 21-11-2026 (ver README, «Equilibrio de la partida»): empieza fácil y se endurece poco a poco; el
     // personaje, con sus pasivas sin límite, crece más deprisa que los enemigos, y hacia el minuto 25 es casi imparable.
     // (Su daño, mucho más alto desde el 10-12-2026: ver dmg y dmgCurve)
@@ -760,14 +765,17 @@
     // enemigos al principio»: de 0,9 a 0,35, 0,6 por segundo al empezar, 0,85 al minuto 2, 1,4 al 5; sin los de capIni
     // y con una emboscada de 5. En partidas simuladas, a los 15-30 s hay 4-5 vivos y 2-3 en pantalla (antes, 13-14 y
     // 9) y el personaje recién conseguido dura 7 min de mediana (antes, 4))
-    rateIni: [0.35, 8],
+    // (17-12-2026, Sergio: «haz que salgan un poco menos de personajes al principio de una partida»: de 0,35 a 0,2:
+    // 0,45 por segundo al empezar, 0,7 al minuto 2, 1,3 al 5; y una emboscada de 4)
+    rateIni: [0.2, 8],
     cap: [14, 6, 160],        // como mucho a la vez: cap[0] + cap[1] × minuto, hasta cap[2] (74 al minuto 10; hasta el 15-12-2026, 20 + 6 × minuto)
     capIni: [0, 8],           // y al principio, capIni[0] más, que se van quitando hasta el minuto capIni[1] (de la tarde a la noche del 16-12-2026, 6: 20 al empezar, 30 al minuto 2; ahora, ninguno)
     // La emboscada del principio (16-12-2026, ver rateIni): nada más empezar, en cuanto hay enemigos preparados (desde
     // el segundo t), n enemigos rodeando al personaje justo fuera de la pantalla (de out[0] a out[1] px más allá de su
     // borde, repartidos por todos los lados), que entran enseguida a por él (emboscada). Antes, el primero salía hacia el
-    // segundo 4 y no se veía ninguno hasta el 8. (n: 5 desde la noche del 16-12-2026, ver rateIni; antes, 10)
-    ini: { t: 0.4, n: 5, out: [8, 40] },
+    // segundo 4 y no se veía ninguno hasta el 8. (n: 5 desde la noche del 16-12-2026, ver rateIni; antes, 10; 4 desde
+    // el 17-12-2026. Cada uno, si hay bastantes preparados, de un personaje distinto: foeElige)
+    ini: { t: 0.4, n: 4, out: [8, 40] }, // (n: 4 desde el 17-12-2026, ver rateIni)
     xpCurve: 0.1,             // experiencia que sueltan: × (1 + xpCurve × minuto) (×2 al minuto 10, ×3,5 al 25)
     // vida: × (1 + hpCurve[0] × minuto + hpCurve[1] × minuto²) (×2,2 al minuto 5, ×3,9 al 10, ×8,6 al 20, ×11,6 al 25,
     // ×15,1 al 30) · daño: × (1 + dmgCurve[0] × minuto + dmgCurve[1] × minuto²) (×1,2 al minuto 5, ×1,5 al 10, ×2,2 al
@@ -2001,7 +2009,7 @@
     // alrededor del personaje justo fuera de la pantalla (a la distancia de su borde en cada dirección, y un poco más), que
     // entran enseguida. Donde hay un obstáculo, por fuera de la pantalla como los demás (spawnPoint)
     emboscada() {
-      const ids = this.foeTypes(); if (!ids.length || (ids.length < 3 && this.time < 2)) return; // (mejor de varios personajes: hasta el segundo 2, espera a 3)
+      const ids = this.foeTypes(); if (!ids.length || (ids.length < Math.min(4, FOE.roster) && this.time < 3)) return; // (mejor de varios personajes: hasta el segundo 3, espera a 4; hasta el 17-12-2026, a 3 hasta el 2)
       this.iniHecho = true;
       const P = this.P, I = FOE.ini, N = Math.round(I.n * (this.regla.spawn || 1)), a0 = Math.random() * TAU;
       for (let i = 0; i < N; i++) {
@@ -2009,7 +2017,7 @@
         const D = Math.min(this.vw / 2 / Math.max(0.01, Math.abs(c)), this.vh / 2 / Math.max(0.01, Math.abs(s))) + rand(I.out[0], I.out[1]);
         let x = P.x + c * D, y = P.y + s * D;
         if (this.world.blocked(x, y, 7)) [x, y] = this.spawnPoint();
-        this.spawnFoe(ids[Math.floor(Math.random() * ids.length)], x, y);
+        this.spawnFoe(this.foeElige(ids), x, y);
       }
     }
     // ================= HORDAS (WAVES; 16-12-2026) =================
@@ -2194,7 +2202,7 @@
     initFoes() {
       const all = (SS.CHAR_ORDER || Object.keys(SS.CHARS)).filter((id) => SS.Anim && SS.Anim.has(id)), others = all.filter((id) => id !== this.cfg.charId);
       this.foePool = others.length ? others : all;
-      this.foes = new Map(); this.foeRs = this.rs; this.foeT = FOE.rotate; this.foeGc = 1;
+      this.foes = new Map(); this.foeRs = this.rs; this.foeT = this.foeRot(); this.foeGc = 1; this.foeRec = [];
       this.foeSkip = {}; this.foeRefill = 1; this.foeLost = 0; // los que no se pudieron descargar: hasta cuándo no se eligen y cuántos faltan
       for (let i = 0; i < FOE.roster; i++) this.addFoe();
     }
@@ -2206,7 +2214,13 @@
       let list = this.foePool.filter((id) => ok(id) && FOE.from[SS.CHARS[id].rarity || 0] <= min);
       if (!list.length && !this.foes.size) list = this.foePool.filter(ok);
       if (!list.length) return null;
-      const id = pickW(list, (k) => { const r = SS.CHARS[k].rarity || 0; return FOE.weight[r] * (1 + min * FOE.bias[r]); });
+      // (variados, desde el 17-12-2026: menos probable si ya hay en el grupo otros de su anime o de su tipo; FOE.vario)
+      const V = FOE.vario || { anime: 1, tipo: 1 }, an = {}, ti = {};
+      for (const f of this.foes.values()) if (!f.retired && !f.horda) { const c = SS.CHARS[f.id], t = (c.tipos || [])[0]; an[c.anime] = (an[c.anime] || 0) + 1; if (t) ti[t] = (ti[t] || 0) + 1; }
+      const id = pickW(list, (k) => {
+        const c = SS.CHARS[k], r = c.rarity || 0, t = (c.tipos || [])[0];
+        return FOE.weight[r] * (1 + min * FOE.bias[r]) * V.anime ** (an[c.anime] || 0) * V.tipo ** ((t && ti[t]) || 0);
+      });
       // jobRs: resolución a la que se está preparando; drawRs: a la que ya está preparado (0: aún a ninguna)
       const f = { id, job: SS.Anim.prepare(id, FOE_ANIMS, this.rs * FOE.scale, this.foeOutline(this.rs)), jobRs: this.rs, drawRs: 0, retired: false };
       this.foes.set(id, f);
@@ -2217,6 +2231,19 @@
     foeOutline(rs) {
       const O = FOE.outline, k = '_ol' + rs;
       return this[k] || (this[k] = { c: O.c, w: Math.max(1, Math.round(rs * O.w)), a: O.a });
+    }
+    // Cada cuántos segundos hay relevo: al principio, más a menudo (FOE.rotIni)
+    foeRot() { const R = FOE.rotIni; return R && this.time / 60 < R[1] ? R[0] : FOE.rotate; }
+    // De qué personaje sale el siguiente enemigo (o grupo), entre los preparados (ids): al azar, pero no de uno de los
+    // que han salido en las últimas veces (la mitad de los que hay), para que se vayan turnando y se vean todos (desde el
+    // 17-12-2026, a petición de Sergio: «que sean más variados»; antes, al azar sin más, y al principio, con pocos
+    // preparados, a veces casi todos eran el mismo)
+    foeElige(ids) {
+      const rec = this.foeRec || (this.foeRec = []), k = Math.floor(ids.length / 2), ult = k ? rec.slice(-k) : [];
+      let lista = ids.filter((id) => !ult.includes(id)); if (!lista.length) lista = ids;
+      const id = lista[Math.floor(Math.random() * lista.length)];
+      rec.push(id); if (rec.length > 24) rec.splice(0, rec.length - 24);
+      return id;
     }
     // Tipos que pueden salir ahora (preparados y no retirados; los de una horda, solo con ella: hordaTick)
     foeTypes() { const out = []; if (this.foes) for (const f of this.foes.values()) if (!f.retired && !f.horda && f.drawRs) out.push(f.id); return out; }
@@ -2236,7 +2263,7 @@
       if (this.foeLost > 0 && (this.foeRefill -= dt) <= 0) { this.foeRefill = 1; if (this.addFoe()) this.foeLost--; }
       // relevo: entran tipos nuevos y, cuando hay más preparados de la cuenta, se retiran los más antiguos
       this.foeT -= dt;
-      if (this.foeT <= 0) { this.foeT = FOE.rotate; for (let i = 0; i < FOE.swap; i++) this.addFoe(); }
+      if (this.foeT <= 0) { this.foeT = this.foeRot(); for (let i = 0; i < FOE.swap; i++) this.addFoe(); }
       const live = [];
       for (const f of this.foes.values()) {
         if (f.job.state === 'ready') f.drawRs = f.jobRs;
@@ -2266,7 +2293,7 @@
         const cnt = 1 + (min > 3 && Math.random() < 0.35 ? 1 + (Math.random() < 0.5 ? 1 : 0) : 0) + (min > 8 && Math.random() < 0.3 ? 2 : 0);
         this.spawnAcc -= cnt; // (puede quedar en negativo: el ritmo medio se mantiene)
         if (alive >= cap) continue;
-        const id = ids[Math.floor(Math.random() * ids.length)], [x, y] = this.spawnPoint();
+        const id = this.foeElige(ids), [x, y] = this.spawnPoint();
         for (let i = 0; i < cnt && alive < cap; i++, alive++) this.spawnFoe(id, x + rand(-14, 14), y + rand(-14, 14));
       }
     }
@@ -2729,7 +2756,10 @@
     // Proyectil de un enemigo o de un jefe (extra: lo que lleva además; h = altura del proyectil sobre el suelo, para
     // chocar con la base de los edificios)
     enemyShot(x, y, a, sp, dmg, extra) {
-      this.eproj.push(Object.assign({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 4, dmg, life: 4, a, h: 13 }, extra || {}));
+      const q = Object.assign({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 4, dmg, life: 4, a, h: 13 }, extra || {});
+      // (17-12-2026: el que sale alto baja a 13 en lo que hay hasta tu pecho, de 60 a 400 px: ver updateEProj)
+      if (q.h > 13 && q.hk === undefined) q.hk = (q.h - 13) / clamp(Math.hypot(this.P.x - x, this.P.y - 10 - y), 60, 400);
+      this.eproj.push(q);
     }
     // ================= PRUEBAS DE DOMINIO (11-12-2026; ver js/data/dominio.js) =================
     // Su vida tras un golpe: la más baja de la partida (hasta el minuto 30, cuando llega el jefe final) y la más baja en la
@@ -3749,7 +3779,13 @@
       for (const e of this.enemies) { if (e.leap) { e.leap = null; e.hop = 0; } e.beam = null; }
       // la arena de la grieta: el Coliseo Final (SS.RIFT_TERRAIN; hasta el 05-12-2026, también el del jefe final),
       // cerrada en un cuadrado
-      this.world = new SS.World(SS.RIFT_TERRAIN.biome, this.seed + 77, { origin: { x: 0, y: 0 }, bound: RIFT_R });
+      // (17-12-2026, Sergio: «cambia la configuración de la grieta para que aparezcan aleatoriamente los árboles, piedras
+      // y demás objetos»: cada grieta, con otra semilla (antes, this.seed + 77 en todas: la misma arena en toda la
+      // partida), reparte sus objetos al azar por toda la arena: arena, ver arenaPlan en js/terrain.js)
+      this.world = new SS.World(SS.RIFT_TERRAIN.biome, this.seed + 77 + 7919 * this.stats.riftsEntered, { origin: { x: 0, y: 0 }, bound: RIFT_R, arena: true });
+      // (17-12-2026, Sergio: «cuando estás en la grieta los árboles y la piedra también tienen que parar tus ataques al
+      // igual que hacen los pilares»: sus árboles y rocas paran todos los ataques, como los muros; js/jefes-grieta.js)
+      if (this.gjTapan) this.world.tapan = this.gjTapan(this.world);
       this.enemies = []; this.picks = []; this.eproj = []; this.tele = []; this.chests = []; this.vaults = []; this.openChests = []; this.breakables = [];
       P.x = 0; P.y = 110; P.inv = 2; P.warp = null; // (un teletransporte encadenado a medias se acaba aquí)
       this.cam.x = P.x - this.vw / 2; this.cam.y = P.y - this.vh / 2;
@@ -4109,7 +4145,7 @@
     collect(p) {
       const P = this.P;
       switch (p.type) {
-        case 'xp': this.gainXp(p.v * XP_ORBE); SS.Audio && SS.Audio.sfx('xp'); break; // (×5 desde el 17-12-2026: XP_ORBE)
+        case 'xp': this.gainXp(p.v * XP_ORBE); SS.Audio && SS.Audio.sfx('xp'); break; // (×3 desde el 17-12-2026: XP_ORBE)
         case 'ramen': this.heal(P.hpMax * 0.25, true, true); this.stats.ramen++; this.num(P.x, P.y - 52, '¡RAMEN!', '#ffb05a'); SS.Audio && SS.Audio.sfx('ramen'); break;
         case 'ryo': this.stats.ryo += p.v; SS.Audio && SS.Audio.sfx('coin'); break;
         // llave de la Tienda: se apunta en la partida (se guarda al terminar, endRun) y sale «+1 Llave …» a la derecha
@@ -4537,14 +4573,20 @@
         const q = this.eproj[i];
         q.life -= dt; q.t = (q.t || 0) + dt;
         if (q.home) { const a = Math.atan2(P.y - 10 - q.y, P.x - q.x), cur = Math.atan2(q.vy, q.vx), sp = Math.hypot(q.vx, q.vy); let da = a - cur; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; const na = cur + clamp(da, -q.home * dt, q.home * dt); q.vx = Math.cos(na) * sp; q.vy = Math.sin(na) * sp; }
-        const x0 = q.x, y0 = q.y;
+        const x0 = q.x, y0 = q.y, h0 = q.h || 13;
         q.x += q.vx * dt; q.y += q.vy * dt;
         if (q.life <= 0) { end(i, q); continue; }
+        // (17-12-2026) lo que sale alto (de la boca de un jefe: q.h > 13) baja a la altura de los demás (13) mientras llega
+        // hasta donde estabas (q.hk, ver enemyShot): por debajo de él, su sitio en el suelo va en línea recta de los pies de
+        // quien lo lanza a los tuyos. Antes iba siempre a su altura y, por debajo, pasaba muy por debajo de ti (q.h − 10
+        // px): no chocaba con lo pequeño que hubiera en medio (una roca, un tronco o un pilar de la grieta)
+        if (q.h > 13 && q.hk) q.h = Math.max(13, q.h - q.hk * Math.hypot(q.x - x0, q.y - y0));
+        const h1 = q.h || 13;
         // también chocan con edificios, objetos y cofres: sirven de cobertura (los muros, en todo lo que recorre en el
         // fotograma, como los del jugador: ver muro)
         // (q.vuela: el de quien vuela, mientras sigue sobre el muro del que sale, no choca con él)
-        if (q.vuela && !this.world.solidAt(q.x, q.y + (q.h || 13))) q.vuela = false;
-        const kq = q.vuela ? 1 : muro(this.world, x0, y0 + (q.h || 13), q.x, q.y + (q.h || 13));
+        if (q.vuela && !this.world.solidAt(q.x, q.y + h1)) q.vuela = false;
+        const kq = q.vuela ? 1 : muro(this.world, x0, y0 + h0, q.x, q.y + h1);
         if (kq < 1) { q.x = x0 + (q.x - x0) * kq; q.y = y0 + (q.y - y0) * kq; }
         const gy = q.y + (q.h || 13);
         if (kq < 1) { this.choque(q.x, q.vy > 0 ? gy : q.y, q.color || (q.tipo && SS.TIPOS && SS.TIPOS[q.tipo] ? SS.TIPOS[q.tipo].color : null) || '#ff8a5a'); end(i, q); continue; }
