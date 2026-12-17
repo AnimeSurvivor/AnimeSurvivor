@@ -32,6 +32,11 @@
   // una de cada 7 u 8 subidas (en 14-19 de 113-120 en 30 minutos), y siempre cuando ya no queda ninguna mejora. Hasta
   // ese día, una «Bolsa de ShuriKoins» de +50 (la carta `ryo`) solo salía, con el ramen, cuando ya no quedaba ninguna
   const BOLSA = { v: 100, w: 1 };
+  // Ramen Ichiraku como carta de siempre (17-12-2026, a petición: la «Baya Zidra» de la tabla de pasivas de otro juego,
+  // «la sitrus berry en mi juego es el ramen»: sin límite, cura el 45 %): sale entre las demás cartas al subir de nivel,
+  // todas las veces que se quiera, y cura v de la vida máxima. w: lo a menudo que sale, como la Bolsa (de Claude). Hasta
+  // ese día solo salía, con la bolsa, cuando ya no quedaba ninguna mejora, y curaba el 40 %
+  const RAMEN_CARTA = { v: 0.45, w: 1 };
   // Nexo Dimensional (11-12-2026): con SS.MAX_SLOTS técnicas adquiridas o más, lo a menudo que salen las nuevas (la
   // mitad: sin límite de adquiridas, si no, taparían las mejoras de las que ya lleva; elegido por Claude). Ver choices
   const NEXO_NEW_W = 0.5;
@@ -1284,9 +1289,15 @@
       S.dmg = W.dmg * (1 + (add.dmg || 0));
       S.spd = BASE_SPD * W.spd * Math.max(0.4, 1 + (add.spd || 0));
       S.armor = W.armor + (add.armor || 0);
-      // velocidad de casteo (Manos ágiles): divide la recarga de las técnicas. cdr: lo que se le quita a esa recarga, aparte
+      // red: −% de daño en cada golpe de la Armadura de la partida (17-12-2026: −6 % por nivel, hasta −72 %), con la
+      // armadura de su ficha (hurtPlayer)
+      S.red = Math.min(0.8, add.red || 0);
+      // velocidad de casteo (cast: Manto del Kyubi…; Manos ágiles de la partida hasta el 17-12-2026): divide la recarga
+      // de las técnicas. cdr: lo que se le quita a esa recarga, aparte
       // (−10 % de los Seis Ojos, 10-12-2026: la recarga × 0,9, sea cual sea la velocidad de casteo)
-      S.cast = (1 + (add.cast || 0)) / (1 - Math.min(0.5, add.cdr || 0));
+      // (Manos ágiles de la partida, desde el 17-12-2026: −8 % de recarga por nivel, add.recarga, hasta −80 %; multiplica
+      // también, aparte de los demás. Hasta entonces, +20 % de velocidad de casteo, add.cast)
+      S.cast = (1 + (add.cast || 0)) / (1 - Math.min(0.5, add.cdr || 0)) / (1 - Math.min(0.8, add.recarga || 0));
       S.area = (b.area || 1) * (1 + (add.area || 0));
       S.crit = W.crit + (add.crit || 0);
       S.regen = W.regen + (add.regen || 0);
@@ -1844,7 +1855,8 @@
       if (!lethal && this.dif.dmg !== 1) dmg *= this.dif.dmg; // (la dificultad: ×1,5 en Difícil y ×2 en Pesadilla)
       // (contra Shenron, src.final, tu armadura cuenta menos: SS.BUSQUEDA.armadura; 13-12-2026, a petición: «que sus
       // ataques te puedan matar»)
-      const red = (S.armor / (S.armor + 15)) * (src && src.final && SS.BUSQUEDA ? SS.BUSQUEDA.armadura : 1);
+      // (con la Armadura de la partida, S.red, desde el 17-12-2026: lo que deja pasar la una por lo que deja pasar la otra)
+      const red = (1 - (1 - S.armor / (S.armor + 15)) * (1 - (S.red || 0))) * (src && src.final && SS.BUSQUEDA ? SS.BUSQUEDA.armadura : 1);
       let d = lethal ? P.hp : Math.max(1, dmg * tm * (this.clima ? SS.climaMul(this.clima, tp) : 1) * (1 - red)); // (y el clima del Desafío semanal)
       if (!lethal && S.dmgIn) d = Math.max(1, d * (1 - S.dmgIn)); // (−10 % de la Arena Protectora de Gaara; +8 % del Dedo de Sukuna)
       // menos daño por su habilidad pasiva (dmgIn: según el tipo del golpe, su vida, si viene de cerca o si es eficaz
@@ -4484,12 +4496,14 @@
       if (roomTec) for (const id of pool) if (!owned.has(id)) opts.push({ kind: 'new', id, w: (own.includes(id) ? 2.6 : 1.3) * nw });
       // las técnicas pasivas (11-12-2026: Impulso, Robustez, Concentración y Frenesí; js/data/jutsus.js), a cualquier
       // personaje, sea cual sea su tipo: ocupan un hueco, como un ataque
-      if (roomTec) for (const id in SS.TEC_PASIVAS || {}) if (!owned.has(id) && !P.sealed.includes(id)) opts.push({ kind: 'new', id, w: TEC_PASIVA_W * nw });
+      // (como mucho SS.TEC_PASIVAS_LLEVAR por partida, 2; 17-12-2026, a petición, como los potenciadores de otro juego)
+      const tpN = P.owned.filter((a) => SS.isTecPasiva(a.id)).length;
+      if (roomTec && tpN < (SS.TEC_PASIVAS_LLEVAR || Infinity)) for (const id in SS.TEC_PASIVAS || {}) if (!owned.has(id) && !P.sealed.includes(id)) opts.push({ kind: 'new', id, w: TEC_PASIVA_W * nw });
       const np = Object.keys(P.passives).length;
-      for (const pid in P.passives) if (P.passives[pid] < SS.PASSIVES[pid].max) opts.push({ kind: 'pup', id: pid, w: 2.2 }); // hasta su nivel máximo (su tope: ver SS.PASSIVES)
+      for (const pid in P.passives) if (P.passives[pid] < SS.PASSIVES[pid].max) opts.push({ kind: 'pup', id: pid, w: 2.2 }); // hasta su nivel máximo (su tope: ver SS.PASSIVES; Vitalidad y Regeneración, sin límite)
       if (np < (SS.MAX_PASSIVES || SS.MAX_SLOTS)) for (const pid in SS.PASSIVES) if (!P.passives[pid]) opts.push({ kind: 'pnew', id: pid, w: 1.4 });
-      // la Bolsa de ShuriKoins (BOLSA), siempre entre las que pueden salir
-      opts.push({ kind: 'bolsa', w: BOLSA.w });
+      // la Bolsa de ShuriKoins (BOLSA) y, desde el 17-12-2026, el ramen (RAMEN_CARTA), siempre entre las que pueden salir
+      opts.push({ kind: 'bolsa', w: BOLSA.w }, { kind: 'ramen', w: RAMEN_CARTA.w });
       // LEVEL_CHOICES opciones (4 desde el 20-11-2026; antes, 3), al azar según su peso
       const out = [];
       while (out.length < LEVEL_CHOICES && opts.length) {
@@ -4498,8 +4512,8 @@
         for (let i = 0; i < opts.length; i++) { if ((x -= opts[i].w) <= 0) { idx = i; break; } }
         out.push(opts.splice(idx, 1)[0]);
       }
-      // (sin ninguna mejora que dar, solo queda la bolsa: con ella, el ramen)
-      if (!out.some((o) => o.kind !== 'bolsa')) out.unshift({ kind: 'ramen' });
+      // (sin ninguna mejora que dar quedan la bolsa y el ramen, que siempre están: hasta el 17-12-2026, el ramen solo salía
+      // entonces)
       return out;
     }
     // (Mejoras de la partida, 14-12-2026, a petición: «en las estadísticas finales aparezcan así todas las mejoras que
@@ -4538,7 +4552,7 @@
       else if (c.kind === 'up') { const a = P.owned.find((x) => x.id === c.id); a.lvl++; if (P.attacks.includes(a) && SS.Weapons && SS.Weapons.levelUp) SS.Weapons.levelUp(this, a); } // (las Armas orbitales activas sacan ya las nuevas)
       else if (c.kind === 'pnew') P.passives[c.id] = 1;
       else if (c.kind === 'pup') P.passives[c.id]++;
-      else if (c.kind === 'ramen') this.heal(P.hpMax * 0.4, true, true);
+      else if (c.kind === 'ramen') this.heal(P.hpMax * RAMEN_CARTA.v, true, true);
       else if (c.kind === 'bolsa') {
         this.stats.ryo += BOLSA.v; this.stats.bolsas = (this.stats.bolsas || 0) + 1;
         this.num(P.x, P.y - 52, '+' + BOLSA.v + ' ShuriKoins', '#ffd84a', true);
@@ -6295,7 +6309,7 @@
   }
   SS.segDist = segDist;
   SS.FINAL_T = FINAL_T; SS.FINAL_BOSS = FINAL_BOSS;
-  SS.BOLSA = BOLSA;
+  SS.BOLSA = BOLSA; SS.RAMEN_CARTA = RAMEN_CARTA;
   // Una carta de las conseguidas en la partida (Game.mejorasPartida), por su clave: { icon, name }. j:<id> una técnica,
   // p:<id> una pasiva, ramen y bolsa (y t:<id>, una mejora del Entrenamiento que no es pasiva; ya no se usa). null si ya
   // no existe
