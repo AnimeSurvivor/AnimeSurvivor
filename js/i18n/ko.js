@@ -3478,6 +3478,7 @@ SS.I18N.add('ko', {
 "Tercer Ojo": "제3의 눈",
 "Tercer terreno: el Planeta Namek": "세 번째 지역: 나메크 성",
 "Tercera reliquia": "세 번째 유물",
+"Terminada otro día": "다른 날에 완료",
 "Terreno": "지역",
 "Terreno {} de {}": "지역 {}/{}",
 "Terreno y derrotados en el HUD": "HUD에 지역과 처치 수 표시",

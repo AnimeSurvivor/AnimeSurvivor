@@ -3478,6 +3478,7 @@ SS.I18N.add('ja', {
 "Tercer Ojo": "第三の目",
 "Tercer terreno: el Planeta Namek": "3つ目のエリア：ナメック星",
 "Tercera reliquia": "3つ目の秘宝",
+"Terminada otro día": "別の日に達成",
 "Terreno": "エリア",
 "Terreno {} de {}": "エリア {}/{}",
 "Terreno y derrotados en el HUD": "HUDにエリアと撃破数",

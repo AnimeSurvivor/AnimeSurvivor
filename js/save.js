@@ -727,9 +727,18 @@
 
     // ---- Misiones diarias: el «asistente de la Mesa de Misiones» ----
     ensureDaily() {
-      const d = this.data, t = today();
-      if (!d.daily || d.daily.date !== t) d.daily = { date: t, offers: this.genOffers(t, 0), active: [], progress: {}, claimed: {}, rerolls: 0 };
+      const d = this.data, t = today(), old = d.daily;
+      if (old && old.date === t) return;
+      // las misiones terminadas y sin cobrar de otro día no se pierden: se quedan arriba de la Mesa, para cobrarlas
+      // (pend; 17-12-2026, al revisar a petición si el número de las misiones se ponía al día bien: hasta entonces, al
+      // cambiar el día desaparecían con su premio, aunque el aviso del menú las seguía contando)
+      const pend = old ? (old.pend || []).concat(old.offers.filter((o) => old.active.includes(o.id) && !old.claimed[o.id] && (old.progress[o.id] || 0) >= o.goal)) : [];
+      d.daily = { date: t, offers: this.genOffers(t, 0), active: [], progress: {}, claimed: {}, rerolls: 0, pend };
     },
+    // las misiones aceptadas que aún no se han cobrado (en curso o terminadas): las que ocupan uno de los 3 huecos. Al
+    // cobrar una, su hueco queda libre para aceptar otra (17-12-2026, a petición: «actualizar el número cuando ya las has
+    // recogido»; hasta entonces las cobradas seguían contando: «Tienes 3/3 activas» y sin poder aceptar más ese día)
+    missionsLive() { const dl = this.data.daily; return dl.active.filter((id) => !dl.claimed[id]).length; },
     rerollOffers() {
       const dl = this.data.daily, cost = dl.rerolls === 0 ? 0 : 300 * dl.rerolls;
       if (cost && !this.spend(cost)) return { ok: false, msg: 'Necesitas ' + cost + ' ShuriKoins.' };
@@ -770,7 +779,7 @@
       }
       return out;
     },
-    acceptMission(id) { const dl = this.data.daily; if (dl.active.length >= 3 || dl.active.includes(id)) return false; dl.active.push(id); dl.progress[id] = 0; this.persist(); return true; },
+    acceptMission(id) { const dl = this.data.daily; if (this.missionsLive() >= 3 || dl.active.includes(id)) return false; dl.active.push(id); dl.progress[id] = 0; this.persist(); return true; },
     missionEvent(type, key, n) {
       const dl = this.data && this.data.daily; if (!dl) return;
       for (const o of dl.offers) {
@@ -783,7 +792,12 @@
       }
     },
     claimMission(id) {
-      const dl = this.data.daily, o = dl.offers.find((x) => x.id === id);
+      this.ensureDaily();
+      const dl = this.data.daily;
+      // (una de otro día, de pend: ya estaba terminada; al cobrarla, se va)
+      const pi = (dl.pend || []).findIndex((x) => x.id === id);
+      if (pi >= 0) { const o = dl.pend.splice(pi, 1)[0]; this.data.ryo += o.ryo; addKeys(this.data, o.llaves); this.persist(); return o; }
+      const o = dl.offers.find((x) => x.id === id);
       if (!o || dl.claimed[id] || (dl.progress[id] || 0) < o.goal) return null;
       dl.claimed[id] = true; this.data.ryo += o.ryo; addKeys(this.data, o.llaves); this.persist();
       return o;
@@ -792,7 +806,9 @@
     achProgress(a) { const s = this.data.stats; return s[a.stat] || 0; },
     claimAch(id) { const a = SS.ACHIEVEMENTS.find((x) => x.id === id); if (!a || this.data.ach[id] || this.achProgress(a) < a.n) return null; this.data.ach[id] = 1; this.data.ryo += a.ryo; addKeys(this.data, a.llaves); this.persist(); return a; },
     pendingAch() { return SS.ACHIEVEMENTS.filter((a) => !this.data.ach[a.id] && this.achProgress(a) >= a.n).length; },
-    pendingMissions() { const dl = this.data.daily; return dl.offers.filter((o) => dl.active.includes(o.id) && !dl.claimed[o.id] && (dl.progress[o.id] || 0) >= o.goal).length; },
+    // las misiones por cobrar: las de hoy terminadas y las de otros días (con el día al corriente: si no, tras la
+    // medianoche contaba las de ayer)
+    pendingMissions() { this.ensureDaily(); const dl = this.data.daily; return (dl.pend || []).length + dl.offers.filter((o) => dl.active.includes(o.id) && !dl.claimed[o.id] && (dl.progress[o.id] || 0) >= o.goal).length; },
 
     // ---- Desafío semanal (10-12-2026; ver js/data/desafio.js) ----
     // cómo está el desafío de esta semana (R: SS.desafioSemana()) en la cuenta: { jugado (ya ha gastado el intento),

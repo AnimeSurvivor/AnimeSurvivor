@@ -619,6 +619,9 @@
     setHTML($('#tb-dif'), `<i class="dif-dot" style="--dc:${DF.color}"></i><span class="dif-nm">${DF.name}</span>${DF.mul !== 1 ? `<small class="dif-mul">${SS.difMulTxt(DF)}</small>` : ''}${gi('caret', 'caret')}`);
     setAttr($('#tb-dif'), 'data-dif', Save.dif());
     Dock.dif(Save.dif()); // (y el botón Jugar del dock, de su color: 14-12-2026)
+    // y el aviso de Misiones del dock: lo que hay por cobrar, misiones y logros (17-12-2026: al cobrar, al abrir cajas o
+    // al volver de una partida, ya al día con cualquier pantalla abierta; ver Dock.badge)
+    Dock.badge('missions', Save.pendingMissions() + Save.pendingAch());
     // Desafío semanal (10-12-2026): con el punto mientras le quede el intento de esta semana
     const R = SS.desafioSemana && SS.desafioSemana(), rb = $('#tb-reto');
     if (rb) { rb.classList.toggle('hidden', !R); rb.classList.toggle('unread', !!R && !Save.desafio(R).jugado); }
@@ -1473,7 +1476,7 @@
         measure();
       }
       // avisos con un número (llaves, misiones por cobrar)
-      for (const [id, , , n] of list) { const bd = box.querySelector(`.dk-it[data-k="${id}"] .dk-badge`); if (bd) { const v = n ? String(n > 99 ? '99+' : n) : ''; setText(bd, v); bd.classList.toggle('show', !!n); } }
+      for (const [id, , , n] of list) badge(id, n);
       const first = sel === null;
       mark(k);
       if (first && G) { place(); paint(); }
@@ -1494,7 +1497,16 @@
       }
       goScreen(k);
     }
-    return { set, go: (k) => built && mark(k), measure, dif: setDif };
+    // el aviso con un número de la opción k (n; sin nada, con 0). (17-12-2026, a petición: «misiones y logros actualizar
+    // el número cuando ya las has recogido». Hasta entonces solo lo ponía set, al rehacer el menú; con la pantalla a
+    // pantalla completa, sin el panel al lado del protagonista (en el móvil, en ventanas pequeñas), el de Misiones se
+    // quedaba con lo que había por cobrar al abrirla. Ahora también la barra superior, topbar, que va tras cada cambio)
+    function badge(k, n) {
+      const it = items.find((i) => i[0] === k); if (it) it[3] = n;
+      const bd = el && el.querySelector(`.dk-it[data-k="${k}"] .dk-badge`); if (!bd) return;
+      setText(bd, n ? String(n > 99 ? '99+' : n) : ''); bd.classList.toggle('show', !!n);
+    }
+    return { set, go: (k) => built && mark(k), measure, dif: setDif, badge };
   })();
   UI.Dock = Dock;
   // COLOCACIÓN DE LA PANTALLA DE INICIO (estilo glass, 08-12-2026). En escritorio: la barra superior arriba, a lo ancho;
@@ -3494,10 +3506,15 @@
     let body;
     if (misTab === 'daily') {
       const rank = (id) => SS.MISSION_RANKS.find((r) => r.id === id);
-      body = `<div class="assistant panel"><span class="emblem">${ic('i_mission')}</span><div class="bubble"><b>Shizune:</b> Tsunade-sama ha preparado las misiones de hoy basándose en tus ninjas y tus jutsus. Puedes aceptar hasta <b>3</b>. ${dl.active.length ? 'Tienes ' + dl.active.length + '/3 activas.' : ''}</div></div>
-        <div class="col">${dl.offers.map((o) => { const R = rank(o.rank), act = dl.active.includes(o.id), pr = dl.progress[o.id] || 0, done = pr >= o.goal, cl = dl.claimed[o.id];
+      // (activas: las aceptadas sin cobrar; al cobrar una, deja su hueco libre: Save.missionsLive, 17-12-2026)
+      const live = Save.missionsLive();
+      // (arriba, las terminadas otro día y sin cobrar: dl.pend, 17-12-2026; ver Save.ensureDaily)
+      const pendHtml = (dl.pend || []).map((o) => { const R = rank(o.rank) || SS.MISSION_RANKS[0];
+        return `<div class="panel mission"><div class="rk" style="background:${R.color}">${o.rank}</div><div class="txt"><div>${o.text}</div><div class="muted t12">Recompensa: ${fmt(o.ryo)} ${ic('ryo')}${keysHtml(o.llaves)}</div><div class="pb"><div style="width:100%"></div></div><div class="muted t12">Terminada otro día</div></div><button class="btn green" data-claim="${o.id}">Reclamar</button></div>`; }).join('');
+      body = `<div class="assistant panel"><span class="emblem">${ic('i_mission')}</span><div class="bubble"><b>Shizune:</b> Tsunade-sama ha preparado las misiones de hoy basándose en tus ninjas y tus jutsus. Puedes aceptar hasta <b>3</b>. ${live ? 'Tienes ' + live + '/3 activas.' : ''}</div></div>
+        <div class="col">${pendHtml}${dl.offers.map((o) => { const R = rank(o.rank), act = dl.active.includes(o.id), pr = dl.progress[o.id] || 0, done = pr >= o.goal, cl = dl.claimed[o.id];
           return `<div class="panel mission"><div class="rk" style="background:${R.color}">${o.rank}</div><div class="txt"><div>${o.text}</div><div class="muted t12">Recompensa: ${fmt(o.ryo)} ${ic('ryo')}${keysHtml(o.llaves)}</div>${act ? `<div class="pb"><div style="width:${Math.min(100, (pr / o.goal) * 100)}%"></div></div><div class="muted t12">${fmt(Math.min(pr, o.goal))} / ${fmt(o.goal)}</div>` : ''}</div>
-            ${cl ? '<span class="yellow">✓ Completada</span>' : act ? (done ? `<button class="btn green" data-claim="${o.id}">Reclamar</button>` : '<span class="muted">En curso</span>') : `<button class="btn ${dl.active.length >= 3 ? 'off' : ''}" data-acc="${o.id}">Aceptar</button>`}</div>`; }).join('')}</div>
+            ${cl ? '<span class="yellow">✓ Completada</span>' : act ? (done ? `<button class="btn green" data-claim="${o.id}">Reclamar</button>` : '<span class="muted">En curso</span>') : `<button class="btn ${live >= 3 ? 'off' : ''}" data-acc="${o.id}">Aceptar</button>`}</div>`; }).join('')}</div>
         <div class="row" style="margin-top:12px"><span class="muted">Las misiones se renuevan cada día.</span><div class="sp"></div><button class="btn blue" id="m-new">Pedir nuevas propuestas ${dl.rerolls ? '(' + 300 * dl.rerolls + ' ShuriKoins)' : '(gratis)'}</button></div>`;
     } else {
       body = `<div class="col">${SS.ACHIEVEMENTS.map((a) => { const p = Save.achProgress(a), done = p >= a.n, cl = d.ach[a.id]; return `<div class="panel mission"><div class="rk" style="background:${cl ? '#5adf6a' : done ? '#ffd84a' : '#7a5240'}">${ic('i_trophy')}</div><div class="txt"><b>${a.name}</b><div class="muted t12">${a.desc} · ${fmt(a.ryo)} ${ic('ryo')}${keysHtml(a.llaves)}</div><div class="pb"><div style="width:${Math.min(100, (p / a.n) * 100)}%"></div></div></div>${cl ? '<span class="yellow">✓</span>' : done ? `<button class="btn green" data-ach="${a.id}">Reclamar</button>` : `<span class="muted">${fmt(Math.min(p, a.n))}/${fmt(a.n)}</span>`}</div>`; }).join('')}</div>`;

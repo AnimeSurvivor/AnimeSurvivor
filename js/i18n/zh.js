@@ -3478,6 +3478,7 @@ SS.I18N.add('zh', {
 "Tercer Ojo": "第三只眼",
 "Tercer terreno: el Planeta Namek": "第三个地形：那美克星",
 "Tercera reliquia": "第三件遗物",
+"Terminada otro día": "已在其他日子完成",
 "Terreno": "地形",
 "Terreno {} de {}": "地形 {}/{}",
 "Terreno y derrotados en el HUD": "HUD显示地形与击败数",

@@ -3478,6 +3478,7 @@ SS.I18N.add('en', {
 "Tercer Ojo": "Third Eye",
 "Tercer terreno: el Planeta Namek": "Third terrain: Planet Namek",
 "Tercera reliquia": "Third Relic",
+"Terminada otro día": "Completed on another day",
 "Terreno": "Terrain",
 "Terreno {} de {}": "Terrain {} of {}",
 "Terreno y derrotados en el HUD": "Terrain and kills on the HUD",
