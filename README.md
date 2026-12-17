@@ -3134,8 +3134,18 @@ todo el 02-12-2026). El empujón de la onda de los jefes, que usaba lo mismo, si
       retrato hasta entonces.
     - **Partida:** no empieza hasta tener la hoja del personaje elegido; si aún no está, avisa («Cargando a Piccolo…») y
       entra en cuanto llega.
+  - **Marca: icono, isotipo y logotipo** (17-12-2026, de la imagen de Sergio, `assets/ui/src/marca/marca.png`; las
+    tres piezas las recorta y prepara `tools/pack-marca.py`, en `assets/ui/marca/`). Un sol naranja con un torii
+    delante de una montaña nevada, entre nubes y estelas de fuego. **Logotipo** («ANIME SURVIVOR» con el sol encima,
+    `logotipo.png`, 948×565): pantalla de carga (`.boot-logo`, `min(480px, 78vw, 85vh)` de ancho) y página 404.
+    **Isotipo** (el dibujo sin el cuadrado, `isotipo.png`, 641×583): encima de «Bienvenido a la aldea» en la pantalla
+    de la cuenta (`.lg-iso`). **Icono** (el cuadrado redondeado con marco naranja): `favicon.ico` (16, 32 y 48),
+    `apple-touch-icon.png` (180, opaco, sobre el oscuro del icono) y `manifest.webmanifest` (Android: `icono-192.png`,
+    `icono-512.png` y `icono-maskable-512.png`; pantalla completa y en horizontal). El logo morado de antes (abajo)
+    queda solo como miniatura de sus novedades (`assets/ui/logo-anterior.png`).
   - **Logo** (desde la tarde del 08-12-2026 ya no sale en la pantalla de inicio, solo en la de carga: ver **Pantalla de
-    inicio** en el estilo glass; lo que sigue describe cómo era) (`assets/ui/logo.png`, 1536×1024 px en pixel art, con fondo transparente; es `Iconos menú\LOGOTIPO.png`
+    inicio** en el estilo glass; lo que sigue describe cómo era; desde el 17-12-2026, tampoco en la de carga: ver
+    **Marca**) (`assets/ui/logo.png`, 1536×1024 px en pixel art, con fondo transparente; es `Iconos menú\LOGOTIPO.png`
     tal cual, en PNG sin pérdida: la copia .webp pegada en el chat difería en un 7,5 % de los píxeles y Chrome no guarda
     WebP sin pérdida, así que pesa 1,6 MB en vez de 0,3): «ANIME» en amarillo y naranja
     y «SURVIVOR» en lavanda, con estelas y rayos magenta alrededor. **Profundidad** (30-11-2026): detrás, un degradado
