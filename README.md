@@ -1436,6 +1436,14 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     4 %, legendaria 1 %, única 0,05 %; hasta entonces, 2 tickets de invocación, `TICKETS.map`), **pero no habilidad especial** (solo los de las grietas), y en su barra solo sale la primera parte de su
     título. Si se entra en una grieta con uno vivo, se guarda y vuelve al salir (hasta el 16-12-2026: desde entonces
     no puede pasar, ver «Jefe del mapa o grieta, nunca a la vez» en **Grietas dimensionales**).
+    - **Más jefes** (17-12-2026, Sergio: «que haya más probabilidades de que salgan bosses por el mapa»;
+      `MAP_BOSS.extra`, `mapBossVa`): además del de cada 3 minutos, en cada minuto de entre medias (el 4, 5, 7, 8…
+      hasta el 28) sale otro con un **40 %** de probabilidad, en cuanto no haya otro jefe del mapa, ni el portal de una
+      grieta abierto o esperando, ni falten menos de 20 s para la siguiente grieta, si eso pasa antes de que acabe ese
+      minuto. Y el de cada 3 minutos ya no se pierde si aún queda otro vivo: sale en cuanto caiga (y si le faltan menos
+      de 20 s a la siguiente grieta, después de ella). Los de más son tan fuertes como el último de los de cada 3
+      minutos (`MAP_BOSS.vida` y `.dano` según el tramo de 3 minutos, no según cuántos han salido), para que salgan más
+      sin que se hagan más fuertes más deprisa.
     - **Su hoja, ya descargada** (28-11-2026; `nextMapBoss`, `pickMapBoss`): el siguiente jefe del mapa se elige al
       empezar la partida y cada vez que sale uno (otro distinto del que acaba de salir), y su hoja empieza a descargarse
       entonces. Antes se pedían al empezar las hojas de todos los jefes: con uno daba igual, pero con 20 eran unos
@@ -1458,8 +1466,12 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     la partida (`RIFT_BOSS_VIDA`, 14-12-2026, Sergio): la 1.ª × 5, la 2.ª × 6, la 3.ª × 8 y desde la 4.ª × 10. Los del mapa, igual, según el que es en la partida (`MAP_BOSS.vida` y
     `MAP_BOSS.dano`, 14-12-2026, Sergio: «los jefes del mapa que vayan aumentando gradualmente al igual que los
     enemigos», y eligió «igual que las grietas»): vida × 5, × 6, × 8 y × 10 desde el 4.º, y daño × 2, × 4 y × 6 desde
-    el 3.º, además de la escala del minuto (los de la búsqueda de las bolas de dragón no cuentan ni cambian: tienen la
-    escala de vida y de daño de antes del 15-12-2026, guardada en `SS.BUSQUEDA.jefes.escala`). Experiencia de los de las grietas: 60 + 14 × minuto.
+    el 3.º (desde el 17-12-2026, como mucho el de su tramo de 3 minutos: ver **Más jefes**), además de la escala del
+    minuto (los de la búsqueda de las bolas de dragón no cuentan ni cambian: tienen la escala de vida y de daño de antes
+    del 15-12-2026, guardada en `SS.BUSQUEDA.jefes.escala`; y desde el 17-12-2026, a petición, «bajarle el daño un poco
+    a los bosses de la fase 2, reducir un poco la cadencia de los ataques», un 20 % menos de daño, `dano` base 1,3 y
+    tope 8, y más espera entre sus ataques, `ritmo` de 1,6 a 2,5 s en vez de 1,1 a 1,8: cada jefe ataca un 15 % menos
+    a menudo, uno cada 3,2 s en vez de cada 2,7). Experiencia de los de las grietas: 60 + 14 × minuto.
   - **Jefes más grandes y más duros** (28-11-2026, a petición): todos los jefes (los de las grietas, que son también
     los del mapa) se dibujan **la mitad más grandes** (`BOSS_SIZE` = 1,5, en `js/game.js`): Kurama, de 97 px del juego
     de alto a ~145, casi 3 veces el jugador; los demás, de ~100 (Laboon) a ~160 (Kokuō). Se escala al dibujar
