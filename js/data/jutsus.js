@@ -25,19 +25,25 @@
   // PERFIL DE MEJORA = una habilidad pasiva que se elige al subir de nivel, con su mecánica: qué estadística del personaje sube,
   // cuánto por nivel, sus textos y su diseño. Se ofrecen a todos los personajes, se llevan todas a la vez
   // (SS.MAX_PASSIVES) y cada una sube hasta su nivel máximo (`max`); lo de cada nivel se suma (nivel 3 = 3 veces `s`).
-  // Cada una tiene su TOPE (21-11-2026): su nivel máximo es aquel en el que llega a lo más que tiene sentido subirla, como
-  // la Bolsa imantada, que llega hasta recogerlo todo. Manos ágiles, a 50 (+1000 %: el Rasen Shuriken se lanza cada
-  // 0,11 s); Potencia, Vitalidad y Regeneración, a 50; Armadura, a 30 (−80 % de daño recibido); Agilidad, a 20 (el
-  // doble de velocidad); Sabelotodo, a 20 (+200 % de experiencia). Al llegar, su mejora deja de salir. (Unas horas del
-  // 21-11-2026 subieron sin límite.)
+  // Cada una tiene su TOPE: su nivel máximo (`max`); al llegar, su mejora deja de salir. Desde el 17-12-2026 (a petición:
+  // la tabla de pasivas de otro juego, «añade esto y cambia algunas de las pasivas… aplícalo todo a como es mi juego»),
+  // los suyos, adaptados: Vitalidad (+20 de vida y se cura) y Regeneración (+0,9 de vida por segundo), SIN LÍMITE
+  // (max: Infinity: siempre pueden salir); Potencia (+10 % de daño), hasta 40; Armadura (−6 % de daño recibido), hasta
+  // 12 (−72 %); Manos ágiles (−8 % de recarga), hasta 10 (−80 %); Agilidad (+7 % de velocidad) y Sabelotodo (+12 % de
+  // experiencia), hasta 8, y la Bolsa imantada (+30 % de radio), hasta 6, que al máximo sigue recogiéndolo todo. Las de
+  // tope bajo se llenan pronto y dejan de salir; a la larga salen sobre todo la Potencia, las dos sin límite y el
+  // ramen, que desde ese día también es una carta de siempre (RAMEN_CARTA, js/game.js; la Baya Zidra de allí).
+  // (Del 21-11 al 17-12-2026: Manos ágiles +20 % de velocidad de casteo hasta 50; Potencia, Vitalidad +10 % y
+  // Regeneración +0,5 hasta 50; Armadura +2 de armadura hasta 30; Agilidad +5 % y Sabelotodo +10 % hasta 20, y la
+  // Bolsa imantada hasta 10)
   //   name: su nombre en partida (carta de subida de nivel, HUD y pausa) · tag: qué mecánica es (sale en la carta,
   //     «Pasiva · Coraza»; si se llama igual que su mecánica, como Potencia, solo «Pasiva») ·
-  //   max: cuántas veces sale (su nivel máximo) ·
+  //   max: cuántas veces sale (su nivel máximo; Infinity, sin límite) ·
   //   s: lo que suma cada nivel a las estadísticas del personaje (js/game.js → recalc):
   //     dmg: +% potencia (todo el daño que hace) · spd: +% velocidad de movimiento · magnet: +% radio de recogida
-  //     (experiencia y objetos) · regen: vida por segundo · hpPct: +% vida máxima · xp: +% experiencia ·
-  //     armor: armadura (cada golpe recibido se reduce armadura / (armadura + 15): con 10, un 40 %) ·
-  //     cast: +% velocidad de casteo (la recarga de las técnicas se divide entre 1 + cast; nada más)
+  //     (experiencia y objetos) · regen: vida por segundo · hp: vida máxima en puntos (como la de su ficha) ·
+  //     xp: +% experiencia · red: −% daño recibido en cada golpe, con la armadura de su ficha (js/game.js → hurtPlayer) ·
+  //     recarga: −% tiempo de recarga de las técnicas (la recarga × (1 − recarga), hasta −80 %)
   //   top / topT: lo que da además el nivel máximo, y su texto (el Imán: magnetAll, lo recoge todo)
   //   fmt(v): cómo se escribe lo que da (para su texto de cada nivel, `text(nivel)`, que se escribe solo) ·
   //   desc: qué hace, en una frase ·
@@ -49,46 +55,47 @@
   // suyo; los demás se quitaron el 02-12-2026, y p_sharingan, el de Puntos Vitales, el 07-12-2026: ahora es i_vital.)
   const pct = (v) => '+' + Math.round(v * 100) + '%';
   const num = (v) => '+' + String(+v.toFixed(2)).replace('.', ',');
+  const neg = (v) => '−' + Math.round(v * 100) + '%';
   const ICON_PART = { icon: 'el icono (carta de subida de nivel, HUD y pausa): cuadrado, 128 px' };
   const ICON = (id) => 'assets/passives/' + id + '/icono.png'; // su icono con diseño (original en src/, tools/pack-icons.ps1)
   SS.PASSIVES = {
-    // Potencia: todo el daño del personaje (sus técnicas). +10 % por nivel, hasta el 50 (+500 %:
-    // seis veces el daño). Diseño: un puño con dos dedos vendados
-    potencia: { name: 'Potencia', tag: 'Potencia', icon: ICON('potencia'), max: 50, s: { dmg: 0.1 }, fmt: (v) => pct(v.dmg) + ' de potencia',
+    // Potencia (el «Poder» de allí): todo el daño del personaje (sus técnicas). +10 % por nivel, hasta el 40 (+400 %:
+    // cinco veces el daño). Diseño: un puño con dos dedos vendados
+    potencia: { name: 'Potencia', tag: 'Potencia', icon: ICON('potencia'), max: 40, s: { dmg: 0.1 }, fmt: (v) => pct(v.dmg) + ' de potencia',
       desc: 'Todos tus ataques hacen más daño.' },
-    // Velocidad de movimiento: +5 % por nivel, hasta el 20 (+100 %: el doble; más, y el personaje sería incontrolable).
-    // Diseño: una zapatilla naranja con alas y un rayo
-    velocidad: { name: 'Agilidad', tag: 'Velocidad', icon: ICON('velocidad'), max: 20, s: { spd: 0.05 }, fmt: (v) => pct(v.spd) + ' de velocidad de movimiento',
+    // Agilidad (el «Sprint»): velocidad de movimiento, +7 % por nivel, hasta el 8 (+56 %). Diseño: una zapatilla naranja
+    // con alas y un rayo
+    velocidad: { name: 'Agilidad', tag: 'Velocidad', icon: ICON('velocidad'), max: 8, s: { spd: 0.07 }, fmt: (v) => pct(v.spd) + ' de velocidad de movimiento',
       desc: 'Te mueves más rápido.' },
-    // Imán: radio desde el que la experiencia y los objetos del suelo (ramen, ShuriKoins…) vuelan hacia el personaje.
-    // Sale hasta que lo recoge todo: del 1 al 9, +30 % de radio cada vez; el 10 (el máximo; antes del 20-11-2026, el 8),
-    // todo lo del suelo, a cualquier distancia (js/game.js → recalc: magnetAll). Diseño: un imán de herradura rojo que
-    // atrae destellos
-    iman: { name: 'Bolsa imantada', tag: 'Imán', icon: ICON('iman'), max: 10, s: { magnet: 0.3 }, fmt: (v) => pct(v.magnet) + ' de radio de recogida',
+    // Bolsa imantada (el «Imán»): radio desde el que la experiencia y los objetos del suelo (ramen, ShuriKoins…) vuelan
+    // hacia el personaje: +30 % por nivel, hasta el 6; y el 6 (el máximo), además, todo lo del suelo, a cualquier
+    // distancia (js/game.js → recalc: magnetAll; del 20-11 al 17-12-2026 el máximo era el 10, y antes, el 8). Diseño: un
+    // imán de herradura rojo que atrae destellos
+    iman: { name: 'Bolsa imantada', tag: 'Imán', icon: ICON('iman'), max: 6, s: { magnet: 0.3 }, fmt: (v) => pct(v.magnet) + ' de radio de recogida',
       top: { magnetAll: 1 }, topT: 'Recoges todo lo que hay en el suelo, a cualquier distancia.',
       desc: 'Atraes la experiencia y los objetos desde más lejos.' },
-    // Síntesis (regeneración de vida): cura sola, poco a poco. +0,5 de vida por segundo por nivel, hasta el 50 (+25 por
-    // segundo). Diseño: un orbe verde con una cruz, un anillo y destellos
-    regeneracion: { name: 'Regeneración', tag: 'Síntesis', icon: ICON('regeneracion'), max: 50, s: { regen: 0.5 }, fmt: (v) => num(v.regen) + ' de vida por segundo',
+    // Regeneración (la «Síntesis»): cura sola, poco a poco. +0,9 de vida por segundo por nivel, sin límite. Diseño: un
+    // orbe verde con una cruz, un anillo y destellos
+    regeneracion: { name: 'Regeneración', tag: 'Síntesis', icon: ICON('regeneracion'), max: Infinity, s: { regen: 0.9 }, fmt: (v) => num(v.regen) + ' de vida por segundo',
       desc: 'Recuperas vida poco a poco.' },
-    // Vitalidad: más vida máxima (y se cura lo que sube). +10 % por nivel, hasta el 50 (+500 %: seis veces la vida).
-    // Diseño: un corazón rojo brillante
-    vitalidad: { name: 'Vitalidad', tag: 'Vitalidad', icon: ICON('vitalidad'), max: 50, s: { hpPct: 0.1 }, fmt: (v) => pct(v.hpPct) + ' de vida máxima',
-      desc: 'Aguantas más: tu vida máxima sube.' },
-    // Aprendizaje: más experiencia (se sube de nivel antes). +10 % por nivel, hasta el 20 (+200 %: el triple). Diseño:
-    // un cerebro rosa
-    aprendizaje: { name: 'Sabelotodo', tag: 'Aprendizaje', icon: ICON('aprendizaje'), max: 20, s: { xp: 0.1 }, fmt: (v) => pct(v.xp) + ' de experiencia',
+    // Vitalidad (el «Vigor»): +20 de vida máxima por nivel (y se cura lo que sube), sin límite. En puntos, como la vida
+    // de su ficha (80 a 135), no en %: se suma antes de los porcentajes (js/game.js → recalc). Diseño: un corazón rojo
+    // brillante
+    vitalidad: { name: 'Vitalidad', tag: 'Vitalidad', icon: ICON('vitalidad'), max: Infinity, s: { hp: 20 }, fmt: (v) => num(v.hp) + ' de vida máxima',
+      desc: 'Aguantas más: tu vida máxima sube y te curas lo que sube.' },
+    // Sabelotodo (el «Aprendizaje»): más experiencia (se sube de nivel antes). +12 % por nivel, hasta el 8 (+96 %: casi
+    // el doble). Diseño: un cerebro rosa
+    aprendizaje: { name: 'Sabelotodo', tag: 'Aprendizaje', icon: ICON('aprendizaje'), max: 8, s: { xp: 0.12 }, fmt: (v) => pct(v.xp) + ' de experiencia',
       desc: 'Ganas más experiencia y subes de nivel antes.' },
-    // Coraza (armadura): defensa (reduce el daño de cada golpe recibido: armadura / (armadura + 15); con 10, un 40 %).
-    // +2 por nivel, hasta el 30 (+60: −80 % de daño recibido; más, y sería invulnerable). Diseño: una armadura plateada
-    // con ribetes dorados
-    armadura: { name: 'Armadura', tag: 'Coraza', icon: ICON('armadura'), max: 30, s: { armor: 2 }, fmt: (v) => num(v.armor) + ' de armadura',
+    // Armadura (la «Armadura» de allí; mecánica, Coraza): −6 % de daño en cada golpe recibido por nivel, hasta el 12
+    // (−72 %). Se multiplica con la armadura de su ficha (js/game.js → hurtPlayer; contra Shenlong cuenta menos, como
+    // ella). Diseño: una armadura plateada con ribetes dorados
+    armadura: { name: 'Armadura', tag: 'Coraza', icon: ICON('armadura'), max: 12, s: { red: 0.06 }, fmt: (v) => neg(v.red) + ' de daño recibido',
       desc: 'Recibes menos daño de cada golpe.' },
-    // Velocidad de cast: las técnicas se lanzan más a menudo (recarga ÷ (1 + casteo)). +20 % por
-    // nivel, hasta el 50 (+1000 %: recargas 11 veces más cortas; el Rasen Shuriken, de 1,2 s a 0,11): su tope, el de
-    // velocidad. (Del 21-11-2026 fue un rato sin límite, +10 % por nivel; y antes, cada nivel algo menos.) Diseño: un
-    // reloj de arena dorado
-    casteo: { name: 'Manos ágiles', tag: 'Velocidad de cast', icon: ICON('casteo'), max: 50, s: { cast: 0.2 }, fmt: (v) => pct(v.cast) + ' de velocidad de casteo',
+    // Manos ágiles (los «Reflejos»): −8 % de recarga de todas las técnicas por nivel, hasta el 10 (−80 %: se lanzan 5
+    // veces más a menudo). Va aparte de la velocidad de casteo (cast) y de la recarga del Entrenamiento y de los Seis Ojos
+    // (cdr): multiplica (js/game.js → recalc). Diseño: un reloj de arena dorado
+    casteo: { name: 'Manos ágiles', tag: 'Recarga', icon: ICON('casteo'), max: 10, s: { recarga: 0.08 }, fmt: (v) => neg(v.recarga) + ' de recarga',
       desc: 'Lanzas tus técnicas y tus ataques más a menudo.' },
   };
   for (const id in SS.PASSIVES) {
@@ -109,7 +116,7 @@
   // js/data/categorias.js), y OCUPAN UN HUECO DE LA BUILD como un ataque (SS.MAX_SLOTS, en G.P.attacks), pero no lanzan
   // nada: sin recarga, sin daño y sin dibujo. Suben una estadística del personaje (js/game.js → recalc): lo de su nivel
   // (5 niveles, al subir de nivel; nivel 3 = 3 veces `s`), y con lo demás de esa estadística se suma, no se multiplica
-  // (Frenesí con la Potencia: +7 % y +10 %, +17 %). Al nivel máximo dejan de salir.
+  // (Frenesí con la Potencia: +13 % y +10 %, +23 %). Al nivel máximo dejan de salir.
   // Cargas (11-12-2026, a petición: «que salga una animación con flechitas de mejora y que cada 2 segundos suba un x1…
   // hasta x5, y cuando llegue al nivel 4 de habilidad hasta x8, y que cuando no tengas equipada la habilidad pasiva se
   // vaya quitando cada 3 segundos»; antes, «eso solo sirve porque cuanto más te lo pongas más tiempo te dura, pero no
@@ -130,16 +137,35 @@
   //   lienzo mientras carga
   const TICON = (id) => 'assets/attacks/' + id + '/icono.png';
   const sgn = (v, neg) => (neg ? '−' : '+') + Math.round(v * 100) + '%';
+  // Potenciadores (17-12-2026, a petición, de la misma tabla de otro juego que las pasivas: «Boosts… puedes llevar como
+  // máximo 2, y Danza Espada y Danza Dragón comparten contador»): las técnicas pasivas son los potenciadores del juego.
+  // Lo de cada nivel, el de allí: Frenesí (+13 % de Ataque; antes +7 %), Concentración (+13 % de Ataque Mágico; antes
+  // +7 %), Impulso (+10 % de velocidad; antes +5 %) y Robustez (−7 % de daño recibido; antes −4 %); y dos nuevas:
+  // Meditación (+1,6 de vida por segundo) y Furia (+11 % de Ataque, la que se carga más deprisa: una carga cada `sube`
+  // s, 0,7, en vez de SS.TEC_CARGAS.sube). Como mucho SS.TEC_PASIVAS_LLEVAR (2) por partida: con dos, ya no salen
+  // más; y Frenesí y Furia, del mismo `grupo` (las dos suben el Ataque: el contador compartido de allí), nunca juntas:
+  // con una, la otra ya no sale (js/game.js → choices). Las ideas de Meditación y Furia y sus dibujos, de Claude
+  //   (sube: cada cuántos segundos gana una carga, si no es la de todas · grupo: las del mismo, una sola)
   SS.TEC_PASIVAS = {
-    impulso: { name: 'Impulso', tag: 'Movilidad', color: '#3ecf5a', icon: TICON('impulso'), s: { spd: 0.05 }, fmt: (v) => sgn(v.spd) + ' de velocidad de movimiento',
+    impulso: { name: 'Impulso', tag: 'Movilidad', color: '#3ecf5a', icon: TICON('impulso'), s: { spd: 0.1 }, fmt: (v) => sgn(v.spd) + ' de velocidad de movimiento',
       desc: 'Aumenta la velocidad de movimiento del personaje, permitiéndole desplazarse y esquivar enemigos con mayor facilidad.' },
-    robustez: { name: 'Robustez', tag: 'Resistencia', color: '#3a8dff', icon: TICON('robustez'), s: { dmgIn: 0.04 }, fmt: (v) => sgn(v.dmgIn, true) + ' de daño recibido',
+    robustez: { name: 'Robustez', tag: 'Resistencia', color: '#3a8dff', icon: TICON('robustez'), s: { dmgIn: 0.07 }, fmt: (v) => sgn(v.dmgIn, true) + ' de daño recibido',
       desc: 'Fortalece la resistencia del personaje, reduciendo porcentualmente el daño recibido por cualquier ataque enemigo.' },
-    concentracion: { name: 'Concentración', tag: 'Potencia mágica', color: '#a24dff', icon: TICON('concentracion'), s: { matk: 0.07 }, fmt: (v) => sgn(v.matk) + ' de Ataque Mágico',
+    concentracion: { name: 'Concentración', tag: 'Potencia mágica', color: '#a24dff', icon: TICON('concentracion'), s: { matk: 0.13 }, fmt: (v) => sgn(v.matk) + ' de Ataque Mágico',
       desc: 'Permite al personaje concentrar su energía interior, aumentando la potencia de todas sus técnicas de categoría Mágica.' },
-    frenesi: { name: 'Frenesí', tag: 'Potencia física', color: '#e8323a', icon: TICON('frenesi'), s: { atk: 0.07 }, fmt: (v) => sgn(v.atk) + ' de Ataque',
+    frenesi: { name: 'Frenesí', tag: 'Potencia física', color: '#e8323a', icon: TICON('frenesi'), s: { atk: 0.13 }, fmt: (v) => sgn(v.atk) + ' de Ataque', grupo: 'atk',
       desc: 'Desata la fuerza corporal y el instinto de combate del personaje, aumentando la potencia de todas sus técnicas de categoría Física.' },
+    // Meditación (17-12-2026; el «Aqua Ring» de allí): cura sola mientras la lleva. Su icono, provisional, de Claude
+    // (una gota turquesa con una cruz y un aro; tools/iconos-tecnicas-pasivas.py), hasta que tenga diseño
+    meditacion: { name: 'Meditación', tag: 'Curación', color: '#22c8c0', icon: TICON('meditacion'), s: { regen: 1.6 }, fmt: (v) => num(v.regen) + ' de vida por segundo',
+      desc: 'El personaje medita en pleno combate: un aro de chakra curativo le rodea y le devuelve vida sin parar.' },
+    // Furia (17-12-2026; la «Danza Dragón»): algo menos de Ataque que Frenesí, pero se carga casi tres veces más deprisa.
+    // Su icono, provisional, de Claude (una llama naranja con dos flechas; tools/iconos-tecnicas-pasivas.py), hasta que
+    // tenga diseño
+    furia: { name: 'Furia', tag: 'Potencia física', color: '#ff8a1e', icon: TICON('furia'), s: { atk: 0.11 }, fmt: (v) => sgn(v.atk) + ' de Ataque', grupo: 'atk', sube: 0.7,
+      desc: 'Una rabia que se enciende enseguida: aumenta la potencia de todas sus técnicas de categoría Física y se carga mucho más deprisa, pero no se puede llevar junto a Frenesí.' },
   };
+  SS.TEC_PASIVAS_LLEVAR = 2;
   SS.TEC_PASIVA_MAX = 5;
   SS.TEC_CARGAS = { sube: 2, baja: 3, max: 5, max4: 8, nivel: 4 };
   // (las cargas que puede llegar a tener con el nivel l)

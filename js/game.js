@@ -32,6 +32,11 @@
   // una de cada 7 u 8 subidas (en 14-19 de 113-120 en 30 minutos), y siempre cuando ya no queda ninguna mejora. Hasta
   // ese día, una «Bolsa de ShuriKoins» de +50 (la carta `ryo`) solo salía, con el ramen, cuando ya no quedaba ninguna
   const BOLSA = { v: 100, w: 1 };
+  // Ramen Ichiraku como carta de siempre (17-12-2026, a petición: la «Baya Zidra» de la tabla de pasivas de otro juego,
+  // «la sitrus berry en mi juego es el ramen»: sin límite, cura el 45 %): sale entre las demás cartas al subir de nivel,
+  // todas las veces que se quiera, y cura v de la vida máxima. w: lo a menudo que sale, como la Bolsa (de Claude). Hasta
+  // ese día solo salía, con la bolsa, cuando ya no quedaba ninguna mejora, y curaba el 40 %
+  const RAMEN_CARTA = { v: 0.45, w: 1 };
   // Nexo Dimensional (11-12-2026): con SS.MAX_SLOTS técnicas adquiridas o más, lo a menudo que salen las nuevas (la
   // mitad: sin límite de adquiridas, si no, taparían las mejoras de las que ya lleva; elegido por Claude). Ver choices
   const NEXO_NEW_W = 0.5;
@@ -440,11 +445,22 @@
   //   frenesi: un brillo rojo detrás de él que late como un corazón (dos latidos cada beat − beatL × L s), en cada latido
   //     una onda roja a sus pies, y 3 + 2 × L rayas de energía roja que suben a su alrededor (cada una en rise s, al azar
   //     entre los dos valores)
+  //   meditacion (17-12-2026): un aro de agua y chakra turquesa a la altura de la cintura (elipse rx × ry con su centro a
+  //     cy; la mitad de atrás, detrás de él) por el que giran 2 + L gotas (spin rad/s), una luz turquesa a sus pies que
+  //     respira y L cruces de curación que suben a su alrededor (cada una en rise s)
+  //   furia (17-12-2026): como frenesi, en naranja y más deprisa (su latido y sus rayas)
   const TEC_AURA = {
     impulso: { y0: 0.05, y1: 0.5, r: 0.36, flat: 0.32, span: 1.7, spin: 5, spinL: 0.7, trail: [7, 3] },
     robustez: { cy: 0.47, rx: 0.44, ry: 0.62, hex: 3.2, sweep: 2.6, flash: 0.35 },
     concentracion: { cy: 0.56, rx: 0.5, ry: 0.13, spin: 2.1, r: 0.38, rL: 0.03, flat: 0.34 },
     frenesi: { beat: 1.15, beatL: 0.08, rise: [0.45, 0.8] },
+    meditacion: { cy: 0.4, rx: 0.48, ry: 0.14, spin: 1.7, rise: [1.1, 1.6] },
+    furia: { beat: 0.8, beatL: 0.06, rise: [0.3, 0.55] },
+  };
+  // (los colores del latido y de las rayas de Frenesí y de Furia: tpFrenesi)
+  const TP_LATIDO = {
+    frenesi: { halo: ['tp-frenesi', '255,70,60', '225,24,36', '170,0,20'], ringD: '#7a0010', ringL: '#ff4a50', st: '#ff2a36', stL: '#ff8a7a', tip: '#ffe0d4' },
+    furia: { halo: ['tp-furia', '255,170,70', '255,110,20', '210,60,0'], ringD: '#6a2400', ringL: '#ffa040', st: '#ff7a14', stL: '#ffc070', tip: '#fff2c8' },
   };
   // Las flechitas de mejora de las técnicas pasivas al ganar una carga (tecUp, drawTecUps): n flechas de su color (una
   // detrás de otra, cada gap s, separadas dx px), que suben desde y0 hasta y1 (fracciones de la altura del personaje) en
@@ -1278,9 +1294,15 @@
       S.dmg = W.dmg * (1 + (add.dmg || 0));
       S.spd = BASE_SPD * W.spd * Math.max(0.4, 1 + (add.spd || 0));
       S.armor = W.armor + (add.armor || 0);
-      // velocidad de casteo (Manos ágiles): divide la recarga de las técnicas. cdr: lo que se le quita a esa recarga, aparte
+      // red: −% de daño en cada golpe de la Armadura de la partida (17-12-2026: −6 % por nivel, hasta −72 %), con la
+      // armadura de su ficha (hurtPlayer)
+      S.red = Math.min(0.8, add.red || 0);
+      // velocidad de casteo (cast: Manto del Kyubi…; Manos ágiles de la partida hasta el 17-12-2026): divide la recarga
+      // de las técnicas. cdr: lo que se le quita a esa recarga, aparte
       // (−10 % de los Seis Ojos, 10-12-2026: la recarga × 0,9, sea cual sea la velocidad de casteo)
-      S.cast = (1 + (add.cast || 0)) / (1 - Math.min(0.5, add.cdr || 0));
+      // (Manos ágiles de la partida, desde el 17-12-2026: −8 % de recarga por nivel, add.recarga, hasta −80 %; multiplica
+      // también, aparte de los demás. Hasta entonces, +20 % de velocidad de casteo, add.cast)
+      S.cast = (1 + (add.cast || 0)) / (1 - Math.min(0.5, add.cdr || 0)) / (1 - Math.min(0.8, add.recarga || 0));
       S.area = (b.area || 1) * (1 + (add.area || 0));
       S.crit = W.crit + (add.crit || 0);
       S.regen = W.regen + (add.regen || 0);
@@ -1833,7 +1855,8 @@
       if (!lethal && this.dif.dmg !== 1) dmg *= this.dif.dmg; // (la dificultad: ×1,5 en Difícil y ×2 en Pesadilla)
       // (contra Shenron, src.final, tu armadura cuenta menos: SS.BUSQUEDA.armadura; 13-12-2026, a petición: «que sus
       // ataques te puedan matar»)
-      const red = (S.armor / (S.armor + 15)) * (src && src.final && SS.BUSQUEDA ? SS.BUSQUEDA.armadura : 1);
+      // (con la Armadura de la partida, S.red, desde el 17-12-2026: lo que deja pasar la una por lo que deja pasar la otra)
+      const red = (1 - (1 - S.armor / (S.armor + 15)) * (1 - (S.red || 0))) * (src && src.final && SS.BUSQUEDA ? SS.BUSQUEDA.armadura : 1);
       let d = lethal ? P.hp : Math.max(1, dmg * tm * (this.clima ? SS.climaMul(this.clima, tp) : 1) * (1 - red)); // (y el clima del Desafío semanal)
       if (!lethal && S.dmgIn) d = Math.max(1, d * (1 - S.dmgIn)); // (−10 % de la Arena Protectora de Gaara; +8 % del Dedo de Sukuna)
       // menos daño por su habilidad pasiva (dmgIn: según el tipo del golpe, su vida, si viene de cerca o si es eficaz
@@ -3870,7 +3893,8 @@
           if (!(a.stk > 0)) { a.stk = 1; a.stT = 0; this.tecUp(a); continue; }
           if (a.stk >= SS.tecCap(a.lvl)) { a.stT = 0; continue; }
           a.stT += dt;
-          if (a.stT >= C.sube) { a.stT -= C.sube; a.stk++; this.tecUp(a); }
+          const su = SS.TEC_PASIVAS[a.id].sube || C.sube; // (Furia, más deprisa: su `sube`, 17-12-2026)
+          if (a.stT >= su) { a.stT -= su; a.stk++; this.tecUp(a); }
         } else if (a.stk > 0) {
           a.stT += dt;
           if (a.stT >= C.baja) { a.stT -= C.baja; a.stk--; if (!a.stk) { a.stT = 0; change = true; } }
@@ -4460,12 +4484,15 @@
       if (roomTec) for (const id of pool) if (!owned.has(id)) opts.push({ kind: 'new', id, w: (own.includes(id) ? 2.6 : 1.3) * nw });
       // las técnicas pasivas (11-12-2026: Impulso, Robustez, Concentración y Frenesí; js/data/jutsus.js), a cualquier
       // personaje, sea cual sea su tipo: ocupan un hueco, como un ataque
-      if (roomTec) for (const id in SS.TEC_PASIVAS || {}) if (!owned.has(id) && !P.sealed.includes(id)) opts.push({ kind: 'new', id, w: TEC_PASIVA_W * nw });
+      // (como mucho SS.TEC_PASIVAS_LLEVAR por partida, 2, y una sola de cada `grupo`: Frenesí o Furia; 17-12-2026, a
+      // petición, como los potenciadores de otro juego)
+      const tpOwn = P.owned.filter((a) => SS.isTecPasiva(a.id)), tpG = new Set(tpOwn.map((a) => SS.TEC_PASIVAS[a.id].grupo).filter(Boolean));
+      if (roomTec && tpOwn.length < (SS.TEC_PASIVAS_LLEVAR || Infinity)) for (const id in SS.TEC_PASIVAS || {}) if (!owned.has(id) && !P.sealed.includes(id) && !tpG.has(SS.TEC_PASIVAS[id].grupo)) opts.push({ kind: 'new', id, w: TEC_PASIVA_W * nw });
       const np = Object.keys(P.passives).length;
-      for (const pid in P.passives) if (P.passives[pid] < SS.PASSIVES[pid].max) opts.push({ kind: 'pup', id: pid, w: 2.2 }); // hasta su nivel máximo (su tope: ver SS.PASSIVES)
+      for (const pid in P.passives) if (P.passives[pid] < SS.PASSIVES[pid].max) opts.push({ kind: 'pup', id: pid, w: 2.2 }); // hasta su nivel máximo (su tope: ver SS.PASSIVES; Vitalidad y Regeneración, sin límite)
       if (np < (SS.MAX_PASSIVES || SS.MAX_SLOTS)) for (const pid in SS.PASSIVES) if (!P.passives[pid]) opts.push({ kind: 'pnew', id: pid, w: 1.4 });
-      // la Bolsa de ShuriKoins (BOLSA), siempre entre las que pueden salir
-      opts.push({ kind: 'bolsa', w: BOLSA.w });
+      // la Bolsa de ShuriKoins (BOLSA) y, desde el 17-12-2026, el ramen (RAMEN_CARTA), siempre entre las que pueden salir
+      opts.push({ kind: 'bolsa', w: BOLSA.w }, { kind: 'ramen', w: RAMEN_CARTA.w });
       // LEVEL_CHOICES opciones (4 desde el 20-11-2026; antes, 3), al azar según su peso
       const out = [];
       while (out.length < LEVEL_CHOICES && opts.length) {
@@ -4474,8 +4501,8 @@
         for (let i = 0; i < opts.length; i++) { if ((x -= opts[i].w) <= 0) { idx = i; break; } }
         out.push(opts.splice(idx, 1)[0]);
       }
-      // (sin ninguna mejora que dar, solo queda la bolsa: con ella, el ramen)
-      if (!out.some((o) => o.kind !== 'bolsa')) out.unshift({ kind: 'ramen' });
+      // (sin ninguna mejora que dar quedan la bolsa y el ramen, que siempre están: hasta el 17-12-2026, el ramen solo salía
+      // entonces)
       return out;
     }
     // (Mejoras de la partida, 14-12-2026, a petición: «en las estadísticas finales aparezcan así todas las mejoras que
@@ -4514,7 +4541,7 @@
       else if (c.kind === 'up') { const a = P.owned.find((x) => x.id === c.id); a.lvl++; if (P.attacks.includes(a) && SS.Weapons && SS.Weapons.levelUp) SS.Weapons.levelUp(this, a); } // (las Armas orbitales activas sacan ya las nuevas)
       else if (c.kind === 'pnew') P.passives[c.id] = 1;
       else if (c.kind === 'pup') P.passives[c.id]++;
-      else if (c.kind === 'ramen') this.heal(P.hpMax * 0.4, true, true);
+      else if (c.kind === 'ramen') this.heal(P.hpMax * RAMEN_CARTA.v, true, true);
       else if (c.kind === 'bolsa') {
         this.stats.ryo += BOLSA.v; this.stats.bolsas = (this.stats.bolsas || 0) + 1;
         this.num(P.x, P.y - 52, '+' + BOLSA.v + ' ShuriKoins', '#ffd84a', true);
@@ -5018,7 +5045,8 @@
         if (a.id === 'impulso') this.tpImpulso(ctx, x, y, H, L, k, t, front);
         else if (a.id === 'robustez') this.tpRobustez(ctx, x, y, H, L, k, t, front);
         else if (a.id === 'concentracion') this.tpConcentracion(ctx, x, y, H, L, k, t, front);
-        else if (a.id === 'frenesi') this.tpFrenesi(ctx, x, y, H, L, k, t, front);
+        else if (a.id === 'frenesi' || a.id === 'furia') this.tpFrenesi(ctx, x, y, H, L, k, t, front, a.id);
+        else if (a.id === 'meditacion') this.tpMeditacion(ctx, x, y, H, L, k, t, front);
         ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       }
       if (front) this.drawTecUps(ctx, x, y, H, t);
@@ -5167,19 +5195,20 @@
     // Frenesí: detrás, un brillo rojo que late como un corazón (dos latidos seguidos; más deprisa con el nivel) y, en cada
     // latido, una onda roja que sale de sus pies; alrededor, rayas de energía roja que suben de los pies a la cabeza (las
     // del lado de la cámara, delante). (El rojo, pintado encima y no sumando luz: sumando, sobre la hierba salía amarillo)
-    tpFrenesi(ctx, x, y, H, L, k, t, front) {
-      const A = TEC_AURA.frenesi, h = PX.hash2, u = 0.5, snap = (v) => Math.round(v / u) * u, my = y - H * 0.45;
+    // (Furia, 17-12-2026: lo mismo, con sus colores y su ritmo: id 'furia'; TP_LATIDO)
+    tpFrenesi(ctx, x, y, H, L, k, t, front, id = 'frenesi') {
+      const A = TEC_AURA[id], C = TP_LATIDO[id], h = PX.hash2, u = 0.5, snap = (v) => Math.round(v / u) * u, my = y - H * 0.45;
       if (!front) {
         const T = A.beat - A.beatL * L, ph = (t % T) / T, bump = (c) => Math.exp(-((ph - c) ** 2) / 0.0025);
         const p = Math.max(bump(0.03), 0.7 * bump(0.19)), R = H * (0.56 + 0.04 * L) * (1 + 0.08 * p);
         ctx.globalAlpha = Math.min(1, (0.07 + 0.15 * k) * (0.6 + 0.8 * p));
-        ctx.drawImage(halo('tp-frenesi', '255,70,60', '225,24,36', '170,0,20'), x - R * 0.66, my - R * 0.92, R * 1.32, R * 1.84);
+        ctx.drawImage(halo(...C.halo), x - R * 0.66, my - R * 0.92, R * 1.32, R * 1.84);
         const w = Math.min(1, ph / 0.45);
         if (w < 1) {
           ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.36);
           const r = 6 + w * (12 + 2 * L), a = (1 - w) * (0.35 + 0.55 * k);
-          ctx.globalAlpha = a * 0.6; ctx.strokeStyle = '#7a0010'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
-          ctx.globalAlpha = a; ctx.strokeStyle = '#ff4a50'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+          ctx.globalAlpha = a * 0.6; ctx.strokeStyle = C.ringD; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+          ctx.globalAlpha = a; ctx.strokeStyle = C.ringL; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
           ctx.restore();
         }
       }
@@ -5195,9 +5224,54 @@
         for (let j = 0; j < 3; j++) {
           const w = 2 - j * 0.5;
           ctx.globalAlpha = al * (1 - j * 0.18);
-          ctx.fillStyle = '#ff2a36'; ctx.fillRect(snap(sx - w / 2), y0 + j * q, w, q);
-          ctx.fillStyle = j ? '#ff8a7a' : '#ffe0d4'; ctx.fillRect(snap(sx - w / 4), y0 + j * q, w / 2, q);
+          ctx.fillStyle = C.st; ctx.fillRect(snap(sx - w / 2), y0 + j * q, w, q);
+          ctx.fillStyle = j ? C.stL : C.tip; ctx.fillRect(snap(sx - w / 4), y0 + j * q, w / 2, q);
         }
+      }
+    }
+    // Meditación (17-12-2026): a sus pies, una luz turquesa que respira despacio; a la altura de la cintura, un aro de
+    // agua y chakra (la mitad de atrás, detrás de él; la de delante, delante) por el que giran gotas turquesa con su
+    // brillo; y cruces de curación que suben a su alrededor y se apagan. (Pintado encima, sin sumar luz, como las demás)
+    tpMeditacion(ctx, x, y, H, L, k, t, front) {
+      const A = TEC_AURA.meditacion, h = PX.hash2, u = 0.5, snap = (v) => Math.round(v / u) * u;
+      const rx = H * A.rx * (0.92 + 0.08 * k), ry = H * A.ry, oy = y - H * A.cy, br = 0.8 + 0.2 * Math.sin(t * 1.6);
+      if (!front) {
+        const R = H * (0.42 + 0.03 * L) * br;
+        ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.34);
+        ctx.globalAlpha = (0.2 + 0.3 * k) * br;
+        ctx.drawImage(halo('tp-meditacion', '150,255,236', '40,210,196', '10,140,150'), -R, -R, R * 2, R * 2);
+        ctx.restore();
+      }
+      // el aro: su mitad de atrás (front false) o la de delante, en trozos para la profundidad
+      const arc = (a0, a1) => { ctx.beginPath(); ctx.ellipse(x, oy, rx, ry, 0, a0, a1); };
+      const [a0, a1] = front ? [0, Math.PI] : [Math.PI, TAU];
+      ctx.globalAlpha = (0.35 + 0.45 * k) * 0.7; ctx.strokeStyle = '#0b5a5e'; ctx.lineWidth = 2.6; arc(a0, a1); ctx.stroke();
+      ctx.globalAlpha = 0.4 + 0.5 * k; ctx.strokeStyle = '#5ff0e0'; ctx.lineWidth = 1.2; arc(a0, a1); ctx.stroke();
+      // las gotas que giran por el aro
+      const n = 2 + L;
+      for (let i = 0; i < n; i++) {
+        const a = t * A.spin + (i * TAU) / n;
+        if (Math.sin(a) > 0 !== !!front) continue;
+        const dep = 0.82 + 0.18 * Math.sin(a), gx = x + Math.cos(a) * rx, gy = oy + Math.sin(a) * ry + Math.sin(t * 2.4 + i) * 0.8;
+        const R = (3.2 + 0.25 * L) * dep;
+        ctx.globalAlpha = 0.5 + 0.3 * k; ctx.drawImage(halo('tp-meditacion', '150,255,236', '40,210,196', '10,140,150'), gx - R, gy - R, R * 2, R * 2);
+        const c = (1.9 + 0.1 * L) * dep;
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#0d6a70'; ctx.fillRect(snap(gx - c / 2 - 0.5), snap(gy - c / 2 - 0.5), c + 1, c + 1);
+        ctx.fillStyle = '#7ff8ea'; ctx.fillRect(snap(gx - c / 2), snap(gy - c / 2), c, c);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(snap(gx - c / 2), snap(gy - c / 2), Math.max(0.5, c / 2), Math.max(0.5, c / 2));
+      }
+      // las cruces de curación que suben (las del lado de la cámara, delante)
+      for (let i = 0; i < L; i++) {
+        const T = A.rise[0] + h(i, 1, 81) * (A.rise[1] - A.rise[0]), o = h(i, 2, 81), cyc = Math.floor(t / T + o), ph = (t / T + o) % 1;
+        const a = h(i, cyc, 82) * TAU;
+        if (Math.sin(a) > 0 !== !!front) continue;
+        const rr = H * 0.3 * (0.7 + 0.5 * h(i, cyc, 83)), cx = snap(x + Math.cos(a) * rr), cy = snap(y - H * (0.15 + 0.85 * ph));
+        const s = 2.5, al = Math.min(1, 0.6 + 0.4 * k) * Math.sin(ph * Math.PI);
+        ctx.globalAlpha = al * 0.85; ctx.fillStyle = '#0b5a5e';
+        ctx.fillRect(cx - s - 0.5, cy - 1.5, s * 2 + 1, 3); ctx.fillRect(cx - 1.5, cy - s - 0.5, 3, s * 2 + 1);
+        ctx.globalAlpha = al; ctx.fillStyle = '#8affc8';
+        ctx.fillRect(cx - s, cy - 1, s * 2, 2); ctx.fillRect(cx - 1, cy - s, 2, s * 2);
       }
     }
     // la altura del personaje (px del juego), la de su fotograma en reposo: a ella se ajustan las auras y la cúpula de arena
@@ -6234,7 +6308,7 @@
   }
   SS.segDist = segDist;
   SS.FINAL_T = FINAL_T; SS.FINAL_BOSS = FINAL_BOSS;
-  SS.BOLSA = BOLSA;
+  SS.BOLSA = BOLSA; SS.RAMEN_CARTA = RAMEN_CARTA;
   // Una carta de las conseguidas en la partida (Game.mejorasPartida), por su clave: { icon, name }. j:<id> una técnica,
   // p:<id> una pasiva, ramen y bolsa (y t:<id>, una mejora del Entrenamiento que no es pasiva; ya no se usa). null si ya
   // no existe

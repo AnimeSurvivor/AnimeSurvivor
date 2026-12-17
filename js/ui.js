@@ -637,6 +637,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { img: 'assets/attacks/meditacion/icono.png', t: 'Pasivas renovadas, ramen sin límite y dos técnicas pasivas nuevas', p: 'Las habilidades pasivas que salen al subir de nivel cambian: Vitalidad da +20 de vida, y te cura lo que sube, y Regeneración +0,9 de vida por segundo, y las dos ya no tienen límite. Potencia sigue en +10 % de daño, hasta el nivel 40; Armadura quita un 6 % del daño de cada golpe, hasta el 12; Manos ágiles quita un 8 % de la recarga de tus técnicas, hasta el 10; Agilidad da +7 % de velocidad y Sabelotodo +12 % de experiencia, hasta el 8, y la Bolsa imantada +30 % de radio, hasta el 6, donde ya lo recoge todo. Las que se llenan pronto dejan de salir, y a la larga salen sobre todo Potencia, Vitalidad, Regeneración y el Ramen Ichiraku, que ahora es una carta más, sin límite, y cura el 45 % de tu vida. Las técnicas pasivas también suben: Frenesí y Concentración dan +13 %, Impulso +10 % de velocidad y Robustez −7 % de daño recibido, y llegan dos nuevas: Meditación, +1,6 de vida por segundo, y Furia, +11 % de Ataque, que se carga mucho más deprisa. Eso sí: como mucho 2 técnicas pasivas por partida, y Frenesí y Furia nunca juntas.' },
     { ic: 'i_skull', t: 'Grietas con árboles y rocas que te cubren', p: 'Cada grieta reparte ahora al azar por su arena árboles, pinos, rocas, troncos, arbustos, setas y matas de hierba, distintos en cada grieta. Los árboles, los pinos, las rocas y los troncos paran todos los ataques, como los muros y los pilares de refugio: los tuyos y los del jefe. Escóndete detrás de ellos, pero recuerda que a ti también te tapan.' },
     { ic: 'i_skull', t: 'Enemigos más variados y experiencia ×3', p: 'Al principio de la partida salen algo menos de enemigos, y más variados: los personajes enemigos mezclan animes y tipos distintos y se van turnando, para que no salga casi siempre el mismo; la emboscada del principio es de 4, cada uno de un personaje distinto, y durante los primeros 4 minutos llegan personajes nuevos cada 40 segundos en vez de cada 75. Y los orbes de experiencia valen ahora ×3 en vez de ×5.' },
     { ic: 'i_access', t: 'Apuntar a mano, en Accesibilidad', p: 'En Ajustes → Accesibilidad, y también en la pausa, sale ahora la forma de apuntar de tu aparato: en el móvil, apuntar con el dedo, y en el ordenador, apuntar con el ratón. Y al apuntar con el dedo ya no sale la flecha naranja alrededor de tu personaje: te guía el joystick de apuntar.' },
@@ -4890,14 +4891,16 @@
   const lvStep = (l, top) => l ? lvTag('lv', 'Nv ' + l + ' → ' + (top ? '<b class="yellow">MÁX</b>' : l + 1)) : lvTag('new', 'Nueva');
   const lvPips = (n, on) => `<div class="pips">${Array.from({ length: n }, (_, k) => `<i class="${k < on ? 'on' : ''}"></i>`).join('')}</div>`;
   function cardHtml(c, G, i) {
-    if (c.kind === 'ramen') return lvOpt(i, ic('ramen'), 'Ramen Ichiraku', lvTag('', 'Cura 40%'), 'Un cuenco de ramen de cerdo. ¡Dattebayo!');
+    // (el ramen, desde el 17-12-2026 una carta de siempre, sin límite: SS.RAMEN_CARTA)
+    if (c.kind === 'ramen') return lvOpt(i, ic('ramen'), 'Ramen Ichiraku', lvTag('', 'Cura ' + Math.round(SS.RAMEN_CARTA.v * 100) + '%'), 'Recupera el ' + Math.round(SS.RAMEN_CARTA.v * 100) + '% de tu vida máxima. Un cuenco de ramen de cerdo. ¡Dattebayo!');
     // la Bolsa de ShuriKoins (SS.BOLSA, 14-12-2026: una carta más, con el dibujo del usuario; hasta entonces, la carta
     // `ryo`, +50, solo cuando ya no quedaba ninguna mejora)
     if (c.kind === 'bolsa') return lvOpt(i, ic('i_bolsa'), 'Bolsa de ShuriKoins', lvTag('', '+' + SS.BOLSA.v + ' ShuriKoins'), 'Una bolsa llena de ShuriKoins: se suman a los que ganas en la partida, para gastar en la aldea.');
     if (c.kind === 'pnew' || c.kind === 'pup') {
       const p = SS.PASSIVES[c.id], l = G.P.passives[c.id] || 0, mx = p.max || 5, top = l + 1 >= mx;
-      // su nivel: rayitas si sube hasta 10 veces; barra con «13/40» si son más
-      const lv = mx <= 10 ? lvPips(mx, l + 1)
+      // su nivel: rayitas si sube hasta 10 veces; barra con «13/40» si son más; sin límite (Vitalidad y Regeneración,
+      // desde el 17-12-2026), solo el nivel y «Sin límite»
+      const lv = !isFinite(mx) ? `<div class="lvbar inf"><b>Sin límite</b></div>` : mx <= 10 ? lvPips(mx, l + 1)
         : `<div class="lvbar"><span><i style="width:${((l + 1) / mx) * 100}%"></i></span><b>${l + 1}/${mx}</b></div>`;
       // habilidad pasiva: «Pasiva · <mecánica>» (solo «Pasiva» si se llama igual que su mecánica, como Potencia)
       const kind = lvTag('k-pas', '<b>Pasiva</b>' + (p.tag && p.tag !== p.name ? ' · ' + p.tag : ''));
@@ -5036,13 +5039,15 @@
   // Las estadísticas del personaje ahora, en la partida (11-12-2026, a petición: «añade las nuevas estadísticas … a las
   // estadísticas visibles durante las partidas»): las siete de su ficha (SS.STATS) con todo lo que llevas encima
   // (entrenamiento, rango, voluntad, pasivas, técnicas pasivas, habilidades especiales…: G.S, js/game.js → recalc). La
-  // velocidad, en % de la de serie (S.spdK); el daño recibido, si algo lo cambia (Robustez, la Arena de Gaara…)
+  // velocidad, en % de la de serie (S.spdK); el daño recibido, si algo lo cambia (Robustez, la Armadura, la Arena de Gaara…)
   function pauseStatsHtml(G) {
     const S = G.S; if (!S) return '';
     const pc = (v) => Math.round(v * 100) + '%';
     const v = { hp: fmt(S.hpMax), spd: pc(S.spdK || 1), atk: pc(S.atk || 0), matk: pc(S.matk || 0), armor: String(Math.round(S.armor)), regen: +S.regen.toFixed(2) + '/s', crit: pc(S.crit) };
     const L = SS.STATS.map((X) => `<div class="st-${X.id}"><small>${X.name}</small><b>${v[X.id]}</b></div>`);
-    if (S.dmgIn) L.push(`<div class="st-in"><small>Daño recibido</small><b>${pc(1 - S.dmgIn)}</b></div>`);
+    // (con la Armadura de la partida, S.red, desde el 17-12-2026: lo que deja pasar, por lo de lo demás)
+    const din = (1 - (S.dmgIn || 0)) * (1 - (S.red || 0));
+    if (din !== 1) L.push(`<div class="st-in"><small>Daño recibido</small><b>${pc(din)}</b></div>`);
     return `<div class="pz-kind k-own">Estadísticas</div><div class="pz-stats">${L.join('')}</div>`;
   }
   // (res.desafio: era el Desafío semanal, 10-12-2026: lo suyo arriba, con el premio, y en vez de «Jugar de nuevo», su

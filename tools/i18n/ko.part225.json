@@ -1,0 +1,16 @@
+{
+ "{} de recarga": "재사용 대기시간 {}",
+ "de recarga": "재사용 대기시간",
+ "Cura": "회복",
+ "Cura {}%": "{}% 회복",
+ "Curación": "회복",
+ "Meditación": "명상",
+ "Recupera el": "회복:",
+ "% de tu vida máxima. Un cuenco de ramen de cerdo. ¡Dattebayo!": "% 최대 체력 회복. 돼지고기 라멘 한 그릇. 다테바요!",
+ "Recupera el {}% de tu vida máxima. Un cuenco de ramen de cerdo. ¡Dattebayo!": "최대 체력의 {}%를 회복해요. 돼지고기 라멘 한 그릇. 다테바요!",
+ "Aguantas más: tu vida máxima sube y te curas lo que sube.": "더 오래 버텨요: 최대 체력이 오르고, 오른 만큼 회복해요.",
+ "El personaje medita en pleno combate: un aro de chakra curativo le rodea y le devuelve vida sin parar.": "전투 중에 명상해요: 치유의 차크라 고리가 몸을 감싸고 계속 체력을 회복시켜요.",
+ "Pasivas renovadas, ramen sin límite y dos técnicas pasivas nuevas": "새로워진 패시브, 무제한 라멘, 새 패시브 기술 2개",
+ "Las habilidades pasivas que salen al subir de nivel cambian: Vitalidad da +20 de vida, y te cura lo que sube, y Regeneración +0,9 de vida por segundo, y las dos ya no tienen límite. Potencia sigue en +10 % de daño, hasta el nivel 40; Armadura quita un 6 % del daño de cada golpe, hasta el 12; Manos ágiles quita un 8 % de la recarga de tus técnicas, hasta el 10; Agilidad da +7 % de velocidad y Sabelotodo +12 % de experiencia, hasta el 8, y la Bolsa imantada +30 % de radio, hasta el 6, donde ya lo recoge todo. Las que se llenan pronto dejan de salir, y a la larga salen sobre todo Potencia, Vitalidad, Regeneración y el Ramen Ichiraku, que ahora es una carta más, sin límite, y cura el 45 % de tu vida. Las técnicas pasivas también suben: Frenesí y Concentración dan +13 %, Impulso +10 % de velocidad y Robustez −7 % de daño recibido, y llegan dos nuevas: Meditación, +1,6 de vida por segundo, y Furia, +11 % de Ataque, que se carga mucho más deprisa. Eso sí: como mucho 2 técnicas pasivas por partida, y Frenesí y Furia nunca juntas.": "레벨 업 때 나오는 패시브 스킬이 바뀌었어요. 활력은 체력 +20(오른 만큼 회복), 재생은 초당 체력 +0.9를 주고, 둘 다 이제 제한이 없어요. 위력은 계속 피해 +10%, 40레벨까지. 방어구는 매 공격 피해를 6% 줄이고 12까지. 재빠른 손은 기술 재사용 대기시간을 8% 줄이고 10까지. 민첩은 속도 +7%, 박식은 경험치 +12%로 8까지, 자석 주머니는 범위 +30%로 6까지, 거기서 모두 주워요. 빨리 차는 것은 더 이상 나오지 않고, 길게 보면 주로 위력, 활력, 재생, 그리고 이치라쿠 라멘이 나와요. 라멘은 이제 제한 없는 일반 카드이고 체력의 45%를 회복해요. 패시브 기술도 강해졌어요: 광란과 집중은 +13%, 임펄스는 속도 +10%, 강인함은 받는 피해 −7%. 그리고 새로 2개: 명상(초당 체력 +1.6)과 훨씬 빨리 충전되는 분노(공격 +11%). 단, 패시브 기술은 한 판에 최대 2개, 광란과 분노는 함께 가질 수 없어요.",
+ "Una rabia que se enciende enseguida: aumenta la potencia de todas sus técnicas de categoría Física y se carga mucho más deprisa, pero no se puede llevar junto a Frenesí.": "순식간에 타오르는 분노: 물리 계열 모든 기술의 위력이 오르고 훨씬 빨리 충전되지만, 광란과 함께 가질 수 없어요."
+}

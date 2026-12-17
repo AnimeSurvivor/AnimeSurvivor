@@ -1,0 +1,16 @@
+{
+ "{} de recarga": "クールダウン{}",
+ "de recarga": "クールダウン",
+ "Cura": "回復",
+ "Cura {}%": "{}%回復",
+ "Curación": "回復",
+ "Meditación": "瞑想",
+ "Recupera el": "回復：",
+ "% de tu vida máxima. Un cuenco de ramen de cerdo. ¡Dattebayo!": "%の最大HPを回復。とんこつラーメン一杯。だってばよ！",
+ "Recupera el {}% de tu vida máxima. Un cuenco de ramen de cerdo. ¡Dattebayo!": "最大HPの{}%を回復。とんこつラーメン一杯。だってばよ！",
+ "Aguantas más: tu vida máxima sube y te curas lo que sube.": "打たれ強くなる：最大HPが上がり、上がった分だけ回復する。",
+ "El personaje medita en pleno combate: un aro de chakra curativo le rodea y le devuelve vida sin parar.": "戦いの最中に瞑想する：癒しのチャクラの輪が体を包み、HPを回復し続ける。",
+ "Pasivas renovadas, ramen sin límite y dos técnicas pasivas nuevas": "パッシブ一新、ラーメン無制限、新しいパッシブ技が2つ",
+ "Las habilidades pasivas que salen al subir de nivel cambian: Vitalidad da +20 de vida, y te cura lo que sube, y Regeneración +0,9 de vida por segundo, y las dos ya no tienen límite. Potencia sigue en +10 % de daño, hasta el nivel 40; Armadura quita un 6 % del daño de cada golpe, hasta el 12; Manos ágiles quita un 8 % de la recarga de tus técnicas, hasta el 10; Agilidad da +7 % de velocidad y Sabelotodo +12 % de experiencia, hasta el 8, y la Bolsa imantada +30 % de radio, hasta el 6, donde ya lo recoge todo. Las que se llenan pronto dejan de salir, y a la larga salen sobre todo Potencia, Vitalidad, Regeneración y el Ramen Ichiraku, que ahora es una carta más, sin límite, y cura el 45 % de tu vida. Las técnicas pasivas también suben: Frenesí y Concentración dan +13 %, Impulso +10 % de velocidad y Robustez −7 % de daño recibido, y llegan dos nuevas: Meditación, +1,6 de vida por segundo, y Furia, +11 % de Ataque, que se carga mucho más deprisa. Eso sí: como mucho 2 técnicas pasivas por partida, y Frenesí y Furia nunca juntas.": "レベルアップで出るパッシブスキルが変わりました。生命力はHP+20（増えた分は回復）、再生はHP毎秒+0.9で、どちらも上限がなくなりました。威力はダメージ+10%のまま、レベル40まで。鎧は被ダメージを毎回6%減らし、12まで。早業は技のクールダウンを8%減らし、10まで。俊敏は速度+7%、博識は経験値+12%で8まで、磁石ポーチは範囲+30%で6まで、そこで全部拾えます。すぐ埋まるものは出なくなり、長期的には威力、生命力、再生、そして一楽のラーメンがよく出ます。ラーメンは上限なしの通常カードになり、HPの45%を回復します。パッシブ技も強化：狂乱と集中は+13%、インパルスは速度+10%、頑強は被ダメージ−7%。さらに新しい2つ：瞑想（HP毎秒+1.6）と、ずっと速くチャージされる憤怒（攻撃+11%）。ただし、パッシブ技は1回のプレイで最大2つまで、狂乱と憤怒は同時に持てません。",
+ "Una rabia que se enciende enseguida: aumenta la potencia de todas sus técnicas de categoría Física y se carga mucho más deprisa, pero no se puede llevar junto a Frenesí.": "一瞬で燃え上がる怒り：物理カテゴリーのすべての技の威力が上がり、ずっと速くチャージされるが、狂乱とは一緒に持てない。"
+}

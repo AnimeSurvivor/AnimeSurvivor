@@ -1,0 +1,16 @@
+{
+ "{} de recarga": "{} cooldown",
+ "de recarga": "cooldown",
+ "Cura": "Heal",
+ "Cura {}%": "Heal {}%",
+ "Curación": "Healing",
+ "Meditación": "Meditation",
+ "Recupera el": "Restores",
+ "% de tu vida máxima. Un cuenco de ramen de cerdo. ¡Dattebayo!": "% of your max HP. A bowl of pork ramen. Dattebayo!",
+ "Recupera el {}% de tu vida máxima. Un cuenco de ramen de cerdo. ¡Dattebayo!": "Restores {}% of your max HP. A bowl of pork ramen. Dattebayo!",
+ "Aguantas más: tu vida máxima sube y te curas lo que sube.": "You last longer: your max HP goes up and you heal what it gains.",
+ "El personaje medita en pleno combate: un aro de chakra curativo le rodea y le devuelve vida sin parar.": "The character meditates mid-battle: a ring of healing chakra surrounds them and keeps restoring their HP.",
+ "Pasivas renovadas, ramen sin límite y dos técnicas pasivas nuevas": "Reworked passives, unlimited ramen and two new passive techniques",
+ "Las habilidades pasivas que salen al subir de nivel cambian: Vitalidad da +20 de vida, y te cura lo que sube, y Regeneración +0,9 de vida por segundo, y las dos ya no tienen límite. Potencia sigue en +10 % de daño, hasta el nivel 40; Armadura quita un 6 % del daño de cada golpe, hasta el 12; Manos ágiles quita un 8 % de la recarga de tus técnicas, hasta el 10; Agilidad da +7 % de velocidad y Sabelotodo +12 % de experiencia, hasta el 8, y la Bolsa imantada +30 % de radio, hasta el 6, donde ya lo recoge todo. Las que se llenan pronto dejan de salir, y a la larga salen sobre todo Potencia, Vitalidad, Regeneración y el Ramen Ichiraku, que ahora es una carta más, sin límite, y cura el 45 % de tu vida. Las técnicas pasivas también suben: Frenesí y Concentración dan +13 %, Impulso +10 % de velocidad y Robustez −7 % de daño recibido, y llegan dos nuevas: Meditación, +1,6 de vida por segundo, y Furia, +11 % de Ataque, que se carga mucho más deprisa. Eso sí: como mucho 2 técnicas pasivas por partida, y Frenesí y Furia nunca juntas.": "The passive skills you get when leveling up have changed: Vitality gives +20 HP, and heals what it adds, and Regeneration +0.9 HP per second, and neither has a limit any more. Power stays at +10% damage, up to level 40; Armor takes 6% off every hit, up to 12; Nimble Hands takes 8% off your techniques' cooldown, up to 10; Agility gives +7% speed and Know-it-all +12% experience, up to 8, and the Magnetic Pouch +30% radius, up to 6, where it already picks up everything. The ones that fill up early stop showing up, and in the long run you'll mostly see Power, Vitality, Regeneration and Ichiraku Ramen, which is now one more card, with no limit, and heals 45% of your HP. Passive techniques get stronger too: Frenzy and Focus give +13%, Impulse +10% speed and Toughness −7% damage taken, and two new ones arrive: Meditation, +1.6 HP per second, and Fury, +11% Attack, which charges much faster. But: at most 2 passive techniques per run, and never Frenzy and Fury together.",
+ "Una rabia que se enciende enseguida: aumenta la potencia de todas sus técnicas de categoría Física y se carga mucho más deprisa, pero no se puede llevar junto a Frenesí.": "A rage that flares up instantly: boosts the power of all their Physical techniques and charges much faster, but it can't be carried together with Frenzy."
+}
