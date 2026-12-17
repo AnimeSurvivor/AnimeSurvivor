@@ -5,10 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Anime Survivor</title>
   <meta name="description" content="Anime Survivor: survivor roguelite de navegador con personajes de anime (Naruto, One Piece…). Proyecto fan sin ánimo de lucro.">
-  <!-- el icono de la pestaña y el de la pantalla de inicio del móvil (15-12-2026): el shuriken de oro de los ShuriKoins
-       (assets/ui/icons/shurikoin.png); y el color de la barra del navegador en el móvil, el morado del juego -->
+  <!-- el icono de la pestaña y el de la pantalla de inicio del móvil: desde el 17-12-2026, el icono de la marca de Sergio
+       (el sol con el torii en su cuadrado de marco naranja; tools/pack-marca.py); hasta entonces, el shuriken de oro de
+       los ShuriKoins. manifest.webmanifest da a Android el nombre y el icono al añadirlo a la pantalla de inicio, y que
+       se abra a pantalla completa y en horizontal. Y el color de la barra del navegador en el móvil, el morado del juego -->
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1c0634">
   <!-- añadida a la pantalla de inicio (en el iPhone, la única forma de jugar sin las barras de Safari: no hay pantalla
        completa en el navegador), se abre como una app, a pantalla completa (17-12-2026) -->
@@ -36,8 +39,8 @@
        de píxeles, letra Jersey 10). Encima de las dos -->
   <link rel="preload" href="assets/fonts/jersey10-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/pixelglass.css">
-  <!-- el logo sale ya en la pantalla de carga: se pide lo primero -->
-  <link rel="preload" href="assets/ui/logo.png" as="image" fetchpriority="high">
+  <!-- el logotipo sale ya en la pantalla de carga: se pide lo primero -->
+  <link rel="preload" href="assets/ui/marca/logotipo.png" as="image" fetchpriority="high">
 </head>
 <body>
   <!-- Fondo animado del menú -->
@@ -147,7 +150,7 @@
   <div id="case-anim" class="hidden"></div>
 
   <div id="toast"></div>
-  <div id="boot"><img class="boot-logo" src="assets/ui/logo.png" alt="Anime Survivor" draggable="false" onload="this.classList.add('on')"><span>Preparando Mundo...</span></div>
+  <div id="boot"><img class="boot-logo" src="assets/ui/marca/logotipo.png" alt="Anime Survivor" width="948" height="565" draggable="false" onload="this.classList.add('on')"><span>Preparando Mundo...</span></div>
   <!-- si el juego no llega a arrancar (09-12-2026, por el iPhone): la pantalla de carga dice qué ha fallado (el error y su
        archivo) en vez de quedarse en «Preparando Mundo...» sin más, y avisa si tarda demasiado. Al arrancar, js/ui.js
        quita #boot y con él el aviso. Escrito a la antigua (var, function), para que funcione hasta en un Safari viejo que
