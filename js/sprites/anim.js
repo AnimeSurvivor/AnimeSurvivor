@@ -350,5 +350,10 @@
     for (const n in set.anims) for (const list of [set.anims[n].f, ...(set.anims[n].dirs || [])]) for (const f of list || []) free(f);
   }
 
-  SS.Anim = { load, need, ready, blob, get, has, frame, anim, crisp, cached, draw, evPos, fired, extent, prepare, release };
+  // Suelta los de todos menos los de keep (un Set de ids): al acabar una partida (js/ui.js → soltarPartida), los de sus
+  // enemigos y jefes, que hasta el 17-12-2026 se quedaban guardados y cada partida sumaba los suyos (revisión de errores:
+  // tras unas pocas partidas, miles de lienzos)
+  function releaseAll(keep) { for (const id in sets) if (!keep || !keep.has(id)) release(id); }
+
+  SS.Anim = { load, need, ready, blob, get, has, frame, anim, crisp, cached, draw, evPos, fired, extent, prepare, release, releaseAll };
 })();

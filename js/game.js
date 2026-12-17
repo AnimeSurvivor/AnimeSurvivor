@@ -1984,6 +1984,10 @@
     // 30:00, un personaje recién empezado no podría con nada)
     escMin() { const m = this.time / 60; return this.pruebaBolas ? Math.min(m, SS.BUSQUEDA.prueba.min) : m; }
     updateTime(dt) {
+      // Desafío semanal: la meta, también dentro de una grieta (17-12-2026, revisión de errores: la comprobación iba al
+      // final, después de la vuelta de las grietas, y si el minuto 10 pasaba dentro de una, no contaba hasta salir; si
+      // caías o abandonabas ahí, «no has llegado a la meta», sin premio y con el intento de la semana gastado)
+      if (this.reto && !this.retoMeta && this.time >= SS.DESAFIO.meta) this.retoTick();
       if (this.inRift) { this.updateRiftArena(dt); return; }
       const t = this.time;
       // nada más empezar, la emboscada (FOE.ini) y ya salen enemigos (16-12-2026; hasta entonces, nada hasta el segundo 2)
@@ -2047,7 +2051,6 @@
       // el jefe final: aviso un minuto antes (su hoja empieza a descargarse) y llegada al minuto 30
       if (!this.finalWarn && t >= FINAL_T - 60) { this.finalWarn = true; SS.Anim.need(FINAL_SET); this.banner('Algo se acerca…', '#ff8a8a', 2.6); SS.Audio && SS.Audio.sfx('warn'); }
       if (!this.finalBoss && t >= FINAL_T) this.summonFinal();
-      if (this.reto && !this.retoMeta && t >= SS.DESAFIO.meta) this.retoTick();
     }
     // Desafío semanal: ha aguantado SS.DESAFIO.meta segundos. El premio va ya a la cuenta (Save.desafioPremio, una vez por
     // semana: si se cierra el juego después, no se pierde), con su aviso y sus llaves a la derecha (UI.keyFlash)
@@ -4743,6 +4746,8 @@
     // La partida solo termina al caer (o al abandonarla). win: aguantó hasta que llegó el jefe final (minuto 30)
     endRun() {
       if (this.over) return;
+      // (y si la partida acaba justo al llegar a la meta del desafío, antes de que la vea updateTime, también cuenta)
+      if (this.reto && !this.retoMeta && this.time >= SS.DESAFIO.meta) this.retoTick();
       this.over = true;
       const win = this.time >= FINAL_T;
       this.stats.cleared = win;

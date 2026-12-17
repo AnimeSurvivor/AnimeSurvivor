@@ -1446,7 +1446,7 @@
   const spanFrame = (q, u) => q[0] + Math.min(q[1] - q[0], Math.floor(Math.max(0, u) * (q[1] - q[0] + 1)));
   A.frontal = {
     name: 'Ataque frontal', who: 'jugador', tag: 'Frontal', color: '#6c6cff', gesture: true,
-    desc: 'Un gran golpe hacia el enemigo más cercano que se acerca que daña a todos los enemigos de su área de impacto; en su nivel máximo evoluciona y sale en todas las direcciones a la vez.',
+    desc: 'Un gran golpe hacia el enemigo más cercano, que daña a todos los enemigos de su área de impacto; en su nivel máximo evoluciona y sale en todas las direcciones a la vez.',
     base: { dmg: 26, cd: 2.2, n: 1, len: 150, seek: 10, spd: 1100, w: 56, burn: 0, burnK: 0.2, tick: 0.5 },
     levels: [{}, { len: 0.2 }, { dmg: 0.25 }, { len: 0.25, dmg: 0.2 }, { n: 7 }],
     t: [
@@ -3457,7 +3457,7 @@
       desc: 'Un puño de fuego con aspecto de garra de león que golpea al enemigo más cercano que se acerca y daña y quema a los enemigos; en su nivel máximo, una explosión de fuego que lanza ocho llamaradas en todas las direcciones.',
       base: { dmg: 24, burn: 3, w: 26, len: 52, spd: 260 },
       t: [
-        'Lanza Calidus Brachium: un puño de fuego hacia el enemigo más cercano que se acerca que daña a los enemigos de su área de impacto y los quema 3 segundos.',
+        'Lanza Calidus Brachium: un puño de fuego hacia el enemigo más cercano, que daña a los enemigos de su área de impacto y los quema 3 segundos.',
         '+20% de alcance.',
         '+25% de potencia.',
         '+25% de alcance y +20% de potencia.',
@@ -3817,10 +3817,10 @@
     // algo más que los 26 del perfil: llega menos lejos). Icono: el fotograma 6.
     gomugomunogatling: {
       name: 'Gomu Gomu no Gatling', prof: 'frontal', color: '#ffa060', icon: 'assets/attacks/gomugomunogatling/icono.png',
-      desc: 'Una ráfaga de puñetazos de goma hacia el enemigo más cercano que se acerca que daña a todos los enemigos de su área de impacto; en su nivel máximo, lanza ocho ráfagas en todas las direcciones.',
+      desc: 'Una ráfaga de puñetazos de goma hacia el enemigo más cercano, que daña a todos los enemigos de su área de impacto; en su nivel máximo, lanza ocho ráfagas en todas las direcciones.',
       base: { dmg: 28, w: 36, len: 64, spd: 320 },
       t: [
-        'Lanza Gomu Gomu no Gatling: una ráfaga de puñetazos hacia el enemigo más cercano que se acerca que daña a todos los enemigos de su área de impacto.',
+        'Lanza Gomu Gomu no Gatling: una ráfaga de puñetazos hacia el enemigo más cercano, que daña a todos los enemigos de su área de impacto.',
         '+20% de alcance.',
         '+25% de potencia.',
         '+25% de alcance y +20% de potencia.',

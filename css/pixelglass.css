@@ -650,6 +650,10 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
 .colx.mob.fit .col-gh { margin: 0 -8px 8px; padding-left: 10px; padding-right: 10px; }
 .colx.mob .ccard { padding: 4px 4px 5px; }
 .colx.mob .cc-nm { margin-top: 3px; font-size: 10px; }
+/* (el nombre, entero: si no cabe a 10 px, su letra encoge lo justo, hasta 6,5 px; --nw, su ancho a 10 px, lo pone
+   colCard en js/ui.js. 17-12-2026, revisión de errores: «Hashir…», «Hagoro…», «Mereo…» cortados) */
+.colx.mob .cc-nm { container-type: inline-size; width: 100%; height: 11px; display: flex; align-items: center; justify-content: center; }
+.colx.mob .cc-nm > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: clamp(6.5px, calc(100cqi * 10 / var(--nw, 1)), 10px); }
 .colx.mob .rk-stars { margin-top: 1px; font-size: 8px; letter-spacing: 0; }
 .colx.mob .ccard .cur { top: 5px; left: 5px; padding: 0 4px; font-size: 8px; line-height: 11px; }
 .colx.mob .ccard .lock { top: 6px; left: 6px; width: 12px; height: 12px; }

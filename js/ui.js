@@ -816,7 +816,7 @@
     { ic: 'p_iman', t: 'Habilidades activas y pasivas', p: 'Al subir de nivel ya se ve de un vistazo qué eliges: las habilidades activas, las técnicas que lanzas (como el Rasen Shuriken o el Kamehameha), llevan «Activa» en naranja, y las pasivas, que mejoran a tu personaje, «Pasiva» en celeste. En la pausa salen en dos grupos. Y las pasivas estrenan nombre: Potencia, Agilidad, Bolsa imantada, Regeneración, Vitalidad, Sabelotodo, Armadura y Manos ágiles.' },
     { ic: 'i_album', t: 'Colección renovada', p: 'La Colección estrena diseño. Los personajes van delante, agrupados por rareza, con su ficha al lado, y el buscador y los filtros siempre a mano. Pasa el ratón por encima de un personaje y pulsa «Seleccionar» para llevarlo al combate. Si aún no lo tienes, «Invocar» te lleva a su banner.' },
     { img: 'assets/ui/logo-anterior.png', t: 'Nuevo logotipo', p: 'Anime Survivor estrena logotipo en pixel art: «ANIME» en llamas amarillas y naranjas y «SURVIVOR» en lavanda, envueltos en rayos magenta. Lo verás en la pantalla principal, encima de tu personaje.' },
-    { img: 'assets/fotos/src/naruto.gif', t: 'Nuevas fotos de los personajes', p: 'Las tarjetas de la Colección muestran ahora la foto de cada personaje: su figura en pixel art, que gira sobre sí misma al pasar el ratón por encima. Y en el recuadro de la pantalla principal y en el grande de la Colección, tu personaje va haciendo al azar sus animaciones de combate: correr, atacar, recibir un golpe… Luffy, Robin y Nami tendrán su foto muy pronto.' },
+    { img: 'assets/portraits/naruto.png', t: 'Nuevas fotos de los personajes', p: 'Las tarjetas de la Colección muestran ahora la foto de cada personaje: su figura en pixel art, que gira sobre sí misma al pasar el ratón por encima. Y en el recuadro de la pantalla principal y en el grande de la Colección, tu personaje va haciendo al azar sus animaciones de combate: correr, atacar, recibir un golpe… Luffy, Robin y Nami tendrán su foto muy pronto.' },
     { ic: 'a_jjk', t: '¡Llegan los hechiceros de Jujutsu Kaisen!', p: '¡Expansión de Dominio! Se abre el banner de Jujutsu Kaisen con diez personajes en pixel art animado en las 8 direcciones: Panda (Común), Nobara (Rara), Megumi y Nanami (Épicos), Toji, Geto y Yuta (Legendarios) y Yuji, Sukuna y Gojo (Únicos). También salen como enemigos: Panda y Nobara desde el principio, los Épicos desde el minuto 1:30, los Legendarios desde el 4 y los Únicos desde el 8.' },
     { img: 'assets/pickups/cofre-icono.png', t: 'Nuevos cofres', p: 'Los cofres que aparecen en el mapa tienen un diseño nuevo en pixel art: un cofre de escamas de dragón con vetas de lava, cuernos, garras y un ojo en la cerradura. Al romperlo se abre la tapa y suelta su botín. El más raro sigue brillando con un contorno dorado.' },
     { img: 'assets/pickups/xp-icono.png', t: 'Nuevos orbes de experiencia', p: 'Los orbes de experiencia que sueltan los enemigos y los cofres tienen un diseño nuevo en pixel art: una esfera amarilla en remolino, con su anillo y destellos, que gira y flota hasta que la recoges. Cuanta más experiencia vale, más grande es.' },
@@ -936,7 +936,9 @@
   // Con candado (14-12-2026, a petición; ver abre en js/data/dificultad.js): Difícil y Pesadilla, hasta llegar al minuto
   // 30 en la anterior. Cerrada, sale apagada con el candado en vez de su multiplicador; su texto dice cómo se abre, y al
   // tocarla, solo el aviso
-  const difLockTxt = (DF) => 'Bloqueada: llega al minuto ' + DF.abre.min + ' en una partida en ' + SS.difOf(DF.abre.dif).name + ' para desbloquearla.';
+  // (en una plantilla, con el minuto y la dificultad en variables: así sale entera en tools/i18n-source.json y se traduce;
+  // hasta el 17-12-2026, sumada, salía en tres trozos y se quedaba en español en todos los idiomas)
+  const difLockTxt = (DF) => { const min = DF.abre.min, dn = SS.difOf(DF.abre.dif).name; return `Bloqueada: llega al minuto ${min} en una partida en ${dn} para desbloquearla.`; };
   function toggleDif(open) {
     const dd = $('#dif-drop'), b = $('#tb-dif'); if (!dd || !b) return;
     if (open === undefined) open = dd.classList.contains('hidden');
@@ -1948,11 +1950,33 @@
   // también «Elegir», que es lo que se ve en las tarjetas estrechas (móvil), donde la palabra larga no cabe: ver .cc-act .sh
   // (y «Conseguir», «Obtener», desde el 03-12-2026: en las estrechas se salía de la foto y tocaba sus bordes)
   const colAct = (id, o, use) => (!o ? `<button class="cc-act get" data-get="${id}" aria-label="Conseguir"><span class="lg">Conseguir</span><span class="sh">Obtener</span></button>` : use ? '<span class="cc-act on">En uso</span>' : `<button class="cc-act" data-use="${id}" aria-label="Seleccionar"><span class="lg">Seleccionar</span><span class="sh">Elegir</span></button>`);
+  // El ancho de un nombre de tarjeta con letra de 10 px (en su idioma), para que en el móvil en horizontal, donde las
+  // tarjetas son estrechas, encoja hasta caber entero en vez de cortarse (17-12-2026, revisión de errores: «Hashir…»,
+  // «Hagoro…», «Mereo…»): --nw en el nombre, ver «.colx.mob .cc-nm» en css/pixelglass.css. Se miden todos de una vez,
+  // en la página (con su font-size-adjust, que un lienzo no aplica), la primera vez que hacen falta, y otra vez cuando
+  // acaban de cargar las letras
+  let nmMap = null;
+  function nmW(s) {
+    if (!nmMap) {
+      nmMap = new Map();
+      const names = [...new Set(SS.CHAR_ORDER.map((id) => SS.CHARS[id].short))];
+      const tr = (n) => (SS.I18N && SS.I18N.tr ? SS.I18N.tr(n) : n);
+      const box = document.createElement('div');
+      box.setAttribute('translate', 'no'); box.setAttribute('aria-hidden', 'true');
+      box.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;font-weight:700;font-size:10px;font-family:var(--galmuri11);white-space:nowrap';
+      box.innerHTML = names.map((n) => `<span style="display:block;width:max-content">${esc(tr(n))}</span>`).join('');
+      document.body.append(box);
+      [...box.children].forEach((e, i) => nmMap.set(names[i], Math.ceil(e.getBoundingClientRect().width + 1)));
+      box.remove();
+    }
+    return nmMap.get(s) || 60;
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { nmMap = null; });
   function colCard(id) {
     const d = D(), c = SS.CHARS[id], s = d.chars[id], o = !!(s && s.owned), fav = Save.isFav(id), use = d.selected === id;
     // (mae-marco: con el Marco de maestría, 10-12-2026, el borde dorado)
     return `<div class="ccard rar${c.rarity}${o ? '' : ' locked'}${id === colSel ? ' sel' : ''}${use ? ' inuse' : ''}${o && Save.maeHas(id, 'marco') ? ' mae-marco' : ''}" data-id="${id}" tabindex="0" aria-label="${c.name}">`
-      + `<div class="cc-art">${photo(id, 'hov')}${colAct(id, o, use)}</div><div class="cc-nm">${c.short}</div>`
+      + `<div class="cc-art">${photo(id, 'hov')}${colAct(id, o, use)}</div><div class="cc-nm"><span style="--nw:${nmW(c.short)}">${c.short}</span></div>`
       + (o && s.rank ? `<div class="rk-stars">${'★'.repeat(s.rank)}</div>` : '')
       + (use ? '<span class="cur">EN USO</span>' : '') + (o ? '' : `<img class="lock mic" src="${SS.Icons.url('i_lock', 2)}" alt="Bloqueado" draggable="false">`)
       + `<button class="fav ${fav ? 'on' : ''}" data-fav="${id}" title="${fav ? 'Quitar de favoritos' : 'Añadir a favoritos'}">${fav ? '★' : '☆'}</button></div>`;
@@ -2370,7 +2394,13 @@
       // (con el panel creciendo al abrirse, la distancia que se mide sale con su escala: winK)
       y = (x.getBoundingClientRect().top - scr.getBoundingClientRect().top) / winK(scr) - scr.clientTop + scr.scrollTop;
       h = Math.floor(scr.clientHeight - y - (parseFloat(getComputedStyle(scr).paddingBottom) || 0)) - 1;
-      fit = h - top.offsetHeight - (mob ? 8 : 12) >= (mob ? MOB_LIST : 260);
+      // (en el ordenador, .stick pone arriba más bajo y más estrecho, junto a la ficha: el alto de arriba se mide como sin
+      // él, para que la decisión sea la misma de siempre y no salte de una a otra al cambiar ese alto, 17-12-2026)
+      const st0 = !mob && x.classList.contains('stick');
+      if (st0) x.classList.remove('stick');
+      const topH = top.offsetHeight;
+      if (st0) x.classList.add('stick');
+      fit = h - topH - (mob ? 8 : 12) >= (mob ? MOB_LIST : 260);
     }
     // (solo se escribe lo que cambia: escribir lo mismo obligaría a volver a medir)
     const sv = (p, v) => { if (v === null) { if (x.style.getPropertyValue(p)) x.style.removeProperty(p); } else if (x.style.getPropertyValue(p) !== v) x.style.setProperty(p, v); };
@@ -3478,7 +3508,7 @@
   // el final de la apertura) vuelven a llamar aquí con la misma caja
   function shopOpen(anime, boxId, n = 1) {
     const B = SS.BOX[boxId], K = SS.KEY[B.key];
-    if (Save.keyCount(K.id) < n) { toast('<span>Necesitas ' + (n > 1 ? fmt(n) : 'una') + '</span> ' + ic('k_' + K.id) + '<b>' + K.name + '</b>'); return false; }
+    if (Save.keyCount(K.id) < n) { toast('<span>' + (n > 1 ? 'Necesitas ' + fmt(n) : 'Necesitas una') + '</span> ' + ic('k_' + K.id) + '<b>' + K.name + '</b>'); return false; }
     const res = Save.openBoxes(anime, boxId, n);
     if (!res.length) { toast('Esta caja aún no tiene personajes.'); refreshShop(); return false; }
     closeDialog(); click();
@@ -4489,6 +4519,14 @@
     yes.onclick = () => { if (yes.disabled) return; click(); closeDialog(); Save.deleteAccount(); stack = []; openScreen('login', null, true); toast('Cuenta borrada'); };
     inp.focus();
   }
+  // Salir (la barra superior): cierra la sesión, con pregunta (17-12-2026). El progreso ya está en este dispositivo y se
+  // vuelve a entrar desde la lista de cuentas de Cuenta ninja
+  function exitAsk() {
+    const name = Save.current() || '';
+    const m = dialog(`<div class="panel mbox set-confirm exit-box"><h2>¿Cerrar sesión?</h2><p>Saldrás de la cuenta <b>${escN(name)}</b> y volverás a Cuenta ninja. Tu progreso queda guardado en este dispositivo: puedes volver a entrar cuando quieras.</p><div class="row r-btns"><button class="btn ghost" id="ex-no">Cancelar</button><button class="btn" id="ex-yes">Salir</button></div></div>`);
+    $('#ex-no', m).onclick = () => { click(); closeDialog(); };
+    $('#ex-yes', m).onclick = () => { click(); closeDialog(); Save.persist(); Save.logout(); stack = []; openScreen('login', null, true); };
+  }
   // Código QR con el nombre (para compartirlo): se dibuja en pixel art, un módulo del QR = un número entero de píxeles.
   // El generador (qrcode-generator 1.4.4, de Kazuhiko Arase, MIT) se pide la primera vez que hace falta; desde el
   // 15-12-2026, de la propia web (js/lib/qrcode.js, el archivo del paquete npm tal cual) y no de jsDelivr
@@ -4544,7 +4582,7 @@
     if (SS.NEXO && SS.img) SS.img(SS.NEXO.fragmento.img);
     UI.bossBar(null); // por si la partida anterior terminó con un jefe en pantalla
     UI.bolas(null); // (y el marcador de las bolas de dragón, hasta que empiece su búsqueda)
-    if (game) game.destroy();
+    if (game) { game.destroy(); soltarPartida(cid); }
     // el objeto con el que empieza (Objeto inicial del Entrenamiento, 10-12-2026): si lleva uno elegido y le queda, se
     // gasta ya, al empezar (también al «Jugar otra vez»)
     // (en el Desafío semanal, no: el personaje va prestado y sin mejoras)
@@ -4560,11 +4598,23 @@
     if (hasPortrait(cid)) drawFace($('#hud-portrait canvas'), cid);
   }
   function exitGame() {
-    if (game) { game.destroy(); game = null; }
+    if (game) { game.destroy(); game = null; soltarPartida(); }
     $('#game-wrap').classList.add('hidden'); $('#menu-bg').classList.remove('hidden'); $('#menu-fondo').classList.remove('hidden');
     SS.Audio.music('menu');
     UI.home();
     prepNext(); // (el mundo de la siguiente)
+  }
+  // Al acabar una partida se sueltan los fotogramas reducidos de los personajes y jefes que han salido en ella (cientos
+  // de lienzos por personaje; si vuelven a salir, se rehacen): hasta el 17-12-2026 se quedaban guardados y cada partida
+  // sumaba los de sus enemigos (revisión de errores: unos 300-700 lienzos más por partida, y su memoria fuera de la de
+  // JavaScript). Se quedan los del protagonista (keepId: el de la partida que empieza), los del elegido y los que el fondo
+  // del menú tiene preparados (bg.prep)
+  function soltarPartida(keepId) {
+    if (!SS.Anim || !SS.Anim.releaseAll) return;
+    const keep = new Set(bg.prep.keys()), d = D();
+    if (d && d.selected) keep.add(d.selected);
+    if (keepId) keep.add(keepId);
+    SS.Anim.releaseAll(keep);
   }
   let slotSig = '', hudT = 0, specCd = [], tpSeen = {}, tpCd = [], tpSig = ''; // (specCd: los iconos de las habilidades especiales con recarga, ver abajo; tpSeen y tpCd: las técnicas pasivas de arriba a la izquierda)
   // ---------- Nexo Dimensional (11-12-2026; js/data/nexo.js): el Fragmento de Nexo y elegir qué técnicas entran ----------
@@ -4996,7 +5046,7 @@
       if (best) setPadFocus(best);
     }
     if (ps.pressed.has('a') && !range) { const el = padFocus; setPadFocus(null); el.click(); }
-    else if ((ps.pressed.has('b') || ps.pressed.has('start')) && $('#pause-box', m)) UI.togglePause(G);
+    else if ((ps.pressed.has('b') || ps.pressed.has('start')) && ($('#pause-box', m) || $('#quit-box', m))) UI.togglePause(G);
     return true;
   };
   // Una opción de la subida de nivel, en una fila (desde el 30-11-2026; antes, cartas en columnas): a la izquierda, su
@@ -5106,12 +5156,21 @@
     else $('#sp-ok', m).onclick = () => done(-1);
   };
   UI.togglePause = (G) => {
-    if (modalOn()) { if (G.paused && $('#pause-box')) { closeModal(); G.paused = false; } return; }
+    if (modalOn()) {
+      // (desde la pregunta de Abandonar, Esc o el botón de pausa vuelven a la pausa: ver quitAsk)
+      if (G.paused && $('#quit-box')) { click(); pauseOpen(G, true); return; }
+      if (G.paused && $('#pause-box')) { closeModal(); G.paused = false; }
+      return;
+    }
     G.paused = true;
+    pauseOpen(G);
+  };
+  // arriba, dónde y cuánto llevas; debajo, las pestañas (Partida, Sonido, Controles, Accesibilidad: ver PZ_TABS) y su
+  // contenido (#pz-body, de alto fijo, se desplaza si no cabe: renderSetTab); abajo, Continuar y Abandonar
+  // (keep: al volver de la pregunta de Abandonar, en la misma pestaña)
+  function pauseOpen(G, keep) {
     const P = G.P;
-    // arriba, dónde y cuánto llevas; debajo, las pestañas (Partida, Sonido, Controles, Accesibilidad: ver PZ_TABS) y su
-    // contenido (#pz-body, de alto fijo, se desplaza si no cabe: renderSetTab); abajo, Continuar y Abandonar
-    pzTab = 'game';
+    if (!keep) pzTab = 'game';
     const m = modal(`<div class="panel mbox" id="pause-box"><h2>Pausa</h2><div class="muted">${G.inRift ? G.inRift.def.name : G.terrainDef.name} · ${clock(G.time)} · Nivel ${P.lvl}</div>
       <div class="set-tabs pz-tabs" id="pz-tabs">${PZ_TABS.map(([k, t, i]) => `<button class="atab ${k === pzTab ? 'on' : ''}" data-tab="${k}">${ic(i)}<span class="an">${t}</span></button>`).join('')}</div>
       <div class="pz-body" id="pz-body"></div>
@@ -5119,8 +5178,16 @@
     for (const b of $$('#pz-tabs .atab', m)) b.onclick = () => { if (pzTab === b.dataset.tab) return; click(); pzTab = b.dataset.tab; renderSetTab(); };
     renderSetTab();
     $('#p-go', m).onclick = () => { closeModal(); G.paused = false; };
-    $('#p-quit', m).onclick = () => { closeModal(); G.paused = false; G.abandono = true; G.P.hp = 0; G.endRun(); }; // (abandono: no cuenta como completada para las misiones)
-  };
+    $('#p-quit', m).onclick = () => { click(); quitAsk(G); };
+  }
+  // Abandonar, con pregunta (17-12-2026, revisión de errores: un clic sin querer acababa la partida): en la misma ventana,
+  // «¿Abandonar la partida?» con Seguir jugando (vuelve a la pausa, como Esc) y Abandonar
+  function quitAsk(G) {
+    const m = modal(`<div class="panel mbox quit-box" id="quit-box"><h2>¿Abandonar la partida?</h2><p>La partida se acaba aquí. Te llevas los ShuriKoins y las llaves que has conseguido, pero no cuenta como partida completada para las misiones.</p>${G.reto ? '<p class="muted t12">Es tu único intento del Desafío semanal de esta semana.</p>' : ''}
+      <div class="row r-btns"><button class="btn" id="q-no">Seguir jugando</button><button class="btn red" id="q-yes">Abandonar</button></div></div>`);
+    $('#q-no', m).onclick = () => { click(); pauseOpen(G, true); };
+    $('#q-yes', m).onclick = () => { closeModal(); G.paused = false; G.abandono = true; G.P.hp = 0; G.endRun(); }; // (abandono: no cuenta como completada para las misiones)
+  }
   // Lo conseguido en la partida al subir de nivel (14-12-2026, a petición: «en las estadísticas finales aparezcan así todas
   // las mejoras que hayas cogido al subir de nivel y que cuando le des pausa a la partida también aparezca»; luego,
   // «ponlo ordenado y más pequeño y en recuadritos», como los del daño de cada técnica de los resultados; y esa noche,
@@ -5201,7 +5268,7 @@
     const nm = (k) => (SS.JUTSU[k] ? SS.JUTSU[k].name : k === 'bomba' ? 'Sello explosivo gigante' : k === 'nero' ? 'Ayuda de Nero' : k === 'bunshin' ? 'Kage Bunshin' : k === 'amaterasu' ? 'Amaterasu' : k === 'godspeed' ? 'Godspeed' : k === 'potclean' ? 'Potclean' : k === 'rika' ? 'Rika' : k === 'sylph' ? 'Sylph' : k === 'zeus' ? 'Zeus' : k === 'enma' ? 'Enma' : k);
     // (lo de en medio, en .res-scroll: en el móvil en horizontal se desliza dentro y los botones se ven siempre, 16-12-2026;
     // en el resto, una caja más sin estilo)
-    const m = modal(`<div class="panel mbox res-box"><div class="res-scroll"><h2 style="color:${res.win ? '#ffd84a' : '#ff8a8a'}">${res.win ? '¡Has aguantado hasta el final!' : 'Has caído en combate'}</h2><div class="muted">${SS.CHARS[res.charId].short} · Has sobrevivido ${clock(res.time)}${difTag}</div>${retoHtml}${difNHtml}
+    const m = modal(`<div class="panel mbox res-box"><div class="res-scroll"><h2 style="color:${res.win ? '#ffd84a' : res.abandono ? '#ffc08a' : '#ff8a8a'}">${res.win ? '¡Has aguantado hasta el final!' : res.abandono ? 'Has abandonado la partida' : 'Has caído en combate'}</h2><div class="muted">${SS.CHARS[res.charId].short} · Has sobrevivido ${clock(res.time)}${difTag}</div>${retoHtml}${difNHtml}
       <div class="res-time ${rec.record ? 'rec' : ''}"><b>${clock(res.time)}</b><span>${rec.record ? '¡Nuevo récord de tiempo!' + (rec.prev ? ' Antes: ' + clock(rec.prev) : '') : 'Récord: ' + clock(rec.best)}</span></div>
       ${res.bolas ? resBolasHtml(res.bolas) : ''}
       ${res.stats.finalDmg !== undefined ? `<div class="res-fin"><b>${fmt(res.stats.finalDmg)}</b>de daño a ${SS.FINAL_BOSS.name} mientras sobrevivías</div>` : ''}
@@ -5850,7 +5917,8 @@
     $('#tb-bg').onclick = () => { click(); const s = D().settings; s.bgPaused = !s.bgPaused; bgDirty = true; Save.persist(); topbar(); };
     // (en un móvil o una tableta, a pantalla completa se fija además en horizontal: ver Girar)
     $('#tb-full').onclick = () => { if (sinPantallaCompleta()) { avisoIphone(); return; } try { if (document.fullscreenElement) document.exitFullscreen(); else Promise.resolve(document.documentElement.requestFullscreen()).then(lockLandscape, () => {}); } catch (e) { /* sin pantalla completa */ } };
-    $('#tb-exit').onclick = () => { Save.logout(); stack = []; openScreen('login', null, true); };
+    // (con pregunta desde el 17-12-2026, revisión de errores: un clic sin querer cerraba la sesión al momento)
+    $('#tb-exit').onclick = () => { click(); exitAsk(); };
     document.addEventListener('pointerdown', () => { SS.Audio.unlock(); if (!game) SS.Audio.music('menu'); }, { once: true });
     setInterval(() => { if (!game && Save.data) Save.persist(); }, 15000);
     setupTouch(); hudFit();

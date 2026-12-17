@@ -539,6 +539,35 @@ canvas.big { width: 140px; height: 168px; }
 /* panel ancho pero bajo (.stick, ver fitCol): se desliza el panel entero y la ficha se queda a la vista a la derecha,
    bajo la cabecera (--cx-st), con su propio deslizamiento si no cabe (--cx-dh) */
 .colx.stick .cx-detail { position: sticky; top: var(--cx-st); max-height: var(--cx-dh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(240,190,255,.45) transparent; }
+/* (en el ordenador, desde el 17-12-2026, revisión de errores: en ventanas bajas, como un portátil de 1366 × 657 o de
+   1536 × 730, la ficha empezaba debajo de las pestañas y la barra y solo se veía su dibujo, y de la rejilla, una fila
+   cortada. Ahora la ficha va a la derecha desde arriba, a la altura de las pestañas, entera a la vista; a la izquierda,
+   las pestañas, la barra y la rejilla, con tarjetas algo más pequeñas. Al deslizar, las pestañas y la barra se van y la
+   rejilla ocupa todo el alto. En el móvil, .mob, como antes) */
+.colx.stick:not(.mob) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(240px, 32%, 340px); grid-template-rows: max-content max-content; gap: 12px 14px; align-items: start; }
+.colx.stick:not(.mob) .cx-main { display: contents; }
+.colx.stick:not(.mob) .cx-top { grid-column: 1; grid-row: 1; min-width: 0; }
+.colx.stick:not(.mob) .cx-list { grid-column: 1; grid-row: 2; }
+.colx.stick:not(.mob) .cx-detail { grid-column: 2; grid-row: 1 / span 2; }
+.colx.stick:not(.mob) .col-cards { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+/* (arriba, más bajo: las pestañas en una línea, con lo conseguido al lado del nombre; la barra en dos filas, sin la
+   palabra «Ordenar» ni la barra de progreso, que ya dice la pestaña; la segunda fila, si no cabe, se desliza de lado,
+   como las pestañas. Y el dibujo de la ficha, más bajo, para que se vean su nombre, sus botones y lo demás) */
+.colx.stick:not(.mob) .cx-top { gap: 8px; }
+.colx.stick:not(.mob) .cx-top .atab { gap: 5px; padding: 3px 10px 3px 5px; }
+.colx.stick:not(.mob) .cx-top .atab img { width: 22px; height: 22px; margin: 0 -1px; }
+.colx.stick:not(.mob) .at-t { flex-direction: row; align-items: baseline; gap: 5px; min-height: 22px; line-height: 13px; }
+.colx.stick:not(.mob) .cx-bar { padding: 8px 10px; gap: 7px; }
+.colx.stick:not(.mob) .cx-row { gap: 6px 8px; }
+.colx.stick:not(.mob) .cx-sort .lbl, .colx.stick:not(.mob) .cx-prog { display: none; }
+.colx.stick:not(.mob) .cx-bar .chip { font-size: 12px; font-family: var(--galmuri11); padding: 2px 9px; }
+.colx.stick:not(.mob) .cx-row + .cx-row { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin: -2px -4px; padding: 2px 4px;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); }
+.colx.stick:not(.mob) .cx-row + .cx-row::-webkit-scrollbar { display: none; }
+.colx.stick:not(.mob) .cx-row + .cx-row > * { flex: none; }
+.colx.stick:not(.mob) .cx-row + .cx-row .cx-chips { flex-wrap: nowrap; }
+.colx.stick:not(.mob) .cd-art canvas.anim.big { height: 150px; }
+.colx.stick:not(.mob) .cd-art img.portrait.big { width: 150px; height: 150px; }
 @container scr (max-width: 899px) { .cx-bar .chip { font-size: 12px; font-family: var(--galmuri11); padding: 2px 9px; } .cx-row { gap: 7px 10px; } }
 /* una columna (panel estrecho o móvil): la ficha encima de la rejilla, más baja */
 .cx-detail { order: -1; }
