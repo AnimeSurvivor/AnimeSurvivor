@@ -1,0 +1,9 @@
+{
+ "Alcanza el nivel 35 en una partida": "Reach level 35 in a run",
+ "Alcanza el nivel 50 en una partida": "Reach level 50 in a run",
+ "Alcanza el nivel 65 en una partida": "Reach level 65 in a run",
+ "Alcanza el nivel 85 en una partida": "Reach level 85 in a run",
+ "Alcanza el nivel 100 en una partida": "Reach level 100 in a run",
+ "Subir de nivel cuesta más cada 10 niveles": "Leveling up costs more every 10 levels",
+ "Los primeros niveles se suben igual de rápido, pero cada 10 niveles subir pide más experiencia, y cada vez más: del nivel 10 al 19, un 15 % más que antes; del 20 al 29, un 32 % más; del 30 al 39, un 52 % más; y así sin fin, cada decena un 15 % más cara que la anterior (en el nivel 50, el doble; en el 100, cuatro veces). Al principio de la partida casi no se nota, pero a la larga se sube bastante más despacio: hacia el minuto 30 vas por el nivel 110, más o menos, en vez de por el 220. Por eso los logros y las misiones de alcanzar un nivel piden ahora niveles más bajos, a los que se llega más o menos al mismo minuto que antes: el logro secreto, por ejemplo, el nivel 120 en vez del 250.": "The first levels go up just as fast, but every 10 levels you need more experience to level up, and more each time: from level 10 to 19, 15 % more than before; from 20 to 29, 32 % more; from 30 to 39, 52 % more; and so on without end, each set of ten levels 15 % more expensive than the last (at level 50, double; at 100, four times as much). You barely notice it at the start of a run, but in the long run you level up quite a bit more slowly: around minute 30 you are at about level 110 instead of 220. That is why the achievements and missions for reaching a level now ask for lower levels, which you reach at about the same minute as before: the secret achievement, for example, level 120 instead of 250."
+}

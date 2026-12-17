@@ -403,6 +403,11 @@ pestañas; estilos en «MISIONES Y LOGROS» al final de `css/pixelglass.css`).
   300, C 600, B 1200, A 2500 + 1 rara, S 5000 + 1 legendaria). Los secretos salen como «???» hasta conseguirlos. Leen
   `d.stats` y lo demás de la cuenta (`SS.logroCtx`); se suman al terminar la partida (`Save.statsRun`). Completar una
   categoría da su **título** en el Perfil (Secretos, el marco **Enigma**; Prestigio, el fondo **Renacimiento**).
+- **Niveles** (desde el 17-12-2026, al subir de nivel más caro cada 10 niveles: ver `XP_DECENA` en **Niveles**): los
+  logros de «Alcanza el nivel X en una partida» piden 10, 20, 35, 50, 65, 85 y 100, y el secreto «Más allá del
+  límite», 120 (antes, 10, 20, 40, 60, 80, 120, 160 y 250); las misiones diarias de nivel, D 10, C 20, B 35, A 60 y S 85
+  (antes, 40, 75 y 120 las B, A y S). Cada nivel llega en las partidas simuladas más o menos al mismo minuto que el de
+  antes.
 - **Guardado**: `d.mis` (`{ dia, sem, racha, pend }`), `d.ach` (ids cobrados) y los contadores nuevos de `d.stats`.
   Cuentas de antes (`misMigrar`): lo que se puede sacar de `d.runs` y la maestría, una vez (`d.misV`); los logros de
   antes cobrados que equivalen a uno nuevo (`SS.LOGROS_ANTES`), cobrados; las misiones de antes terminadas sin cobrar,
@@ -1441,6 +1446,26 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     llega hacia el segundo 11 (antes, el 28), el 10 hacia el 24 (antes, el 84) y el 20 hacia el minuto 1,5 (antes, el
     4,4); al minuto 5, nivel ~43 (antes, ~22), y 10 de 12 siguen vivos al minuto 12 (antes, 1 de 12). Sin morir
     nunca, al minuto 30 se llega al nivel ~190-290 (antes, ~110-130): hay una carta de mejora cada pocos segundos.
+  - **Cada 10 niveles, más difícil** (`XP_DECENA`, en `xpNeed`; 17-12-2026, Sergio: «cada 10 niveles sea más
+    complicado subir de experiencia y que aumente proceduralmente la cantidad de experiencia que necesitas», y después
+    «endurecelo un 15 % en vez de un 30»): la experiencia de `XP_CURVE` se multiplica por **1,15 por cada decena** de
+    niveles que ya llevas (`1,15 ^ (nivel / 10, redondeado hacia abajo)`): niveles 1 a 9, ×1 (igual que antes); 10 a
+    19, ×1,15; 20 a 29, ×1,32; 30 a 39, ×1,52; 50 a 59, ×2; 100 a 109, ×4. Cada decena es un 15 % más cara que la
+    anterior, sin fin. (Primero, esa misma tarde, ×1,3: nivel ~85 al minuto 30)
+
+    | Nivel | 1 | 5 | 9 | 10 | 19 | 20 | 30 | 40 | 50 | 60 | 80 | 100 |
+    |---|---|---|---|---|---|---|---|---|---|---|---|---|
+    | Experiencia para pasar al siguiente | 2 | 8 | 16 | 22 | 60 | 75 | 173 | 335 | 581 | 940 | 2.146 | 4.355 |
+    | Antes (sin `XP_DECENA`) | 2 | 8 | 16 | 19 | 52 | 57 | 114 | 192 | 289 | 407 | 702 | 1.077 |
+
+    En total, llegar al nivel 20 cuesta 471 (antes, 418); al 50, 7.866 (5.036); al 100, 99.658 (36.698). En partidas
+    simuladas (orbes ×3, el bot que esquiva, sin morir nunca; 6 personajes recién conseguidos y 4 entrenados al
+    máximo), el nivel 10 llega igual (hacia el segundo 30), el 20 hacia el minuto 2,4 (antes, 1,6-2,3), el 50 hacia el
+    8,8 (antes, el 6,8), el 70 hacia el 13-14,5 (antes, el 10) y el 100 hacia el 20-25,5; al minuto 5, nivel ~32
+    (antes, ~38); al 10, ~52 (~67); al 20, ~82-97 (~132); al 30, **~100-125 (antes, ~220, 180-265)**. Con menos cartas
+    el personaje es algo más flojo: recién conseguido y pudiendo morir, de 8 partidas llegan vivas al minuto 30 4
+    (antes, 6; con ×1,3, 2). Los logros y las misiones de «Alcanza el nivel X» bajaron a la vez para llegar más o menos
+    al mismo minuto que antes (ver **Misiones y logros**).
   - **Hordas** (`WAVES`, `hordaPlan`, `startWave`, `hordaTick`, `hordaPunto`, `hordaFin`; 16-12-2026, a petición de
     Sergio: «quiero que aparezca una horda de un tipo en concreto o de dos tipos y que los enemigos que salgan tengan
     ese tipo tanto de primero como de secundario, y que las hordas signifiquen que vienen muchos más enemigos; no quiero

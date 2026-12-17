@@ -670,6 +670,14 @@
   // de referencia, a los 26 s), el 10 hacia el minuto 1,5 (antes, 2,5) y el 20 hacia el 4 (antes, el 7). (Del 14 al
   // 16-12-2026, [5, 2, 0.25])
   const XP_CURVE = [1.5, 0.75, 0.1];
+  // Cada 10 niveles, subir cuesta más (17-12-2026, Sergio: «cada 10 niveles sea más complicado subir de experiencia y
+  // que aumente proceduralmente la cantidad de experiencia que necesitas»; «endurecelo un 15 % en vez de un 30»): la
+  // experiencia de XP_CURVE se multiplica por XP_DECENA una vez por cada decena de niveles que ya llevas (nivel 1-9,
+  // ×1; 10-19, ×1,15; 20-29, ×1,32; 30-39, ×1,52…; 50-59, ×2; 100-109, ×4), así que cada decena es un 15 % más cara
+  // que la anterior, sin fin. Los niveles 1 a 9 siguen igual de rápidos. En partidas simuladas, al minuto 30 se llega
+  // al nivel ~100-125 (antes, ~220) y con el personaje recién conseguido se muere algo más (ver README, Niveles). Ver
+  // xpNeed. (Esa misma tarde, primero, 1,3: nivel ~85 al minuto 30)
+  const XP_DECENA = 1.15;
   // Lo que vale cada orbe de experiencia al recogerlo: XP_ORBE veces su valor (17-12-2026, Sergio: «si actualmente los
   // orbes de la experiencia dan 10, que aumente un ×5 la experiencia»; antes, ×1). Los orbes que caen son los mismos
   // (cuántos y de qué tamaño, dropXp); solo vale más cada uno (gainXp, al cogerlo). Vale para todos: los de los
@@ -1266,7 +1274,10 @@
     // experiencia para pasar del nivel l al siguiente (XP_CURVE: a + b × l + c × l²; del 21-11 al 14-12-2026, más llana,
     // 10 + 10 × l + 0,08 × l²; desde el 14-12-2026, barata al principio y cada vez más cara: en partidas simuladas con
     // Naruto entrenado, nivel ~7 al minuto 1, ~21 al 5, ~42 al 10, ~83 al 20; antes, 2, 12, 30 y 95)
-    xpNeed(l) { return Math.round(XP_CURVE[0] + XP_CURVE[1] * l + XP_CURVE[2] * l * l); }
+    // Desde el 17-12-2026, además, ×XP_DECENA por cada decena de niveles (l / 10, redondeado hacia abajo)
+    xpNeed(l) {
+      return Math.round((XP_CURVE[0] + XP_CURVE[1] * l + XP_CURVE[2] * l * l) * Math.pow(XP_DECENA, Math.floor(l / 10)));
+    }
     // Recalcula todas las estadísticas (personaje + rango + su entrenamiento + equipo + pasivas + habilidad especial). El
     // entrenamiento es el de este personaje (el de su ficha en la cuenta: cada uno tiene el suyo)
     recalc(first) {

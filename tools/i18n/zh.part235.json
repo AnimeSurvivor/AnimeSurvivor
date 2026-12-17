@@ -1,0 +1,9 @@
+{
+ "Alcanza el nivel 35 en una partida": "在一局中达到35级",
+ "Alcanza el nivel 50 en una partida": "在一局中达到50级",
+ "Alcanza el nivel 65 en una partida": "在一局中达到65级",
+ "Alcanza el nivel 85 en una partida": "在一局中达到85级",
+ "Alcanza el nivel 100 en una partida": "在一局中达到100级",
+ "Subir de nivel cuesta más cada 10 niveles": "每10级，升级更难",
+ "Los primeros niveles se suben igual de rápido, pero cada 10 niveles subir pide más experiencia, y cada vez más: del nivel 10 al 19, un 15 % más que antes; del 20 al 29, un 32 % más; del 30 al 39, un 52 % más; y así sin fin, cada decena un 15 % más cara que la anterior (en el nivel 50, el doble; en el 100, cuatro veces). Al principio de la partida casi no se nota, pero a la larga se sube bastante más despacio: hacia el minuto 30 vas por el nivel 110, más o menos, en vez de por el 220. Por eso los logros y las misiones de alcanzar un nivel piden ahora niveles más bajos, a los que se llega más o menos al mismo minuto que antes: el logro secreto, por ejemplo, el nivel 120 en vez del 250.": "前面的等级依然升得一样快，但每10级升级所需的经验都会增加，而且越来越多：10到19级比以前多15%；20到29级多32%；30到39级多52%；就这样没有尽头，每10级都比上一段贵15%（50级时是两倍，100级时是四倍）。在一局的开头几乎感觉不到，但长远来看升级会慢不少：到第30分钟左右，你大约在110级，而不是220级。因此，达到某个等级的成就和任务现在要求的等级更低，达到的时间与以前差不多：比如隐藏成就，从250级改为120级。"
+}

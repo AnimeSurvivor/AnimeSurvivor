@@ -1,0 +1,9 @@
+{
+ "Alcanza el nivel 35 en una partida": "1回のプレイでレベル35に到達",
+ "Alcanza el nivel 50 en una partida": "1回のプレイでレベル50に到達",
+ "Alcanza el nivel 65 en una partida": "1回のプレイでレベル65に到達",
+ "Alcanza el nivel 85 en una partida": "1回のプレイでレベル85に到達",
+ "Alcanza el nivel 100 en una partida": "1回のプレイでレベル100に到達",
+ "Subir de nivel cuesta más cada 10 niveles": "10レベルごとにレベルアップが難しく",
+ "Los primeros niveles se suben igual de rápido, pero cada 10 niveles subir pide más experiencia, y cada vez más: del nivel 10 al 19, un 15 % más que antes; del 20 al 29, un 32 % más; del 30 al 39, un 52 % más; y así sin fin, cada decena un 15 % más cara que la anterior (en el nivel 50, el doble; en el 100, cuatro veces). Al principio de la partida casi no se nota, pero a la larga se sube bastante más despacio: hacia el minuto 30 vas por el nivel 110, más o menos, en vez de por el 220. Por eso los logros y las misiones de alcanzar un nivel piden ahora niveles más bajos, a los que se llega más o menos al mismo minuto que antes: el logro secreto, por ejemplo, el nivel 120 en vez del 250.": "最初のレベルはこれまでどおりすぐに上がりますが、10レベルごとにレベルアップに必要な経験値が増え、しかもどんどん増えていきます。レベル10〜19は以前より15%多く、20〜29は32%多く、30〜39は52%多く。こうして際限なく、10レベルごとに前より15%ずつ高くなります（レベル50で2倍、100で4倍）。プレイの序盤はほとんど気になりませんが、長い目で見るとレベルの上がり方はかなりゆっくりになります。30分ごろにはレベル220ではなく、だいたい110くらいです。そのため、レベル到達の実績とミッションは、以前とほぼ同じ時間に届く低めのレベルになりました。たとえば隠し実績は、レベル250ではなく120です。"
+}
