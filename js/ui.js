@@ -640,6 +640,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { ic: 'i_mission', t: 'Reclamar todos los logros a la vez', p: 'En Logros hay un botón «Reclamar todo» cuando tienes logros cumplidos sin reclamar: te dice cuántos son y cuánto ganas, y los cobra todos de una vez, de todas las categorías.' },
     { img: 'assets/passives/aprendizaje/icono.png', t: 'Subir de nivel cuesta más cada 10 niveles', p: 'Los primeros niveles se suben igual de rápido, pero cada 10 niveles subir pide más experiencia, y cada vez más: del nivel 10 al 19, un 15 % más que antes; del 20 al 29, un 32 % más; del 30 al 39, un 52 % más; y así sin fin, cada decena un 15 % más cara que la anterior (en el nivel 50, el doble; en el 100, cuatro veces). Al principio de la partida casi no se nota, pero a la larga se sube bastante más despacio: hacia el minuto 30 vas por el nivel 110, más o menos, en vez de por el 220. Por eso los logros y las misiones de alcanzar un nivel piden ahora niveles más bajos, a los que se llega más o menos al mismo minuto que antes: el logro secreto, por ejemplo, el nivel 120 en vez del 250.' },
     { ic: 'i_nexo', t: 'Como mucho 4 habilidades activas por Nexo', p: 'Al subir de nivel ya solo te pueden salir 4 habilidades activas distintas, contando la del principio: con 4, solo salen sus mejoras, y así subes antes las que ya has elegido. Cuando unes 4 técnicas en un Nexo completo, pueden salir otras 4 para el siguiente Nexo. Las técnicas pasivas, como Frenesí o Robustez, no cuentan: siguen siendo como mucho 2 por partida.' },
     { ic: 'i_mission', t: 'Misiones con tus personajes y con reliquias', p: 'Las misiones de jugar con un personaje concreto solo te piden personajes que tienes, y ahora se turnan con otras de jugar con un personaje de un tipo o de una rareza (común, raro, épico, legendario o único). Y hay misiones nuevas de jugar con una reliquia, la que quieras: la que eliges para empezar o una que encuentres en el mapa.' },
@@ -3576,6 +3577,7 @@
     $$('[data-mcl]').forEach((b) => (b.onclick = () => { const g = Save.misCobrar(b.dataset.mcl, b.dataset.id); if (g) { SS.Audio.sfx('keyGet'); toast(premioTxt(g)); } refresh(); }));
     $$('[data-mcam]').forEach((b) => (b.onclick = () => { click(); const r = Save.misCambiar(b.dataset.mcam); if (!r.ok) toast(r.msg); refresh(); }));
     $$('[data-lcat]').forEach((b) => (b.onclick = () => { click(); logCat = b.dataset.lcat; refresh(); }));
+    const bt = $('#lg-todo'); if (bt) bt.onclick = () => { const r = Save.logroCobrarTodo(); if (r) { SS.Audio.sfx('keyGet'); toast(`<span>${r.n === 1 ? '¡Logro reclamado!' : '¡' + r.n + ' logros reclamados!'}</span> ${premioTxt(r.g)}`, 3000); } refresh(); };
     $$('[data-lcl]').forEach((b) => (b.onclick = () => { const a = SS.LOGRO[b.dataset.lcl], g = Save.logroCobrar(b.dataset.lcl); if (g) { SS.Audio.sfx('keyGet'); toast('<span>Logro:</span> <b>' + a.name + '</b> ' + premioTxt(g)); } refresh(); }));
   };
   // Logros: arriba, desbloqueados, disponibles y el % completado; las categorías (con lo que llevan de cada una y el
@@ -3586,6 +3588,9 @@
     const cats = SS.LOGRO_CATS, porCobrar = (cat) => all.filter((a) => a.cat === cat && c.done(a) && !d.ach[a.id]).length;
     if (!logCat || !SS.LOGRO_CAT[logCat]) logCat = (cats.find((C) => porCobrar(C.id)) || cats[0]).id;
     const C = SS.LOGRO_CAT[logCat], L = all.filter((a) => a.cat === logCat);
+    // (los conseguidos sin cobrar de todas las categorías y la suma de sus premios: el botón «Reclamar todo», 17-12-2026)
+    const porC = all.filter((a) => c.done(a) && !d.ach[a.id]), pend = porC.length, todo = { ryo: 0, llaves: {} };
+    for (const a of porC) { const P = SS.MIS_RANGO[a.r].logro; todo.ryo += P.ryo || 0; for (const k in P.llaves || {}) todo.llaves[k] = (todo.llaves[k] || 0) + P.llaves[k]; }
     const premioCat = C.titulo ? `Título «${C.titulo}»` : C.marco ? 'Marco de perfil «Enigma»' : C.fondo ? 'Fondo de perfil «Renacimiento»' : '';
     const fila = (a) => {
       const done = c.done(a), cl = d.ach[a.id], meta = SS.logroMeta(a), v = Math.min(c.val(a), meta), oculto = a.sec && !done;
@@ -3596,6 +3601,7 @@
         <div class="mi-act">${cl ? '<span class="yellow">✓</span>' : done ? `<button class="btn green" data-lcl="${a.id}">Reclamar</button>` : ''}</div></div>`;
     };
     return `<div class="panel lg-sum"><div><b>${hechos}</b><span>Desbloqueados</span></div><div><b>${all.length}</b><span>Disponibles</span></div><div><b>${Math.floor((hechos / all.length) * 100)}%</b><span>Completado</span></div></div>
+      ${pend ? `<div class="panel lg-todo"><span><b>${pend}</b> <span>${pend === 1 ? 'logro por reclamar' : 'logros por reclamar'}</span></span><span class="mi-prem"><span>Recompensa:</span> ${premioHtml(todo)}</span><button class="btn green" id="lg-todo">Reclamar todo</button></div>` : ''}
       <div class="lg-cats">${cats.map((K) => { const n = all.filter((a) => a.cat === K.id).length, h = all.filter((a) => a.cat === K.id && c.done(a)).length, pc = porCobrar(K.id); return `<button class="btn ghost small lg-cat${K.id === logCat ? ' on' : ''}${h === n ? ' llena' : ''}" data-lcat="${K.id}"><span>${K.name}</span><small>${h}/${n}</small>${pc ? `<span class="badge">${pc}</span>` : ''}</button>`; }).join('')}</div>
       <div class="lg-prem muted t12${c.catHecha(logCat) ? ' ok' : ''}">${c.catHecha(logCat) ? '✓ Categoría completada: ' : 'Al completar la categoría: '}<b>${premioCat}</b> (en el Perfil)</div>
       <div class="col">${L.map(fila).join('')}</div>`;
