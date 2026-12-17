@@ -782,7 +782,10 @@
       const habitual = owned.slice().sort((a, b) => (cnt[b] || 0) - (cnt[a] || 0))[0] || null;
       // (las técnicas: las de inicio de sus personajes, que seguro puede lanzar)
       const jutsus = [...new Set(owned.flatMap((id) => (SS.CHARS[id].start || []).concat((d.chars[id] && d.chars[id].loadout) || [])))].filter((j) => SS.JUTSU[j] && (!SS.jutsuReady || SS.jutsuReady(j)) && !(SS.isTecPasiva && SS.isTecPasiva(j)));
-      return { owned, animes, tipos, habitual: habitual && cnt[habitual] ? habitual : owned[0] || null, comunes: owned.filter((id) => SS.CHARS[id].rarity <= 1), jutsus };
+      // (y, desde el 17-12-2026, las rarezas de sus personajes y si tiene reliquias: alguna sin usar o una para empezar)
+      const rarezas = [...new Set(owned.map((id) => SS.CHARS[id].rarity || 0))];
+      const rel = Object.values(d.objetos || {}).some((n) => n > 0) || owned.some((id) => this.startObj(id));
+      return { owned, animes, tipos, rarezas, rel, habitual: habitual && cnt[habitual] ? habitual : owned[0] || null, comunes: owned.filter((id) => SS.CHARS[id].rarity <= 1), jutsus };
     },
     // una misión de la plantilla T (null si no puede salir: le falta lo que pide)
     misNueva(T, cx, rnd, pre) {

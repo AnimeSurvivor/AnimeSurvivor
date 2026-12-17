@@ -384,6 +384,13 @@ pestañas; estilos en «MISIONES Y LOGROS» al final de `css/pixelglass.css`).
   y las de cajas y compras al abrir cajas y comprar (`misEvento`). Durante la partida, cada segundo, `misTick` avisa
   («¡Misión cumplida!») de las que ya se cumplirían. Premios D 400 SK, C 800 + 1 normal, B 1500 + 2 normales, A 3000 +
   1 rara, S 5000 + 1 legendaria. Cambiar una sin terminar: la primera del día gratis, luego 300 SK más cada vez.
+- **Con quién** (17-12-2026, Sergio: «solo le saldrá la misión de jugar con un personaje en concreto a quienes tengan a
+  ese personaje; si no, … jugar con un personaje de un tipo en concreto o de una categoría en concreto»): las misiones
+  de un personaje (`K.quien`) piden uno de los tuyos (40 %), uno de un tipo que tiene alguno de los tuyos (30 %) o uno
+  de una rareza de las tuyas (30 %); su clave, `c:id`, `t:tipo` o `r:rareza` (las de antes, sin prefijo: el personaje).
+- **Reliquias** (17-12-2026, «misiones de tener que jugar con objetos, pero que no sea uno en específico, el que sea»):
+  jugar, sobrevivir, eliminar enemigos o derrotar a un jefe con cualquier reliquia puesta (la del principio o una del
+  mapa; `stats.tRel` y `stats.killsRel` de la partida). Solo salen si tienes alguna reliquia o empiezas con una.
 - **Semanales** (`SS.MIS_SEMANALES`): 10 a la semana (lunes, la semana del Desafío semanal: 1 C, 2 B, 4 A, 3 S; premios
   1500/2500/4000/6000 SK + llaves) y la **especial** (`SS.MIS_ESPECIALES`, por turnos, una de 6, con su premio
   exclusivo: «caja épica» = 1 llave legendaria, «caja legendaria» = 2, «pergamino especial» = un pergamino de técnica,
