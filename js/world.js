@@ -82,10 +82,16 @@
       this.origin = opts.origin || { x: 0, y: 30 };
       this.bound = opts.bound !== undefined ? opts.bound : this.b.bound || 0;
       this.round = !!opts.round && !!this.bound;
+      // opts.arena (17-12-2026): la arena de una grieta; sus árboles, rocas y demás, repartidos al azar por toda ella (ver
+      // arenaPlan en js/terrain.js)
+      this.arena = !!opts.arena && !!this.bound;
       this.circles = [];
       // (17-12-2026) los Pilares de refugio de la grieta que están en pie ({ x, y, r, baja }: js/jefes-grieta.js), que
       // paran los ataques como un muro: ver solidAt
       this.pilares = [];
+      // (17-12-2026) en la grieta, las cajas de sus árboles y rocas ([x0, y0, x1, y1]: Game.enterRift, con gjTapan de
+      // js/jefes-grieta.js), que también paran los ataques: ver solidAt. null en los demás mundos
+      this.tapan = null;
       this.chunks = new Map();
       this.order = [];
       this.cells = new Map();
@@ -288,10 +294,14 @@
     // revés: los paraban los elementos que no eran pequeños y pasaban por encima de las mesetas)
     // Desde el 17-12-2026 (Sergio: «los bloques que aparecen para protegerte también deben parar tus propios ataques»),
     // también los Pilares de refugio de las grietas mientras están en pie (this.pilares: su base, un círculo de radio r)
+    // y, desde esa misma noche (Sergio: «cuando estás en la grieta los árboles y la piedra también tienen que parar tus
+    // ataques al igual que hacen los pilares»), en la grieta, sus árboles y rocas (this.tapan: sus cajas)
     solidAt(x, y) {
       if (this.highCell(Math.floor(x / TC), Math.floor(y / TC))) return true;
       const L = this.pilares;
       if (L.length) for (const p of L) if (p.baja === undefined && (x - p.x) * (x - p.x) + (y - p.y) * (y - p.y) < p.r * p.r) return true;
+      const T = this.tapan;
+      if (T) for (const b of T) if (x >= b[0] && x < b[2] && y >= b[1] && y < b[3]) return true;
       return false;
     }
     // Fracción (0-1) del segmento que se puede recorrer antes de chocar con algo sólido

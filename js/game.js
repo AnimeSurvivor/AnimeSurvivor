@@ -2729,7 +2729,10 @@
     // Proyectil de un enemigo o de un jefe (extra: lo que lleva además; h = altura del proyectil sobre el suelo, para
     // chocar con la base de los edificios)
     enemyShot(x, y, a, sp, dmg, extra) {
-      this.eproj.push(Object.assign({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 4, dmg, life: 4, a, h: 13 }, extra || {}));
+      const q = Object.assign({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 4, dmg, life: 4, a, h: 13 }, extra || {});
+      // (17-12-2026: el que sale alto baja a 13 en lo que hay hasta tu pecho, de 60 a 400 px: ver updateEProj)
+      if (q.h > 13 && q.hk === undefined) q.hk = (q.h - 13) / clamp(Math.hypot(this.P.x - x, this.P.y - 10 - y), 60, 400);
+      this.eproj.push(q);
     }
     // ================= PRUEBAS DE DOMINIO (11-12-2026; ver js/data/dominio.js) =================
     // Su vida tras un golpe: la más baja de la partida (hasta el minuto 30, cuando llega el jefe final) y la más baja en la
@@ -3749,7 +3752,13 @@
       for (const e of this.enemies) { if (e.leap) { e.leap = null; e.hop = 0; } e.beam = null; }
       // la arena de la grieta: el Coliseo Final (SS.RIFT_TERRAIN; hasta el 05-12-2026, también el del jefe final),
       // cerrada en un cuadrado
-      this.world = new SS.World(SS.RIFT_TERRAIN.biome, this.seed + 77, { origin: { x: 0, y: 0 }, bound: RIFT_R });
+      // (17-12-2026, Sergio: «cambia la configuración de la grieta para que aparezcan aleatoriamente los árboles, piedras
+      // y demás objetos»: cada grieta, con otra semilla (antes, this.seed + 77 en todas: la misma arena en toda la
+      // partida), reparte sus objetos al azar por toda la arena: arena, ver arenaPlan en js/terrain.js)
+      this.world = new SS.World(SS.RIFT_TERRAIN.biome, this.seed + 77 + 7919 * this.stats.riftsEntered, { origin: { x: 0, y: 0 }, bound: RIFT_R, arena: true });
+      // (17-12-2026, Sergio: «cuando estás en la grieta los árboles y la piedra también tienen que parar tus ataques al
+      // igual que hacen los pilares»: sus árboles y rocas paran todos los ataques, como los muros; js/jefes-grieta.js)
+      if (this.gjTapan) this.world.tapan = this.gjTapan(this.world);
       this.enemies = []; this.picks = []; this.eproj = []; this.tele = []; this.chests = []; this.vaults = []; this.openChests = []; this.breakables = [];
       P.x = 0; P.y = 110; P.inv = 2; P.warp = null; // (un teletransporte encadenado a medias se acaba aquí)
       this.cam.x = P.x - this.vw / 2; this.cam.y = P.y - this.vh / 2;
@@ -4537,14 +4546,20 @@
         const q = this.eproj[i];
         q.life -= dt; q.t = (q.t || 0) + dt;
         if (q.home) { const a = Math.atan2(P.y - 10 - q.y, P.x - q.x), cur = Math.atan2(q.vy, q.vx), sp = Math.hypot(q.vx, q.vy); let da = a - cur; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; const na = cur + clamp(da, -q.home * dt, q.home * dt); q.vx = Math.cos(na) * sp; q.vy = Math.sin(na) * sp; }
-        const x0 = q.x, y0 = q.y;
+        const x0 = q.x, y0 = q.y, h0 = q.h || 13;
         q.x += q.vx * dt; q.y += q.vy * dt;
         if (q.life <= 0) { end(i, q); continue; }
+        // (17-12-2026) lo que sale alto (de la boca de un jefe: q.h > 13) baja a la altura de los demás (13) mientras llega
+        // hasta donde estabas (q.hk, ver enemyShot): por debajo de él, su sitio en el suelo va en línea recta de los pies de
+        // quien lo lanza a los tuyos. Antes iba siempre a su altura y, por debajo, pasaba muy por debajo de ti (q.h − 10
+        // px): no chocaba con lo pequeño que hubiera en medio (una roca, un tronco o un pilar de la grieta)
+        if (q.h > 13 && q.hk) q.h = Math.max(13, q.h - q.hk * Math.hypot(q.x - x0, q.y - y0));
+        const h1 = q.h || 13;
         // también chocan con edificios, objetos y cofres: sirven de cobertura (los muros, en todo lo que recorre en el
         // fotograma, como los del jugador: ver muro)
         // (q.vuela: el de quien vuela, mientras sigue sobre el muro del que sale, no choca con él)
-        if (q.vuela && !this.world.solidAt(q.x, q.y + (q.h || 13))) q.vuela = false;
-        const kq = q.vuela ? 1 : muro(this.world, x0, y0 + (q.h || 13), q.x, q.y + (q.h || 13));
+        if (q.vuela && !this.world.solidAt(q.x, q.y + h1)) q.vuela = false;
+        const kq = q.vuela ? 1 : muro(this.world, x0, y0 + h0, q.x, q.y + h1);
         if (kq < 1) { q.x = x0 + (q.x - x0) * kq; q.y = y0 + (q.y - y0) * kq; }
         const gy = q.y + (q.h || 13);
         if (kq < 1) { this.choque(q.x, q.vy > 0 ? gy : q.y, q.color || (q.tipo && SS.TIPOS && SS.TIPOS[q.tipo] ? SS.TIPOS[q.tipo].color : null) || '#ff8a5a'); end(i, q); continue; }

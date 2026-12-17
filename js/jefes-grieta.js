@@ -21,6 +21,9 @@
      se queda quieto (e.pat), y el siguiente espera a que el anterior acabe del todo (gjBoss); solo los remolinos siguen
      solos un rato. Enlace de prueba: ?grieta, ?grieta=<jefe> o ?grieta=<jefe>,<jefe>,... (?grieta=blackclover: los siete
      diablos de Black Clover, uno en cada grieta), al final del archivo.
+   - Muros (17-12-2026, Sergio): todos los ataques, los suyos y los tuyos, chocan con los muros (ver LOS MUROS, abajo)
+     y, en la grieta, también con sus árboles y rocas (world.tapan, gjTapan) y con los Pilares de refugio en pie
+     (world.pilares): lo mismo que tapa de los especiales para cualquier ataque.
    - Colores: todo lo del jefe sale del color de su tipo principal (SS.tipoPaleta, js/data/tipos.js): el tono del tipo,
      uno claro y uno casi blanco para el núcleo, y dos oscuros para los bordes. Los avisos del suelo son los de siempre
      (drawTele, con el color del tipo, su borde claro parpadeante y su contorno oscuro), para que se vean sobre cualquier
@@ -336,20 +339,30 @@
     return false;
   };
   // Al empezar la transición (el jefe ya en el centro): lo que tapa en la arena, los pilares que hacen falta y el mapa
-  G.gjRefugios = function (e) {
-    const W = this.world, o = W.origin || { x: 0, y: 0 }, b = W.bound || 328, R = D.refugio, P = this.P, cx = e.x, cy = e.y;
-    const dentro = (x, y, m) => Math.abs(x - o.x) < b - m && Math.abs(y - o.y) < b - m;
-    // 1) lo que ya hay: los elementos grandes que no se rompen (su caja; las pequeñas, al menos R.ancho) y los muros
-    const cajas = [], cosas = [];
+  // Lo que tapa de la arena (los elementos grandes que no se rompen: los árboles y las rocas): sus cajas, las estrechas
+  // (los troncos) con al menos R.ancho de ancho. cosas (si se da): donde está cada uno
+  function tapanDe(W, cosas) {
+    const o = W.origin || { x: 0, y: 0 }, b = W.bound || 328, R = D.refugio, cajas = [];
     for (const p of W.propsIn(o.x - b, o.y - b, o.x + b, o.y + b, [])) {
-      if (!p.boxes || p.def.flat || p.def.brk || !dentro(p.x, p.y, 0)) continue;
+      if (!p.boxes || p.def.flat || p.def.brk || Math.abs(p.x - o.x) >= b || Math.abs(p.y - o.y) >= b) continue;
       for (const q of p.boxes) {
         let [x0, y0, x1, y1] = q;
         if (x1 - x0 < R.ancho) { const m = (x0 + x1) / 2; x0 = m - R.ancho / 2; x1 = m + R.ancho / 2; }
         cajas.push([x0, y0, x1, y1]);
       }
-      cosas.push({ x: p.x, y: p.y });
+      if (cosas) cosas.push({ x: p.x, y: p.y });
     }
+    return cajas;
+  }
+  // (17-12-2026, Sergio: «cuando estás en la grieta los árboles y la piedra también tienen que parar tus ataques al igual
+  // que hacen los pilares»): al entrar en la grieta, lo que tapa de su arena (las mismas cajas que tapan de los especiales)
+  // para todos los ataques, como un muro: world.tapan (Game.enterRift; ver solidAt en js/world.js)
+  G.gjTapan = function (W) { return tapanDe(W); };
+  G.gjRefugios = function (e) {
+    const W = this.world, o = W.origin || { x: 0, y: 0 }, b = W.bound || 328, R = D.refugio, P = this.P, cx = e.x, cy = e.y;
+    const dentro = (x, y, m) => Math.abs(x - o.x) < b - m && Math.abs(y - o.y) < b - m;
+    // 1) lo que ya hay: los elementos grandes que no se rompen (su caja; las pequeñas, al menos R.ancho) y los muros
+    const cosas = [], cajas = tapanDe(W, cosas);
     const TC = (SS.WorldConst && SS.WorldConst.TC) || 4;
     for (let j = Math.floor((o.y - b) / TC); j < Math.ceil((o.y + b) / TC); j++) for (let i = Math.floor((o.x - b) / TC); i < Math.ceil((o.x + b) / TC); i++) {
       if (!W.highCell(i, j)) continue;
