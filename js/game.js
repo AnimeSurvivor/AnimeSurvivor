@@ -271,13 +271,18 @@
   // personaje para que se vea que la tiene (10-12-2026, a petición): sabio, los dos ojos del Modo Sabio en una imagen;
   // mangekyo, un ojo del Mangekyō Sharingan dibujado dos veces, uno al lado del otro (gap px entre ellos). w: ancho de
   // cada imagen en px del juego (assets/specials/<carpeta>/, hechas con tools/pack-especial.py recorte). Flotan
-  // EYES_POS.gap px sobre la cabeza, subiendo y bajando bob px.
+  // EYES_POS.gap px sobre la cabeza (su borde de abajo), subiendo y bajando bob px. Con las dos (Segundo y Tercer
+  // objeto), una fila encima de la otra, en el orden de sus huecos (la primera, la más cerca de la cabeza), con sep px de
+  // aire entre el borde de arriba de una y el de abajo de la siguiente (17-12-2026, Sergio: «que salga una la otra arriba
+  // para que no se superpongan»; hasta entonces, el centro de la primera iba a 2 px sobre la cabeza y el de la otra, a la
+  // altura de la primera + 2 px: se tocaban, en el móvil se montaban, y los del Mangekyō rozaban el pelo al andar). Lo que
+  // sale encima de la cabeza después, como la Semilla del Ermitaño, sube desde encima de la última (ver eyesStack)
   const EYES = {
     sabio: { src: 'assets/specials/modo-sabio/ojos.png', w: 22, n: 1 },
     mangekyo: { src: 'assets/specials/mangekyo/ojo.png', w: 8, n: 2, gap: 3 },
   };
   for (const k in EYES) { EYES[k].img = new Image(); EYES[k].img.src = EYES[k].src; }
-  const EYES_POS = { gap: 2, bob: 0.8 };
+  const EYES_POS = { gap: 1, bob: 0.8, sep: 3 };
   // Llamas negras de Amaterasu (Mangekyō Sharingan; ver amaterasuOn y drawAmaterasu): tres lenguas negras con el borde
   // rojo oscuro (edge) a los pies del enemigo, como las de las quemaduras pero negras, y su silueta oscurecida
   // parpadeando (tint: color y opacidad, como FOE_BURN)
@@ -5109,7 +5114,9 @@
       const P = this.P, f = P.seedFx, im = SEED_FX.img;
       if (!f || !P.set || !(im.complete && im.naturalWidth)) return;
       const u = f.t / SEED_FX.life, s = SEED_FX.size * (u < 0.15 ? 0.6 + (0.4 * u) / 0.15 : 1), a = u > 0.7 ? (1 - u) / 0.3 : 1;
-      const y = P.y - cy - this.auraH(P.set) - 6 - SEED_FX.rise * Math.sin((Math.min(1, u * 1.4) * Math.PI) / 2);
+      // (con ojos encima de la cabeza, el Modo Sabio o el Mangekyō, sale por encima de ellos, sin taparlos: 17-12-2026)
+      const E = this.eyesStack(), off = E.rows.length ? Math.max(6, E.top + EYES_POS.sep + SEED_FX.size / 2) : 6;
+      const y = P.y - cy - this.auraH(P.set) - off - SEED_FX.rise * Math.sin((Math.min(1, u * 1.4) * Math.PI) / 2);
       ctx.save(); ctx.globalAlpha *= a; ctx.imageSmoothingEnabled = true;
       ctx.drawImage(im, P.x - cx - s / 2, y - s / 2, s, s);
       ctx.restore();
@@ -5180,18 +5187,29 @@
     drawEyes(ctx, cx, cy) {
       const P = this.P;
       if (!P.set || (this.over && P.hp <= 0) || (P.warp && P.warp.hide > 0)) return;
-      let y = P.y - cy - this.auraH(P.set) - EYES_POS.gap + Math.sin(this.realTime * 3) * EYES_POS.bob;
-      const x = P.x - cx;
+      const S = this.eyesStack();
+      if (!S.rows.length) return;
+      const base = P.y - cy - this.auraH(P.set) + Math.sin(this.realTime * 3) * EYES_POS.bob, x = P.x - cx;
+      ctx.save(); ctx.imageSmoothingEnabled = true;
+      for (const r of S.rows) {
+        const E = r.E, w = E.w, h = r.h, y = base - r.y, step = E.n > 1 ? w + (E.gap || 0) : 0;
+        for (let i = 0; i < E.n; i++) ctx.drawImage(E.img, x - w / 2 + (i - (E.n - 1) / 2) * step, y - h / 2, w, h);
+      }
+      ctx.restore();
+    }
+    // Las filas de ojos que lleva (EYES), de abajo arriba: de cada una, su dibujo (E), su alto (h) y su centro (y), en px
+    // del juego sobre lo alto de su cabeza (auraH), sin el vaivén; la primera, con su borde de abajo a EYES_POS.gap, y
+    // cada una, sep px por encima del borde de arriba de la anterior. top: el borde de arriba de la última (0 sin ojos)
+    eyesStack() {
+      const rows = [];
+      let top = 0;
       for (const id of this.spIds()) {
         const E = EYES[SS.SPECIALS[id].eyes];
         if (!E || !(E.img.complete && E.img.naturalWidth)) continue;
-        const w = E.w, h = (w * E.img.naturalHeight) / E.img.naturalWidth;
-        ctx.save(); ctx.imageSmoothingEnabled = true;
-        const step = E.n > 1 ? w + (E.gap || 0) : 0;
-        for (let i = 0; i < E.n; i++) ctx.drawImage(E.img, x - w / 2 + (i - (E.n - 1) / 2) * step, y - h / 2, w, h);
-        ctx.restore();
-        y -= h + 2;
+        const h = (E.w * E.img.naturalHeight) / E.img.naturalWidth, y = (rows.length ? top + EYES_POS.sep : EYES_POS.gap) + h / 2;
+        rows.push({ E, h, y }); top = y + h / 2;
       }
+      return { rows, top };
     }
     // las auras de las que la tienen (con el Segundo y el Tercer objeto, 10-12-2026, puede llevar varias: todas, en el
     // orden de sus huecos)
