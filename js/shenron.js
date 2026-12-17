@@ -22,6 +22,12 @@
      hornea js/pfx.js con su verde y su dorado), también los de finalPattern (sus estrellas, sus gemas de jade, sus
      cristales, la lluvia de estrellas, su aliento de relámpagos, su embestida y su mordisco). Mientras un aspecto no está
      horneado, ese ataque se ve como antes (dibujado con código).
+   - Los muros (17-12-2026, Sergio: «todos los ataques, absolutamente todos, deben chocar contra las paredes»): sus
+     ataques chocan con las mesetas como los de los demás jefes (libre, hasta y poliVista en js/game.js). Como vuela, lo
+     que sale de él por encima de una meseta no choca con esa, sino con la siguiente. Su onda y su torbellino no te dan a
+     través de un muro (y la onda se ve cortada en ellos); su rayo se corta en el muro, con su choque; las siete esferas
+     chocan con el primer muro que encuentran; los relámpagos (y la lluvia de estrellas de finalPattern) solo caen donde
+     él ve. Su embestida y su mordisco no cambian: es su cuerpo, que vuela.
    Lo que está en marcha va en this.sh (shTick lo mueve, desde updateFinal, y lo dibujan shDrawSuelo, con los avisos del
    suelo, y shDrawAire, encima de los personajes). Daño: dm (el de sus ataques en ese momento × tu vida máxima: ver
    finalPattern) × dmg de cada uno; vienen de él (src: Shenlong, para hurtPlayer: tu armadura cuenta menos). */
@@ -145,7 +151,7 @@
         for (let i = 0; i < n; i++) {
           const g0 = Math.random() * TAU, huecos = [];
           for (let k = 0; k < O.huecos; k++) huecos.push(g0 + (k * TAU) / O.huecos);
-          sh.push({ k: 'onda', x: e.x, y: e.y, r: 20, v: L(O.v, f), hw: L(O.hueco, f), huecos, dm: dm * O.dmg, t: -i * 0.55, hit: false });
+          sh.push({ k: 'onda', x: e.x, y: e.y, r: 20, v: L(O.v, f), hw: L(O.hueco, f), huecos, dm: dm * O.dmg, t: -i * 0.55, hit: false, V: i ? sh[sh.length - 1].V : this.poliVista(e.x, e.y, O.max + 20) });
         }
         // (el aro dorado que se abre en el suelo bajo él; sin su aspecto, el anillo de siempre)
         if (!this.shVe('onda', e.x, e.y, { capa: 'suelo', esc: 1.3 })) this.addFx({ type: 'ring', x: e.x, y: e.y - 8, r0: 10, r1: 60, c: C.verde, w: 3, life: 0.4 });
@@ -156,12 +162,12 @@
         const O = SH.rayo, n = f >= 0.6 ? 2 : 1, bw = L(O.w, f);
         e.hold = true;
         const fire = (i) => {
-          const sx = e.x, sy = e.y, a = Math.atan2(P.y - sy, P.x - sx), x2 = sx + Math.cos(a) * O.len, y2 = sy + Math.sin(a) * O.len;
+          const sx = e.x, sy = e.y, a = Math.atan2(P.y - sy, P.x - sx), k = this.libre(sx, sy, sx + Math.cos(a) * O.len, sy + Math.sin(a) * O.len), x2 = sx + Math.cos(a) * O.len * k, y2 = sy + Math.sin(a) * O.len * k;
           // (la luz que carga en la boca mientras avisa)
           this.shVe('carga', sx, sy, { z: MOUTH * 0.55, dura: w + 0.1, esc: 0.9, entra: 0.15, funde: 0.12 });
           this.tele.push({ type: 'line', x: sx, y: sy, x2, y2, w: bw, t: w, tMax: w, col: C.verde, onEnd: () => {
             if (i === n - 1) e.hold = false;
-            sh.push({ k: 'rayo', e, x: sx, y: sy, x2, y2, w: bw, dm: dm * O.dmg, t: 0, hit: false });
+            sh.push({ k: 'rayo', e, x: sx, y: sy, x2, y2, w: bw, dm: dm * O.dmg, t: 0, hit: false, muro: k < 1 });
             this.cam.shake = Math.max(this.cam.shake, 5);
             SS.Audio && SS.Audio.sfx('boom');
           } });
@@ -182,11 +188,12 @@
       case 'relampago': {
         const O = SH.relampago, n = Math.round(L(O.n, f)), r = L(O.r, f), golpe = asp('relampago').golpe || 0;
         for (let i = 0; i < n; i++) {
-          const a = Math.random() * TAU, dd = i ? rand(O.dist[0], O.dist[1]) : 0, x = P.x + Math.cos(a) * dd, y = P.y + Math.sin(a) * dd * 0.8, tt = w + i * 0.12;
+          // (17-12-2026: solo donde él ve; detrás de un muro, delante del muro)
+          const a = Math.random() * TAU, dd = i ? rand(O.dist[0], O.dist[1]) : 0, c = this.hasta(e.x, e.y, P.x + Math.cos(a) * dd, P.y + Math.sin(a) * dd * 0.8), x = c.x, y = c.y, tt = w + i * 0.12;
           // (la columna de luz que cae del cielo: su fogonazo, justo al golpear)
           const col = this.shVe('relampago', x, y, { t0: Math.min(0, golpe - tt), esc: r / 30 });
           this.tele.push({ type: 'circle', x, y, r, t: tt, tMax: tt, col: C.verde, onEnd: () => {
-            if (P.hp > 0 && Math.hypot(P.x - x, P.y - y) < r + 4) this.hurtPlayer(dm * O.dmg, this.finalBoss);
+            if (P.hp > 0 && Math.hypot(P.x - x, P.y - y) < r + 4 && this.vista(x, y, P.x, P.y)) this.hurtPlayer(dm * O.dmg, this.finalBoss);
             sh.push({ k: 'trueno', x, y, r, t: 0, seed: Math.random() * 1000, col: !!col });
             this.addFx({ type: 'ring', x, y: y - 2, r0: 4, r1: r + 14, c: C.verde, w: 3, life: 0.4 });
             this.cam.shake = Math.max(this.cam.shake, 3);
@@ -220,11 +227,13 @@
         const dp = Math.hypot(P.x - s.x, P.y - s.y);
         if (alive && !s.hit && Math.abs(dp - s.r) < SH.onda.w / 2 + (P.r || 8)) {
           const a = Math.atan2(P.y - s.y, P.x - s.x);
-          if (!s.huecos.some((g) => angDist(a, g) < s.hw)) { s.hit = true; this.hurtPlayer(s.dm, this.finalBoss); }
+          if (!s.huecos.some((g) => angDist(a, g) < s.hw) && this.libre(s.x, s.y, P.x, P.y) >= 1) { s.hit = true; this.hurtPlayer(s.dm, this.finalBoss); }
         }
         fin = s.r >= SH.onda.max;
       } else if (s.k === 'rayo') {
         const O = SH.rayo;
+        // (al llegar al muro que lo corta, su choque)
+        if (s.muro && !s.choca && s.t >= O.crece) { s.choca = true; this.choque(s.x2, s.y2 - 16, SH.col.verde); }
         if (alive && !s.hit && s.t <= O.crece + O.dura) {
           const k = Math.min(1, s.t / O.crece), x2 = s.x + (s.x2 - s.x) * k, y2 = s.y + (s.y2 - s.y) * k;
           if (segDist(P.x, P.y, s.x, s.y, x2, y2) < s.w / 2 + 4) { s.hit = true; this.hurtPlayer(s.dm, this.finalBoss); }
@@ -248,7 +257,16 @@
               if (!j) SS.Audio && SS.Audio.sfx('swoosh');
             }
           } else {
+            const bx = b.x, by = b.y;
             b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z = b.z0 + (14 - b.z0) * Math.min(1, b.t / 0.35);
+            // (17-12-2026: choca con un muro; el que tiene debajo al salir, si sale de encima de una meseta, no cuenta)
+            const W = this.world, era = b.fuera;
+            if (!b.fuera && !W.solidAt(b.x, b.y)) b.fuera = true;
+            if (era && (Math.abs(b.x - bx) + Math.abs(b.y - by) > 4 ? W.rayClip(bx, by, b.x, b.y) < 1 : W.solidAt(b.x, b.y))) {
+              b.st = 2; this.choque(b.x, b.y - b.z, SH.col.oro);
+              if (!this.shVe('esferaDa', b.x, b.y, { z: b.z - 30, esc: 0.5 })) this.addFx({ type: 'ring', x: b.x, y: b.y - b.z, r0: 2, r1: 12, c: SH.col.oro, w: 2, life: 0.2 });
+              continue;
+            }
             // (su estela: por dónde ha pasado)
             b.tr.unshift({ x: b.x, y: b.y - b.z }); if (b.tr.length > 12) b.tr.length = 12;
             if (alive && Math.hypot(P.x - b.x, P.y - b.y) < O.rb + (P.r || 8)) {
@@ -271,7 +289,7 @@
         const O = SH.torbellino, e = s.e, on = s.t >= O.aviso, end = O.aviso + O.crece + s.dura;
         s.x = e.x; s.y = e.y;
         s.r = on ? s.R * clamp((s.t - O.aviso) / O.crece, 0.15, 1) * (s.t > end ? Math.max(0, 1 - (s.t - end) / 0.4) : 1) : 0;
-        if (alive && on && s.t <= end) {
+        if (alive && on && s.t <= end && this.libre(s.x, s.y, P.x, P.y) >= 1) { // (no a través de un muro)
           const dx = s.x - P.x, dy = s.y - P.y, dp = Math.hypot(dx, dy) || 1;
           if (dp < s.r && (s.tk -= dt) <= 0) { s.tk = O.tick; this.hurtPlayer(s.dm, this.finalBoss); }
           if (dp < s.R * 1.5 && dp > 12) this.world.move(P, (dx / dp) * s.tira * dt, (dy / dp) * s.tira * dt);
@@ -390,7 +408,9 @@
       if (s.k === 've') { if (s.o.capa === 'suelo') dibujaVe(this, ctx, s, cx, cy); continue; }
       if (s.k === 'esferas') { dibujaEsferas(this, ctx, s, cx, cy, true); continue; }
       if (s.k === 'onda' && s.t >= 0) {
-        // la onda: su frente (cortado por los huecos) y dos ecos detrás, cada vez más tenues
+        // la onda: su frente (cortado por los huecos) y dos ecos detrás, cada vez más tenues (y, desde el 17-12-2026,
+        // cortada por los muros: s.V)
+        if (s.V) { ctx.save(); ctx.beginPath(); ctx.moveTo(s.V[0] - cx, s.V[1] - cy); for (let i = 2; i < s.V.length; i += 2) ctx.lineTo(s.V[i] - cx, s.V[i + 1] - cy); ctx.closePath(); ctx.clip(); }
         const X = s.x - cx, Y = s.y - cy, fa = Math.max(0, 1 - s.r / SH.onda.max) * 0.6 + 0.4, hw = s.hw;
         const hs = s.huecos.map((g) => ((g % TAU) + TAU) % TAU).sort((a, b) => a - b);
         for (let e = 2; e >= 0; e--) {
@@ -408,6 +428,7 @@
           ctx.globalAlpha = fa; ctx.fillStyle = C.borde; ctx.beginPath(); ctx.arc(px, py, 4, 0, TAU); ctx.fill();
           ctx.fillStyle = C.oro; ctx.beginPath(); ctx.arc(px, py, 2.8, 0, TAU); ctx.fill();
         }
+        ctx.globalAlpha = 1; if (s.V) ctx.restore();
       } else if (s.k === 'torb') {
         const O = SH.torbellino, X = s.x - cx, Y = s.y - cy;
         if (s.t < O.aviso) {

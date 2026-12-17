@@ -61,6 +61,8 @@
 /* letra base: Galmuri11 a 12 px. Sin espaciado extra (la letra ya trae su píxel entre letras: con un espaciado en em,
    cada letra caería entre dos píxeles), sin negrita inventada (solo Galmuri11 tiene negrita de verdad) y, en Mac, sin
    suavizado (píxeles limpios) */
+/* (iPhone en horizontal: Safari agranda las letras al girarlo si no se le dice que no; 17-12-2026) */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-size: 12px; font-family: var(--galmuri11); font-synthesis: none; -webkit-font-smoothing: none; font-smooth: never; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 body { position: fixed; inset: 0; }
 .hidden { display: none !important; }

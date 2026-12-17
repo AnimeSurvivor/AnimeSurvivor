@@ -637,6 +637,9 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { ic: 'i_access', t: 'Apuntar a mano, en Accesibilidad', p: 'En Ajustes → Accesibilidad, y también en la pausa, sale ahora la forma de apuntar de tu aparato: en el móvil, apuntar con el dedo, y en el ordenador, apuntar con el ratón. Y al apuntar con el dedo ya no sale la flecha naranja alrededor de tu personaje: te guía el joystick de apuntar.' },
+    { ic: 'i_gear', t: 'Mejor en el iPhone y sin destellos al subir de nivel', p: 'Con el móvil en horizontal y las barras del navegador a la vista, el inicio ya no queda apretado: la tarjeta de tu personaje es más grande, y su nombre, el de tu perfil y los del menú de abajo se leen enteros. En el iPhone, nada queda debajo de la isla ni de las esquinas de la pantalla. Para jugar sin las barras de Safari, añade el juego a la pantalla de inicio (botón Compartir → «Añadir a pantalla de inicio»). Y al subir varios niveles seguidos, la ventana ya no parpadea: cada mejora sale en la misma ventana, con el nivel que toca.' },
+    { ic: 'i_skull', t: 'Todos los ataques chocan con los muros', p: 'Ahora todos los ataques, absolutamente todos, chocan con los muros: los tuyos, los de los enemigos, los de los jefes del mapa y de las grietas y los de Shenlong. Lo que cae del cielo o sale del suelo solo aparece donde el jefe te ve, las ondas, los alientos y los anillos se cortan en el muro y lo que avanza choca con él: esconderte detrás de un muro te protege. Y en las grietas, los pilares de refugio que salen en los cambios de fase también paran todos los ataques, los tuyos también.' },
     { img: 'assets/bosses/shenron-icono.png', t: 'Cambios de fase con nombre y destello', p: 'Al llegar al minuto 30 y al reunir las siete bolas de dragón, la pantalla se pone blanca con un destello y sale el nombre de la nueva fase en grande: «Fase 2: Búsqueda de las bolas de dragón» y «Fase 3: Los deseos de Shenlong». Y ya no se quedan ataques a medias en la pantalla: al cambiar de fase desaparece todo lo que los jefes estaban lanzando, sus avisos del suelo y los números de daño. Con «Menos sacudidas y destellos» en los Ajustes, el destello es un velo blanco suave.' },
     { ic: 'i_gear', t: 'Partida más cómoda en el móvil: HUD pequeño y apuntar con el dedo', p: 'En el móvil, la barra de vida, la de experiencia, la foto de tu personaje y las monedas ocupan ahora mucho menos, y la barra de vida de los jefes sale arriba, debajo del reloj, sin tapar la partida. Y ya puedes apuntar: arrastra otro dedo por la parte derecha de la pantalla y tus técnicas dirigidas saldrán hacia allí (una flecha naranja junto a tu personaje te lo indica). Al soltarlo, vuelven a apuntar solas al enemigo más cercano. Puedes quitarlo en Ajustes → Controles.' },
     { img: 'assets/passives/aprendizaje/icono.png', t: 'Orbes de experiencia ×5', p: 'Cada orbe de experiencia vale ahora cinco veces más al recogerlo: si antes te daba 10, ahora te da 50. Caen los mismos orbes que antes, los de los enemigos, los jefes y los cofres, pero subirás de nivel muchísimo más rápido y te saldrán cartas de mejora mucho más a menudo.' },
@@ -4151,7 +4154,13 @@
   function applyVolume() { const s = D().settings; SS.Audio.setVolume(s.muted ? 0 : s.music, s.muted ? 0 : s.sfx); }
   UI.applyVolume = applyVolume;
   // (en un móvil o una tableta, a pantalla completa se fija además en horizontal: ver Girar)
-  function setFullscreen(on) { try { if (on && !document.fullscreenElement) Promise.resolve(document.documentElement.requestFullscreen()).then(lockLandscape, () => {}); else if (!on && document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* sin pantalla completa */ } }
+  // (en el iPhone, Safari no deja poner una página a pantalla completa: no hay requestFullscreen. Lo que se puede es
+  // añadirla a la pantalla de inicio, que la abre sin las barras de Safari (index.html: apple-mobile-web-app-capable);
+  // ahí se explica cómo, y que el progreso de Safari se lleva con el código de transferencia: ese «app» guarda aparte.
+  // 17-12-2026, con lo de «en el iPhone se sigue viendo mal»)
+  const sinPantallaCompleta = () => !document.documentElement.requestFullscreen;
+  const avisoIphone = () => toast(navigator.standalone ? 'Ya estás jugando a pantalla completa.' : 'En el iPhone, Safari no deja poner la pantalla completa. Para jugar sin sus barras: botón Compartir → «Añadir a pantalla de inicio» y ábrelo desde allí. Tu progreso no pasa solo: llévalo con el código de transferencia (Ajustes → Cuenta).', 9000);
+  function setFullscreen(on) { if (on && sinPantallaCompleta()) { avisoIphone(); return; } try { if (on && !document.fullscreenElement) Promise.resolve(document.documentElement.requestFullscreen()).then(lockLandscape, () => {}); else if (!on && document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* sin pantalla completa */ } }
   const setRow = (title, sub, ctrl, cls = '') => `<div class="set-row ${cls}"><div class="set-l"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</div><div class="set-c">${ctrl}</div></div>`;
   const setSeg = (key, opts, cur) => `<div class="seg" data-key="${key}">${opts.map(([v, t]) => `<button class="chip ${String(cur) === String(v) ? 'on' : ''}" data-v="${v}">${t}</button>`).join('')}</div>`;
   const setYN = (key, cur) => setSeg(key, [[1, 'Sí'], [0, 'No']], cur ? 1 : 0);
@@ -4185,17 +4194,20 @@
         + setRow('Vibración', 'Al recibir daño y con los golpes fuertes, si tu mando vibra.', setYN('padVib', s.padVib !== false) + '<button class="btn small ghost" id="pad-test">Probar</button>')
         + '<h3 class="set-h">Joystick (móviles y tablets)</h3>'
         + setRow('Tamaño', 'El joystick para moverte con el dedo.', setSeg('joySize', [['l', 'Grande'], ['m', 'Mediano'], ['s', 'Pequeño']], JOY_SIZE[s.joySize] ? s.joySize : 'm'))
-        + setRow('Posición', s.joyMode === 'fixed' ? 'Siempre en el mismo sitio. Toca «Colocar» para elegirlo.' : 'Aparece donde pongas el dedo, en la parte izquierda de la pantalla.', setSeg('joyMode', [['float', 'Donde pulses'], ['fixed', 'Fijo']], s.joyMode === 'fixed' ? 'fixed' : 'float') + (s.joyMode === 'fixed' ? '<button class="btn small blue" id="joy-place">Colocar</button>' : ''))
-        // (17-12-2026: el joystick de apuntar, ver aimZone)
-        + setRow('Apuntar con el dedo', 'Arrastra otro dedo en la parte de la pantalla contraria al joystick y tus técnicas dirigidas saldrán hacia allí. Al soltarlo, vuelven a apuntar solas al enemigo más cercano.', setYN('touchAim', s.touchAim !== false));
+        + setRow('Posición', s.joyMode === 'fixed' ? 'Siempre en el mismo sitio. Toca «Colocar» para elegirlo.' : 'Aparece donde pongas el dedo, en la parte izquierda de la pantalla.', setSeg('joyMode', [['float', 'Donde pulses'], ['fixed', 'Fijo']], s.joyMode === 'fixed' ? 'fixed' : 'float') + (s.joyMode === 'fixed' ? '<button class="btn small blue" id="joy-place">Colocar</button>' : ''));
     },
     // Accesibilidad: idioma (cambiarlo vuelve a cargar la página en el nuevo: ver js/i18n.js; por eso no sale en la pausa
-    // de la partida, inGame: solo en Ajustes) y apuntar con el ratón (solo con ratón: en pantallas táctiles sin ratón,
-    // desactivado)
+    // de la partida, inGame: solo en Ajustes) y apuntar a mano, según el aparato (17-12-2026, Sergio: «distingue entre
+    // versión de ordenador y de móvil en el apartado de accesibilidad: saldrá el apuntado a mano en móvil y el apuntado a
+    // ratón en PC»): en el móvil o la tableta (se maneja con el dedo: pointer coarse), apuntar con el dedo (el joystick
+    // de apuntar, ver aimZone; antes en Controles); en el ordenador, apuntar con el ratón (sin ratón, desactivado)
     access: (s, d, inGame) => {
-      const fine = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
+      const mm = (q) => !!(window.matchMedia && window.matchMedia(q).matches);
+      const movil = mm('(pointer: coarse)'), fine = mm('(pointer: fine)');
       return (inGame ? '' : setRow('Idioma', 'El idioma de todo el juego.', setSeg('lang', LANGS, SS.I18N ? SS.I18N.lang : 'es')))
-        + setRow('Apuntar con el ratón', fine ? 'Solo en ordenador. Tus técnicas dirigidas (el proyectil recto y el rayo en línea) salen hacia donde apunta el ratón.' : 'Solo en ordenador, con ratón.', fine ? setYN('mouseAim', s.mouseAim) : '<span class="set-tag">Sin ratón</span>');
+        + (movil
+          ? setRow('Apuntar con el dedo', 'Arrastra otro dedo en la parte de la pantalla contraria al joystick y tus técnicas dirigidas saldrán hacia allí. Al soltarlo, vuelven a apuntar solas al enemigo más cercano.', setYN('touchAim', s.touchAim !== false))
+          : setRow('Apuntar con el ratón', fine ? 'Solo en ordenador. Tus técnicas dirigidas (el proyectil recto y el rayo en línea) salen hacia donde apunta el ratón.' : 'Solo en ordenador, con ratón.', fine ? setYN('mouseAim', s.mouseAim) : '<span class="set-tag">Sin ratón</span>'));
     },
     account: (s, d) => setRow('Apodo', 'Tu nombre en el juego.', `<b class="set-name">${escN(d.name)}</b>`)
       + setRow('Tipo de cuenta', 'Por ahora, tu cuenta se guarda solo en este dispositivo. Más adelante podrás vincularla a Google o a tu correo.', '<span class="set-tag">Local · este dispositivo</span>')
@@ -4881,19 +4893,32 @@
     const kind = lvTag('k-act', '<b>Activa</b>' + (J.el ? ' · ' + J.el : ''));
     return lvOpt(i, ic('j_' + c.id), J.name, lvStep(l) + kind + tiposHtml(jTipos(J)) + catHtml(G.catDe ? G.catDe(J) : jCat(J)) + nx, J.t[l], lvPips(5, l + 1), J.prof);
   }
+  // (la siguiente subida de nivel seguida, con la ventana ya abierta: Game.levelUp la pone en la misma, sin cerrarla. Al
+  // elegir, la ventana se cierra solo si cb no ha puesto otra cosa en ella; y la nueva no aparece desde transparente
+  // (como al abrirse, winPop) sino con un pequeño latido del recuadro, para que se note que es otro nivel)
   UI.levelUp = (G, choices, cb) => {
+    const seguida = !!$('#modal .lvbox');
+    // (el título, el nivel de esta subida: con varias en cola, P.lvl ya es el último; G.queue, las que quedan detrás)
     const render = (ch) => {
-      const m = modal(`<div class="panel mbox lvbox"><h2>¡Subes al nivel ${G.P.lvl}!</h2><div class="muted">Elige una mejora</div><div class="lvcards lvup">${ch.map((c, i) => cardHtml(c, G, i)).join('')}</div>${G.P.rerolls > 0 ? `<button class="btn ghost small" id="lv-rr">Rebarajar (${G.P.rerolls})</button>` : ''}</div>`);
-      const pick = (i) => { document.removeEventListener('keydown', key); closeModal(); cb(ch[i]); };
+      const m = modal(`<div class="panel mbox lvbox"><h2>¡Subes al nivel ${G.P.lvl - (G.queue || 0)}!</h2><div class="muted">Elige una mejora</div><div class="lvcards lvup">${ch.map((c, i) => cardHtml(c, G, i)).join('')}</div>${G.P.rerolls > 0 ? `<button class="btn ghost small" id="lv-rr">Rebarajar (${G.P.rerolls})</button>` : ''}</div>`);
+      let hecho = false;
+      const pick = (i) => {
+        if (hecho) return; hecho = true; // (un doble toque no elige dos veces)
+        document.removeEventListener('keydown', key); skTipHide();
+        const box = m.firstElementChild; cb(ch[i]);
+        if (m.firstElementChild === box) closeModal();
+      };
       // (la tecla que elige una carta queda usada, preventDefault: si no, al cerrarse la ventana la misma pulsación llegaba
       // después a la partida, Game.onKey, y también cambiaba al Nexo o la técnica de ese número de la barra de abajo;
       // arreglado el 14-12-2026, a petición de Sergio)
       const key = (e) => { const n = +e.key; if (n >= 1 && n <= ch.length) { e.preventDefault(); pick(n - 1); } };
       document.addEventListener('keydown', key);
       $$('.lvc', m).forEach((c) => (c.onclick = () => { click(); pick(+c.dataset.i); }));
-      const rr = $('#lv-rr', m); if (rr) rr.onclick = () => { G.P.rerolls--; document.removeEventListener('keydown', key); render(G.choices()); };
+      const rr = $('#lv-rr', m); if (rr) rr.onclick = () => { if (hecho) return; hecho = true; G.P.rerolls--; document.removeEventListener('keydown', key); render(G.choices()); };
     };
     render(choices);
+    const box = $('#modal .lvbox');
+    if (seguida && box && box.animate) box.animate([{ transform: 'scale(.97)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' });
   };
   // (UI.relicChoice, la ventana para elegir una reliquia al ganar una grieta, se quitó el 21-11-2026 con las reliquias:
   // está en _retirado/reliquias-dimensionales/)
@@ -5092,8 +5117,9 @@
   // joystick, el de apuntar (#aim, del tamaño del de moverse), que aparece donde se pone otro dedo en la parte de la
   // pantalla que no es la del joystick de moverse: con el que aparece donde se pulsa (que es el del 60 % izquierdo), el
   // 40 % derecho; con el fijo, la mitad contraria a la suya. Mientras se arrastra, las técnicas dirigidas salen hacia
-  // allí (game.touchAim: la dirección; ver mouseAim en js/game.js) y junto al personaje se ve una flecha naranja; al
-  // soltar, vuelven a apuntar solas al enemigo más cercano. Se quita en Ajustes → Controles (touchAim)
+  // allí (game.touchAim: la dirección; ver mouseAim en js/game.js; sin flecha junto al personaje desde el 17-12-2026, a
+  // petición: «quita la flecha que sale alrededor del personaje cuando está apuntando»); al soltar, vuelven a apuntar
+  // solas al enemigo más cercano. Se quita en Ajustes → Accesibilidad, en el móvil (touchAim)
   const aimOn = () => !!(D() && D().settings.touchAim !== false);
   const aimZone = (t) => {
     const W = window.innerWidth;
@@ -5657,7 +5683,7 @@
     $('#tb-save').onclick = () => { click(); toast('El guardado de partida llegará muy pronto.', 2600); };
     $('#tb-bg').onclick = () => { click(); const s = D().settings; s.bgPaused = !s.bgPaused; bgDirty = true; Save.persist(); topbar(); };
     // (en un móvil o una tableta, a pantalla completa se fija además en horizontal: ver Girar)
-    $('#tb-full').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else Promise.resolve(document.documentElement.requestFullscreen()).then(lockLandscape, () => {}); } catch (e) { /* sin pantalla completa */ } };
+    $('#tb-full').onclick = () => { if (sinPantallaCompleta()) { avisoIphone(); return; } try { if (document.fullscreenElement) document.exitFullscreen(); else Promise.resolve(document.documentElement.requestFullscreen()).then(lockLandscape, () => {}); } catch (e) { /* sin pantalla completa */ } };
     $('#tb-exit').onclick = () => { Save.logout(); stack = []; openScreen('login', null, true); };
     document.addEventListener('pointerdown', () => { SS.Audio.unlock(); if (!game) SS.Audio.music('menu'); }, { once: true });
     setInterval(() => { if (!game && Save.data) Save.persist(); }, 15000);

@@ -276,7 +276,7 @@
   G.gjFin = function () {
     this.gjFx = []; this.gjMapa = null; this.gjCob = null;
     for (const p of this.gjPil || []) p.life = p.t;
-    this.gjPil = [];
+    this.gjPil = []; this.world.pilares = [];
   };
 
   // ================= COBERTURA =================
@@ -389,6 +389,9 @@
       this.addFx({ type: 'smoke', x: p.x, y: p.y - 6, life: 0.5, size: 1.1 });
       return this.addFx({ type: 'gjPilar', x: Math.round(p.x), y: Math.round(p.y), r: R.r, life: 1e9, ysort: true, draw: dibujaPilar });
     });
+    // (17-12-2026, Sergio: «los bloques que aparecen para protegerte también deben parar tus propios ataques»: en pie,
+    // paran todos los ataques, los tuyos también, como un muro: world.pilares, ver solidAt en js/world.js)
+    W.pilares = this.gjPil.slice();
     this.gjCob = { cajas, circ: this.gjPil.map((p) => ({ x: p.x, y: p.y, r: p.r })) };
     this.gjMapa = mapaDe(cx, cy, o, b, cajas, this.gjCob.circ);
     if (pil.length) SS.Audio && SS.Audio.sfx('rumble');
@@ -396,7 +399,7 @@
   // al acabar la transición, los pilares se hunden (R.baja s) y se quitan solos (sus efectos acaban)
   G.gjQuitaRefugios = function () {
     for (const p of this.gjPil || []) { if (p.baja !== undefined) continue; p.baja = p.t; p.life = p.t + D.refugio.baja; this.addFx({ type: 'smoke', x: p.x, y: p.y - 10, life: 0.6, size: 1.2 }); }
-    this.gjPil = [];
+    this.gjPil = []; this.world.pilares = []; // (al hundirse ya no paran nada)
   };
 
   // ================= ATAQUES ESPECIALES =================
@@ -589,7 +592,7 @@
       case 'proyectil': f = proyectil(e, A, A.n + x); ocupa = A.aviso + (A.n + x) * A.cada; break;
       case 'impacto': f = impacto(G, e, A, A.n + x); ocupa = 0.45; break;
       case 'rayo': f = rayo(G, e, A); ocupa = A.aviso + A.dura; break;
-      case 'onda': f = onda(e, A); ocupa = A.aviso + A.dura * 0.4; break;
+      case 'onda': f = onda(G, e, A); ocupa = A.aviso + A.dura * 0.4; break;
       case 'descargas': f = descargas(G, e, A, A.n + x); ocupa = 0.5; break;
       case 'pinchos': f = pinchos(G, e, A, A.n + 2 * x); ocupa = 0.4; break;
       // (desde el 16-12-2026, varios de cada vez: los de A.n y los extra de su fase, sin pasar de A.max entre todos)
@@ -627,6 +630,20 @@
     SS.Audio && SS.Audio.sfx('boom');
     if (Math.hypot(P.x - x, P.y - y) < r + 4 && (!tapa || (tapa === 'cob' ? !this.gjTapado(x, y, P.x, P.y) : this.vista(x, y, P.x, P.y)))) { if (esp) this.gjEspGolpe(e, esp); else this.hurtPlayer(e.dmg * k, e); }
   };
+  // ================= LOS MUROS =================
+  // (17-12-2026, Sergio: «en medio de la partida todos los ataques, absolutamente todos, deben chocar contra las paredes»)
+  // Nada de un jefe pasa un muro (las mesetas; en la grieta, también los Pilares de refugio en pie: solidAt en
+  // js/world.js). Lo que cae del cielo o sale del suelo solo sale donde el jefe ve (desde sus pies, sin un muro en medio:
+  // vista); apuntado a ti detrás de un muro, se queda delante del muro. Lo que avanza (remolinos, sombras, cadenas,
+  // murallas) choca con el muro y se deshace ahí, con su choque. Lo que se extiende (líneas, ondas, anillos, alientos) se
+  // corta en el muro, también su dibujo. Y lo que estalla o se queda en el suelo no te da a través de un muro.
+  // (las cuentas, en js/game.js: hasta, poliVista y conVista)
+  const hasta = (G, x0, y0, x, y, m) => G.hasta(x0, y0, x, y, m);
+  // ¿Puede salir algo del jefe e en (x, y)? Lo ve (sin un muro en medio) y no es muro
+  const sitio = (G, e, x, y) => !G.world.solidAt(x, y) && G.vista(e.x, e.y, x, y);
+  const vistaDe = (G, x, y, R, n) => G.poliVista(x, y, R, n);
+  const conVista = (ctx, V, cx, cy, fn, dy) => SS.Game.prototype.conVista(ctx, V, cx, cy, fn, dy);
+
   // ================= ASPECTOS (pixelfx) =================
   // Un efecto que solo se ve (un adorno: no hace daño ni hace esperar al siguiente ataque): el aspecto v (ver) en (x, y),
   // desde su instante o.t0 (s) hasta que acaba (los que se repiten, o.dura s). o: ang, flip, esc (× la suya), suelo (bajo
@@ -647,7 +664,7 @@
     let al = f.o.alpha === undefined ? 1 : f.o.alpha;
     if ((c.loop || c.dur < (c.meta.duration || 0) - 0.01) && f.t > fin - fu) al *= clamp((fin - f.t) / fu, 0, 1);
     if (f.o.entra && f.t < f.o.entra) al *= clamp(f.t / f.o.entra, 0, 1);
-    pinta(G, ctx, f.v, f.t, f.x - cx, f.y - cy, { ang: f.o.ang, flip: f.o.flip, esc: (f.v.A.esc || 1) * (f.o.esc || 1), alpha: al });
+    conVista(ctx, f.o.V, cx, cy, () => pinta(G, ctx, f.v, f.t, f.x - cx, f.y - cy, { ang: f.o.ang, flip: f.o.flip, esc: (f.v.A.esc || 1) * (f.o.esc || 1), alpha: al }), f.o.dy);
   }
   // dibuja el aspecto v en su instante t en (x, y) de la pantalla (lo que se mueve: proyectiles, remolinos, rayos)
   function pinta(G, ctx, v, t, x, y, o) { return SS.PFX.draw(ctx, v.c, t, x, y, Object.assign({ esc: v.A.esc || 1, ancla: v.A.ancla, rs: G.rs }, o)); }
@@ -694,20 +711,22 @@
     };
   }
   function dibujaProy(G, ctx, q, cx, cy) { pinta(G, ctx, q.vis, q.t || 0, q.x - cx, q.y - cy, hacia(q.vis, Math.atan2(q.vy, q.vx))); }
-  // 2. Golpe de impacto (con aspecto: lo que sale del suelo o cae, con su golpe justo al estallar)
+  // 2. Golpe de impacto (con aspecto: lo que sale del suelo o cae, con su golpe justo al estallar). Solo donde el jefe
+  //    ve (17-12-2026): detrás de un muro, delante de él; su círculo, recortado por los muros (no estalla a través)
   function impacto(G, e, A, n) {
-    const P = G.P, pal = e.gj.pal, pts = [], v = ver(e, A.fn === 'impacto' && ver(e, 'zona') ? 'zona' : 'impacto');
+    const P = G.P, pal = e.gj.pal, pts = [], v = ver(e, A.fn === 'impacto' && ver(e, 'zona') ? 'zona' : 'impacto'), c = hasta(G, e.x, e.y, P.x, P.y);
     for (let i = 0; i < n; i++) {
-      let x = P.x, y = P.y;
-      if (i) for (let k = 0; k < 10; k++) { const a = rand(0, TAU), d = rand(A.r * 0.9, A.alcance + A.r); x = P.x + Math.cos(a) * d; y = P.y + Math.sin(a) * d; if (pts.every((p) => Math.hypot(p.x - x, p.y - y) > A.r)) break; }
-      pts.push({ x, y, at: A.aviso + i * A.cada, av: marca('circle', x, y, A.r, pal.vivo) });
+      let x = c.x, y = c.y, ok = !i;
+      if (i) for (let k = 0; k < 10 && !ok; k++) { const a = rand(0, TAU), d = rand(A.r * 0.9, A.alcance + A.r); x = c.x + Math.cos(a) * d; y = c.y + Math.sin(a) * d; ok = sitio(G, e, x, y) && pts.every((p) => Math.hypot(p.x - x, p.y - y) > A.r); }
+      if (!ok) continue;
+      pts.push({ x, y, at: A.aviso + i * A.cada, av: marca('circle', x, y, A.r, pal.vivo), V: vistaDe(G, x, y, A.r + 6, 120) });
     }
     // (la zona, grande: su aspecto, más grande)
     const esc = v ? clamp(A.r / 36, 1, 2.2) : 1;
     return {
       e, pal, t: 0,
       upd(G, f) { let q = false; for (const p of pts) { sale(G, v, p, f.t, p.at, { esc }); if (p.hecho) continue; if (f.t >= p.at) { p.hecho = true; G.gjBoom(e, p.x, p.y, A.r, A.dmg, true, !!v); if (!G.gjActivo(e)) return false; } else q = true; } return q; },
-      suelo(G, ctx, f, cx, cy) { for (const p of pts) if (!p.hecho) { p.av.t = p.at - f.t; p.av.tMax = p.at; G.drawTele(ctx, p.av, cx, cy); } },
+      suelo(G, ctx, f, cx, cy) { for (const p of pts) if (!p.hecho) { p.av.t = p.at - f.t; p.av.tMax = p.at; conVista(ctx, p.V, cx, cy, () => G.drawTele(ctx, p.av, cx, cy)); } },
     };
   }
   // 3. Rayo horizontal (hacia ti; lo corta un muro, con su choque). Con aspecto, su rayo (a la altura del pecho)
@@ -740,8 +759,9 @@
   }
   // 4. Onda expansiva (sale de donde estaba el jefe al lanzarla; la paran los muros). Con aspecto, el suyo a sus pies al
   //    soltarla; y con borde, lo de ese aspecto salpicando por donde pasa la onda
-  function onda(e, A) {
+  function onda(G, e, A) {
     const pal = e.gj.pal, ox = e.x, oy = e.y, r0 = e.r, av = marca('circle', ox, oy, A.alcance, pal.vivo), v = ver(e, 'onda'), bo = ver(e, 'borde'), c = { x: ox, y: oy };
+    const V = vistaDe(G, ox, oy, A.alcance + A.grosor); // (17-12-2026: el anillo se corta en los muros)
     return {
       e, pal, t: 0, r: r0, rp: r0, golpe: false, sale: false, bT: 0, rb: 0,
       upd(G, f, dt) {
@@ -759,18 +779,20 @@
         return k < 1;
       },
       suelo(G, ctx, f, cx, cy) {
-        if (f.t < A.aviso) { av.t = A.aviso - f.t; av.tMax = A.aviso; G.drawTele(ctx, av, cx, cy); return; }
+        if (f.t < A.aviso) { av.t = A.aviso - f.t; av.tMax = A.aviso; conVista(ctx, V, cx, cy, () => G.drawTele(ctx, av, cx, cy)); return; }
         const k = clamp((f.t - A.aviso) / A.dura, 0, 1);
-        anillo(ctx, ox - cx, oy - cy, f.r, A.grosor * (1 - 0.4 * k), pal, (1 - 0.6 * k) * (bo ? 0.75 : 1), 0, TAU);
+        conVista(ctx, V, cx, cy, () => anillo(ctx, ox - cx, oy - cy, f.r, A.grosor * (1 - 0.4 * k), pal, (1 - 0.6 * k) * (bo ? 0.75 : 1), 0, TAU));
       },
     };
   }
-  // 5. Descargas eléctricas (rayos del cielo: no los para nada). Con aspecto, lo suyo cae en cada marca
+  // 5. Descargas eléctricas (rayos del cielo; desde el 17-12-2026, solo donde el jefe ve: detrás de un muro, delante de
+  //    él, y no te dan a través de uno). Con aspecto, lo suyo cae en cada marca
   function descargas(G, e, A, n) {
-    const P = G.P, pal = e.gj.pal, pts = [], v = ver(e, 'descargas');
+    const P = G.P, pal = e.gj.pal, pts = [], v = ver(e, 'descargas'), c = hasta(G, e.x, e.y, P.x, P.y);
     for (let i = 0; i < n; i++) {
-      let x = P.x, y = P.y;
-      if (i) for (let k = 0; k < 12; k++) { const a = rand(0, TAU), d = rand(A.r * 1.2, A.alcance); x = P.x + Math.cos(a) * d; y = P.y + Math.sin(a) * d; if (pts.every((p) => Math.hypot(p.x - x, p.y - y) > A.r * 1.3)) break; }
+      let x = c.x, y = c.y, ok = !i;
+      if (i) for (let k = 0; k < 12 && !ok; k++) { const a = rand(0, TAU), d = rand(A.r * 1.2, A.alcance); x = c.x + Math.cos(a) * d; y = c.y + Math.sin(a) * d; ok = sitio(G, e, x, y) && pts.every((p) => Math.hypot(p.x - x, p.y - y) > A.r * 1.3); }
+      if (!ok) continue;
       pts.push({ x, y, at: A.aviso + i * A.cada, av: marca('circle', x, y, A.r, pal.vivo) });
     }
     return {
@@ -783,7 +805,7 @@
           if (f.t < p.at) { q = true; continue; }
           p.hecho = true; p.zz = zigzag(p.x, p.y); q = true;
           G.cam.shake = Math.max(G.cam.shake, 3);
-          const P = G.P; if (G.gjActivo(e) && Math.hypot(P.x - p.x, P.y - p.y) < A.r + 4) { G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
+          const P = G.P; if (G.gjActivo(e) && Math.hypot(P.x - p.x, P.y - p.y) < A.r + 4 && G.vista(p.x, p.y, P.x, P.y)) { G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
         }
         return q;
       },
@@ -797,12 +819,14 @@
       },
     };
   }
-  // 6. Pinchos dimensionales (donde estás y alrededor, uno tras otro). Con aspecto, lo suyo sale en cada uno
+  // 6. Pinchos dimensionales (donde estás y alrededor, uno tras otro; desde el 17-12-2026, solo donde el jefe ve). Con
+  //    aspecto, lo suyo sale en cada uno
   function pinchos(G, e, A, n) {
-    const P = G.P, pal = e.gj.pal, pts = [], v = ver(e, 'pinchos');
+    const P = G.P, pal = e.gj.pal, pts = [], v = ver(e, 'pinchos'), c = hasta(G, e.x, e.y, P.x, P.y);
     for (let i = 0; i < n; i++) {
-      let x = P.x, y = P.y;
-      if (i) for (let k = 0; k < 10; k++) { const a = i * 2.4 + rand(-0.4, 0.4), d = Math.min(A.alcance, A.r * 1.5 * Math.sqrt(i) + rand(0, 8)); x = P.x + Math.cos(a) * d; y = P.y + Math.sin(a) * d; if (pts.every((p) => Math.hypot(p.x - x, p.y - y) > A.r * 1.2)) break; }
+      let x = c.x, y = c.y, ok = !i;
+      if (i) for (let k = 0; k < 10 && !ok; k++) { const a = i * 2.4 + rand(-0.4, 0.4), d = Math.min(A.alcance, A.r * 1.5 * Math.sqrt(i) + rand(0, 8)); x = c.x + Math.cos(a) * d; y = c.y + Math.sin(a) * d; ok = sitio(G, e, x, y) && pts.every((p) => Math.hypot(p.x - x, p.y - y) > A.r * 1.2); }
+      if (!ok) continue;
       pts.push({ x, y, at: A.aviso + i * A.cada, av: marca('circle', x, y, A.r, pal.vivo), s: Math.random() < 0.5 ? 1 : -1 });
     }
     const fin = A.aviso + (n - 1) * A.cada + A.dura;
@@ -811,7 +835,7 @@
       upd(G, f) {
         const P = G.P;
         for (const p of pts) sale(G, v, p, f.t, p.at, { flip: p.s < 0 });
-        if (!f.golpe && G.gjActivo(e)) for (const p of pts) if (f.t >= p.at && f.t < p.at + A.dura * 0.75 && Math.hypot(P.x - p.x, P.y - p.y) < A.r + 3) { f.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; break; }
+        if (!f.golpe && G.gjActivo(e)) for (const p of pts) if (f.t >= p.at && f.t < p.at + A.dura * 0.75 && Math.hypot(P.x - p.x, P.y - p.y) < A.r + 3 && G.vista(p.x, p.y, P.x, P.y)) { f.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; break; }
         return f.t < fin;
       },
       suelo(G, ctx, f, cx, cy) {
@@ -824,26 +848,32 @@
       },
     };
   }
-  // 7. Remolino dimensional (se forma junto al jefe y te sigue; rodea lo que no puede atravesar). Con aspecto, lo suyo
+  // 7. Remolino dimensional (se forma junto al jefe y te sigue; rodea lo que no puede atravesar, salvo los muros: desde el
+  //    17-12-2026, contra un muro choca y se deshace, y no te da a través de uno). Con aspecto, lo suyo
   //    (un tornado, un remolino de agua...) sobre un círculo del color de su tipo, lo que hace daño. Desde el 16-12-2026,
   //    varios de cada vez (n): el i-ésimo, abierto a un lado de la dirección hacia ti (en total, 1,6 rad) y algo después
   function remolino(G, e, A, i = 0, n = 1) {
     const P = G.P, pal = e.gj.pal, a = Math.atan2(P.y - e.y, P.x - e.x) + (n > 1 ? (i / (n - 1) - 0.5) * 1.6 : 0), v = ver(e, 'remolino');
     const w = { x: e.x + Math.cos(a) * (e.r + A.r), y: e.y + Math.sin(a) * (e.r + A.r), r: Math.max(6, A.r * 0.45) };
     G.world.collide(w);
-    const s = (f) => { const T = f.t - A.aviso; return T < 0 ? ease(clamp(f.t / A.aviso, 0, 1)) : T > A.dura ? clamp(1 - (T - A.dura) / 0.35, 0, 1) : 1; };
+    const s = (f) => { const T = f.t - A.aviso; if (f.muroT !== undefined) return clamp(1 - (f.t - f.muroT) / 0.35, 0, 1); return T < 0 ? ease(clamp(f.t / A.aviso, 0, 1)) : T > A.dura ? clamp(1 - (T - A.dura) / 0.35, 0, 1) : 1; };
     return {
       e, pal, t: -i * 0.12, w, a, cdT: 0, rem: true,
       upd(G, f, dt) {
         if (!G.gjActivo(e)) return false; // (si cae el jefe, se deshace)
+        if (f.muroT !== undefined) return f.t < f.muroT + 0.35; // (ha chocado con un muro: se deshace ahí)
         const T = f.t - A.aviso;
         if (T > 0 && T < A.dura) {
           const P = G.P; let da = Math.atan2(P.y - f.w.y, P.x - f.w.x) - f.a;
           while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
           f.a += clamp(da, -A.giro * dt, A.giro * dt);
-          G.world.move(f.w, Math.cos(f.a) * A.vel * dt, Math.sin(f.a) * A.vel * dt);
+          const c = Math.cos(f.a), sn = Math.sin(f.a), W = G.world, x0 = f.w.x, y0 = f.w.y;
+          W.move(f.w, c * A.vel * dt, sn * A.vel * dt);
+          // (17-12-2026: un muro delante, o lo que ha recorrido cruza uno: choca y se deshace, con su choque)
+          const fx = f.w.x + c * (f.w.r + 3), fy = f.w.y + sn * (f.w.r + 3);
+          if (W.solidAt(fx, fy) || W.rayClip(x0, y0, f.w.x, f.w.y) < 1) { f.muroT = f.t; G.choque(fx, fy - 10, pal.claro); return true; }
           f.cdT -= dt;
-          if (f.cdT <= 0 && Math.hypot(P.x - f.w.x, P.y - f.w.y) < A.r + 4) { f.cdT = 0.8; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
+          if (f.cdT <= 0 && Math.hypot(P.x - f.w.x, P.y - f.w.y) < A.r + 4 && G.vista(f.w.x, f.w.y, P.x, P.y)) { f.cdT = 0.8; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
         }
         return T < A.dura + 0.35;
       },
@@ -875,7 +905,7 @@
         const P = G.P; let q = false;
         for (const g of gs) {
           if (f.t < g.at) { q = true; continue; }
-          if (!g.on) { g.on = true; g.x = e.x; g.y = e.y; g.r0 = e.r * 0.8; g.rp = g.r0; g.dir = Math.atan2(P.y - e.y, P.x - e.x); g.gap = g.dir + g.s * rand(A.lado[0], A.lado[1]); }
+          if (!g.on) { g.on = true; g.x = e.x; g.y = e.y; g.r0 = e.r * 0.8; g.rp = g.r0; g.dir = Math.atan2(P.y - e.y, P.x - e.x); g.gap = g.dir + g.s * rand(A.lado[0], A.lado[1]); g.V = vistaDe(G, g.x, g.y, A.alcance + A.grosor); }
           const r = g.r0 + A.vel * (f.t - g.at); g.r = r;
           if (r > A.alcance) continue;
           q = true;
@@ -893,9 +923,11 @@
         for (const g of gs) {
           if (!g.on || g.r > A.alcance) continue;
           const al = 1 - 0.5 * (g.r / A.alcance), X = g.x - cx, Y = g.y - cy;
-          if (A.arco > 0) anillo(ctx, X, Y, g.r, A.grosor, pal, al, g.dir - A.arco / 2, g.dir + A.arco / 2);
-          else if (A.hueco > 0) anillo(ctx, X, Y, g.r, A.grosor, pal, al, g.gap + A.hueco / 2, g.gap - A.hueco / 2 + TAU);
-          else anillo(ctx, X, Y, g.r, A.grosor, pal, al, 0, TAU);
+          conVista(ctx, g.V, cx, cy, () => {
+            if (A.arco > 0) anillo(ctx, X, Y, g.r, A.grosor, pal, al, g.dir - A.arco / 2, g.dir + A.arco / 2);
+            else if (A.hueco > 0) anillo(ctx, X, Y, g.r, A.grosor, pal, al, g.gap + A.hueco / 2, g.gap - A.hueco / 2 + TAU);
+            else anillo(ctx, X, Y, g.r, A.grosor, pal, al, 0, TAU);
+          });
         }
       },
     };
@@ -936,16 +968,20 @@
   }
   // 10. Línea que cruza (13-12-2026): n rayos largos (largo px) que atraviesan el escenario por donde estás, en
   //     horizontal, en vertical o en diagonal (cada uno distinto del anterior; los siguientes, a menos de abre px de ti),
-  //     uno cada `cada` s. Todos avisan con su línea desde el principio. Bajan del cielo: no los para nada
+  //     uno cada `cada` s. Todos avisan con su línea desde el principio. Bajan del cielo, pero desde el 17-12-2026 solo
+  //     por donde el jefe ve (detrás de un muro, delante de él) y cada uno se corta en los muros, con su choque
   const DIRS = [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4];
   function linea(G, e, A) {
-    const P = G.P, pal = e.gj.pal, ls = [], h = A.largo / 2, v = ver(e, 'linea');
+    const P = G.P, W = G.world, pal = e.gj.pal, ls = [], h = A.largo / 2, v = ver(e, 'linea'), c = hasta(G, e.x, e.y, P.x, P.y);
     let prev = -1;
     for (let i = 0; i < A.n; i++) {
       let j = Math.floor(Math.random() * DIRS.length); if (j === prev) j = (j + 1 + Math.floor(Math.random() * (DIRS.length - 1))) % DIRS.length; prev = j;
-      const ux = Math.cos(DIRS[j]), uy = Math.sin(DIRS[j]), px = P.x + (i ? rand(-A.abre, A.abre) : 0), py = P.y + (i ? rand(-A.abre, A.abre) : 0);
-      const x1 = px - ux * h, y1 = py - uy * h, x2 = px + ux * h, y2 = py + uy * h;
-      ls.push({ x1, y1, x2, y2, at: A.aviso + i * A.cada, av: marca('line', x1, y1, 0, pal.vivo, { x2, y2, w: A.ancho }) });
+      const ux = Math.cos(DIRS[j]), uy = Math.sin(DIRS[j]);
+      let px = c.x, py = c.y;
+      if (i) { const x = c.x + rand(-A.abre, A.abre), y = c.y + rand(-A.abre, A.abre); if (sitio(G, e, x, y)) { px = x; py = y; } }
+      const k1 = W.rayClip(px, py, px - ux * h, py - uy * h), k2 = W.rayClip(px, py, px + ux * h, py + uy * h);
+      const x1 = px - ux * h * k1, y1 = py - uy * h * k1, x2 = px + ux * h * k2, y2 = py + uy * h * k2;
+      ls.push({ x1, y1, x2, y2, m1: k1 < 1, m2: k2 < 1, at: A.aviso + i * A.cada, av: marca('line', x1, y1, 0, pal.vivo, { x2, y2, w: A.ancho }) });
     }
     const fin = A.aviso + (A.n - 1) * A.cada + A.dura + 0.15;
     return {
@@ -954,7 +990,7 @@
         const P = G.P;
         for (const l of ls) {
           if (f.t < l.at || f.t >= l.at + A.dura) continue;
-          if (!l.sale) { l.sale = true; G.cam.shake = Math.max(G.cam.shake, 4); }
+          if (!l.sale) { l.sale = true; G.cam.shake = Math.max(G.cam.shake, 4); if (l.m1) G.choque(l.x1, l.y1 - 8, pal.claro); if (l.m2) G.choque(l.x2, l.y2 - 8, pal.claro); }
           if (!l.golpe && G.gjActivo(e) && segDist(P.x, P.y - 6, l.x1, l.y1, l.x2, l.y2) < A.ancho / 2 + 4) { l.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
         }
         return f.t < fin;
@@ -977,12 +1013,13 @@
     };
   }
   // 11. Estela de impactos (13-12-2026): n círculos en fila desde él hacia donde estás (y más allá, cada paso px), que
-  //     avisan uno detrás de otro y estallan en orden (cada s entre uno y el siguiente). La para un muro
+  //     avisan uno detrás de otro y estallan en orden (cada s entre uno y el siguiente). La para un muro (desde el
+  //     17-12-2026, también uno fino entre dos círculos: hasta donde el jefe ve)
   function estela(G, e, A) {
     const P = G.P, pal = e.gj.pal, W = G.world, a = Math.atan2(P.y - e.y, P.x - e.x), pts = [], v = ver(e, 'estela');
     for (let i = 0; i < A.n; i++) {
       const d = e.r + A.paso * (i + 0.6), x = e.x + Math.cos(a) * d, y = e.y + Math.sin(a) * d;
-      if (W.solidAt(x, y) || W.outside(x, y, 2)) break;
+      if (!sitio(G, e, x, y) || W.outside(x, y, 2)) break;
       pts.push({ x, y, at: A.aviso + i * A.cada, av: marca('circle', x, y, A.r, pal.vivo) });
     }
     if (!pts.length) return null;
@@ -1001,6 +1038,7 @@
   function aliento(G, e, A) {
     const P = G.P, pal = e.gj.pal, a = Math.atan2(P.y - e.y, P.x - e.x), v = ver(e, 'aliento');
     const r0 = e.r * 0.7, ox = e.x + Math.cos(a) * r0, oy = e.y + Math.sin(a) * r0, R = A.alcance;
+    const V = vistaDe(G, ox, oy, R + 8); // (17-12-2026: se corta en los muros, también su dibujo)
     return {
       e, pal, t: 0, cdT: 0, sale: false,
       upd(G, f, dt) {
@@ -1016,13 +1054,15 @@
       },
       suelo(G, ctx, f, cx, cy) {
         const T = f.t - A.aviso, k = T < 0 ? clamp(f.t / A.aviso, 0, 1) : 1, al = T > A.dura ? clamp(1 - (T - A.dura) / 0.3, 0, 1) : 1;
-        if (T < 0 || !v) sector(ctx, ox - cx, oy - cy, 0, R, a, A.abre, k, pal, G.realTime);
-        else { ctx.save(); ctx.globalAlpha = 0.5 * al; sector(ctx, ox - cx, oy - cy, 0, R, a, A.abre, 0, pal, 0); ctx.restore(); }
+        conVista(ctx, V, cx, cy, () => {
+          if (T < 0 || !v) sector(ctx, ox - cx, oy - cy, 0, R, a, A.abre, k, pal, G.realTime);
+          else { ctx.save(); ctx.globalAlpha = 0.5 * al; sector(ctx, ox - cx, oy - cy, 0, R, a, A.abre, 0, pal, 0); ctx.restore(); }
+        });
       },
       aire(G, ctx, f, cx, cy) {
         const T = f.t - A.aviso; if (T < 0 || !v) return;
         const al = T > A.dura ? clamp(1 - (T - A.dura) / 0.3, 0, 1) : clamp(T / 0.08, 0, 1);
-        pinta(G, ctx, v, T, ox - cx, oy - 12 - cy, { ang: a, esc: R / (v.A.largo || 130), alpha: al });
+        conVista(ctx, V, cx, cy, () => pinta(G, ctx, v, T, ox - cx, oy - 12 - cy, { ang: a, esc: R / (v.A.largo || 130), alpha: al }), -12);
       },
     };
   }
@@ -1057,13 +1097,15 @@
   // 14. Charco: n zonas en el suelo (la primera donde estás, las demás a menos de alcance), que avisan como un impacto y
   //     se quedan dura s: mientras estés dentro, te dan cada `cada` s. Su aspecto (un charco, llamas, runas) se repite
   //     encima; lo que hace daño, el círculo de su color. Como mucho una tanda a la vez (gjAtaque)
+  //     (desde el 17-12-2026, solo donde el jefe ve: detrás de un muro, delante de él; no te dan a través de uno y se
+  //     ven recortados por los muros)
   function charco(G, e, A, n) {
-    const P = G.P, pal = e.gj.pal, v = ver(e, 'charco'), pts = [];
+    const P = G.P, pal = e.gj.pal, v = ver(e, 'charco'), pts = [], c = hasta(G, e.x, e.y, P.x, P.y);
     for (let i = 0; i < n; i++) {
-      let x = P.x, y = P.y;
-      if (i) for (let k = 0; k < 12; k++) { const a = rand(0, TAU), d = rand(A.r * 1.6, A.alcance + A.r); x = P.x + Math.cos(a) * d; y = P.y + Math.sin(a) * d; if (pts.every((p) => Math.hypot(p.x - x, p.y - y) > A.r * 1.8)) break; }
-      if (G.world.blocked(x, y, 4)) continue;
-      pts.push({ x, y, av: marca('circle', x, y, A.r, pal.vivo), f: Math.random() < 0.5 });
+      let x = c.x, y = c.y, ok = !i;
+      if (i) for (let k = 0; k < 12 && !ok; k++) { const a = rand(0, TAU), d = rand(A.r * 1.6, A.alcance + A.r); x = c.x + Math.cos(a) * d; y = c.y + Math.sin(a) * d; ok = sitio(G, e, x, y) && pts.every((p) => Math.hypot(p.x - x, p.y - y) > A.r * 1.8); }
+      if (!ok || G.world.blocked(x, y, 4)) continue;
+      pts.push({ x, y, av: marca('circle', x, y, A.r, pal.vivo), f: Math.random() < 0.5, V: vistaDe(G, x, y, A.r + 6, 120) });
     }
     if (!pts.length) return null;
     const fin = A.aviso + A.dura;
@@ -1074,18 +1116,18 @@
         f.cdT -= dt;
         if (f.t >= A.aviso && f.t < fin && f.cdT <= 0) {
           const P = G.P;
-          if (pts.some((p) => Math.hypot(P.x - p.x, P.y - p.y) < A.r + 2)) { f.cdT = A.cada; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
+          if (pts.some((p) => Math.hypot(P.x - p.x, P.y - p.y) < A.r + 2 && G.vista(p.x, p.y, P.x, P.y))) { f.cdT = A.cada; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
         }
         return f.t < fin + 0.4;
       },
       suelo(G, ctx, f, cx, cy) {
         const T = f.t - A.aviso, k = T < 0 ? 0 : T > A.dura ? clamp(1 - (T - A.dura) / 0.4, 0, 1) : clamp(T / 0.2, 0, 1);
-        for (const p of pts) {
-          if (T < 0) { p.av.t = -T; p.av.tMax = A.aviso; G.drawTele(ctx, p.av, cx, cy); continue; }
+        for (const p of pts) conVista(ctx, p.V, cx, cy, () => {
+          if (T < 0) { p.av.t = -T; p.av.tMax = A.aviso; G.drawTele(ctx, p.av, cx, cy); return; }
           circuloSuelo(ctx, p.x - cx, p.y - cy, A.r, pal, k, G.realTime);
           if (v) pinta(G, ctx, v, T, p.x - cx, p.y - cy, { alpha: k, flip: p.f, esc: (v.A.esc || 1) * (A.r / 26) });
           else { ctx.save(); ctx.globalAlpha = 0.35 * k; torbellino(ctx, p.x - cx, p.y - cy, A.r * 0.8, f.t * 3, pal, 1); ctx.restore(); }
-        }
+        });
       },
     };
   }
@@ -1098,6 +1140,7 @@
     // (su aspecto, girado hacia ti y volteado si vas a la izquierda, para que no quede boca abajo; centrado en el sector,
     // o desde su cuerpo los que salen de él, como el látigo)
     const izq = Math.cos(a) < 0, dC = v && v.A.desde ? e.r * 0.5 : (e.r * 0.5 + R) / 2, c = { x: e.x + Math.cos(a) * dC, y: e.y + Math.sin(a) * dC };
+    const V = vistaDe(G, e.x, e.y, R + 8, 120); // (17-12-2026: no a través de un muro, ni su sector)
     return {
       e, pal, t: 0, golpe: false,
       upd(G, f) {
@@ -1106,12 +1149,12 @@
         if (!f.golpe && f.t >= A.aviso) {
           f.golpe = true; G.cam.shake = Math.max(G.cam.shake, 5); SS.Audio && SS.Audio.sfx('swoosh');
           const P = G.P, d = Math.hypot(P.x - e.x, P.y - e.y);
-          if (d <= R + 4 && angDist(Math.atan2(P.y - e.y, P.x - e.x), a) <= A.abre / 2) { G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
+          if (d <= R + 4 && angDist(Math.atan2(P.y - e.y, P.x - e.x), a) <= A.abre / 2 && G.vista(e.x, e.y, P.x, P.y)) { G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
           if (!v) G.addFx({ type: 'ring', x: fx, y: fy - 10, r0: 6, r1: A.alcance * 0.8, c: pal.claro, life: 0.25 });
         }
         return f.t < A.aviso + 0.3;
       },
-      suelo(G, ctx, f, cx, cy) { if (f.t < A.aviso) sector(ctx, e.x - cx, e.y - cy, e.r * 0.5, R, a, A.abre, f.t / A.aviso, pal, G.realTime); },
+      suelo(G, ctx, f, cx, cy) { if (f.t < A.aviso) conVista(ctx, V, cx, cy, () => sector(ctx, e.x - cx, e.y - cy, e.r * 0.5, R, a, A.abre, f.t / A.aviso, pal, G.realTime)); },
     };
   }
   // 16. Orbe: una esfera grande y lenta que sale de él hacia donde estabas al lanzarla (vel px/s; si choca con algo, se
@@ -1209,7 +1252,9 @@
   }
   // 18. Sombras: n fantasmas suyos salen a tu alrededor, uno cada `cada` s (repartidos, a dist px de ti, empezando por
   //     un lado al azar); cada uno, al salir, marca su línea por donde estás entonces y, al acabar su aviso, la cruza a
-  //     vel px/s hasta largo px (con su estela). Lo que golpea, ancho px. Atraviesan todo: son sombras
+  //     vel px/s hasta largo px (con su estela). Lo que golpea, ancho px. Atraviesan todo (son sombras) salvo los muros:
+  //     desde el 17-12-2026 salen solo donde el jefe las ve y tú también (si no hay sitio, esa no sale) y, si su línea
+  //     llega a un muro, chocan con él y se deshacen ahí
   function sombras(G, e, A, n) {
     const pal = e.gj.pal, a0 = rand(0, TAU), ss = [];
     for (let i = 0; i < n; i++) ss.push({ at: i * A.cada, a: a0 + (i * TAU) / n + rand(-0.25, 0.25), rastro: [], rT: 0 });
@@ -1222,30 +1267,41 @@
         for (const s of ss) {
           if (f.t < s.at) continue;
           if (!s.on) {
-            // (sale: a dist de ti, y su línea, por donde estás ahora)
-            s.on = true; s.x0 = P.x + Math.cos(s.a) * A.dist; s.y0 = P.y + Math.sin(s.a) * A.dist;
+            // (sale: a dist de ti, y su línea, por donde estás ahora; desde el 17-12-2026, donde la ven el jefe y tú: si
+            // no, en la primera dirección de 12 que valga; sin ninguna, no sale)
+            s.on = true; s.no = true;
+            for (let k = 0; k < 12 && s.no; k++) {
+              const a = s.a + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (TAU / 12), x = P.x + Math.cos(a) * A.dist, y = P.y + Math.sin(a) * A.dist;
+              if (sitio(G, e, x, y) && G.vista(x, y, P.x, P.y)) { s.no = false; s.x0 = x; s.y0 = y; }
+            }
+            if (s.no) continue;
             const b = Math.atan2(P.y - s.y0, P.x - s.x0); s.ux = Math.cos(b); s.uy = Math.sin(b); s.x = s.x0; s.y = s.y0; s.look = look8(s.ux, s.uy);
-            s.av = marca('line', s.x0, s.y0, 0, pal.vivo, { x2: s.x0 + s.ux * A.largo, y2: s.y0 + s.uy * A.largo, w: A.ancho });
+            // (hasta dónde llega: largo, o el muro que corta su línea)
+            const k = G.world.rayClip(s.x0, s.y0, s.x0 + s.ux * A.largo, s.y0 + s.uy * A.largo); s.L = Math.max(12, A.largo * k - 6); s.muro = k < 1;
+            s.av = marca('line', s.x0, s.y0, 0, pal.vivo, { x2: s.x0 + s.ux * s.L, y2: s.y0 + s.uy * s.L, w: A.ancho });
             G.addFx({ type: 'smoke', x: s.x0, y: s.y0 - 14, life: 0.45, size: 1.3 });
           }
+          if (s.no) continue;
           const T = f.t - s.at - A.aviso;
           if (T < 0) continue;
           if (!s.va) { s.va = true; SS.Audio && SS.Audio.sfx('swoosh'); }
-          const d = Math.min(A.largo, A.vel * T); s.x = s.x0 + s.ux * d; s.y = s.y0 + s.uy * d;
-          s.rT -= dt; if (d < A.largo && s.rT <= 0) { s.rT = 0.035; s.rastro.push({ x: s.x, y: s.y, t: f.t }); }
-          if (!s.golpe && d < A.largo && Math.hypot(P.x - s.x, P.y - s.y) < A.ancho / 2 + (P.r || 7)) { s.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
+          const d = Math.min(s.L, A.vel * T); s.x = s.x0 + s.ux * d; s.y = s.y0 + s.uy * d;
+          if (d >= s.L && s.muro && !s.choca) { s.choca = true; G.choque(s.x + s.ux * 6, s.y + s.uy * 6 - 14, pal.claro); }
+          s.rT -= dt; if (d < s.L && s.rT <= 0) { s.rT = 0.035; s.rastro.push({ x: s.x, y: s.y, t: f.t }); }
+          if (!s.golpe && d < s.L && Math.hypot(P.x - s.x, P.y - s.y) < A.ancho / 2 + (P.r || 7)) { s.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
         }
         for (const s of ss) while (s.rastro.length && f.t - s.rastro[0].t > 0.28) s.rastro.shift();
         return f.t < fin;
       },
       suelo(G, ctx, f, cx, cy) {
-        for (const s of ss) if (s.on && f.t < s.at + A.aviso) { s.av.t = s.at + A.aviso - f.t; s.av.tMax = A.aviso; G.drawTele(ctx, s.av, cx, cy); }
+        for (const s of ss) if (s.on && !s.no && f.t < s.at + A.aviso) { s.av.t = s.at + A.aviso - f.t; s.av.tMax = A.aviso; G.drawTele(ctx, s.av, cx, cy); }
       },
       aire(G, ctx, f, cx, cy) {
         for (const s of ss) {
-          if (!s.on) continue;
+          if (!s.on || s.no) continue;
           for (const r of s.rastro) fantasma(G, ctx, e, r.x - cx, r.y - cy, s.look, r.t * 3, 0.35 * (1 - (f.t - r.t) / 0.28), pal);
-          const T = f.t - s.at, fin = A.aviso + A.largo / A.vel;
+          // (contra un muro, se deshace enseguida)
+          const T = f.t - s.at, fin = A.aviso + s.L / A.vel - (s.muro ? 0.2 : 0);
           const al = T < 0.25 ? T / 0.25 : T > fin ? clamp(1 - (T - fin) / 0.3, 0, 1) : 1;
           fantasma(G, ctx, e, s.x - cx, s.y - cy, s.look, f.t * (T > A.aviso ? 3 : 0.6), 0.72 * al, pal);
         }
@@ -1285,45 +1341,57 @@
   // 20. Cadenas: n carriles paralelos en diagonal (a carril px uno del siguiente; uno, por donde estás), y por cada uno
   //     pasa una cadena de m esferas, a vel px/s, una cada `cada` s en desorden. Cada carril se marca en el suelo aviso s
   //     antes de que salga la suya y hasta que ha pasado. La cadena entra desde lejos (largo/2 px antes de ti) y sale
-  //     igual de lejos por el otro lado. Te da una vez cada cadena
+  //     igual de lejos por el otro lado. Te da una vez cada cadena. Desde el 17-12-2026, sus carriles van por donde el
+  //     jefe ve (detrás de un muro, delante de él) y se cortan en los muros: la cadena entra por el lado libre y, si al
+  //     otro lado hay un muro, choca con él esfera a esfera
   const DIAG = [Math.PI / 4, (3 * Math.PI) / 4, -Math.PI / 4, (-3 * Math.PI) / 4];
   function cadenas(G, e, A, n) {
-    const P = G.P, pal = e.gj.pal, th = DIAG[Math.floor(Math.random() * DIAG.length)], ux = Math.cos(th), uy = Math.sin(th), nx = -uy, ny = ux;
-    const H = A.largo / 2, cola = (A.m - 1) * A.sep, k0 = Math.floor(Math.random() * n), orden = [];
+    const P = G.P, W = G.world, pal = e.gj.pal, th = DIAG[Math.floor(Math.random() * DIAG.length)], ux0 = Math.cos(th), uy0 = Math.sin(th), nx = -uy0, ny = ux0;
+    const H = A.largo / 2, cola = (A.m - 1) * A.sep, k0 = Math.floor(Math.random() * n), orden = [], p0 = hasta(G, e.x, e.y, P.x, P.y);
     for (let j = 0; j < n; j++) orden.splice(Math.floor(Math.random() * (orden.length + 1)), 0, j);
     const cs = [];
     for (let j = 0; j < n; j++) {
-      const o = (j - k0) * A.carril, x = P.x + nx * o, y = P.y + ny * o, at = A.aviso + orden.indexOf(j) * A.cada;
-      cs.push({ x, y, at, av: marca('line', x - ux * H, y - uy * H, 0, pal.vivo, { x2: x + ux * H, y2: y + uy * H, w: A.r * 2 + 8 }) });
+      const o = (j - k0) * A.carril, x = p0.x + nx * o, y = p0.y + ny * o, at = A.aviso + orden.indexOf(j) * A.cada;
+      if (j !== k0 && !sitio(G, e, x, y)) continue; // (un carril que el jefe no ve: no sale)
+      // (de dónde a dónde: a, el principio; b, el final, cortados por los muros; si solo un lado tiene muro, entra por el
+      // otro: u, hacia dónde va)
+      let ka = W.rayClip(x, y, x - ux0 * H, y - uy0 * H), kb = W.rayClip(x, y, x + ux0 * H, y + uy0 * H), ux = ux0, uy = uy0;
+      if (ka < 1 && kb >= 1) { [ka, kb] = [kb, ka]; ux = -ux0; uy = -uy0; }
+      const a = -H * ka, b = Math.max(a + 10, H * kb - (kb < 1 ? 4 : 0));
+      cs.push({ x, y, at, ux, uy, a, b, mb: kb < 1, av: marca('line', x + ux * a, y + uy * a, 0, pal.vivo, { x2: x + ux * b, y2: y + uy * b, w: A.r * 2 + 8 }) });
     }
-    const fin = A.aviso + (n - 1) * A.cada + (A.largo + cola) / A.vel;
-    const cabeza = (c, t) => -H + A.vel * (t - c.at);
+    const fin = Math.max(0, ...cs.map((c) => c.at + (c.b - c.a + cola) / A.vel));
+    const cabeza = (c, t) => c.a + A.vel * (t - c.at);
     return {
       e, pal, t: 0, cs,
       upd(G, f) {
         if (!G.gjActivo(e)) return false;
         const P = G.P;
         for (const c of cs) {
-          const s = cabeza(c, f.t); if (s < -H || s - cola > H || c.golpe) continue;
-          const a = clamp(s, -H, H), b = clamp(s - cola, -H, H);
+          const s = cabeza(c, f.t); if (s < c.a || s - cola > c.b) continue;
+          const ux = c.ux, uy = c.uy;
+          // (contra un muro: cada esfera que llega choca con él)
+          if (c.mb) while (s - (c.nch || 0) * A.sep >= c.b && (c.nch || 0) < A.m) { c.nch = (c.nch || 0) + 1; G.choque(c.x + ux * c.b, c.y + uy * c.b - 8, pal.claro); }
+          if (c.golpe) continue;
+          const a = clamp(s, c.a, c.b), b = clamp(s - cola, c.a, c.b);
           if (segDist(P.x, P.y - 6, c.x + ux * a, c.y + uy * a - 8, c.x + ux * b, c.y + uy * b - 8) < A.r + 5) { c.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
         }
         return f.t < fin;
       },
       suelo(G, ctx, f, cx, cy) {
         for (const c of cs) {
-          if (f.t < c.at - A.aviso || cabeza(c, f.t) - cola > H) continue;
+          if (f.t < c.at - A.aviso || cabeza(c, f.t) - cola > c.b) continue;
           c.av.t = Math.max(0, c.at - f.t); c.av.tMax = A.aviso;
           if (f.t > c.at) { ctx.save(); ctx.globalAlpha = 0.6; G.drawTele(ctx, c.av, cx, cy); ctx.restore(); } else G.drawTele(ctx, c.av, cx, cy);
         }
       },
       aire(G, ctx, f, cx, cy) {
         for (const c of cs) {
-          const s0 = cabeza(c, f.t); if (s0 < -H - 10 || s0 - cola > H + 10) continue;
+          const s0 = cabeza(c, f.t), b = c.mb ? c.b : c.b + 10, ux = c.ux, uy = c.uy; if (s0 < c.a - 10 || s0 - cola > b) continue;
           for (let i = A.m - 1; i >= 0; i--) {
-            const s = s0 - i * A.sep; if (s < -H - 10 || s > H + 10) continue;
+            const s = s0 - i * A.sep; if (s < c.a - 10 || s > b) continue;
             const w = Math.sin(f.t * 10 - i * 0.7) * 2.2, x = c.x + ux * s + nx * w - cx, y = c.y + uy * s + ny * w - 8 - cy;
-            const al = Math.min(1, (s + H + 10) / 40, (H + 10 - s) / 40);
+            const al = Math.min(1, (s - c.a + 10) / 40, (b - s) / (c.mb ? 10 : 40));
             esfera(ctx, x, y, A.r * (1 - (i / A.m) * 0.35), pal, al);
           }
         }
@@ -1332,26 +1400,41 @@
   }
   // 21. Muralla: muros de energía (largo × grosor) que aparecen a dist px de ti y te cruzan a vel px/s (hasta dist px
   //     más allá): el primero, del lado del jefe; los siguientes, cada `cada` s, de lado (en cruz) y del otro. Avisan con
-  //     su línea de salida y el camino que barrerán. Te da una vez cada uno
+  //     su línea de salida y el camino que barrerán. Te da una vez cada uno. Desde el 17-12-2026, solo salen donde el jefe
+  //     ve (detrás de un muro, delante de él; si no, del otro lado, y si tampoco, ese no sale), se cortan a los lados en
+  //     los muros y, si llegan a uno de frente, chocan con él y se deshacen ahí
   function muralla(G, e, A, n) {
-    const P = G.P, pal = e.gj.pal, th0 = Math.atan2(P.y - e.y, P.x - e.x), ms = [];
+    const P = G.P, W = G.world, pal = e.gj.pal, th0 = Math.atan2(P.y - e.y, P.x - e.x), ms = [], p0 = hasta(G, e.x, e.y, P.x, P.y);
     for (let i = 0; i < n; i++) {
-      const th = th0 + i * (Math.PI / 2) * (i % 2 ? (Math.random() < 0.5 ? 1 : -1) : 1), ux = Math.cos(th), uy = Math.sin(th), nx = -uy, ny = ux;
-      const sx = P.x - ux * A.dist, sy = P.y - uy * A.dist, h = A.largo / 2;
-      ms.push({ ux, uy, nx, ny, sx, sy, h, at: A.aviso + i * A.cada, av: marca('line', sx - nx * h, sy - ny * h, 0, pal.vivo, { x2: sx + nx * h, y2: sy + ny * h, w: A.grosor }) });
+      const th = th0 + i * (Math.PI / 2) * (i % 2 ? (Math.random() < 0.5 ? 1 : -1) : 1);
+      for (const sg of [1, -1]) {
+        const ux = Math.cos(th) * sg, uy = Math.sin(th) * sg, nx = -uy, ny = ux;
+        const sx = p0.x - ux * A.dist, sy = p0.y - uy * A.dist, h = A.largo / 2;
+        if (!sitio(G, e, sx, sy)) continue;
+        // (D: hasta dónde llega de frente, 2 × dist o el muro; muro: si choca con uno)
+        const k = W.rayClip(sx, sy, sx + ux * 2 * A.dist, sy + uy * 2 * A.dist), D = Math.max(8, 2 * A.dist * k - (k < 1 ? 4 : 0));
+        ms.push({ ux, uy, nx, ny, sx, sy, h, D, muro: k < 1, at: A.aviso + i * A.cada, av: marca('line', sx - nx * h, sy - ny * h, 0, pal.vivo, { x2: sx + nx * h, y2: sy + ny * h, w: A.grosor }) });
+        break;
+      }
     }
-    const viaje = (2 * A.dist) / A.vel, fin = A.aviso + (n - 1) * A.cada + viaje + 0.25;
-    const centro = (m, t) => { const d = clamp(A.vel * (t - m.at), 0, 2 * A.dist); return [m.sx + m.ux * d, m.sy + m.uy * d, d]; };
+    if (!ms.length) return null;
+    const viajeDe = (m) => m.D / A.vel, fin = Math.max(...ms.map((m) => m.at + viajeDe(m))) + 0.25;
+    const centro = (m, t) => { const d = clamp(A.vel * (t - m.at), 0, m.D); return [m.sx + m.ux * d, m.sy + m.uy * d, d]; };
+    // (lo que mide a cada lado del centro (x, y), hasta los muros: [izquierda, derecha])
+    const lados = (m, x, y) => [m.h * W.rayClip(x, y, x - m.nx * m.h, y - m.ny * m.h), m.h * W.rayClip(x, y, x + m.nx * m.h, y + m.ny * m.h)];
     return {
       e, pal, t: 0, ms,
       upd(G, f) {
         if (!G.gjActivo(e)) return false;
         const P = G.P;
         for (const m of ms) {
-          if (f.t < m.at || f.t > m.at + viaje || m.golpe) continue;
+          const viaje = viajeDe(m);
+          if (f.t < m.at || m.choca) continue;
+          if (f.t > m.at + viaje) { if (m.muro) { m.choca = true; const [x, y] = centro(m, f.t), [l, r] = lados(m, x, y); for (const q of [-l * 0.6, 0, r * 0.6]) G.choque(x + m.ux * 4 + m.nx * q, y + m.uy * 4 + m.ny * q - 8, pal.claro); } continue; }
           if (!m.sale) { m.sale = true; G.cam.shake = Math.max(G.cam.shake, 3); SS.Audio && SS.Audio.sfx('burst'); }
-          const [x, y] = centro(m, f.t);
-          if (segDist(P.x, P.y - 4, x - m.nx * m.h, y - m.ny * m.h, x + m.nx * m.h, y + m.ny * m.h) < A.grosor / 2 + 5) { m.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
+          const [x, y] = centro(m, f.t), [l, r] = (m.lr = lados(m, x, y));
+          if (m.golpe) continue;
+          if (segDist(P.x, P.y - 4, x - m.nx * l, y - m.ny * l, x + m.nx * r, y + m.ny * r) < A.grosor / 2 + 5) { m.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
         }
         return f.t < fin;
       },
@@ -1360,7 +1443,7 @@
           if (f.t < m.at) {
             // (el camino que barrerá, tenue, y su línea de salida, que se llena)
             if (f.t < m.at - A.aviso - 0.05) continue;
-            const ex = m.sx + m.ux * 2 * A.dist, ey = m.sy + m.uy * 2 * A.dist;
+            const ex = m.sx + m.ux * m.D, ey = m.sy + m.uy * m.D;
             ctx.save(); ctx.globalAlpha = 0.13; ctx.fillStyle = pal.vivo; ctx.beginPath();
             ctx.moveTo(m.sx - m.nx * m.h - cx, m.sy - m.ny * m.h - cy); ctx.lineTo(m.sx + m.nx * m.h - cx, m.sy + m.ny * m.h - cy);
             ctx.lineTo(ex + m.nx * m.h - cx, ey + m.ny * m.h - cy); ctx.lineTo(ex - m.nx * m.h - cx, ey - m.ny * m.h - cy); ctx.closePath(); ctx.fill();
@@ -1369,20 +1452,21 @@
             continue;
           }
           // (lo que deja detrás al pasar: un rastro que se apaga)
-          const [x, y, d] = centro(m, f.t), T = f.t - m.at, al = T > viaje ? clamp(1 - (T - viaje) / 0.25, 0, 1) : 1, L = Math.min(d, 46);
+          const viaje = viajeDe(m), [x, y, d] = centro(m, f.t), T = f.t - m.at, al = T > viaje ? clamp(1 - (T - viaje) / 0.25, 0, 1) : 1, L = Math.min(d, 46), [hl, hr] = m.lr || [m.h, m.h];
           if (L < 2 || al <= 0) continue;
           const g = ctx.createLinearGradient(x - cx, y - cy, x - m.ux * L - cx, y - m.uy * L - cy);
           g.addColorStop(0, hexA(pal.vivo, 0.35 * al)); g.addColorStop(1, hexA(pal.vivo, 0));
           ctx.fillStyle = g; ctx.beginPath();
-          ctx.moveTo(x - m.nx * m.h - cx, y - m.ny * m.h - cy); ctx.lineTo(x + m.nx * m.h - cx, y + m.ny * m.h - cy);
-          ctx.lineTo(x - m.ux * L + m.nx * m.h - cx, y - m.uy * L + m.ny * m.h - cy); ctx.lineTo(x - m.ux * L - m.nx * m.h - cx, y - m.uy * L - m.ny * m.h - cy); ctx.closePath(); ctx.fill();
+          ctx.moveTo(x - m.nx * hl - cx, y - m.ny * hl - cy); ctx.lineTo(x + m.nx * hr - cx, y + m.ny * hr - cy);
+          ctx.lineTo(x - m.ux * L + m.nx * hr - cx, y - m.uy * L + m.ny * hr - cy); ctx.lineTo(x - m.ux * L - m.nx * hl - cx, y - m.uy * L - m.ny * hl - cy); ctx.closePath(); ctx.fill();
         }
       },
       aire(G, ctx, f, cx, cy) {
         for (const m of ms) {
-          const T = f.t - m.at; if (T < 0 || T > viaje + 0.25) continue;
-          const [x, y] = centro(m, f.t), al = T > viaje ? clamp(1 - (T - viaje) / 0.25, 0, 1) : clamp(T / 0.08, 0, 1);
-          barra(ctx, x - m.nx * m.h - cx, y - m.ny * m.h - 8 - cy, x + m.nx * m.h - cx, y + m.ny * m.h - 8 - cy, A.grosor, pal, al, G.realTime || 0, m.ux, m.uy);
+          const viaje = viajeDe(m), T = f.t - m.at; if (T < 0 || T > viaje + (m.muro ? 0.12 : 0.25)) continue;
+          // (contra un muro, se deshace enseguida; a los lados, se corta en los muros)
+          const [x, y] = centro(m, f.t), al = T > viaje ? clamp(1 - (T - viaje) / (m.muro ? 0.12 : 0.25), 0, 1) : clamp(T / 0.08, 0, 1), [l, r] = m.lr || [m.h, m.h];
+          barra(ctx, x - m.nx * l - cx, y - m.ny * l - 8 - cy, x + m.nx * r - cx, y + m.ny * r - 8 - cy, A.grosor, pal, al, G.realTime || 0, m.ux, m.uy);
         }
       },
     };
