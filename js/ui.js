@@ -4582,7 +4582,7 @@
     if (SS.NEXO && SS.img) SS.img(SS.NEXO.fragmento.img);
     UI.bossBar(null); // por si la partida anterior terminó con un jefe en pantalla
     UI.bolas(null); // (y el marcador de las bolas de dragón, hasta que empiece su búsqueda)
-    if (game) game.destroy();
+    if (game) { game.destroy(); soltarPartida(cid); }
     // el objeto con el que empieza (Objeto inicial del Entrenamiento, 10-12-2026): si lleva uno elegido y le queda, se
     // gasta ya, al empezar (también al «Jugar otra vez»)
     // (en el Desafío semanal, no: el personaje va prestado y sin mejoras)
@@ -4598,11 +4598,23 @@
     if (hasPortrait(cid)) drawFace($('#hud-portrait canvas'), cid);
   }
   function exitGame() {
-    if (game) { game.destroy(); game = null; }
+    if (game) { game.destroy(); game = null; soltarPartida(); }
     $('#game-wrap').classList.add('hidden'); $('#menu-bg').classList.remove('hidden'); $('#menu-fondo').classList.remove('hidden');
     SS.Audio.music('menu');
     UI.home();
     prepNext(); // (el mundo de la siguiente)
+  }
+  // Al acabar una partida se sueltan los fotogramas reducidos de los personajes y jefes que han salido en ella (cientos
+  // de lienzos por personaje; si vuelven a salir, se rehacen): hasta el 17-12-2026 se quedaban guardados y cada partida
+  // sumaba los de sus enemigos (revisión de errores: unos 300-700 lienzos más por partida, y su memoria fuera de la de
+  // JavaScript). Se quedan los del protagonista (keepId: el de la partida que empieza), los del elegido y los que el fondo
+  // del menú tiene preparados (bg.prep)
+  function soltarPartida(keepId) {
+    if (!SS.Anim || !SS.Anim.releaseAll) return;
+    const keep = new Set(bg.prep.keys()), d = D();
+    if (d && d.selected) keep.add(d.selected);
+    if (keepId) keep.add(keepId);
+    SS.Anim.releaseAll(keep);
   }
   let slotSig = '', hudT = 0, specCd = [], tpSeen = {}, tpCd = [], tpSig = ''; // (specCd: los iconos de las habilidades especiales con recarga, ver abajo; tpSeen y tpCd: las técnicas pasivas de arriba a la izquierda)
   // ---------- Nexo Dimensional (11-12-2026; js/data/nexo.js): el Fragmento de Nexo y elegir qué técnicas entran ----------
