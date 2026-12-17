@@ -640,6 +640,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { ic: 'i_mission', t: 'Misiones y logros nuevos', p: 'Las misiones cambian por completo. Cada día salen 5 misiones diarias, una de cada rango (D, C, B, A y S) y de categorías distintas: supervivencia, eliminación, personajes, habilidades, jefes, tienda, progreso y especiales. Ya no hay que aceptarlas: avanzan solas mientras juegas, se pueden completar varias a la vez y, al cumplir una en plena partida, te lo avisa. Puedes cambiar una al día gratis. Cada semana hay 10 misiones semanales más difíciles y una misión especial con un premio exclusivo, y al cobrar 5, 10 y todas ganas premios extra. Las misiones diarias que cobras suman a tu racha: a las 3, 10, 20 y 30, más premios. Y los logros pasan a ser 113, en 13 categorías: supervivencia, eliminaciones, jefes, personajes, habilidades, economía, progreso, partidas, tipos, desafíos especiales, secretos (que no se ven hasta conseguirlos), prestigio y colección. Al completar una categoría entera ganas un título para tu Perfil; los secretos dan el marco Enigma y el prestigio, el fondo Renacimiento. Lo que ya llevabas jugado cuenta.' },
     { ic: 'i_skull', t: 'Grietas con árboles y rocas que te cubren', p: 'Cada grieta reparte ahora al azar por su arena árboles, pinos, rocas, troncos, arbustos, setas y matas de hierba, distintos en cada grieta. Los árboles, los pinos, las rocas y los troncos paran todos los ataques, como los muros y los pilares de refugio: los tuyos y los del jefe. Escóndete detrás de ellos, pero recuerda que a ti también te tapan.' },
     { ic: 'i_skull', t: 'Enemigos más variados y experiencia ×3', p: 'Al principio de la partida salen algo menos de enemigos, y más variados: los personajes enemigos mezclan animes y tipos distintos y se van turnando, para que no salga casi siempre el mismo; la emboscada del principio es de 4, cada uno de un personaje distinto, y durante los primeros 4 minutos llegan personajes nuevos cada 40 segundos en vez de cada 75. Y los orbes de experiencia valen ahora ×3 en vez de ×5.' },
     { ic: 'i_access', t: 'Apuntar a mano, en Accesibilidad', p: 'En Ajustes → Accesibilidad, y también en la pausa, sale ahora la forma de apuntar de tu aparato: en el móvil, apuntar con el dedo, y en el ordenador, apuntar con el ratón. Y al apuntar con el dedo ya no sale la flecha naranja alrededor de tu personaje: te guía el joystick de apuntar.' },
@@ -3497,35 +3498,105 @@
   UI.holdBg = (on) => { caseHold = on; };
 
   // ===== Misiones y logros =====
+  // (17-12-2026, el sistema nuevo de Sergio: ver js/data/misiones.js. Tres pestañas: Diarias, Semanales y Logros; las
+  // misiones ya no se aceptan, avanzan todas solas. Hasta entonces, «Mesa de misiones», con Shizune y 3 que aceptar de 5,
+  // y «Logros», una lista de 21)
   // premio en llaves de una misión o un logro ({ llave: cuántas }): « + 1 [icono de la llave]» por cada tipo
   const keysHtml = (l) => Object.keys(l || {}).filter((k) => l[k] > 0 && SS.KEY[k]).map((k) => ' + ' + l[k] + ' ' + ic('k_' + k)).join('');
-  let misTab = 'daily';
-  SCREENS.missions = () => {
-    const d = D(); Save.ensureDaily();
-    const dl = d.daily;
-    let body;
-    if (misTab === 'daily') {
-      const rank = (id) => SS.MISSION_RANKS.find((r) => r.id === id);
-      // (activas: las aceptadas sin cobrar; al cobrar una, deja su hueco libre: Save.missionsLive, 17-12-2026)
-      const live = Save.missionsLive();
-      // (arriba, las terminadas otro día y sin cobrar: dl.pend, 17-12-2026; ver Save.ensureDaily)
-      const pendHtml = (dl.pend || []).map((o) => { const R = rank(o.rank) || SS.MISSION_RANKS[0];
-        return `<div class="panel mission"><div class="rk" style="background:${R.color}">${o.rank}</div><div class="txt"><div>${o.text}</div><div class="muted t12">Recompensa: ${fmt(o.ryo)} ${ic('ryo')}${keysHtml(o.llaves)}</div><div class="pb"><div style="width:100%"></div></div><div class="muted t12">Terminada otro día</div></div><button class="btn green" data-claim="${o.id}">Reclamar</button></div>`; }).join('');
-      body = `<div class="assistant panel"><span class="emblem">${ic('i_mission')}</span><div class="bubble"><b>Shizune:</b> Tsunade-sama ha preparado las misiones de hoy basándose en tus ninjas y tus jutsus. Puedes aceptar hasta <b>3</b>. ${live ? 'Tienes ' + live + '/3 activas.' : ''}</div></div>
-        <div class="col">${pendHtml}${dl.offers.map((o) => { const R = rank(o.rank), act = dl.active.includes(o.id), pr = dl.progress[o.id] || 0, done = pr >= o.goal, cl = dl.claimed[o.id];
-          return `<div class="panel mission"><div class="rk" style="background:${R.color}">${o.rank}</div><div class="txt"><div>${o.text}</div><div class="muted t12">Recompensa: ${fmt(o.ryo)} ${ic('ryo')}${keysHtml(o.llaves)}</div>${act ? `<div class="pb"><div style="width:${Math.min(100, (pr / o.goal) * 100)}%"></div></div><div class="muted t12">${fmt(Math.min(pr, o.goal))} / ${fmt(o.goal)}</div>` : ''}</div>
-            ${cl ? '<span class="yellow">✓ Completada</span>' : act ? (done ? `<button class="btn green" data-claim="${o.id}">Reclamar</button>` : '<span class="muted">En curso</span>') : `<button class="btn ${live >= 3 ? 'off' : ''}" data-acc="${o.id}">Aceptar</button>`}</div>`; }).join('')}</div>
-        <div class="row" style="margin-top:12px"><span class="muted">Las misiones se renuevan cada día.</span><div class="sp"></div><button class="btn blue" id="m-new">Pedir nuevas propuestas ${dl.rerolls ? '(' + 300 * dl.rerolls + ' ShuriKoins)' : '(gratis)'}</button></div>`;
-    } else {
-      body = `<div class="col">${SS.ACHIEVEMENTS.map((a) => { const p = Save.achProgress(a), done = p >= a.n, cl = d.ach[a.id]; return `<div class="panel mission"><div class="rk" style="background:${cl ? '#5adf6a' : done ? '#ffd84a' : '#7a5240'}">${ic('i_trophy')}</div><div class="txt"><b>${a.name}</b><div class="muted t12">${a.desc} · ${fmt(a.ryo)} ${ic('ryo')}${keysHtml(a.llaves)}</div><div class="pb"><div style="width:${Math.min(100, (p / a.n) * 100)}%"></div></div></div>${cl ? '<span class="yellow">✓</span>' : done ? `<button class="btn green" data-ach="${a.id}">Reclamar</button>` : `<span class="muted">${fmt(Math.min(p, a.n))}/${fmt(a.n)}</span>`}</div>`; }).join('')}</div>`;
-    }
-    setScreen('Misiones', `<div class="tabs"><button class="btn ghost ${misTab === 'daily' ? 'on' : ''}" data-mt="daily">Mesa de misiones${Save.pendingMissions() ? ' <span class="badge">' + Save.pendingMissions() + '</span>' : ''}</button><button class="btn ghost ${misTab === 'ach' ? 'on' : ''}" data-mt="ach">Logros${Save.pendingAch() ? ' <span class="badge">' + Save.pendingAch() + '</span>' : ''}</button></div>${body}`);
-    $$('[data-mt]').forEach((b) => (b.onclick = () => { misTab = b.dataset.mt; refresh(); }));
-    $$('[data-acc]').forEach((b) => (b.onclick = () => { if (!Save.acceptMission(b.dataset.acc)) return toast('Ya tienes 3 misiones activas.'); toast('Misión aceptada'); refresh(); }));
-    $$('[data-claim]').forEach((b) => (b.onclick = () => { const o = Save.claimMission(b.dataset.claim); if (o) { SS.Audio.sfx('keyGet'); toast('+' + fmt(o.ryo) + ' ShuriKoins' + keysHtml(o.llaves)); } refresh(); }));
-    $$('[data-ach]').forEach((b) => (b.onclick = () => { const a = Save.claimAch(b.dataset.ach); if (a) { SS.Audio.sfx('keyGet'); toast('Logro: ' + a.name); } refresh(); }));
-    const nb = $('#m-new'); if (nb) nb.onclick = () => { const r = Save.rerollOffers(); if (!r.ok) toast(r.msg); refresh(); };
+  // un premio ({ ryo, llaves, perg, rel }): «400 [ShuriKoins] + 1 [llave]», «Pergamino de técnica», «Reliquia»
+  const premioHtml = (pr) => {
+    const L = [];
+    if (pr.ryo) L.push(fmt(pr.ryo) + ' ' + ic('ryo'));
+    for (const k of Object.keys(pr.llaves || {})) if (pr.llaves[k] > 0 && SS.KEY[k]) L.push(pr.llaves[k] + ' ' + ic('k_' + k));
+    if (pr.perg) L.push(`<span class="mi-pr">${ic('i_tecnicas')}<span>${pr.perg > 1 ? pr.perg + ' pergaminos de técnica' : 'Pergamino de técnica'}</span></span>`);
+    if (pr.rel) L.push(`<span class="mi-pr">${ic('i_objeto')}<span>${pr.rel > 1 ? pr.rel + ' reliquias' : 'Reliquia al azar'}</span></span>`);
+    return L.join(' + ');
   };
+  // lo que ha tocado al cobrar (darPremio: con los pergaminos y las reliquias que han salido), para el aviso
+  const premioTxt = (g) => {
+    if (!g) return '';
+    const L = [];
+    if (g.ryo) L.push('+' + fmt(g.ryo) + ' ' + ic('ryo'));
+    for (const k of Object.keys(g.llaves || {})) if (g.llaves[k] > 0 && SS.KEY[k]) L.push('+' + g.llaves[k] + ' ' + ic('k_' + k));
+    for (const id of g.perg || []) { const p = SS.PERGAMINOS.find((x) => x.id === id); L.push(ic('i_tecnicas') + '<span>Pergamino:</span> <b>' + (p && SS.JUTSU[p.jutsu] ? SS.JUTSU[p.jutsu].name : '') + '</b>'); }
+    for (const id of g.rel || []) L.push(ic('i_objeto') + '<span>Reliquia:</span> <b>' + (SS.SPECIALS[id] ? SS.SPECIALS[id].name : '') + '</b>');
+    return L.join(' ');
+  };
+  // cuánto falta (ms): «5 h 12 min», «3 días»…
+  const faltaTxt = (ms) => {
+    const m = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(m / 60), d = Math.floor(h / 24);
+    return d >= 2 ? d + ' días' : d === 1 ? '1 día y ' + (h - 24) + ' h' : h ? h + ' h ' + (m % 60) + ' min' : m + ' min';
+  };
+  const finDia = () => { const t = new Date(); t.setHours(24, 0, 0, 0); return t.getTime() - Date.now(); };
+  // lo que lleva una misión o un logro: «2 / 3 min», «150 / 400»
+  const progTxt = (p, g, u) => (u === 'min' ? Math.floor(p / 60) + ' / ' + Math.round(g / 60) + ' min' : fmt(Math.min(p, g)) + ' / ' + fmt(g));
+  const rkHtml = (r, cls = '') => { const R = SS.MIS_RANGO[r] || SS.MIS_RANGO.D; return `<div class="rk${cls}" style="background:${R.color}" title="${R.name}">${R.id}</div>`; };
+  // una misión (o: la guardada; tipo: 'dia', 'sem' o 'esp'; premio)
+  function misHtml(o, tipo, premio) {
+    const T = SS.MIS_TPL[o.tpl] || {}, C = o.cat && SS.MIS_CAT[o.cat], lista = !o.cl && o.p >= o.goal;
+    const Md = D().mis.dia, cambio = tipo === 'dia' && !o.cl && !lista ? `<button class="btn ghost small mi-cam" data-mcam="${o.id}" title="Cambiarla por otra del mismo rango">${Md.cambios ? '<span>Cambiar</span> · ' + fmt(300 * Md.cambios) + ' ' + ic('ryo') : 'Cambiar gratis'}</button>` : '';
+    return `<div class="panel mission mi-it${lista ? ' lista' : ''}${o.cl ? ' hecha' : ''}${tipo === 'esp' ? ' mi-esp' : ''}">${rkHtml(o.r)}<div class="txt">
+      ${C ? `<div class="mi-cat" style="--cc:${C.color}">${C.name}</div>` : tipo === 'esp' ? '<div class="mi-cat" style="--cc:#ffd84a">Misión especial de la semana</div>' : ''}
+      <div class="mi-t">${SS.misTexto(o)}</div>
+      <div class="pb"><div style="width:${Math.min(100, (o.p / o.goal) * 100)}%"></div></div>
+      <div class="muted t12 mi-sub"><span>${progTxt(o.p, o.goal, T.u)}</span><span class="mi-prem"><span>Recompensa:</span> ${premioHtml(premio)}</span></div></div>
+      <div class="mi-act">${o.cl ? '<span class="yellow">✓ Cobrada</span>' : lista ? `<button class="btn green" data-mcl="${tipo}" data-id="${o.id}">Reclamar</button>` : cambio || '<span class="muted">En curso</span>'}</div></div>`;
+  }
+  // los hitos (racha de las diarias o semana): una barra con sus marcas, cada una con su premio y, si toca, «Reclamar»
+  function hitosHtml(tipo, n, top, L, cl) {
+    return `<div class="mi-hitos"><div class="mh-bar"><i style="width:${Math.min(100, (n / top) * 100)}%"></i>${L.map((H) => `<b class="mh-mk${n >= H.n ? ' on' : ''}" style="left:${(H.n / top) * 100}%"></b>`).join('')}</div>
+      <div class="mh-list">${L.map((H) => { const ok = n >= H.n, c = cl[H.n]; return `<div class="mh-it${ok ? ' on' : ''}${c ? ' hecha' : ''}"><span class="mh-n">${H.name || H.n}</span><span class="mh-pr">${premioHtml(H.premio)}</span>${c ? '<span class="yellow">✓</span>' : ok ? `<button class="btn green small" data-mcl="${tipo}" data-id="${H.n}">Reclamar</button>` : `<span class="muted t12">${Math.min(n, H.n)} / ${H.n}</span>`}</div>`; }).join('')}</div></div>`;
+  }
+  let misTab = 'dia', logCat = null;
+  SCREENS.missions = () => {
+    const d = D(); Save.misAlDia();
+    const M = d.mis;
+    let body;
+    if (misTab === 'dia') {
+      const pend = M.pend.map((x) => `<div class="panel mission mi-it lista">${rkHtml(x.r)}<div class="txt"><div class="mi-cat" style="--cc:#9aa3b2">De otro día</div><div class="mi-t">${x.txt}</div><div class="muted t12 mi-sub"><span>Terminada</span><span class="mi-prem"><span>Recompensa:</span> ${premioHtml(x.premio || {})}</span></div></div><div class="mi-act"><button class="btn green" data-mcl="pend" data-id="${x.id}">Reclamar</button></div></div>`).join('');
+      const top = SS.MIS_RACHAS[SS.MIS_RACHAS.length - 1].n;
+      body = `<div class="panel mi-head"><div class="mi-h1">${ic('i_mission')}<div><b>Misiones diarias</b><span class="muted t12">5 nuevas cada día, de todos los rangos. Avanzan solas mientras juegas. Cambian en ${faltaTxt(finDia())}</span></div></div>
+        <div class="mi-h2"><span class="mi-ht">Racha de misiones <b>${Math.min(M.racha.n, top)} / ${top}</b></span>${hitosHtml('racha', M.racha.n, top, SS.MIS_RACHAS, M.racha.cl)}</div></div>
+        <div class="col">${pend}${M.dia.list.map((o) => misHtml(o, 'dia', SS.MIS_RANGO[o.r].dia)).join('')}</div>`;
+    } else if (misTab === 'sem') {
+      const S = M.sem, n = Save.misSemHechas(), E = S.esp, ET = E && SS.MIS_TPL[E.tpl];
+      body = `<div class="panel mi-head"><div class="mi-h1">${ic('i_reto')}<div><b>Misiones semanales</b><span class="muted t12">10 más difíciles y una especial. Cambian en ${faltaTxt((SS.desafioNext ? SS.desafioNext() : Date.now()) - Date.now())}</span></div></div>
+        <div class="mi-h2"><span class="mi-ht">Progreso semanal <b>${Math.min(S.list.filter((o) => o.cl).length, 10)} / ${S.list.length}</b></span>${hitosHtml('hito', n, 11, SS.MIS_SEM_HITOS, S.hitos)}</div></div>
+        <div class="col">${E ? misHtml(E, 'esp', ET ? ET.premio : {}) : ''}${S.list.map((o) => misHtml(o, 'sem', SS.MIS_RANGO[o.r].sem)).join('')}</div>`;
+    } else body = logrosHtml(d);
+    const nD = Save.misPendDia(), nS = Save.misPendSem(), nL = Save.pendingAch();
+    const tab = (k, t, n) => `<button class="btn ghost ${misTab === k ? 'on' : ''}" data-mt="${k}">${t}${n ? ' <span class="badge">' + n + '</span>' : ''}</button>`;
+    setScreen('Misiones', `<div class="tabs mi-tabs">${tab('dia', 'Diarias', nD)}${tab('sem', 'Semanales', nS)}${tab('logros', 'Logros', nL)}</div>${body}`);
+    $$('[data-mt]').forEach((b) => (b.onclick = () => { click(); misTab = b.dataset.mt; refresh(); }));
+    $$('[data-mcl]').forEach((b) => (b.onclick = () => { const g = Save.misCobrar(b.dataset.mcl, b.dataset.id); if (g) { SS.Audio.sfx('keyGet'); toast(premioTxt(g)); } refresh(); }));
+    $$('[data-mcam]').forEach((b) => (b.onclick = () => { click(); const r = Save.misCambiar(b.dataset.mcam); if (!r.ok) toast(r.msg); refresh(); }));
+    $$('[data-lcat]').forEach((b) => (b.onclick = () => { click(); logCat = b.dataset.lcat; refresh(); }));
+    $$('[data-lcl]').forEach((b) => (b.onclick = () => { const a = SS.LOGRO[b.dataset.lcl], g = Save.logroCobrar(b.dataset.lcl); if (g) { SS.Audio.sfx('keyGet'); toast('<span>Logro:</span> <b>' + a.name + '</b> ' + premioTxt(g)); } refresh(); }));
+  };
+  // Logros: arriba, desbloqueados, disponibles y el % completado; las categorías (con lo que llevan de cada una y el
+  // aviso de lo que hay por cobrar) y, de la elegida, su premio al completarla y sus logros (los secretos, sin decir
+  // qué piden hasta conseguirlos)
+  function logrosHtml(d) {
+    const c = Save.logroCtx(), all = SS.LOGROS, hechos = all.filter((a) => c.done(a)).length;
+    const cats = SS.LOGRO_CATS, porCobrar = (cat) => all.filter((a) => a.cat === cat && c.done(a) && !d.ach[a.id]).length;
+    if (!logCat || !SS.LOGRO_CAT[logCat]) logCat = (cats.find((C) => porCobrar(C.id)) || cats[0]).id;
+    const C = SS.LOGRO_CAT[logCat], L = all.filter((a) => a.cat === logCat);
+    const premioCat = C.titulo ? `Título «${C.titulo}»` : C.marco ? 'Marco de perfil «Enigma»' : C.fondo ? 'Fondo de perfil «Renacimiento»' : '';
+    const fila = (a) => {
+      const done = c.done(a), cl = d.ach[a.id], meta = SS.logroMeta(a), v = Math.min(c.val(a), meta), oculto = a.sec && !done;
+      return `<div class="panel mission lg-it${done ? ' lista' : ''}${cl ? ' hecha' : ''}${oculto ? ' oculto' : ''}">${rkHtml(a.r)}<div class="txt">
+        <div class="mi-t"><b>${oculto ? '???' : a.name}</b></div><div class="muted t12">${oculto ? 'Logro secreto: descubre cómo conseguirlo' : a.desc}</div>
+        ${oculto ? '' : `<div class="pb"><div style="width:${Math.min(100, (v / meta) * 100)}%"></div></div>`}
+        <div class="muted t12 mi-sub"><span>${oculto ? '' : progTxt(v, meta, a.u)}</span><span class="mi-prem"><span>Recompensa:</span> ${premioHtml(SS.MIS_RANGO[a.r].logro)}</span></div></div>
+        <div class="mi-act">${cl ? '<span class="yellow">✓</span>' : done ? `<button class="btn green" data-lcl="${a.id}">Reclamar</button>` : ''}</div></div>`;
+    };
+    return `<div class="panel lg-sum"><div><b>${hechos}</b><span>Desbloqueados</span></div><div><b>${all.length}</b><span>Disponibles</span></div><div><b>${Math.floor((hechos / all.length) * 100)}%</b><span>Completado</span></div></div>
+      <div class="lg-cats">${cats.map((K) => { const n = all.filter((a) => a.cat === K.id).length, h = all.filter((a) => a.cat === K.id && c.done(a)).length, pc = porCobrar(K.id); return `<button class="btn ghost small lg-cat${K.id === logCat ? ' on' : ''}${h === n ? ' llena' : ''}" data-lcat="${K.id}"><span>${K.name}</span><small>${h}/${n}</small>${pc ? `<span class="badge">${pc}</span>` : ''}</button>`; }).join('')}</div>
+      <div class="lg-prem muted t12${c.catHecha(logCat) ? ' ok' : ''}">${c.catHecha(logCat) ? '✓ Categoría completada: ' : 'Al completar la categoría: '}<b>${premioCat}</b> (en el Perfil)</div>
+      <div class="col">${L.map(fila).join('')}</div>`;
+  }
+  // durante la partida, al terminar una misión (js/game.js → misTick): el aviso
+  UI.misionHecha = (o) => { toast(`<span class="mi-toast">${ic('i_mission')}<span>¡Misión cumplida!</span> <b>${SS.misTexto(o)}</b></span>`, 3200); };
 
   // ===== Desafío semanal (10-12-2026, a petición, con la captura de otro juego; datos y reglas en js/data/desafio.js) =====
   // La ventana del desafío (desde el botón de la barra superior, #tb-reto, o el ranking de Récords): arriba, qué es; a la
@@ -5008,7 +5079,7 @@
     for (const b of $$('#pz-tabs .atab', m)) b.onclick = () => { if (pzTab === b.dataset.tab) return; click(); pzTab = b.dataset.tab; renderSetTab(); };
     renderSetTab();
     $('#p-go', m).onclick = () => { closeModal(); G.paused = false; };
-    $('#p-quit', m).onclick = () => { closeModal(); G.paused = false; G.P.hp = 0; G.endRun(); };
+    $('#p-quit', m).onclick = () => { closeModal(); G.paused = false; G.abandono = true; G.P.hp = 0; G.endRun(); }; // (abandono: no cuenta como completada para las misiones)
   };
   // Lo conseguido en la partida al subir de nivel (14-12-2026, a petición: «en las estadísticas finales aparezcan así todas
   // las mejoras que hayas cogido al subir de nivel y que cuando le des pausa a la partida también aparezca»; luego,
@@ -5076,6 +5147,8 @@
     const DM = rec.dom, domHtml = DM ? resDomHtml(res.charId, DM) : '';
     // (y las misiones del Prestigio que han avanzado, 16-12-2026: rec.prest, ver Save.prestRun)
     const PR = rec.prest, prHtml = PR ? resPrestHtml(PR) : '';
+    // (y las misiones y los logros que ha terminado, 17-12-2026: rec.misNuevas, rec.logNuevos; se cobran en Misiones)
+    const misResHtml = resMisHtml(rec.misNuevas || [], rec.logNuevos || []);
     // (y la dificultad que acaba de desbloquear, 14-12-2026: rec.difNueva, ver Save.applyRun)
     const DN = rec.difNueva && SS.difOf(rec.difNueva), difNHtml = DN ? `<div class="res-reto ok res-difok">${ic('i_lock')}<span>¡Has desbloqueado la dificultad ${DN.name}!</span></div>` : '';
     const RD = res.desafio, retoHtml = RD ? `<div class="res-reto${RD.meta ? ' ok' : ''}">${ic('i_reto')}<span>${RD.premio ? '¡Desafío semanal superado!' : RD.meta ? 'Desafío semanal superado (el premio de esta semana ya era tuyo)' : 'Desafío semanal: no has llegado a la meta (' + clock(SS.DESAFIO.meta) + ')'}</span>${RD.premio ? Object.keys(SS.DESAFIO.premio).map((k) => `<b class="pill res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${SS.DESAFIO.premio[k]}</b>`).join('') : ''}</div>` : '';
@@ -5094,7 +5167,7 @@
       ${resPas || resAct ? `<div class="res-mej">${resPas ? `<div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${resPas}</div>` : ''}${resAct ? `<div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${resAct}</div>` : ''}</div>` : ''}
       <div class="row" style="justify-content:center;gap:24px"><div class="pill t24">${ic('ryo')} +${fmt(res.ryo)}</div>${Object.keys(res.keys || {}).filter((k) => res.keys[k] > 0 && SS.KEY[k]).map((k) => `<div class="pill t24 res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${res.keys[k]}</div>`).join('')}</div>
       <div class="muted t12" style="margin-top:6px">Botín ${fmt(res.ryoParts.botin)} · Tiempo ${fmt(res.ryoParts.tiempo)} · Bajas ${fmt(res.ryoParts.bajas)}${res.ryoParts.victoria ? '<span> · Llegar al final ' + fmt(res.ryoParts.victoria) + '</span>' : ''}${res.ryoParts.fortuna ? '<span> · Codicia de Nami ' + fmt(res.ryoParts.fortuna) + '</span>' : ''}${res.ryoParts.pasiva ? '<span> · <span>' + res.ryoParts.pasivaName + '</span> ' + fmt(res.ryoParts.pasiva) + '</span>' : ''}${res.ryoParts.dificultad ? '<span> · <span>' + RF.name + '</span> ' + fmt(res.ryoParts.dificultad) + '</span>' : ''}</div>
-      ${maeHtml}${domHtml}${prHtml}
+      ${maeHtml}${domHtml}${prHtml}${misResHtml}
       ${best.length ? `<div class="jlist" style="justify-content:center;margin-top:10px">${best.map(([k, v]) => `<div class="jchip">${SS.JUTSU[k] ? ic('j_' + k) : k === 'bunshin' ? ic('s_kageBunshin') : k === 'nero' ? ic('s_nero') : k === 'amaterasu' ? ic('s_mangekyo') : k === 'godspeed' ? ic('s_godspeed') : k === 'potclean' ? ic('s_potclean') : k === 'rika' ? ic('s_rika') : k === 'sylph' ? ic('s_sylph') : k === 'zeus' ? ic('s_zeus') : k === 'enma' ? ic('s_enma') : ic('i_bolt')}${nm(k)}: <b class="yellow">${fmt(v)}</b></div>`).join('')}</div>` : ''}
       <p class="muted t12">${res.win ? '¡Llegar al minuto 30 te da una llave única! Úsala para abrir una caja única en la Tienda.' : 'Abre cajas en la Tienda para ampliar tu Colección y usa los ShuriKoins en Entrenamiento.'}</p>
       </div><div class="row r-btns" style="margin-top:12px">${RD ? '<button class="btn big" id="r-rank">Ranking del desafío</button>' : '<button class="btn big" id="r-again">Jugar de nuevo</button>'}<button class="btn big blue" id="r-menu">Volver al menú</button></div></div>`);
@@ -5102,6 +5175,17 @@
     if (RD) $('#r-rank', m).onclick = () => { closeModal(); exitGame(); retoRanking(); };
     else $('#r-again', m).onclick = () => { closeModal(); startGame(loadout); };
     prepNext(); // (el mundo de la siguiente, mientras se miran los resultados: ver prepNext)
+  }
+
+  // Las misiones y los logros terminados en la partida (17-12-2026): una caja con cada uno (su rango y su texto) y el
+  // aviso de que se cobran en Misiones. Como mucho 6 (y «y N más»)
+  function resMisHtml(mis, logs) {
+    const L = mis.map(({ o, sem }) => ({ r: o.r, t: SS.misTexto(o), k: o.tpl.startsWith('espS') ? 'Especial' : sem ? 'Semanal' : 'Diaria' }))
+      .concat(logs.map((a) => ({ r: a.r, t: a.name, k: 'Logro' })));
+    if (!L.length) return '';
+    const R = (r) => (SS.MIS_RANGO[r] || SS.MIS_RANGO.D).color;
+    return `<div class="res-mis">${ic('i_mission')}<div class="rmi-t"><span><b>${mis.length ? `<span>${mis.length === 1 ? '¡Misión cumplida!' : '¡' + mis.length + ' misiones cumplidas!'}</span>` : ''}${mis.length && logs.length ? ' · ' : ''}${logs.length ? `<span>${logs.length === 1 ? '¡Logro desbloqueado!' : '¡' + logs.length + ' logros desbloqueados!'}</span>` : ''}</b> <span>Reclama los premios en Misiones.</span></span>
+      <div class="rmi-l">${L.slice(0, 6).map((x) => `<span class="rmi-it"><i style="background:${R(x.r)}">${x.r}</i><small>${x.k}</small><span>${x.t}</span></span>`).join('')}${L.length > 6 ? `<span class="muted t12">y ${L.length - 6} más</span>` : ''}</div></div></div>`;
   }
 
   // Las bolas de dragón en los resultados (bq: res.bolas, de js/game.js; 13-12-2026): las siete en fila (las conseguidas,

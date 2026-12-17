@@ -1023,7 +1023,13 @@
       // que mira a this.boss: se mueven y atacan (updateBoss), se les apunta y se les golpea (query, nearest,
       // visibleEnemies) y se dibujan
       this.jefesX = []; this.muertosX = [];
-      this.stats = { kills: 0, elites: 0, bossKills: [], riftsEntered: 0, riftWins: [], ryo: 0, ramen: 0, keys: { normal: 0, rara: 0, legendaria: 0, unica: 0 }, dmgBy: {}, maxLvl: 1, cleared: false, frags: 0, mejoras: {} };
+      this.stats = { kills: 0, elites: 0, bossKills: [], riftsEntered: 0, riftWins: [], ryo: 0, ramen: 0, keys: { normal: 0, rara: 0, legendaria: 0, unica: 0 }, dmgBy: {}, maxLvl: 1, cleared: false, frags: 0, mejoras: {},
+        // (para las misiones y los logros, 17-12-2026; ver misResumen): técnicas lanzadas (y las mágicas), enemigos
+        // derrotados con técnicas físicas, mágicas o con las reliquias, segundos con menos del 10 % de vida, jefes
+        // derrotados sin bajar de la mitad de la vida, más reliquias a la vez, si ha llevado alguna, cuándo bajó por
+        // primera vez de la mitad de la vida y cuándo comió el primer ramen (null: aún no) y los mapas por los que ha pasado
+        casts: 0, castsMag: 0, killsFis: 0, killsMag: 0, killsEsp: 0, lowT: 0, jefeSano: 0, maxRel: 0, conRel: false, tMedia: null, tRamen: null, mapas: {} };
+      this.stats.mapas[this.terrainDef.biome] = 1;
       // Pruebas de Dominio (11-12-2026; ver js/data/dominio.js): lo que cuenta para la prueba del personaje en esta
       // partida (no en el Desafío semanal, que va con un personaje prestado, ni en la partida de prueba del jefe final).
       // k, d, c y b: enemigos derrotados, daño, críticos y daño a jefes, por «técnica|tipo» del golpe (domKey) · cura: la
@@ -1626,6 +1632,7 @@
       if (this.reunion) { this.bqReunion(dt); return; }
       if (this.bars > 0) this.bars = Math.max(0, this.bars - dt * 1.6); // (sus franjas negras se van al acabar)
       this.time += dt;
+      this.misTick();
       if (this.fade && (this.fade.t += dt) >= this.fade.dur) this.fade = null;
       this.warmNext();
       if (this.slowmo) { this.slowmo -= dt / 0.35; if (this.slowmo <= 0) this.slowmo = 0; }
@@ -1676,6 +1683,9 @@
       // la recarga de las habilidades especiales (el bloqueo de la Arena Protectora de Gaara, la Semilla del Ermitaño…,
       // cada una la suya: P.cds), la cúpula de arena mientras dura (ver blockHit) y la Semilla del Ermitaño (seedTick)
       for (const k in P.cds) if (P.cds[k] > 0) P.cds[k] = Math.max(0, P.cds[k] - dt);
+      // (misiones y logros: el tiempo con menos del 10 % de vida y las reliquias que lleva)
+      if (P.hp > 0 && P.hp < P.hpMax * 0.1) this.stats.lowT += dt;
+      { const nr = this.spIds().length; if (nr) { this.stats.conRel = true; if (nr > this.stats.maxRel) this.stats.maxRel = nr; } }
       if (P.sand && (P.sand.t += dt) >= SAND.T) P.sand = null;
       this.seedTick(dt); this.potTick(dt); this.chainTick(); this.rikaTick(); this.sylphTick(dt); this.zeusTick(dt);
       for (const g of P.ghosts) g.t += dt;
@@ -1746,6 +1756,7 @@
       const d = Math.max(ZONES.burn.min, P.hpMax * ZONES.burn.pct);
       P.hp -= d; P.hitT = 0.12; P.lastHurt = this.time;
       this.stats.dmgTaken = (this.stats.dmgTaken || 0) + d;
+      this.misHerido();
       this.domLow();
       this.num(P.x + rand(-4, 4), P.y - 38, Math.round(d), '#ff8a2a');
       if (P.hp <= 0) { if (this.pas && this.pasRevive()) return; if (this.inRift) this.riftLost(); else { P.hp = 0; this.endRun(); } }
@@ -1854,6 +1865,7 @@
       if (this.pot) { this.pot.fill = 0; this.pot.debt = 0; } // (Potclean: le han pegado, la deuda vuelve a 0)
       P.hp -= d; P.inv = 0.45; P.hitT = 0.18; P.hurtT = P.set && P.set.anims.hurt ? P.set.anims.hurt.dur : 0.25; P.lastHurt = this.time;
       this.stats.dmgTaken = (this.stats.dmgTaken || 0) + d;
+      this.misHerido();
       this.domLow();
       this.num(P.x, P.y - 38, Math.round(d), tm > 1 ? TIPO_NUM.hurtEff : tm < 1 ? TIPO_NUM.hurtWeak : '#ff5a5a', tm > 1);
       this.cam.shake = Math.max(this.cam.shake, lethal ? 8 : 3);
@@ -2156,7 +2168,7 @@
     // desvanece difuminándose mientras aparece el nuevo (fade, ver render), y sale el aviso con su nombre.
     setTerrain(n) {
       const P = this.P, T = n === 'final' ? SS.FINAL_TERRAIN : SS.TERRAINS[n], old = this.world;
-      this.terrainDef = T;
+      this.terrainDef = T; this.stats.mapas[T.biome] = 1; // (los mapas por los que pasa: logro «Explorador»)
       // (la Arena Final, desde el 13-12-2026 mucho más grande: en ella se buscan las bolas de dragón, SS.BUSQUEDA.arena)
       const bound = n === 'final' && SS.BUSQUEDA ? SS.BUSQUEDA.arena : undefined;
       this.world = this.mainWorld = new SS.World(T.biome, this.seed + (n === 'final' ? 97 : n) * 7919, { origin: { x: Math.round(P.x), y: Math.round(P.y) }, bound });
@@ -2764,6 +2776,14 @@
     // ================= PRUEBAS DE DOMINIO (11-12-2026; ver js/data/dominio.js) =================
     // Su vida tras un golpe: la más baja de la partida (hasta el minuto 30, cuando llega el jefe final) y la más baja en la
     // pelea contra el jefe que haya ahora
+    // (misiones y logros, 17-12-2026: por debajo de la mitad de la vida, la primera vez, y los jefes que hay ya no cuentan
+    // como derrotados «sin bajar de la mitad de tu vida»)
+    misHerido() {
+      const P = this.P; if (P.hp >= P.hpMax * 0.5) return;
+      if (this.stats.tMedia === null) this.stats.tMedia = this.time;
+      if (this.boss && !this.boss.dead) this.boss.herido = true;
+      for (const b of this.jefesX) if (!b.dead) b.herido = true;
+    }
     domLow() {
       const D = this.dom, P = this.P; if (!D) return;
       const f = Math.max(0, P.hp / P.hpMax);
@@ -2855,6 +2875,8 @@
       const src = o.src || 'otros';
       this.stats.dmgBy[src] = (this.stats.dmgBy[src] || 0) + dealt;
       if (this.dom && !e.final) this.domHit(e, src, tp, dealt, crit);
+      // (misiones: con qué cae; las técnicas, físicas o mágicas, y lo demás, las reliquias: el clon, Nero, Rika…)
+      if (e.hp <= 0 && !e.boss && !e.dead && src !== 'otros') { const JJ = SS.JUTSU && SS.JUTSU[src]; if (!JJ) this.stats.killsEsp++; else if (this.catDe(JJ) === 'magica') this.stats.killsMag++; else this.stats.killsFis++; }
       if (e.hp <= 0) { if (e.boss) this.killBoss(e); else this.killEnemy(e); }
       return dmg;
     }
@@ -3255,6 +3277,7 @@
       };
       if (this.dif.hp !== 1) e.hp = e.hpMax = e.hp * this.dif.hp; // (la dificultad: más vida)
       e.t0 = this.time; e.low = this.P.hp / this.P.hpMax; // (Pruebas de Dominio: cuándo empezó la pelea y su vida más baja en ella)
+      e.herido = this.P.hp < this.P.hpMax * 0.5; // (misiones: derrotarlo «sin bajar de la mitad de tu vida»; ver misHerido)
       if (riftBoss && this.gjInit) this.gjInit(e); // (los de las grietas: tres fases y sus ataques, js/jefes-grieta.js)
       // (los del mapa, desde el 15-12-2026, con los mismos ataques que en las grietas, todos desde el principio y sin sus
       // fases: su ritmo, el de siempre, BOSS_PACE, más deprisa al enfurecerse. Los de la búsqueda de las bolas, en js/bolas.js)
@@ -3267,6 +3290,7 @@
       return e;
     }
     killBoss(e) {
+      if (!e.dead && !e.herido) this.stats.jefeSano++; // (misiones: sin bajar de la mitad de la vida en toda la pelea)
       e.dead = true; e.deadT = 0; e.hp = 0; e.act = null; e.pat = null; e.dashT = 0;
       // su derrota (y luego se desvanece): sigue dibujándose aparte, ya sin vida ni golpes
       const da = e.set && e.set.anims.dead;
@@ -4146,7 +4170,7 @@
       const P = this.P;
       switch (p.type) {
         case 'xp': this.gainXp(p.v * XP_ORBE); SS.Audio && SS.Audio.sfx('xp'); break; // (×3 desde el 17-12-2026: XP_ORBE)
-        case 'ramen': this.heal(P.hpMax * 0.25, true, true); this.stats.ramen++; this.num(P.x, P.y - 52, '¡RAMEN!', '#ffb05a'); SS.Audio && SS.Audio.sfx('ramen'); break;
+        case 'ramen': this.heal(P.hpMax * 0.25, true, true); this.stats.ramen++; if (this.stats.tRamen === null) this.stats.tRamen = this.time; this.num(P.x, P.y - 52, '¡RAMEN!', '#ffb05a'); SS.Audio && SS.Audio.sfx('ramen'); break;
         case 'ryo': this.stats.ryo += p.v; SS.Audio && SS.Audio.sfx('coin'); break;
         // llave de la Tienda: se apunta en la partida (se guarda al terminar, endRun) y sale «+1 Llave …» a la derecha
         case 'key': {
@@ -4620,6 +4644,41 @@
     }
     banner(text, color, dur, big) { this.cfg.ui.banner(text, color, dur, big); }
 
+    // ================= MISIONES Y LOGROS (17-12-2026; ver js/data/misiones.js) =================
+    // El resumen de la partida para las misiones y los logros (lo que lleva; al terminar, el de toda la partida: va en el
+    // resultado, res.mis, y Save.applyRun lo apunta). sk: los ShuriKoins que lleva, más o menos (al terminar, los de
+    // verdad: res.ryo)
+    misResumen() {
+      const P = this.P, s = this.stats, id = this.cfg.charId, ch = SS.CHARS[id] || {}, t = this.time, ML = SS.JUTSU_MAX_LVL || 5;
+      const M = s.mejoras || {}; let mej = 0; for (const k in M) mej += M[k];
+      const cs = this.save && this.save.chars && this.save.chars[id];
+      return {
+        char: id, anime: ch.anime || null, tipos: (SS.CHAR_TIPOS && SS.CHAR_TIPOS[id]) || [], rar: ch.rarity || 0,
+        t, jugada: t >= 60, fin: !this.abandono, win: t >= FINAL_T,
+        kills: s.kills, elites: s.elites, jefes: s.bossKills.length + s.riftWins.length, grietas: s.riftWins.length, grietasIn: s.riftsEntered, vistos: this.mapBossN || 0,
+        lvl: P.lvl, mej, mejDist: Object.keys(M).length, ramen: s.ramen, cofres: s.chests || 0,
+        casts: s.casts, castsMag: s.castsMag, killsFis: s.killsFis, killsMag: s.killsMag, killsEsp: s.killsEsp,
+        sk: Math.round(s.ryo + Math.floor(t / 60) * 25 + s.kills * 0.35),
+        tMedia: s.tMedia === null ? t : s.tMedia, tRamen: s.tRamen === null ? t : s.tRamen, jefeSano: s.jefeSano,
+        maxTec: P.owned.filter((a) => a.lvl >= ML && !(SS.isTecPasiva && SS.isTecPasiva(a.id))).length,
+        rel: s.maxRel, sinRel: !s.conRel, lowT: s.lowT, dif: this.difId, dmgBy: s.dmgBy, mapas: Object.keys(s.mapas),
+        // (sin ninguna mejora del Entrenamiento: el personaje prestado del Desafío semanal tampoco las lleva)
+        sinEntreno: !!this.reto || !cs || !Object.values(cs.training || {}).some((v) => v > 0),
+      };
+    }
+    // Cada segundo: las misiones que esta partida acaba de terminar, con su aviso (una vez cada una). No en las de prueba
+    misTick() {
+      if (this.prueba || this.pruebaBolas || this.over || !SS.Save || !SS.Save.misVivo) return;
+      if (this.time < (this._misT || 0)) return;
+      this._misT = this.time + 1;
+      const ya = this._misYa || (this._misYa = new Set());
+      for (const o of SS.Save.misVivo(this.misResumen())) {
+        if (ya.has(o.id)) continue;
+        ya.add(o.id);
+        if (this.cfg.ui.misionHecha) this.cfg.ui.misionHecha(o);
+      }
+    }
+
     // ================= FIN DE PARTIDA =================
     // La partida solo termina al caer (o al abandonarla). win: aguantó hasta que llegó el jefe final (minuto 30)
     endRun() {
@@ -4656,6 +4715,8 @@
         desafio: this.reto ? { semana: this.reto.semana, meta: this.retoMeta, premio: !!this.stats.retoPremio } : null,
         // (la búsqueda de las bolas de dragón: las conseguidas y las perdidas, en máscaras, y la etapa; null si no llegó)
         bolas: this.bqResult ? this.bqResult() : null,
+        // (las misiones y los logros, 17-12-2026: el resumen de la partida y si se ha abandonado)
+        mis: this.misResumen(), abandono: !!this.abandono,
       };
       SS.Audio && SS.Audio.sfx('lose');
       // la música de la batalla final suena hasta que termina: se apaga poco a poco

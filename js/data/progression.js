@@ -1,4 +1,5 @@
-/* Anime Survivor — progresión: entrenamiento, rangos, logros y rangos de misión (las cajas de la Tienda: js/data/shop.js) */
+/* Anime Survivor — progresión: entrenamiento y rangos (las cajas de la Tienda: js/data/shop.js; las misiones y los logros:
+   js/data/misiones.js) */
 (function () {
   'use strict';
   const SS = window.SS;
@@ -140,42 +141,8 @@
   SS.rankCost = (rarity, rank) => Math.round((800 + rarity * 700) * Math.pow(2, rank) / 10) * 10;
   SS.RANK_BONUS = 0.07; // +7% vida, Ataque y Ataque Mágico por rango (hasta el 11-12-2026, vida y daño)
 
-  // Premios: ShuriKoins (ryo) y llaves de la Tienda (llaves: { llave: cuántas }, ver SS.KEYS en js/data/shop.js). Hasta
-  // el 01-12-2026 daban tickets de invocación (tk) en vez de llaves; los ya reclamados siguen reclamados.
-  SS.ACHIEVEMENTS = [
-    { id: 'k1', name: 'Genin en prácticas', desc: 'Derrota a 500 enemigos', stat: 'kills', n: 500, ryo: 1000, llaves: { normal: 1 } },
-    { id: 'k2', name: 'Ninja de élite', desc: 'Derrota a 5.000 enemigos', stat: 'kills', n: 5000, ryo: 5000, llaves: { rara: 1 } },
-    { id: 'k3', name: 'Ejército de un solo hombre', desc: 'Derrota a 25.000 enemigos', stat: 'kills', n: 25000, ryo: 15000, llaves: { legendaria: 1 } },
-    { id: 'b1', name: 'Cazador de renegados', desc: 'Derrota a 3 jefes', stat: 'bossKills', n: 3, ryo: 1500, llaves: { normal: 2 } },
-    { id: 'b2', name: 'Libro Bingo', desc: 'Derrota a 25 jefes', stat: 'bossKills', n: 25, ryo: 8000, llaves: { rara: 2 } },
-    // aguantar 30 minutos (hasta que llega el jefe final): stat cleared, las partidas en que se ha hecho. (Hasta el
-    // 29-11-2026 eran uno por territorio y cleared, el último completado: ver _retirado/territorios/. Se quedan sus
-    // ids y sus premios, así los ya reclamados siguen reclamados)
-    { id: 'l1', name: 'Hasta el final', desc: 'Aguanta 30 minutos en una partida', stat: 'cleared', n: 1, ryo: 3000, llaves: { rara: 1 } },
-    { id: 'l2', name: 'Superviviente', desc: 'Aguanta 30 minutos en 2 partidas', stat: 'cleared', n: 2, ryo: 5000, llaves: { rara: 2 } },
-    { id: 'l3', name: 'Voluntad de fuego', desc: 'Aguanta 30 minutos en 3 partidas', stat: 'cleared', n: 3, ryo: 8000, llaves: { legendaria: 1 } },
-    { id: 'l4', name: 'Inquebrantable', desc: 'Aguanta 30 minutos en 5 partidas', stat: 'cleared', n: 5, ryo: 12000, llaves: { legendaria: 1 } },
-    { id: 'l5', name: 'Leyenda viviente', desc: 'Aguanta 30 minutos en 10 partidas', stat: 'cleared', n: 10, ryo: 18000, llaves: { legendaria: 2 } },
-    { id: 'l6', name: 'Inmortal', desc: 'Aguanta 30 minutos en 20 partidas', stat: 'cleared', n: 20, ryo: 30000, llaves: { unica: 1 } },
-    { id: 'r1', name: 'Viajero dimensional', desc: 'Entra en una grieta dimensional', stat: 'riftsEntered', n: 1, ryo: 800, llaves: { normal: 1 } },
-    { id: 'r2', name: 'Señor de las dimensiones', desc: 'Derrota a 10 jefes dimensionales', stat: 'riftWins', n: 10, ryo: 8000, llaves: { rara: 2 } },
-    // (pulls: las cajas abiertas; hasta el 01-12-2026, las invocaciones, que se llamaban «¡Kuchiyose!» y «Contrato con los sapos»)
-    { id: 'g1', name: 'Primeras cajas', desc: 'Abre 10 cajas', stat: 'pulls', n: 10, ryo: 1500, llaves: { normal: 2 } },
-    { id: 'g2', name: 'Cazatesoros', desc: 'Abre 100 cajas', stat: 'pulls', n: 100, ryo: 10000, llaves: { legendaria: 1 } },
-    { id: 'c1', name: 'Equipo 7', desc: 'Reúne 4 ninjas en tu colección', stat: 'chars', n: 4, ryo: 2000, llaves: { normal: 2 } },
-    { id: 'c2', name: 'Los Once de Konoha', desc: 'Reúne 10 ninjas en tu colección', stat: 'chars', n: 10, ryo: 10000, llaves: { rara: 2 } },
-    { id: 'c3', name: 'Colección completa', desc: SS.CHAR_ORDER.length > 1 ? 'Reúne a los ' + SS.CHAR_ORDER.length + ' personajes' : 'Reúne a todos los personajes', stat: 'chars', n: Math.max(1, SS.CHAR_ORDER.length), ryo: 25000, llaves: { unica: 1 } },
-    { id: 'v1', name: 'Nivel Kage', desc: 'Alcanza el nivel 30 en una partida', stat: 'bestLevel', n: 30, ryo: 3000, llaves: { rara: 1 } },
-  ];
-
-  // Rangos de misión (estilo mesa de misiones del Hokage); llaves: las de su premio (hasta el 01-12-2026, tickets: tk)
-  SS.MISSION_RANKS = [
-    { id: 'D', color: '#9adf8a', ryo: 400, llaves: {} },
-    { id: 'C', color: '#6ab8ff', ryo: 800, llaves: { normal: 1 } },
-    { id: 'B', color: '#c08aff', ryo: 1500, llaves: { normal: 2 } },
-    { id: 'A', color: '#ffc531', ryo: 3000, llaves: { rara: 1 } },
-    { id: 'S', color: '#ff5a5a', ryo: 6000, llaves: { legendaria: 1 } },
-  ];
+  // (Los logros, SS.ACHIEVEMENTS, y los rangos de las misiones, SS.MISSION_RANKS, estaban aquí hasta el 17-12-2026: con el
+  // sistema nuevo de Misiones y Logros de Sergio, en js/data/misiones.js, SS.LOGROS y SS.MIS_RANGOS)
   // (La Invocación, SS.GACHA, SS.gachaPool y SS.gachaOdds, se quitó el 01-12-2026: ahora los personajes salen de las
   // cajas de la Tienda, js/data/shop.js. Su código está en _retirado/invocacion/)
 })();

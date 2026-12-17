@@ -689,3 +689,111 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
 .colx.mob .cd-stats small { font-size: 10px; }
 .colx.mob .cd-stats b { font-size: 11px; }
 .colx.mob .cd-esp { flex-direction: column; align-items: center; gap: 0; }
+
+/* ======================================================================================================================
+   MISIONES Y LOGROS (17-12-2026, Sergio: «vamos a usar esto para el sistema de misiones y logros»). La pantalla Misiones
+   (SCREENS.missions en js/ui.js) tiene tres pestañas:
+   - Diarias: la cabecera (.mi-head: cuándo cambian y la racha, con sus premios en .mi-hitos) y las 5 del día (.mi-it),
+     cada una con su rango (.rk), su categoría (.mi-cat, de su color), su barra y su premio; a la derecha, Reclamar o
+     Cambiar (.mi-act). Las terminadas sin cobrar brillan (.lista); las cobradas, apagadas (.hecha).
+   - Semanales: la cabecera con los hitos de la semana, la especial (.mi-esp, dorada) y las 10.
+   - Logros: tres casillas (.lg-sum), las categorías en fichas (.lg-cat, con x/y y su aviso), el premio de la categoría
+     (.lg-prem) y sus logros (.lg-it; los secretos sin conseguir, .oculto).
+   Y en los resultados de la partida, las misiones y los logros que acaba de terminar (.res-mis)
+   ====================================================================================================================== */
+.mi-tabs { margin-bottom: 10px; }
+.mi-tabs .badge { margin-left: 6px; font-size: 11px; }
+.mi-head { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; margin-bottom: 10px; }
+.mi-h1 { display: flex; align-items: center; gap: 12px; }
+.mi-h1 > img { width: 36px; height: 36px; flex: none; image-rendering: pixelated; }
+.mi-h1 > div { display: flex; flex-direction: column; gap: 2px; }
+.mi-h1 b { font-size: 16px; color: var(--cream); }
+.mi-h2 { display: flex; flex-direction: column; gap: 6px; }
+.mi-ht { font-size: 12.5px; font-weight: 800; color: var(--tan); }
+.mi-ht b { color: #ffd24a; }
+.mi-hitos { display: flex; flex-direction: column; gap: 8px; }
+.mh-bar { position: relative; height: 8px; margin: 0 6px; background: rgba(0,0,0,.35); border: 1px solid var(--gl-line-2); }
+.mh-bar > i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #c07a1a, #ffd24a); box-shadow: inset 0 2px 0 rgba(255,255,255,.3); }
+.mh-mk { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; background: #2a2440; border: 2px solid #6a6288; transform: rotate(45deg); }
+.mh-mk.on { background: #ffd24a; border-color: #fff4c0; box-shadow: 0 0 8px rgba(255,210,74,.7); }
+.mh-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
+.mh-it { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 6px 8px; font-size: 12px; font-weight: 750; color: var(--muted); background: rgba(0,0,0,.2); border: 1px solid var(--gl-line-2); }
+.mh-it.on { color: var(--cream); border-color: rgba(255,210,74,.45); }
+.mh-it.hecha { opacity: .6; }
+.mh-n { color: var(--tan); font-weight: 850; }
+.mh-pr { flex: 1; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px; }
+.mh-it img, .mi-prem img, .lg-it .mi-prem img { width: 18px; height: 18px; vertical-align: -4px; }
+.mh-it .btn { margin-left: auto; }
+.mi-it { position: relative; }
+.mi-it .txt { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.mi-cat { align-self: flex-start; padding: 1px 8px; font-size: 11px; font-weight: 850; letter-spacing: .02em; color: var(--cc); background: color-mix(in srgb, var(--cc) 14%, transparent); border: 1px solid color-mix(in srgb, var(--cc) 45%, transparent); }
+.mi-t { font-size: 14.5px; font-weight: 800; color: var(--cream); }
+.mi-sub { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 2px 12px; }
+.mi-prem { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 3px; }
+.mi-pr { display: inline-flex; align-items: center; gap: 3px; }
+.mi-act { flex: none; min-width: 112px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; font-size: 13px; font-weight: 800; }
+.mi-act .btn img { width: 16px; height: 16px; }
+.mi-it.lista, .lg-it.lista { border-image: var(--pg-bi-m-r3); }
+.mi-it.lista .pb div, .lg-it.lista .pb div { background: #ffc531; box-shadow: inset 0 2px 0 #fff0a0; }
+.mi-it.hecha, .lg-it.hecha { opacity: .55; }
+.mi-esp { background: linear-gradient(90deg, rgba(255,197,49,.14), rgba(255,197,49,.03)); }
+.lg-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; margin-bottom: 10px; }
+.lg-sum > div { display: flex; flex-direction: column; align-items: center; padding: 6px; background: rgba(0,0,0,.2); border: 1px solid var(--gl-line-2); }
+.lg-sum b { font-size: 22px; color: #ffd24a; }
+.lg-sum span { font-size: 12px; font-weight: 800; color: var(--tan); }
+.lg-cats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.lg-cat { display: inline-flex; align-items: center; gap: 6px; }
+.lg-cat small { font-size: 11px; opacity: .8; }
+.lg-cat .badge { margin-left: 0; font-size: 10.5px; padding: 0 6px; }
+.lg-cat.llena small { color: #ffd24a; opacity: 1; }
+.lg-cat.on { color: var(--acc-on); background: var(--acc-grad); }
+.lg-prem { margin: 0 2px 10px; }
+.lg-prem b { color: var(--cream); }
+.lg-prem.ok b { color: #ffd24a; }
+.lg-it.oculto .rk { filter: grayscale(1) brightness(.6); }
+.lg-it.oculto .mi-t b { letter-spacing: .2em; color: var(--muted); }
+.res-mis { display: flex; align-items: center; gap: 10px; max-width: 460px; margin: 10px auto 0; padding: 8px 14px; text-align: left; background: rgba(0,0,0,.25); border: 1px solid rgba(255,207,74,.3); clip-path: var(--pg-cut-m); border-image: var(--pg-bi-m-r3); }
+.res-mis > img { width: 30px; height: 30px; flex: none; image-rendering: pixelated; }
+.rmi-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 750; color: var(--tan); }
+.rmi-t b { color: #ffd24a; font-weight: 900; }
+.rmi-l { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.rmi-it { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 2px 8px 2px 2px; font-size: 12px; color: var(--cream); background: rgba(0,0,0,.25); border: 1px solid var(--gl-line-2); }
+.rmi-it i { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; font-style: normal; font-weight: 900; color: #15181a; }
+.rmi-it small { color: var(--muted); font-size: 10.5px; }
+.rmi-it > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mi-toast { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.mi-toast img { width: 22px; height: 22px; }
+.mi-toast b { color: #ffd24a; }
+/* (en pantallas estrechas, el botón debajo del texto; en las bajas, todo algo más junto) */
+@media (max-width: 640px) {
+  .mi-it { flex-wrap: wrap; }
+  .mi-it .txt { flex: 1 1 calc(100% - 70px); }
+  .mi-act { flex: 1 1 100%; min-width: 0; flex-direction: row; justify-content: flex-end; }
+}
+@media (max-height: 500px) {
+  .mi-head { padding: 8px 10px; gap: 6px; margin-bottom: 8px; }
+  .mi-h1 > img { width: 28px; height: 28px; }
+  .mi-h1 b { font-size: 14px; }
+  .mh-it { padding: 4px 6px; font-size: 11px; }
+  .mission.mi-it, .mission.lg-it { padding: 7px 10px; gap: 10px; }
+  .mission.mi-it .rk, .mission.lg-it .rk { width: 38px; height: 38px; font-size: 19px; }
+  .mi-t { font-size: 13px; }
+  /* (la cabecera en dos líneas: el título con cuándo cambian, y la racha o los hitos en una fila de fichas bajas; los
+     totales de los logros, en una fila) */
+  .mi-h1 > img { width: 24px; height: 24px; }
+  .mi-h1 > div { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+  .mi-h1 .muted { font-size: 11px; }
+  .mi-h2 { gap: 4px; }
+  .mi-ht { font-size: 11.5px; }
+  .mh-list { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 4px; }
+  .mh-it { flex-wrap: nowrap; padding: 3px 6px; font-size: 10.5px; gap: 4px; }
+  .mh-it .mh-pr { white-space: nowrap; }
+  .mh-it img, .mh-it .mh-pr img { width: 14px; height: 14px; vertical-align: -3px; }
+  .mh-it .btn { padding: 2px 7px; font-size: 10.5px; }
+  .lg-sum { display: flex; padding: 4px; gap: 4px; }
+  .lg-sum > div { flex: 1; flex-direction: row; justify-content: center; align-items: baseline; gap: 6px; padding: 3px; }
+  .lg-sum b { font-size: 15px; }
+  .lg-sum span { font-size: 11px; }
+  .lg-cats { gap: 4px; }
+  .lg-cats .btn.lg-cat { padding: 2px 7px; font-size: 11px; min-height: 0; }
+}

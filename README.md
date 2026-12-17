@@ -114,14 +114,13 @@ a petición del usuario: su código, sus estilos, sus imágenes y sus herramient
       `res.keys`, `Save.applyRun`).
     - **Llegando al minuto 30 de una partida**: siempre **una llave única** (`summonFinal` en `js/game.js`, que la suma
       a `stats.keys`; ver **La partida**).
-    - **En las misiones** (`SS.MISSION_RANKS`, en vez de tickets): rango D, nada; C, 1 normal; B, 2 normales; A, 1 rara;
-      S, 1 legendaria.
-    - **En los logros** (`SS.ACHIEVEMENTS`, en vez de tickets): normales, raras o legendarias según lo difícil que sea
-      cada uno; «Inmortal» (30 minutos en 20 partidas) y «Colección completa», una única.
+    - **En las misiones y los logros** (desde el 17-12-2026, `SS.MIS_RANGOS` en `js/data/misiones.js`; ver **Misiones
+      y logros**): misiones diarias y semanales de rango C, 1 normal; B, 2 normales; A, 1 rara; S, 1 legendaria; logros
+      A, 1 rara, y S, 1 legendaria; más los premios de las rachas, los hitos de la semana y la misión especial.
     - Toda cuenta nueva empieza con **3 llaves normales** (antes, 5 tickets).
     - Qué llaves da cada misión y cada logro y la llave inicial son decisiones de diseño de Claude (el usuario pidió
       que las misiones y los logros dieran llaves; siguen dando también sus ShuriKoins): se cambian en
-      `js/data/progression.js` y `fresh` en `js/save.js`.
+      `js/data/misiones.js` y `fresh` en `js/save.js`.
 - **Guardado** (`js/save.js`): `d.keys` (`{ normal, rara, legendaria, unica }`). `Save.openBox(anime,
   caja)` (gasta la llave, sortea, marca el personaje como conseguido o suma los ShuriKoins del repetido, cuenta la caja
   en `stats.pulls` y en las misiones «Abre N cajas en la Tienda») y `Save.addKeys({ llave: n })`. **Cuentas de antes**
@@ -370,6 +369,37 @@ Desde el 10-12-2026 (a petición del usuario, con capturas de otro juego como ej
   números. La ficha de la Colección tiene su bloque de Maestría (`colMaeHtml`) y los resultados de la partida, los
   puntos ganados.
 - Iconos en `js/sprites/icons.js`: `i_maestria`, `m_foto`, `m_titulo`, `m_marco` y `m_aura`.
+
+## Misiones y logros
+
+17-12-2026, Sergio: «vamos a usar esto para el sistema de misiones y logros», con un diseño completo de misiones
+diarias, semanales, especial semanal, rachas y logros por categorías, adaptado a lo que hay en el juego. Datos en
+`js/data/misiones.js` (cada adaptación, explicada en su cabecera), lógica en `js/save.js` («Misiones y logros»), lo que
+cuenta la partida en `js/game.js` (`misResumen`, `misTick`) y la pantalla en `js/ui.js` (`SCREENS.missions`, tres
+pestañas; estilos en «MISIONES Y LOGROS» al final de `css/pixelglass.css`).
+
+- **Diarias** (`SS.MIS_DIARIAS`, 72 plantillas en 8 categorías × rangos D a S): 5 cada día (hora del dispositivo), una de
+  cada rango y de categorías distintas, sin repetir las de ayer si se puede. Se generan con semilla (fecha + nombre).
+  No se aceptan: avanzan solas al terminar cada partida (`Save.misAplicar(R)`, con `R` = `misResumen()` de la partida),
+  y las de cajas y compras al abrir cajas y comprar (`misEvento`). Durante la partida, cada segundo, `misTick` avisa
+  («¡Misión cumplida!») de las que ya se cumplirían. Premios D 400 SK, C 800 + 1 normal, B 1500 + 2 normales, A 3000 +
+  1 rara, S 5000 + 1 legendaria. Cambiar una sin terminar: la primera del día gratis, luego 300 SK más cada vez.
+- **Semanales** (`SS.MIS_SEMANALES`): 10 a la semana (lunes, la semana del Desafío semanal: 1 C, 2 B, 4 A, 3 S; premios
+  1500/2500/4000/6000 SK + llaves) y la **especial** (`SS.MIS_ESPECIALES`, por turnos, una de 6, con su premio
+  exclusivo: «caja épica» = 1 llave legendaria, «caja legendaria» = 2, «pergamino especial» = un pergamino de técnica,
+  «objeto exclusivo» = una reliquia al azar). **Hitos** (`SS.MIS_SEM_HITOS`): 5 cobradas, 3000 SK + 1 rara; 10, 2
+  legendarias; las 10 y la especial, 1 única.
+- **Racha** (`SS.MIS_RACHAS`): misiones diarias cobradas (se van sumando día a día), con premios a las 3 (500 SK), 10 (1500 SK), 20 (1 rara) y 30
+  (1 legendaria); con las cuatro cobradas vuelve a empezar.
+- Lo terminado sin cobrar al cambiar el día o la semana pasa a «De otro día» (`d.mis.pend`) y se puede cobrar después.
+- **Logros** (`SS.LOGROS`, 113 en 13 categorías, `SS.LOGRO_CATS`): permanentes, se cobran una vez (premios por rango: D
+  300, C 600, B 1200, A 2500 + 1 rara, S 5000 + 1 legendaria). Los secretos salen como «???» hasta conseguirlos. Leen
+  `d.stats` y lo demás de la cuenta (`SS.logroCtx`); se suman al terminar la partida (`Save.statsRun`). Completar una
+  categoría da su **título** en el Perfil (Secretos, el marco **Enigma**; Prestigio, el fondo **Renacimiento**).
+- **Guardado**: `d.mis` (`{ dia, sem, racha, pend }`), `d.ach` (ids cobrados) y los contadores nuevos de `d.stats`.
+  Cuentas de antes (`misMigrar`): lo que se puede sacar de `d.runs` y la maestría, una vez (`d.misV`); los logros de
+  antes cobrados que equivalen a uno nuevo (`SS.LOGROS_ANTES`), cobrados; las misiones de antes terminadas sin cobrar,
+  a «De otro día» con su premio de entonces.
 
 ## Prestigio: Voluntad legendaria
 
