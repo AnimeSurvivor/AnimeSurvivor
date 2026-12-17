@@ -638,6 +638,7 @@
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
     { img: 'assets/bosses/shenron-icono.png', t: 'Cambios de fase con nombre y destello', p: 'Al llegar al minuto 30 y al reunir las siete bolas de dragón, la pantalla se pone blanca con un destello y sale el nombre de la nueva fase en grande: «Fase 2: Búsqueda de las bolas de dragón» y «Fase 3: Los deseos de Shenlong». Y ya no se quedan ataques a medias en la pantalla: al cambiar de fase desaparece todo lo que los jefes estaban lanzando, sus avisos del suelo y los números de daño. Con «Menos sacudidas y destellos» en los Ajustes, el destello es un velo blanco suave.' },
+    { ic: 'i_gear', t: 'Partida más cómoda en el móvil: HUD pequeño y apuntar con el dedo', p: 'En el móvil, la barra de vida, la de experiencia, la foto de tu personaje y las monedas ocupan ahora mucho menos, y la barra de vida de los jefes sale arriba, debajo del reloj, sin tapar la partida. Y ya puedes apuntar: arrastra otro dedo por la parte derecha de la pantalla y tus técnicas dirigidas saldrán hacia allí (una flecha naranja junto a tu personaje te lo indica). Al soltarlo, vuelven a apuntar solas al enemigo más cercano. Puedes quitarlo en Ajustes → Controles.' },
     { img: 'assets/passives/aprendizaje/icono.png', t: 'Orbes de experiencia ×5', p: 'Cada orbe de experiencia vale ahora cinco veces más al recogerlo: si antes te daba 10, ahora te da 50. Caen los mismos orbes que antes, los de los enemigos, los jefes y los cofres, pero subirás de nivel muchísimo más rápido y te saldrán cartas de mejora mucho más a menudo.' },
     { ic: 'i_skull', t: 'Menos enemigos al principio y niveles mucho más rápidos', p: 'Las partidas empiezan con menos enemigos: una pequeña emboscada al principio y, durante los primeros minutos, llegan más despacio que antes, para que tengas tiempo de hacerte fuerte. Y subir de nivel cuesta menos de la mitad de experiencia: el nivel 5 llega en unos 20 segundos y el 10 hacia el minuto y medio, así que tendrás tus técnicas mejoradas mucho antes. Además, los jefes del mapa y las grietas ya no coinciden: si hay un jefe en el mapa, la grieta se abre en cuanto lo derrotes. Y cada cofre maldito (el baúl grande) que abras te sube un nivel. Las baldosas de curación del suelo dan ahora +5 de vida cada segundo, tengas la vida que tengas.' },
     { img: 'assets/passives/vitalidad/icono.png', t: 'Vida de los personajes y Entrenamiento reajustados', p: 'Cada personaje tiene ahora la vida según su rareza: los Comunes, entre 80 y 90; los Raros, entre 90 y 100; los Épicos, entre 100 y 115; los Legendarios, entre 115 y 120, y los Únicos, entre 120 y 135. Y cada nivel de las mejoras del Entrenamiento da ahora un poco: Vitalidad, +3 de vida; Potencia, +1,5 % de daño; Agilidad, +1,5 % de velocidad; Manos ágiles, −1 % de recarga; Armadura, −0,75 % de daño recibido; Regeneración, +0,1 de vida por segundo; Bolsa imantada, +12 % de radio de recogida; Sabelotodo, +2 % de experiencia; Puntos Vitales, +1 % de crítico, y Destello Negro, +5 % de daño de los críticos. Ya no empiezas la partida con esas pasivas: te salen al subir de nivel, como siempre. Lo que ya habías comprado se queda.' },
@@ -4184,7 +4185,9 @@
         + setRow('Vibración', 'Al recibir daño y con los golpes fuertes, si tu mando vibra.', setYN('padVib', s.padVib !== false) + '<button class="btn small ghost" id="pad-test">Probar</button>')
         + '<h3 class="set-h">Joystick (móviles y tablets)</h3>'
         + setRow('Tamaño', 'El joystick para moverte con el dedo.', setSeg('joySize', [['l', 'Grande'], ['m', 'Mediano'], ['s', 'Pequeño']], JOY_SIZE[s.joySize] ? s.joySize : 'm'))
-        + setRow('Posición', s.joyMode === 'fixed' ? 'Siempre en el mismo sitio. Toca «Colocar» para elegirlo.' : 'Aparece donde pongas el dedo, en la parte izquierda de la pantalla.', setSeg('joyMode', [['float', 'Donde pulses'], ['fixed', 'Fijo']], s.joyMode === 'fixed' ? 'fixed' : 'float') + (s.joyMode === 'fixed' ? '<button class="btn small blue" id="joy-place">Colocar</button>' : ''));
+        + setRow('Posición', s.joyMode === 'fixed' ? 'Siempre en el mismo sitio. Toca «Colocar» para elegirlo.' : 'Aparece donde pongas el dedo, en la parte izquierda de la pantalla.', setSeg('joyMode', [['float', 'Donde pulses'], ['fixed', 'Fijo']], s.joyMode === 'fixed' ? 'fixed' : 'float') + (s.joyMode === 'fixed' ? '<button class="btn small blue" id="joy-place">Colocar</button>' : ''))
+        // (17-12-2026: el joystick de apuntar, ver aimZone)
+        + setRow('Apuntar con el dedo', 'Arrastra otro dedo en la parte de la pantalla contraria al joystick y tus técnicas dirigidas saldrán hacia allí. Al soltarlo, vuelven a apuntar solas al enemigo más cercano.', setYN('touchAim', s.touchAim !== false));
     },
     // Accesibilidad: idioma (cambiarlo vuelve a cargar la página en el nuevo: ver js/i18n.js; por eso no sale en la pausa
     // de la partida, inGame: solo en Ajustes) y apuntar con el ratón (solo con ratón: en pantallas táctiles sin ratón,
@@ -4220,6 +4223,7 @@
     mouseAim: (v, s) => { s.mouseAim = !!+v; },
     lang: (v, s) => { if (SS.I18N && v !== SS.I18N.lang) { s.lang = v; Save.persist(); SS.I18N.setLang(v); } },
     joySize: (v, s) => { s.joySize = v; },
+    touchAim: (v, s) => { s.touchAim = !!+v; },
     joyMode: (v, s) => { s.joyMode = v; if (v === 'fixed' && s.joyX == null) { s.joyX = 0.18; s.joyY = 0.72; } setTimeout(renderSetTab); }, // (cambia su explicación y el botón «Colocar»)
   };
   const escHtml = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -5084,14 +5088,47 @@
   }
   UI.joyLayout = joyLayout;
   window.addEventListener('resize', () => { if (game) joyLayout(); });
+  // Apuntar con el dedo (17-12-2026, a petición: «crea el sistema para que se pueda apuntar en el móvil»): un segundo
+  // joystick, el de apuntar (#aim, del tamaño del de moverse), que aparece donde se pone otro dedo en la parte de la
+  // pantalla que no es la del joystick de moverse: con el que aparece donde se pulsa (que es el del 60 % izquierdo), el
+  // 40 % derecho; con el fijo, la mitad contraria a la suya. Mientras se arrastra, las técnicas dirigidas salen hacia
+  // allí (game.touchAim: la dirección; ver mouseAim en js/game.js) y junto al personaje se ve una flecha naranja; al
+  // soltar, vuelven a apuntar solas al enemigo más cercano. Se quita en Ajustes → Controles (touchAim)
+  const aimOn = () => !!(D() && D().settings.touchAim !== false);
+  const aimZone = (t) => {
+    const W = window.innerWidth;
+    if (!(D() && D().settings.joyMode === 'fixed')) return t.clientX >= W * 0.6;
+    const c = joyCenter(); if (Math.hypot(t.clientX - c.x, t.clientY - c.y) <= joyDiam() * 0.9) return false;
+    return c.x < W / 2 ? t.clientX >= W / 2 : t.clientX < W / 2;
+  };
+  // Móvil en horizontal (17-12-2026): la barra del jefe va justo debajo del reloj, que crece con el aviso que lleva debajo
+  // (la grieta, la búsqueda de las bolas de dragón…). --bb-y, en #hud: hasta dónde llega el reloj, +3 px; lo usan la
+  // barra del jefe y el marcador de las bolas (ver MÓVIL EN HORIZONTAL: EL HUD DE LA PARTIDA en css/pixelglass.css).
+  // Se mide solo cuando el reloj cambia de tamaño (ResizeObserver), no en cada fotograma
+  function hudFit() {
+    const tm = $('#hud-timer'), hud = $('#hud'); if (!tm || !hud || !window.ResizeObserver) return;
+    new ResizeObserver(() => { if (tm.offsetHeight) hud.style.setProperty('--bb-y', Math.round(tm.offsetTop + tm.offsetHeight + 3) + 'px'); }).observe(tm);
+  }
   function setupTouch() {
-    const wrap = $('#game-wrap'), joy = $('#joy'), knob = $('#joy-knob');
-    let id = null, ox = 0, oy = 0;
+    const wrap = $('#game-wrap'), joy = $('#joy'), knob = $('#joy-knob'), aim = $('#aim'), aknob = $('#aim-knob');
+    let id = null, ox = 0, oy = 0, aid = null, ax = 0, ay = 0;
+    const aimEnd = () => { aid = null; aim.style.display = 'none'; aknob.style.transform = 'translate(0,0)'; if (game) game.touchAim = null; };
     wrap.addEventListener('touchstart', (e) => {
       SS.Audio.unlock();
       const fixed = D() && D().settings.joyMode === 'fixed', d = joyDiam();
       for (const t of e.changedTouches) {
-        if (id !== null || t.target.closest('button,.lvc,.mbox,.nx-all,.nx-q')) continue; // (.nx-all: las técnicas de fuera de los Nexos, que se desplazan si no caben y se tocan para usarlas; .nx-q: los Nexos, que se tocan para cambiar a ellos)
+        if (t.target.closest('button,.lvc,.mbox,.nx-all,.nx-q')) continue; // (.nx-all: las técnicas de fuera de los Nexos, que se desplazan si no caben y se tocan para usarlas; .nx-q: los Nexos, que se tocan para cambiar a ellos)
+        // (el de apuntar: en su parte de la pantalla, uno solo a la vez; se enseña donde se pone el dedo, con el mando
+        // en el centro, y apunta en cuanto se arrastra: touchmove)
+        if (aid === null && game && !game.over && aimOn() && aimZone(t)) {
+          aid = t.identifier; ax = t.clientX; ay = t.clientY;
+          const kd = Math.round(d * 0.42);
+          aim.style.width = aim.style.height = d + 'px'; aim.style.left = ax - d / 2 + 'px'; aim.style.top = ay - d / 2 + 'px';
+          aknob.style.width = aknob.style.height = kd + 'px'; aknob.style.margin = `${-kd / 2}px 0 0 ${-kd / 2}px`; aknob.style.transform = 'translate(0,0)';
+          aim.style.display = 'block';
+          continue;
+        }
+        if (id !== null) continue;
         if (fixed) {
           const c = joyCenter(); if (Math.hypot(t.clientX - c.x, t.clientY - c.y) > d * 0.9) continue;
           id = t.identifier; ox = c.x; oy = c.y;
@@ -5105,6 +5142,13 @@
       }
     }, { passive: true });
     wrap.addEventListener('touchmove', (e) => {
+      for (const t of e.changedTouches) if (t.identifier === aid && game) {
+        // (apunta a partir de 8 px de arrastre; más cerca del centro, sigue hacia donde iba: sin temblar al soltar)
+        let dx = t.clientX - ax, dy = t.clientY - ay; const L = Math.hypot(dx, dy), max = joyDiam() * 0.42;
+        if (L > max) { dx = (dx / L) * max; dy = (dy / L) * max; }
+        aknob.style.transform = `translate(${dx}px,${dy}px)`;
+        if (L >= 8) game.touchAim = { x: dx / Math.min(L, max), y: dy / Math.min(L, max) };
+      }
       for (const t of e.changedTouches) if (t.identifier === id && game) {
         let dx = t.clientX - ox, dy = t.clientY - oy; const L = Math.hypot(dx, dy), max = joyDiam() * 0.42;
         if (L > max) { dx = (dx / L) * max; dy = (dy / L) * max; }
@@ -5112,7 +5156,7 @@
         game.joy.x = dx / max; game.joy.y = dy / max;
       }
     }, { passive: true });
-    const end = (e) => { for (const t of e.changedTouches) if (t.identifier === id) { id = null; knob.style.transform = 'translate(0,0)'; if (!(D() && D().settings.joyMode === 'fixed')) joy.style.display = 'none'; if (game) { game.joy.on = false; game.joy.x = game.joy.y = 0; } } };
+    const end = (e) => { for (const t of e.changedTouches) if (t.identifier === aid) aimEnd(); for (const t of e.changedTouches) if (t.identifier === id) { id = null; knob.style.transform = 'translate(0,0)'; if (!(D() && D().settings.joyMode === 'fixed')) joy.style.display = 'none'; if (game) { game.joy.on = false; game.joy.x = game.joy.y = 0; } } };
     wrap.addEventListener('touchend', end); wrap.addEventListener('touchcancel', end);
     $('#btn-dash').onclick = () => game && game.dash();
     $('#hud-build').addEventListener('pointerdown', nexoTap); // (Nexo Dimensional: cambiar la suelta tocando otra técnica, o de Nexo tocando otro)
@@ -5617,7 +5661,7 @@
     $('#tb-exit').onclick = () => { Save.logout(); stack = []; openScreen('login', null, true); };
     document.addEventListener('pointerdown', () => { SS.Audio.unlock(); if (!game) SS.Audio.music('menu'); }, { once: true });
     setInterval(() => { if (!game && Save.data) Save.persist(); }, 15000);
-    setupTouch();
+    setupTouch(); hudFit();
     setupGirar();
     initBg();
     // el primer fotograma del fondo pinta de golpe todo el suelo a la vista (de 40 a 90 ms): se hace aún con la pantalla

@@ -911,6 +911,8 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
 .act small { color: var(--muted); }
 #joy { border: 1px solid rgba(255,255,255,.4); background: rgba(22,24,28,.28); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 #joy-knob { border: 1px solid rgba(255,255,255,.65); background: radial-gradient(circle at 50% 30%, #6aa6d6, #215C8F); box-shadow: 0 6px 16px rgba(0,0,0,.45); }
+#aim { border: 1px solid rgba(255,190,140,.45); background: rgba(40,20,14,.26); }
+#aim-knob { border: 1px solid rgba(255,255,255,.65); background: radial-gradient(circle at 50% 30%, #ffb07a, #d2542a); box-shadow: 0 6px 16px rgba(0,0,0,.45); }
 /* subida de nivel: cada opción, cristal con el color de su categoría a la izquierda */
 .lvc { border-radius: 20px; transition: transform .4s var(--ease), border-color .25s, box-shadow .35s; }
 .lvc:hover { transform: translateY(-2px); border-color: rgba(255,244,232,.3); }

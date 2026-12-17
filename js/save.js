@@ -86,7 +86,8 @@
       //    una esquina) y fpsCap (FPS máximos de la partida; 0, sin límite).
       //  - Controles: keys (las teclas cambiadas: { acción: [tecla, otra] }; las de siempre, SS.Input.DEFAULT_KEYS),
       //    padVib (vibración del mando), joySize ('l', 'm', 's') y joyMode ('float': aparece donde se pulsa; 'fixed': en
-      //    un sitio, joyX y joyY, en fracción de la pantalla).
+      //    un sitio, joyX y joyY, en fracción de la pantalla), y touchAim (apuntar con el dedo, con un segundo joystick
+      //    en la otra parte de la pantalla; desde el 17-12-2026, activado).
       //  - Accesibilidad: lang (idioma: 'es', 'en', 'fr', 'pt', 'ja', 'ko', 'zh') y mouseAim (apuntar con el ratón).
       //  - bgPaused: fondo animado del menú en pausa (botón de la barra superior).
       //  - menuBg: el fondo del inicio (Ajustes → Gráficos, desde el 08-12-2026): 'aurora' (luces, sello y chispas, de
@@ -99,7 +100,7 @@
       settings: {
         music: 0.45, sfx: 0.7, muted: false,
         quality: 'auto', dmgNums: true, lowFx: false, hpBars: true, showFps: false, showPing: false, fpsCap: 0,
-        keys: {}, padVib: true, joySize: 'm', joyMode: 'float', joyX: null, joyY: null,
+        keys: {}, padVib: true, joySize: 'm', joyMode: 'float', joyX: null, joyY: null, touchAim: true,
         lang: 'es', mouseAim: false,
         bgPaused: false, menuBg: 'aurora', groupDupes: false,
       },
