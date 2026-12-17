@@ -35,7 +35,7 @@ jobs:
     timeout-minutes: 30
     environment:
       name: github-pages
-      url: ${{ steps.despliegue.outputs.page_url }}
+      url: ${{ steps.despliegue.outputs.page_url || steps.despliegue2.outputs.page_url || steps.despliegue3.outputs.page_url }}
     steps:
       - name: Descargar main
         uses: actions/checkout@v6
@@ -63,14 +63,38 @@ jobs:
         with:
           path: ${{ runner.temp }}/web/sitio
 
+      # (17-12-2026) A veces GitHub aún no «ve» el artefacto que se acaba de subir y deploy-pages falla al momento con
+      # «No artifacts named "github-pages" were found» (pasó el 13, 14, 15, 16 y 17-12). Volver a lanzar el job no sirve:
+      # sube otro artefacto y entonces falla con «Multiple artifacts». Así que se reintenta aquí mismo, con el mismo
+      # artefacto, tras esperar un poco: 20 s y después 60 s. Si los tres intentos fallan, el job sale en rojo.
       - name: Publicar
         id: despliegue
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Esperar 20 s si no se pudo publicar
+        if: steps.despliegue.outcome == 'failure'
+        run: sleep 20
+
+      - name: Publicar (2.º intento)
+        id: despliegue2
+        if: steps.despliegue.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Esperar 60 s si tampoco
+        if: steps.despliegue2.outcome == 'failure'
+        run: sleep 60
+
+      - name: Publicar (3.er intento)
+        id: despliegue3
+        if: steps.despliegue2.outcome == 'failure'
         uses: actions/deploy-pages@v4
 
       - name: Dejar el enlace en cada PR
         env:
           GH_TOKEN: ${{ github.token }}
-          WEB: ${{ steps.despliegue.outputs.page_url }}
+          WEB: ${{ steps.despliegue.outputs.page_url || steps.despliegue2.outputs.page_url || steps.despliegue3.outputs.page_url }}
         run: |
           MARCA='<!-- vista-previa-pages -->'
           comentario() { # $1 = número del PR → id del comentario de la vista previa, si ya está
@@ -87,14 +111,14 @@ jobs:
             id=$(comentario "$n")
             if [ -z "$id" ]; then
               gh api "repos/$GITHUB_REPOSITORY/issues/$n/comments" -f body="$texto" > /dev/null
-            elif ! cuerpo "$id" | grep -q "${sha:0:7}"; then
+            elif ! grep -q "${sha:0:7}" <<<"$(cuerpo "$id")"; then
               gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$texto" > /dev/null
             fi
           done
           # los PR cerrados hace poco: su vista previa ya no está
           for n in $(gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&sort=updated&direction=desc&per_page=10" --jq '.[].number'); do
             id=$(comentario "$n")
-            if [ -n "$id" ] && ! cuerpo "$id" | grep -q 'retirada'; then
+            if [ -n "$id" ] && ! grep -q 'retirada' <<<"$(cuerpo "$id")"; then
               gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" \
                 -f body="$MARCA
           Vista previa en GitHub Pages retirada: el PR está cerrado." > /dev/null
