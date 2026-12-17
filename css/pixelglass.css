@@ -463,3 +463,116 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
   #hud-bolas { top: calc(var(--bb-y, 56px) + 34px); }
 }
+
+/* ======================================================================================================================
+   MÓVIL EN HORIZONTAL: LA COLECCIÓN EN DOS COLUMNAS (17-12-2026, Sergio: «en la pantalla de seleccion de personajes en
+   movil pon al personaje que has elegido en un lado de la pantalla y en el otro lado para elegir los personajes y
+   filtrar haz que salgan mas pequeño para que quepa todo bien en pantalla»). Hasta entonces, en el móvil tumbado iba todo
+   en una columna: las pestañas y la barra llenaban la pantalla y, debajo, la ficha (unos 2000 px) y luego la rejilla.
+   Ahora (.colx.mob, que pone fitCol en js/ui.js), entre la cabecera y el dock y sin que se deslice la pantalla:
+   - a la izquierda (--cxm-w), la ficha del personaje: su animación, su nombre, rareza y serie y el botón Seleccionar (o
+     «En uso») arriba, a la vista; lo demás de la ficha, debajo, se desliza dentro de la columna;
+   - a la derecha, las pestañas de las series y la barra del buscador y los filtros, más pequeñas (sin las palabras
+     «Tipo» y «Ordenar» ni la barra de progreso, que ya dice la pestaña), y debajo la rejilla, con tarjetas más pequeñas,
+     que se desliza por su lado
+   ====================================================================================================================== */
+/* (abajo, hasta algo más cerca del dock: unos 6 px por encima del círculo de la opción abierta) */
+@media (orientation: landscape) and (max-height: 500px) { #screen.scr-col:not(.docked) { padding-bottom: calc(var(--dock-space) - 2px); } }
+.colx.mob { --cxm-w: clamp(188px, 28vw, 250px); display: grid; grid-template-columns: var(--cxm-w) minmax(0, 1fr); grid-template-rows: max-content minmax(0, 1fr); gap: 8px 10px; }
+.colx.mob .cx-main { display: contents; }
+.colx.mob .cx-detail { grid-column: 1; grid-row: 1 / span 2; order: 0; }
+.colx.mob .cx-top { grid-column: 2; grid-row: 1; min-width: 0; gap: 6px; }
+.colx.mob .cx-list { grid-column: 2; grid-row: 2; }
+.colx.mob:not(.fit) .cx-detail { align-self: start; }
+.colx.mob.fit .cx-detail, .colx.mob.fit .cx-list { overflow-y: auto; min-height: 0; overscroll-behavior: contain; scrollbar-width: none; }
+.colx.mob.fit .cx-detail::-webkit-scrollbar, .colx.mob.fit .cx-list::-webkit-scrollbar { display: none; }
+/* pestañas de las series: una línea más baja */
+.colx.mob .cx-top .col-tabs { gap: 4px; }
+.colx.mob .cx-top .atab { gap: 4px; padding: 2px 9px 2px 3px; }
+.colx.mob .cx-top .atab img { width: 20px; height: 20px; margin: 0 -1px; }
+/* (lo conseguido, al lado del nombre: una sola línea) */
+.colx.mob .at-t { flex-direction: row; align-items: baseline; gap: 4px; min-height: 18px; line-height: 12px; }
+.colx.mob .at-t .an { font-size: 11px; }
+.colx.mob .at-t small { font-size: 9px; }
+.colx.mob .cx-top .atab img { width: 18px; height: 18px; }
+/* barra: buscador, tipo, orden y filtros, más pequeños y en dos filas (en la primera, el buscador, el tipo, el orden,
+   cuántos se ven y «Quitar filtros»; en la segunda, las rarezas, Favoritos, Conseguidos y Faltan) */
+.colx.mob .cx-bar { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0 4px; padding: 0 6px 5px; }
+.colx.mob .cx-row > * { margin-top: 5px; }
+.colx.mob .cx-row { display: contents; }
+.colx.mob .cx-search { order: 1; } .colx.mob .cx-tipo { order: 2; } .colx.mob .cx-sort { order: 3; }
+.colx.mob .cx-count { order: 4; margin: 0 2px; } .colx.mob .chip.clear { order: 5; }
+.colx.mob .cx-row > .sp { order: 6; flex: 1 0 100%; height: 0; margin: 0; }
+.colx.mob .cx-chips { order: 7; }
+/* (en los móviles más estrechos, con la columna de menos de 560 px, no caben así en dos filas: la segunda, las rarezas,
+   Favoritos, Conseguidos y Faltan, y detrás cuántos se ven y «Quitar filtros», en una tira que se desliza de lado, como
+   las pestañas; y con menos de 420, el desplegable del tipo, solo con su icono) */
+.colx.mob .cx-top { container: cxtop / inline-size; }
+@container cxtop (max-width: 559px) {
+  .colx.mob .cx-row + .cx-row { order: 7; display: flex; flex: 1 1 100%; flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; margin-top: 5px; padding: 1px 0;
+    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); }
+  .colx.mob .cx-row + .cx-row::-webkit-scrollbar { display: none; }
+  .colx.mob .cx-row + .cx-row > * { flex: none; order: 0; margin-top: 0; }
+  .colx.mob .cx-row + .cx-row > .sp { display: none; }
+  .colx.mob .cx-row + .cx-row .cx-chips { flex-wrap: nowrap; }
+  .colx.mob .cx-row + .cx-row .cx-chips > * { flex: none; }
+  .colx.mob .cx-row + .cx-row > .cx-count { padding-right: 18px; }
+}
+@container cxtop (max-width: 419px) {
+  .colx.mob .cx-dd-btn :is(.cx-dd-nm, .tp-nm) { display: none; }
+  .colx.mob .cx-dd-btn .tpill { padding: 0 2px; }
+}
+.colx.mob .cx-prog, .colx.mob .cx-sort .lbl, .colx.mob .cx-tipo .lbl, .colx.mob .cx-sep { display: none; }
+.colx.mob .cx-search { flex: 1 1 90px; gap: 5px; padding: 0 3px 0 8px; }
+.colx.mob .cx-search svg { width: 12px; height: 12px; }
+.colx.mob .cx-search input[type=text] { padding: 3px 0; font-size: 11px; }
+.colx.mob .cx-x { width: 16px; height: 16px; font-size: 9px; }
+.colx.mob .cx-dd-btn { min-width: 0; height: 22px; gap: 5px; padding: 0 6px; font-size: 11px; }
+.colx.mob .cx-dd-cur { gap: 5px; }
+.colx.mob .cx-dd-all, .colx.mob .cx-dd-chev { width: 12px; height: 12px; }
+.colx.mob .cx-dd-btn .tpill { font-size: 10px; }
+/* (la lista abierta, entera: en el móvil, el recorte de la barra solo deja 64 px por fuera de ella, ver M en
+   tools/pixelglass.js, y la cortaba por la mitad. Mientras está abierta, la barra sin recortar; colDdOpen, en js/ui.js,
+   ya la hace caber por encima del dock) */
+#screen .colx.mob.dd-open .cx-bar { clip-path: none; }
+.colx.mob .cx-sort, .colx.mob .cx-chips { gap: 4px; }
+.colx.mob .cx-bar .chip { padding: 2px 6px; font-size: 10px; line-height: 14px; }
+.colx.mob .cx-dot { width: 6px; height: 6px; margin-right: 4px; }
+.colx.mob .cx-count { font-size: 10px; }
+/* rejilla: tarjetas pequeñas */
+.colx.mob .cx-list { padding: 0 8px 10px; }
+.colx.mob .cx-list > .col-cards { padding-top: 8px; }
+.colx.mob .col-cards { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 5px; }
+.colx.mob .col-group + .col-group { margin-top: 8px; }
+.colx.mob .col-gh { padding: 6px 2px 5px; margin-bottom: 6px; font-size: 11px; }
+.colx.mob .col-gh .muted { font-size: 10px; }
+.colx.mob.fit .col-gh { margin: 0 -8px 8px; padding-left: 10px; padding-right: 10px; }
+.colx.mob .ccard { padding: 4px 4px 5px; }
+.colx.mob .cc-nm { margin-top: 3px; font-size: 10px; }
+.colx.mob .rk-stars { margin-top: 1px; font-size: 8px; letter-spacing: 0; }
+.colx.mob .ccard .cur { top: 5px; left: 5px; padding: 0 4px; font-size: 8px; line-height: 11px; }
+.colx.mob .ccard .lock { top: 6px; left: 6px; width: 12px; height: 12px; }
+.colx.mob .ccard .fav { top: 3px; right: 3px; font-size: 12px; }
+.colx.mob .cc-act { bottom: 5px; padding: 3px 6px; font-size: 10px; line-height: 11px; }
+/* la ficha: la animación, el nombre, la rareza y la serie y el botón, arriba (lo demás, debajo, en su orden) */
+.colx.mob .cx-detail { gap: 6px; padding: 8px 8px 10px; }
+.colx.mob :is(.cd-art, .cd-name, .cd-tags, .cd-act) { order: -1; }
+.colx.mob .cd-art { padding: 2px 4px 0; }
+.colx.mob .cd-art { --cd-h: clamp(80px, calc(var(--cx-h, 240px) - 112px), 180px); }
+.colx.mob .cd-art canvas.anim.big { height: var(--cd-h); }
+.colx.mob .cd-art img.portrait.big { width: var(--cd-h); height: var(--cd-h); }
+.colx.mob .anim-cap { display: none; }
+.colx.mob .cd-name h3 { font-size: 16px; }
+.colx.mob .cd-name .fav { font-size: 14px; line-height: 15px; }
+.colx.mob .cd-tags { gap: 3px 6px; font-size: 10px; }
+.colx.mob .cd-act { margin: 0; }
+.colx.mob .cd-act .btn { padding: 5px 20px; font-size: 11px; }
+.colx.mob .cd-inuse { padding: 4px 14px; font-size: 11px; }
+/* (las estadísticas, de dos en dos y con la letra algo más pequeña: de tres en tres, en la columna estrecha,
+   «Regeneración» se montaba sobre «Crítico». El Crítico, solo, a todo lo ancho; y el estilo de combate, en dos líneas) */
+.colx.mob .cd-stats { gap: 4px; }
+.colx.mob .cd-stats > div:nth-child(n+5) { grid-column: span 3; }
+.colx.mob .cd-stats > div:nth-child(7) { grid-column: 1 / -1; }
+.colx.mob .cd-stats small { font-size: 10px; }
+.colx.mob .cd-stats b { font-size: 11px; }
+.colx.mob .cd-esp { flex-direction: column; align-items: center; gap: 0; }

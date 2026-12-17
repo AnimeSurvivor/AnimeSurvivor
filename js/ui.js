@@ -2289,7 +2289,12 @@
     // al entrar, la rejilla muestra centrada la tarjeta del que se ve (si se desliza por su cuenta)
     const l = $('.cx-list'), dt = $('.cx-detail');
     if (keepL !== null) l.scrollTop = keepL;
-    else if ($('.colx').classList.contains('fit')) { const c = $(`.ccard[data-id="${selId}"]`); if (c) l.scrollTop = Math.max(0, c.offsetTop - (l.clientHeight - c.offsetHeight) / 2); }
+    else if ($('.colx').classList.contains('fit')) {
+      // (sin quedar debajo de la cabecera de su rareza, que se queda arriba: en el móvil en horizontal, la rejilla es tan
+      // baja que, centrada, la tarjeta quedaba medio tapada por ella)
+      const c = $(`.ccard[data-id="${selId}"]`), gh = c && c.closest('.col-group') ? c.closest('.col-group').querySelector('.col-gh') : null;
+      if (c) l.scrollTop = Math.max(0, c.offsetTop - Math.max((l.clientHeight - c.offsetHeight) / 2, gh ? gh.offsetHeight + 8 : 0));
+    }
     dt.scrollTop = keepD;
     colSave();
     if (colRO) { colRO.disconnect(); colRO.observe($('#screen')); colRO.observe($('.cx-top')); }
@@ -2309,35 +2314,45 @@
   // En el panel de escritorio, si es ancho (--cx-wide, que pone el CSS) y las dos columnas tienen al menos 260 px de
   // alto (una fila de tarjetas entera), la Colección mide justo lo que le queda al panel: la barra se queda arriba y la
   // rejilla y la ficha se deslizan cada una por su lado (.fit). Ancho pero más bajo (.stick): se desliza el panel entero
-  // y la ficha se queda a la vista a la derecha, bajo la cabecera. Estrecho o en móvil, todo seguido en una columna
+  // y la ficha se queda a la vista a la derecha, bajo la cabecera. Estrecho, todo seguido en una columna.
+  // En el móvil en horizontal (17-12-2026, a petición: «pon al personaje que has elegido en un lado de la pantalla y en
+  // el otro lado para elegir los personajes y filtrar»; hasta entonces, también en una columna, con la ficha encima),
+  // .mob: dos columnas que caben entre la cabecera y el dock (.fit, con lo que queda de alto): a la izquierda, la ficha;
+  // a la derecha, las pestañas y la barra, más pequeñas, y la rejilla (css/pixelglass.css, «MÓVIL EN HORIZONTAL: LA
+  // COLECCIÓN»). Si ni así quedara un mínimo de alto (140 px), las dos columnas igual, pero se desliza la pantalla entera
+  const MOVIL_H = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
   function fitCol() {
     const x = $('.colx'), scr = $('#screen'), top = $('.cx-top'); if (!x || !top || !$('.cx-main')) return;
     if (scr.classList.contains('hidden')) return; // con el panel cerrado no hay nada que colocar (y se borraría colFit)
-    const wide = scr.classList.contains('docked') && getComputedStyle(x).getPropertyValue('--cx-wide').trim() === '1';
+    const mob = !scr.classList.contains('docked') && MOVIL_H.matches;
+    const wide = mob || (scr.classList.contains('docked') && getComputedStyle(x).getPropertyValue('--cx-wide').trim() === '1');
     let h = 0, fit = false;
+    x.classList.toggle('mob', mob);
     if (wide) {
       // (con el panel creciendo al abrirse, la distancia que se mide sale con su escala: winK)
       const y = (x.getBoundingClientRect().top - scr.getBoundingClientRect().top) / winK(scr) - scr.clientTop + scr.scrollTop;
       h = Math.floor(scr.clientHeight - y - (parseFloat(getComputedStyle(scr).paddingBottom) || 0)) - 1;
-      fit = h - top.offsetHeight - 12 >= 260;
+      fit = mob ? h >= 140 : h - top.offsetHeight - 12 >= 260;
     }
     // (solo se escribe lo que cambia: escribir lo mismo obligaría a volver a medir)
     const sv = (p, v) => { if (v === null) { if (x.style.getPropertyValue(p)) x.style.removeProperty(p); } else if (x.style.getPropertyValue(p) !== v) x.style.setProperty(p, v); };
     x.classList.toggle('fit', fit);
-    x.classList.toggle('stick', wide && !fit);
+    x.classList.toggle('stick', wide && !fit && !mob);
     sv('--cx-h', fit ? h + 'px' : null);
     let st = 0;
-    if (wide && !fit) { const head = $('#screen .screen-head'); st = (head ? head.offsetHeight : 0) + 12; }
+    if (wide && !fit && !mob) { const head = $('#screen .screen-head'); st = (head ? head.offsetHeight : 0) + 12; }
     sv('--cx-st', st ? st + 'px' : null);
     sv('--cx-dh', st ? Math.max(200, scr.clientHeight - st - 12) + 'px' : null);
-    colFit.cls = fit ? ' fit' : wide ? ' stick' : ''; colFit.style = x.getAttribute('style') || '';
+    colFit.cls = (mob ? ' mob' : '') + (fit ? ' fit' : wide && !mob ? ' stick' : ''); colFit.style = x.getAttribute('style') || '';
     // alto de las tarjetas que el navegador se salta (ver CV): el de una de verdad (todas miden lo mismo), para que la
     // rejilla mida lo mismo que entera y no salte al deslizarla. Se guarda (colCardH) y la rejilla nueva sale ya con él
     const l = x.querySelector('.cx-list.cv'), cc = l && l.querySelector('.ccard');
     if (cc) {
-      cc.style.contentVisibility = 'visible';
+      // (con align-self: start, lo que mide ella: si no, se estira al alto de su fila, que marcan las de al lado, saltadas,
+      // con el alto de antes. Al pasar al móvil en horizontal, con tarjetas más pequeñas, se quedaba con el de antes)
+      cc.style.contentVisibility = 'visible'; cc.style.alignSelf = 'start';
       const b = trueRect(cc), s = getComputedStyle(cc);
-      cc.style.contentVisibility = '';
+      cc.style.contentVisibility = ''; cc.style.alignSelf = '';
       const h = b.height - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom) - parseFloat(s.borderTopWidth) - parseFloat(s.borderBottomWidth);
       if (h > 0 && Math.abs(h - colCardH) > 0.01) colCardH = h;
       if (colCardH && l.style.getPropertyValue('--cc-h') !== colCardH.toFixed(2) + 'px') l.style.setProperty('--cc-h', colCardH.toFixed(2) + 'px');
