@@ -4389,7 +4389,14 @@
       this.paused = true;
       SS.Audio && SS.Audio.sfx('levelup');
       this.addFx({ type: 'ring', x: this.P.x, y: this.P.y - 12, r0: 4, r1: 50, c: '#7ff0ff', life: 0.5 });
-      this.cfg.ui.levelUp(this, ch, (c) => { this.applyChoice(c); this.paused = false; });
+      // (con más subidas de nivel en cola, la siguiente enseguida, en la misma ventana, sin cerrarla: 17-12-2026, Sergio:
+      // «a veces al subir rápido de nivel hay un destello en la pantalla». Entre una y otra se cerraba, se veía la
+      // partida sin oscurecer un par de fotogramas y la ventana volvía a aparecer desde transparente)
+      this.cfg.ui.levelUp(this, ch, (c) => {
+        this.applyChoice(c);
+        if (this.queue > 0 && this.P.hp > 0 && !this.over) { this.queue--; this.levelUp(); return; }
+        this.paused = false;
+      });
     }
     choices() {
       // (owned: las adquiridas, activas o en la reserva del Nexo Dimensional)
@@ -4817,7 +4824,6 @@
         this.drawRiftGuide(ctx, cx, cy);
         if (!this.inRift) this.drawArrow(ctx, this.portal.x, this.portal.y - 20, this.portal.def.color, cx, cy, Math.ceil(this.portal.t) + 's', false, true);
       }
-      if (this.touchAim && P.hp > 0 && !this.over && !this.cine) this.drawTouchAim(ctx, cx, cy); // (hacia dónde apunta el dedo)
       // las llaves del suelo que aún no vienen hacia ti, con una flecha de su color (como los tickets hasta el 01-12-2026)
       for (const p of this.picks) if (p.type === 'key' && !p.mag) this.drawArrow(ctx, p.x, p.y, (SS.KEY[p.k] || {}).color || '#ffd84a', cx, cy, null, true);
       // (y las habilidades especiales, con la del color de cada una: SPECIAL_DROP)
@@ -6030,15 +6036,6 @@
       if (!FX.drawGuide(ctx, ax, ay, a, this.realTime, this.rs)) { const s = FX.arrow(col, a); ctx.drawImage(s, Math.round(ax - s.width / 2), Math.round(ay - s.height / 2)); }
       const LR = art ? R + 20 : R + 15, lx = P.x + Math.cos(a) * LR - cx, ly = P.y - 14 + Math.sin(a) * (LR - 2) * 0.85 - cy;
       FX.number(ctx, lx, ly - 3, Math.max(1, Math.round(d / 16)) + 'm', col);
-    }
-    // Apuntar con el dedo: una flecha naranja junto al personaje, hacia donde apunta el joystick de apuntar, con dos
-    // puntos que llevan a ella (desde la altura de donde salen sus técnicas)
-    drawTouchAim(ctx, cx, cy) {
-      const P = this.P, A = this.touchAim, a = Math.atan2(A.y, A.x), x0 = P.x - cx, y0 = P.y - 12 - cy, col = '#ff8a3a';
-      ctx.fillStyle = col;
-      for (const r of [17, 23]) ctx.fillRect(Math.round(x0 + A.x * r) - 1, Math.round(y0 + A.y * r) - 1, 2, 2);
-      const s = FX.arrow(col, a), R = 33;
-      ctx.drawImage(s, Math.round(x0 + A.x * R - s.width / 2), Math.round(y0 + A.y * R - s.height / 2));
     }
     vignette() {
       if (this._vig && this._vig.width === this.vw && this._vig.height === this.vh) return this._vig;
