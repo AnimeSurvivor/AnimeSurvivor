@@ -41,10 +41,10 @@ export async function crawl() {
   const out = new Map(), UI = SS.UI, $ = (s) => document.querySelector(s);
   UI.home(); await wait(600); spanish('inicio', out);
   const news = $('#tb-news'); if (news) { news.click(); await wait(300); spanish('novedades', out); news.click(); }
-  const navs = [...document.querySelectorAll('#mainnav .navi')];
+  const navs = [...document.querySelectorAll('#mainnav .dk-it')];
   for (let i = 1; i < navs.length; i++) {
     UI.home(); await wait(300);
-    const b = document.querySelectorAll('#mainnav .navi')[i]; b.click(); await wait(700);
+    const b = document.querySelectorAll('#mainnav .dk-it')[i]; b.click(); await wait(700);
     const name = norm(b.textContent).slice(0, 20);
     spanish(name, out);
     // pestañas y filtros de la pantalla
@@ -52,7 +52,7 @@ export async function crawl() {
   }
   // una partida: subida de nivel y pausa
   UI.home(); await wait(300);
-  document.querySelectorAll('#mainnav .navi')[0].click(); await wait(2500);
+  document.querySelectorAll('#mainnav .dk-it')[0].click(); await wait(2500);
   const G = UI.game && UI.game();
   if (G) {
     spanish('partida', out);

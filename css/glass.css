@@ -1045,6 +1045,19 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
   .dk-lb { font-size: 8px; }
 }
 
+/* Los resultados de la partida, en el ordenador también enteros en la ventana (17-12-2026, revisión de errores: en
+   ventanas de menos de unos 1.200 px de alto, como 1858 × 972 o un portátil de 1366 × 657, la ventana seguía por debajo
+   y «Jugar de nuevo» y «Volver al menú» no se veían): lo de en medio (.res-scroll) se desliza dentro y los botones
+   quedan abajo, a la vista. Si todo cabe, no cambia nada. En el móvil en horizontal, más abajo, lo mismo más apretado */
+.mbox.res-box { display: flex; flex-direction: column; max-height: calc(100vh - 24px); }
+@supports (height: 100dvh) { .mbox.res-box { max-height: calc(100dvh - 24px); } }
+.res-box .res-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -10px; padding: 0 10px; scrollbar-width: thin; scrollbar-color: rgba(255,244,232,.22) transparent; }
+.res-box .r-btns { flex: none; }
+/* las preguntas de Abandonar (en la partida, #quit-box) y de Salir (la barra superior, .exit-box), 17-12-2026 */
+.mbox.quit-box { max-width: min(460px, 100%); }
+.quit-box h2, .exit-box h2 { margin-top: 0; }
+.quit-box .r-btns, .exit-box .r-btns { gap: 10px; margin-top: 14px; }
+
 /* el pie del inicio, repetido debajo de Ajustes: solo se ve en el móvil en horizontal (ahí, en el inicio, no cabe) */
 .set-legal { display: none; margin: 10px 4px 0; text-align: center; font-size: 10px; line-height: 13px; color: rgba(238,232,224,.42); }
 /* ======================================================================================================================
@@ -1822,7 +1835,9 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .res-mej { margin: -4px 0 12px; }
 .res-mej .pz-kind { margin: 0 0 6px; }
 .res-mej .jlist + .pz-kind { margin-top: 8px; }
-.res-mej .jlist { justify-content: center; gap: 6px; max-height: 100px; overflow-y: auto; overscroll-behavior: contain; padding: 2px 0; scrollbar-color: rgba(255,244,232,.22) transparent; }
+/* (sin overscroll-behavior: contain desde el 17-12-2026: con la rueda del ratón encima de las habilidades, la ventana
+   no bajaba; ahora, si su recuadro no se desliza o ya ha llegado al final, baja la ventana) */
+.res-mej .jlist { justify-content: center; gap: 6px; max-height: 100px; overflow-y: auto; padding: 2px 0; scrollbar-color: rgba(255,244,232,.22) transparent; }
 .rm-new { display: inline-flex; align-items: center; gap: 6px; font-weight: 900; color: #ffe27a; }
 .rm-new img { width: 20px; height: 20px; image-rendering: pixelated; }
 /* en la partida, encima del reloj */
