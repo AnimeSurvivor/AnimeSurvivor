@@ -2033,6 +2033,30 @@ html.cjk .tp-ch .tpill { text-orientation: upright; transform: none; }
   86% { opacity: 1; transform: scale(1); }
   100% { opacity: 0; transform: translateY(-14px) scale(1.02); }
 }
+/* El destello blanco de un cambio de etapa (17-12-2026; UI.destello, cambioFase en js/game.js): tapa toda la pantalla,
+   también el HUD; blanca del todo un momento y apagándose. .suave: con «Menos sacudidas y destellos», un velo que sube y
+   baja despacio */
+#destello { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+#destello.show { animation: destello 1.1s linear forwards; }
+#destello.show.suave { animation: destelloSuave 1.2s ease-in-out forwards; }
+@keyframes destello { 0%, 12% { opacity: 1; } 40% { opacity: .55; } 70% { opacity: .18; } 100% { opacity: 0; } }
+@keyframes destelloSuave { 0% { opacity: 0; } 50% { opacity: .35; } 100% { opacity: 0; } }
+/* El nombre de la etapa al cambiar (17-12-2026; UI.fasePop, cambioFase en js/game.js): sale con el destello blanco, en
+   medio, con «Fase 2» encima en su color (--fp) y el nombre en grande; se va antes de que se abra la brecha de Shenlong */
+#fase-pop { position: absolute; left: 0; right: 0; top: 30%; text-align: center; pointer-events: none; opacity: 0; padding: 14px 16px 18px; background: linear-gradient(90deg, transparent 0 4%, rgba(16,4,32,.5) 4% 10%, rgba(16,4,32,.84) 10% 90%, rgba(16,4,32,.5) 90% 96%, transparent 96%); }
+#fase-pop::before, #fase-pop::after { content: ''; position: absolute; left: 6%; right: 6%; height: 3px; background: linear-gradient(90deg, transparent 0 8%, var(--fp, #ffa21a) 8% 92%, transparent 92%); }
+#fase-pop::before { top: 0; } #fase-pop::after { bottom: 0; }
+#fase-pop small { display: block; margin-bottom: 6px; font-size: max(12px, round(clamp(12px, 1.7vw, 24px), 12px)); font-family: var(--galmuri11); letter-spacing: 6px; text-transform: uppercase; color: var(--fp, #ffa21a); text-shadow: 2px 2px 0 #000; }
+#fase-pop b { display: block; padding: 0 4%; font-size: max(12px, round(clamp(24px, 4.2vw, 60px), 12px)); font-family: var(--galmuri11); line-height: 1.1; letter-spacing: 3px; color: #fff; text-wrap: balance; text-shadow: 4px 4px 0 #000, -2px -2px 0 #000, 6px 6px 0 color-mix(in srgb, var(--fp, #ffa21a) 60%, #000); }
+#fase-pop.show { animation: fasePop 3.4s ease-out forwards; }
+@keyframes fasePop {
+  0% { opacity: 0; transform: scale(1.3); }
+  12% { opacity: 1; transform: scale(.98); }
+  18% { transform: scale(1.02); }
+  24% { transform: scale(1); }
+  78% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: translateY(-14px) scale(1.02); }
+}
 /* ---------- Ataque y Ataque Mágico: la categoría de cada técnica (11-12-2026; js/data/categorias.js, catHtml en js/ui.js) ----------
    Junto a la etiqueta de su tipo, la de su categoría: un icono de línea (una espada, Física; un destello, Mágica; un
    escudo, Pasiva) y su nombre en su color (--cc), sobre fondo oscuro para no confundirse con las de los tipos */

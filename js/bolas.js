@@ -255,6 +255,12 @@
     if (this.bq) this.bq.llegan = [];
     if (this.gjFx) this.gjFx = this.gjFx.filter((f) => !f.e || !f.e.bqF2);
   };
+  // al cambiar de etapa (limpiaAtaques en js/game.js): los meteoritos que estaban cayendo (su golpe, un aviso del suelo,
+  // ya no está) tampoco siguen, ni las brechas de los jefes que iban a llegar
+  G.bqLimpia = function () {
+    const Q = this.bq; if (!Q) return;
+    Q.aire = Q.aire.filter((a) => a.tipo !== 'meteoro'); Q.objs = Q.objs.filter((o) => o.tipo !== 'portal'); Q.jefeVa = null;
+  };
   // (los enemigos de los eventos: desde el 13-12-2026 por la tarde ya no hay; por si queda alguno)
   G.bqFoe = function (e) { e.bq = null; };
   // recoge la bola de n estrellas: su animación (sube sobre el personaje), el aviso, el marcador y su sonido
@@ -274,16 +280,17 @@
   G.bqEnd = function () {
     const Q = this.bq; Q.fin = true;
     if (Q.ok === 127) {
-      // las siete: la reunión. Antes, se despeja la escena: los enemigos de alrededor salen despedidos (sin daño), sus
-      // proyectiles y los avisos del suelo desaparecen, y Shenron se coloca encima del personaje, de frente
+      // las siete: la reunión. Antes, se despeja la escena: los enemigos de alrededor salen despedidos (sin daño), lo de
+      // los ataques que seguía en marcha desaparece (limpiaAtaques en js/game.js: hasta el 17-12-2026 se quedaba quieto lo
+      // que solo se veía de los de los jefes, durante la reunión y la cinemática de la etapa 3), y Shenron se coloca
+      // encima del personaje, de frente
       const P = this.P, e = this.finalBoss, R = B.reunion;
       this.reunion = { t: 0, roar: false };
       // (los jefes que estaban luchando se van en humo, y el que iba a salir ya no sale)
       Q.jefeVa = null;
       this.bqQuitaJefes();
       if (this.cfg.ui.bossBar) this.cfg.ui.bossBar(e);
-      P.act = null; this.eproj = []; this.sh = [];
-      this.tele = this.tele.filter((q) => q.type === 'timer' || q.type === 'spawnBoss');
+      P.act = null; this.limpiaAtaques();
       for (const f of this.enemies) {
         if (f.dead) continue;
         const dx = f.x - P.x, dy = f.y - P.y, d = Math.hypot(dx, dy) || 1;
@@ -305,21 +312,21 @@
   };
   // Etapa 3 (a petición: «volveremos a aparecer en el centro con la aparición de Shenlong y esta vez el mapa será más
   // pequeño y circular; ahí tendremos que aguantar todo lo posible»; «ya no aparecerán enemigos normales, solo estará
-  // Shenlong, pero atacándote al máximo … y conforme pase el tiempo te irá aplicando nerfeos»). La pantalla de antes se
-  // difumina; los enemigos, sus proyectiles y los avisos del suelo desaparecen; el personaje vuelve al centro de la Arena
-  // Final, que ahora es un círculo de fase3.radio px (otro mundo con el mismo suelo: world.round), y Shenron llega otra
-  // vez con su cinemática (this.cine.f3; al acabar, endCine → bqFase3Lucha). all: con las siete bolas
+  // Shenlong, pero atacándote al máximo … y conforme pase el tiempo te irá aplicando nerfeos»). Es un cambio de etapa
+  // (cambioFase en js/game.js, desde el 17-12-2026; hasta entonces, la pantalla de antes se difuminaba): destello blanco,
+  // «Fase 3: Los deseos de Shenlong» en grande y, fuera, los enemigos y todo lo de los ataques; el personaje vuelve al
+  // centro de la Arena Final, que ahora es un círculo de fase3.radio px (otro mundo con el mismo suelo: world.round), y
+  // Shenron llega otra vez con su cinemática (this.cine.f3; al acabar, endCine → bqFase3Lucha). all: con las siete bolas
   G.bqFase3 = function (all) {
     const Q = this.bq, P = this.P, F3 = B.fase3, old = this.world, e = this.finalBoss;
     Q.fase = 3; Q.t3 = this.time; Q.espera = false; Q.all = !!all;
     if (this.shPre) this.shPre(); // (el aspecto de sus ataques, horneándose ya: js/shenron.js)
     Q.debil = { n: 0, lento: 0, fragil: 0, debil: 0, herida: 0, next: Infinity };
-    this.fade = { snap: this.snapshot(), t: 0, dur: 1.2 };
     for (const f of this.enemies) if (!f.dead) f.dead = true;
-    this.enemies = []; this.eproj = []; this.sh = []; if (this.horda) this.hordaFin();
-    this.tele = this.tele.filter((q) => q.type === 'timer');
+    this.enemies = []; if (this.horda) this.hordaFin();
     if (this.boss) { this.freeBoss(this.boss); this.boss = null; }
     this.bqQuitaJefes();
+    this.cambioFase(3);
     this.chests = []; this.vaults = []; this.breakables = [];
     for (const p of this.picks) p.mag = true;
     if (this.portal) this.portal = null;

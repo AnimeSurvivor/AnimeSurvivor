@@ -637,6 +637,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { img: 'assets/bosses/shenron-icono.png', t: 'Cambios de fase con nombre y destello', p: 'Al llegar al minuto 30 y al reunir las siete bolas de dragón, la pantalla se pone blanca con un destello y sale el nombre de la nueva fase en grande: «Fase 2: Búsqueda de las bolas de dragón» y «Fase 3: Los deseos de Shenlong». Y ya no se quedan ataques a medias en la pantalla: al cambiar de fase desaparece todo lo que los jefes estaban lanzando, sus avisos del suelo y los números de daño. Con «Menos sacudidas y destellos» en los Ajustes, el destello es un velo blanco suave.' },
     { ic: 'i_skull', t: 'Menos enemigos al principio y niveles mucho más rápidos', p: 'Las partidas empiezan con menos enemigos: una pequeña emboscada al principio y, durante los primeros minutos, llegan más despacio que antes, para que tengas tiempo de hacerte fuerte. Y subir de nivel cuesta menos de la mitad de experiencia: el nivel 5 llega en unos 20 segundos y el 10 hacia el minuto y medio, así que tendrás tus técnicas mejoradas mucho antes. Además, los jefes del mapa y las grietas ya no coinciden: si hay un jefe en el mapa, la grieta se abre en cuanto lo derrotes. Y cada cofre maldito (el baúl grande) que abras te sube un nivel. Las baldosas de curación del suelo dan ahora +5 de vida cada segundo, tengas la vida que tengas.' },
     { img: 'assets/passives/vitalidad/icono.png', t: 'Vida de los personajes y Entrenamiento reajustados', p: 'Cada personaje tiene ahora la vida según su rareza: los Comunes, entre 80 y 90; los Raros, entre 90 y 100; los Épicos, entre 100 y 115; los Legendarios, entre 115 y 120, y los Únicos, entre 120 y 135. Y cada nivel de las mejoras del Entrenamiento da ahora un poco: Vitalidad, +3 de vida; Potencia, +1,5 % de daño; Agilidad, +1,5 % de velocidad; Manos ágiles, −1 % de recarga; Armadura, −0,75 % de daño recibido; Regeneración, +0,1 de vida por segundo; Bolsa imantada, +12 % de radio de recogida; Sabelotodo, +2 % de experiencia; Puntos Vitales, +1 % de crítico, y Destello Negro, +5 % de daño de los críticos. Ya no empiezas la partida con esas pasivas: te salen al subir de nivel, como siempre. Lo que ya habías comprado se queda.' },
     { ic: 'pr_emb', t: '¡Llega el Prestigio: Voluntad legendaria!', p: 'Arriba del Entrenamiento está ahora el Prestigio de cada personaje, que puede conseguir hasta 50 veces. Cada prestigio le da a él +0,4 % de vida, velocidad, daño, armadura, regeneración y crítico, hasta un +20 %. Para conseguirlo, completa sus cuatro misiones: todas sus mejoras del Entrenamiento al máximo, derrotar jefes con él, derrotar enemigos con él y llegar a un minuto de una partida con otro personaje. Los jefes y los enemigos se van sumando entre partidas. Al prestigiar, sus mejoras del Entrenamiento vuelven a 0 y conservas todo lo demás. Cada 5 prestigios, sus misiones son más difíciles.' },
@@ -4758,6 +4759,24 @@
     const tp = $('#terrain-pop'); if (tp) tp.classList.remove('show');
     p.classList.remove('show', 'final'); void p.offsetWidth; p.classList.add('show', 'final');
     clearTimeout(UI.finalIntro.t); UI.finalIntro.t = setTimeout(() => { p.classList.remove('show', 'final'); if (em.parentNode) em.remove(); }, 5200);
+  };
+  // El destello blanco de un cambio de etapa (17-12-2026; cambioFase en js/game.js): toda la pantalla, también el HUD
+  // (todo lo que va antes de #destello en la página; el nombre de la etapa, encima), blanca y apagándose. suave: con «Menos
+  // sacudidas y destellos», un velo blanco que sube y baja despacio, sin fogonazo
+  UI.destello = (suave) => {
+    const d = $('#destello'); if (!d) return;
+    d.classList.remove('show', 'suave'); void d.offsetWidth; d.classList.add('show'); if (suave) d.classList.add('suave');
+  };
+  // Al cambiar de etapa (17-12-2026; cambioFase en js/game.js), con el destello blanco: su nombre en grande, en el centro
+  // (fase: la línea de encima, «Fase 2»; name: «Búsqueda de las bolas de dragón»; color: el de sus rayas y su brillo). Lo
+  // que se estaba viendo en medio (el aviso de las siete bolas, el del terreno) se va
+  UI.fasePop = (fase, name, color) => {
+    const p = $('#fase-pop'); if (!p) return;
+    $('small', p).textContent = fase; $('b', p).textContent = name; p.style.setProperty('--fp', color || '#ffa21a');
+    const bp = $('#boss-pop');
+    if (bp) { clearTimeout(UI.finalIntro.t); bp.classList.remove('show', 'final'); const em = $('em', bp); if (em) em.remove(); }
+    const tp = $('#terrain-pop'); if (tp) tp.classList.remove('show');
+    p.classList.remove('show'); void p.offsetWidth; p.classList.add('show');
   };
   // las bolas de una partida terminada (bq: result.bolas o la de un récord, { ok, lost }), en fila: las conseguidas
   // iluminadas y el resto, apagadas (las perdidas, más). Para los resultados y los Récords
