@@ -735,6 +735,9 @@
         const e = near[i], [ex, ey] = e ? ahead(G, e, hitAt * (s.lead || 0)) : [0, 0];
         let x = e ? ex + rand(-4, 4) : P.x + rand(-135, 135), y = e ? ey + rand(-4, 4) : P.y + rand(-105, 105);
         for (let k = 0; !e && k < 4 && !G.vista(P.x, P.y, x, y); k++) { x = P.x + rand(-135, 135); y = P.y + rand(-105, 105); } // (al azar, también donde se vea)
+        // (17-12-2026: si aun así cae detrás de un muro, p. ej. porque su enemigo, al seguir andando, lo habrá cruzado, o
+        // ninguno de los de al azar se veía: delante del muro)
+        if (G.world.solidAt(x, y) || !G.vista(P.x, P.y, x, y)) { const k = G.world.rayClip(P.x, P.y, x, y), L = Math.hypot(x - P.x, y - P.y) || 1, d = Math.max(0, k * L - 8); x = P.x + ((x - P.x) * d) / L; y = P.y + ((y - P.y) * d) / L; }
         // en el suelo (debajo de los personajes): su marca, y es el que daña al caer
         G.addFx(Object.assign(tag(J, 'mark'), { type: 'atk', x, y, r: s.r, t0, hitAt, life: hitAt + dur, under: true, update: (g, f) => {
           if (f.done || f.t < f.hitAt) return;
@@ -1280,14 +1283,15 @@
     art: {},
     fire(G, s, J) {
       const P = s.from || G.P; let T = null, bd = Infinity;
-      for (const e of G.enemiesIn(P.x, P.y, s.range)) { if (e.chest || e.prop || e.dead) continue; const dd = (e.x - P.x) ** 2 + (e.y - P.y) ** 2; if (dd < bd) { bd = dd; T = e; } }
+      // (17-12-2026: ni por uno que está detrás de un muro, ni al otro lado de un muro: ver vista en js/game.js)
+      for (const e of G.enemiesIn(P.x, P.y, s.range)) { if (e.chest || e.prop || e.dead) continue; const dd = (e.x - P.x) ** 2 + (e.y - P.y) ** 2; if (dd < bd && G.vista(P.x, P.y, e.x, e.y)) { bd = dd; T = e; } }
       if (!T) return false; // (nadie cerca: espera)
       const d = (J.art && J.art.dep) || {}, kind = d.kind || 'turret', a0 = Math.atan2(T.y - P.y, T.x - P.x);
       for (let i = 0; i < s.n; i++) {
         // su sitio: repartidas alrededor, la primera hacia el enemigo; si choca con algo, más cerca
         const a = a0 + (i * TAU) / s.n + rand(-0.15, 0.15);
         let x = P.x, y = P.y;
-        for (const k of [1, 0.65, 0.35]) { const tx = P.x + Math.cos(a) * s.ring * k, ty = P.y + Math.sin(a) * s.ring * k * DEP_SQ; if (!G.world.blocked(tx, ty, 8)) { x = tx; y = ty; break; } }
+        for (const k of [1, 0.65, 0.35]) { const tx = P.x + Math.cos(a) * s.ring * k, ty = P.y + Math.sin(a) * s.ring * k * DEP_SQ; if (!G.world.blocked(tx, ty, 8) && G.vista(P.x, P.y, tx, ty)) { x = tx; y = ty; break; } }
         const turret = kind === 'turret';
         G.addFx(Object.assign(tag(J, 'dep'), { type: 'atk', kind, owner: P, x, y, life: s.dur, born: G.time, ysort: turret, under: !turret,
           st: turret ? 'appear' : 'armed', s0: 0, face: T.x >= x ? 1 : -1, cd: 0.3, target: null, fired: false,
