@@ -143,6 +143,9 @@
     el.className = 'p-intro' + (multi ? ' multi' : '');
     el.classList.remove('hidden');
     if (SS.UI.holdBg) SS.UI.holdBg(true); // el fondo animado del menú, quieto debajo
+    // (y, en el móvil, sin pintar: lo de debajo, la Tienda entera con sus capas, gastaba memoria de la tarjeta gráfica
+    // aunque no se viera; ver body.caja-abierta en css/pixelglass.css)
+    document.body.classList.add('caja-abierta');
     const strip = $('.co-strip', el), win = $('.co-window', el), tiles = strip.children;
     let phase = 'intro', t = 0, last = performance.now(), running = true, raf = 0, fired = {}, reel = null, lastIdx = -1, anim = null;
     // medidas de la ruleta (en px de CSS): ancho de cada personaje con su hueco (step), dónde frena (end) y la ventana
@@ -202,6 +205,7 @@
       el.classList.add('hidden'); el.className = 'hidden'; el.innerHTML = ''; el.onclick = null;
       document.removeEventListener('keydown', onKey, true); window.removeEventListener('resize', onResize);
       if (SS.UI.holdBg) SS.UI.holdBg(false);
+      document.body.classList.remove('caja-abierta');
     };
     const close = () => { stop(); if (opts.done) opts.done(); };
     const onKey = (e) => {

@@ -463,3 +463,104 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
   #hud-bolas { top: calc(var(--bb-y, 56px) + 34px); }
 }
+
+/* ======================================================================================================================
+   MÓVIL: LA TIENDA, LA VENTANA DE CONTENIDO DE UNA CAJA Y SU APERTURA (17-12-2026, Sergio: «cuando se le da a contenido
+   para ver lo que hay en una caja da error y falla al abrirse y la animación de apertura está todo roto… en móvil»)
+   Dos fallos:
+   1. Memoria de la tarjeta gráfica, como la de los iconos que desaparecían del inicio (ver arriba, «Móvil: menos capas»):
+      los dibujos de las 24 cajas flotan (bxFloat) y una animación de transform obliga al navegador a dar capa propia a
+      todo lo que se pinta después y puede quedar encima (sus botones «Contenido», sus marcos…), así que la Tienda sola
+      eran 88 capas y unos 122 millones de píxeles (4 veces lo del inicio ya arreglado). Con la ventana de contenido
+      encima, 155 capas y 143; en la ruleta, 152 y 149, porque la Tienda seguía entera debajo, tapada. Ahora, en el
+      móvil, las cajas no flotan (la que se toca sí crece, como antes) y, mientras se abre una caja, lo de debajo
+      (Tienda, menú, fondo y dock) no se pinta (body.caja-abierta, ver js/tienda.js; el velo ya lo tapaba casi entero).
+   2. Nada cabía en un móvil en horizontal (384 px de alto, el suyo): la ventana de contenido medía 427 px y se salía por
+      arriba y por abajo, sin poder llegar a su parte de arriba; el premio de la apertura (el personaje, sus datos y los
+      botones) se montaba uno encima de otro, y el final de x10 / x100 dejaba 30 px para los personajes. Ahora, con poco
+      alto, todo más compacto y en su sitio (ver «con poco alto», abajo).
+   ====================================================================================================================== */
+@media (hover: none) and (pointer: coarse), (max-width: 720px), (max-height: 500px) {
+  .bx-art img { animation: none; }
+  body.caja-abierta :is(#menu-bg, #menu-fondo, #menu, #screen, #mainnav) { visibility: hidden; }
+  /* (sin el desenfoque de detrás, la ventana de contenido dejaba leer la Tienda a través: más opaca) */
+  .mbox.shop-info { background: linear-gradient(180deg, rgba(46,44,48,.96), rgba(26,26,29,.97)); }
+}
+/* con poco alto (un móvil en horizontal o una ventana muy baja) */
+@media (max-height: 500px) {
+  /* - la ventana de contenido: cabe siempre (como mucho, el alto de la pantalla menos el margen de #dialog); se encoge la
+       lista de personajes, que se desliza, y lo demás, más pequeño. margin: auto la centra sin cortarla si no cupiera */
+  .mbox.shop-info { display: flex; flex-direction: column; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); margin: auto; padding: 12px 16px 14px; }
+  .si-h { flex: none; gap: 10px; margin-bottom: 8px; }
+  .si-box { width: 56px; height: 56px; }
+  .si-t small { font-size: 10px; }
+  .mbox .si-t h2 { margin: 0 0 4px; font-size: 18px; }
+  .si-k img { width: 20px; height: 20px; }
+  .si-list { flex: 1 1 auto; min-height: 64px; max-height: none; gap: 8px; }
+  .si-th { margin-bottom: 4px; }
+  .si-chars { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 5px; }
+  .si-notes { flex: none; margin-top: 8px; font-size: 11px; line-height: 1.35; }
+  .si-notes li { margin-bottom: 2px; }
+  .si-btns { flex: none; margin-top: 8px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  /* - la apertura: título, caja, ruleta y «Toca para saltar» más juntos y más pequeños */
+  .co-head { top: 8px; gap: 2px; }
+  .co-head small { font-size: 10px; letter-spacing: 1px; }
+  .co-head b { font-size: 20px; }
+  .co-intro { top: 54%; width: min(58vh, 60vw, 300px); }
+  .co-reel { top: 54%; }
+  .co-hint { bottom: 6px; font-size: 10px; }
+  /* - el premio: quién es a la izquierda, el personaje en el centro (todo el alto) y sus datos a la derecha, más
+       pequeños; debajo, los botones en una sola fila (con la letra de 14 px). Antes, con el alto de un ordenador, se
+       montaban unos encima de otros y, en los móviles de menos de 760 px de ancho, iba todo en una columna que no cabía */
+  .co-win { grid-template-columns: minmax(0, 1fr) minmax(130px, 44vh) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'l c r' 'b b b'; align-items: center; gap: 8px 18px; padding: 10px max(14px, env(safe-area-inset-right, 0px)) 12px max(14px, env(safe-area-inset-left, 0px)); }
+  .co-l { align-items: flex-end; text-align: right; gap: 6px; }
+  .co-anime { font-size: 10px; letter-spacing: 1px; }
+  .co-anime img { width: 20px; height: 20px; }
+  .co-name { font-size: 28px; }
+  .co-pill { padding: 2px 9px; font-size: 10px; letter-spacing: 1px; }
+  .co-tag { font-size: 11px; }
+  .co-c { align-self: stretch; min-height: 0; max-height: none; }
+  .co-r { justify-self: start; width: 100%; max-width: 250px; flex-direction: column; flex-wrap: nowrap; gap: 5px; padding: 8px 10px; }
+  .co-row { flex: none; gap: 1px; padding-bottom: 5px; border-bottom: 2px solid var(--px-rim2); }
+  .co-row small { font-size: 10px; letter-spacing: 0; }
+  .co-row b { font-size: 11px; }
+  .co-row b img { width: 18px; height: 18px; }
+  .co-btns { flex-wrap: nowrap; gap: 8px; }
+  .co-btns .btn.big { min-width: 0; padding: 7px 12px; font-size: 14px; gap: 7px; white-space: nowrap; }
+  .co-btns .btn.big img { width: 18px; height: 18px; margin: 0 -1px; }
+  .co-btns .btn.big.n1 > span:last-child { margin-right: -1px; }
+  /* - el final de varias (x10, x100): la cabecera en menos alto y más personajes por fila, que se deslizan */
+  .co-multi { gap: 6px; padding: 8px max(12px, env(safe-area-inset-right, 0px)) 10px max(12px, env(safe-area-inset-left, 0px)); }
+  .cm-head { gap: 4px; }
+  .cm-title { font-size: 24px; }
+  .cm-sum { gap: 6px; }
+  .cm-sum .co-pill { padding: 1px 7px; }
+  .cm-sub { gap: 4px 12px; font-size: 10px; }
+  .cm-keys img { width: 16px; height: 16px; }
+  .cm-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; padding: 4px; }
+  .cm-grid.many { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+  .cm-c { padding: 4px 3px 5px; }
+  .cm-n { margin-top: 2px; font-size: 10px; }
+  .cm-x, .cm-new { top: 2px; font-size: 10px; }
+  .cm-x { right: 2px; } .cm-new { left: 2px; }
+}
+/* (y con muy poco alto, como el iPhone en horizontal con las barras de Safari, ~288 px: la ventana de contenido aún más
+   apretada, para que se vea al menos una fila entera de personajes) */
+@media (max-height: 360px) {
+  .mbox.shop-info { padding: 10px 14px 12px; }
+  .si-h { gap: 8px; margin-bottom: 6px; }
+  .si-box { width: 40px; height: 40px; }
+  /* (el anime, a la derecha del nombre de la caja, en su misma línea) */
+  .si-t { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+  .si-t small { order: 1; }
+  .si-k { order: 2; flex-basis: 100%; }
+  .mbox .si-t h2 { margin: 0 0 2px; font-size: 16px; }
+  .si-list { min-height: 0; gap: 6px; }
+  .si-th { margin-bottom: 3px; }
+  .si-chars { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); }
+  .si-notes { margin-top: 6px; font-size: 10px; line-height: 1.3; }
+  .si-btns { margin-top: 6px; }
+  .si-btns .btn { padding-top: 6px; padding-bottom: 6px; }
+}
