@@ -4338,7 +4338,14 @@
       this.paused = true;
       SS.Audio && SS.Audio.sfx('levelup');
       this.addFx({ type: 'ring', x: this.P.x, y: this.P.y - 12, r0: 4, r1: 50, c: '#7ff0ff', life: 0.5 });
-      this.cfg.ui.levelUp(this, ch, (c) => { this.applyChoice(c); this.paused = false; });
+      // (con más subidas de nivel en cola, la siguiente enseguida, en la misma ventana, sin cerrarla: 17-12-2026, Sergio:
+      // «a veces al subir rápido de nivel hay un destello en la pantalla». Entre una y otra se cerraba, se veía la
+      // partida sin oscurecer un par de fotogramas y la ventana volvía a aparecer desde transparente)
+      this.cfg.ui.levelUp(this, ch, (c) => {
+        this.applyChoice(c);
+        if (this.queue > 0 && this.P.hp > 0 && !this.over) { this.queue--; this.levelUp(); return; }
+        this.paused = false;
+      });
     }
     choices() {
       // (owned: las adquiridas, activas o en la reserva del Nexo Dimensional)
