@@ -36,6 +36,15 @@
   const nomT = (k) => (SS.TIPOS && SS.TIPOS[k] ? SS.TIPOS[k].name : k);
   const nomJ = (k) => (SS.JUTSU && SS.JUTSU[k] ? SS.JUTSU[k].name : k);
   const pick = (a, rnd) => (a && a.length ? a[Math.floor(rnd() * a.length)] : null);
+  // «Con quién» (17-12-2026, Sergio: «solo le saldrá la misión de jugar con un personaje en concreto a quienes tengan a
+  // ese personaje; si no, la misión será otra, o jugar con un personaje de un tipo en concreto o de una categoría en
+  // concreto»): las misiones de un personaje piden uno de los que tienes ('c:id'), un personaje de un tipo que tiene
+  // alguno de los tuyos ('t:tipo') o uno de una rareza que tiene alguno de los tuyos ('r:rareza'). (Las guardadas antes,
+  // sin prefijo: el id del personaje)
+  const RAR_TXT = ['un personaje común', 'un personaje raro', 'un personaje épico', 'un personaje legendario', 'un personaje único'];
+  const quien = (k) => { const s = String(k), i = s.indexOf(':'); return i < 0 ? ['c', s] : [s.slice(0, i), s.slice(i + 1)]; };
+  const quienTxt = (k) => { const [t, v] = quien(k); return t === 't' ? 'un personaje de tipo ' + nomT(v) : t === 'r' ? RAR_TXT[+v] || RAR_TXT[0] : nomC(v); };
+  const quienOk = (R, k) => { const [t, v] = quien(k); return t === 't' ? R.tipos.includes(v) : t === 'r' ? R.rar === +v : R.char === v; };
 
   // ---------- Rangos y premios ----------
   // dia: el premio de una misión diaria (ryo: ShuriKoins; llaves: { llave: cuántas }); sem: el de una semanal; logro: el de
@@ -68,6 +77,16 @@
   // más jugado), comunes (los suyos comunes o raros), jutsus (técnicas que puede usar alguno de ellos)
   const K = {
     char: (cx, r) => pick(cx.owned, r),
+    // (un personaje tuyo, 40 %; uno de un tipo de los tuyos, 30 %; uno de una rareza de las tuyas, 30 %)
+    quien: (cx, r) => {
+      const ops = [['c', cx.owned, 0.4], ['t', cx.tipos, 0.3], ['r', cx.rarezas || [], 0.3]].filter((o) => o[1].length);
+      if (!ops.length) return null;
+      let x = r() * ops.reduce((a, o) => a + o[2], 0), o = ops[0];
+      for (const q of ops) { if ((x -= q[2]) <= 0) { o = q; break; } }
+      return o[0] + ':' + pick(o[1], r);
+    },
+    // (las de reliquias: si tiene alguna o empieza con una)
+    rel: (cx) => (cx.rel ? 'x' : null),
     anime: (cx, r) => pick(cx.animes, r),
     tipo: (cx, r) => pick(cx.tipos, r),
     jutsu: (cx, r) => pick(cx.jutsus, r),
@@ -84,11 +103,11 @@
     // A. Supervivencia
     { id: 'sup-d1', cat: 'sup', r: 'D', goal: 3 * MIN, u: 'min', modo: 'max', med: (R) => R.t, txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos en una partida' },
     { id: 'sup-d2', cat: 'sup', r: 'D', goal: 5 * MIN, u: 'min', modo: 'max', med: (R) => R.tMedia, txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos sin bajar de la mitad de tu vida' },
-    { id: 'sup-c1', cat: 'sup', r: 'C', goal: 6 * MIN, u: 'min', modo: 'max', key: K.char, med: (R, k) => (R.char === k ? R.t : 0), txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos con ' + nomC(k) },
+    { id: 'sup-c1', cat: 'sup', r: 'C', goal: 6 * MIN, u: 'min', modo: 'max', key: K.quien, med: (R, k) => (quienOk(R, k) ? R.t : 0), txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos con ' + quienTxt(k) },
     { id: 'sup-c2', cat: 'sup', r: 'C', goal: 8 * MIN, u: 'min', modo: 'max', med: (R) => R.t, txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos en una partida' },
-    { id: 'sup-b1', cat: 'sup', r: 'B', goal: 10 * MIN, u: 'min', modo: 'max', key: K.char, med: (R, k) => (R.char === k ? R.t : 0), txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos con ' + nomC(k) },
+    { id: 'sup-b1', cat: 'sup', r: 'B', goal: 10 * MIN, u: 'min', modo: 'max', key: K.quien, med: (R, k) => (quienOk(R, k) ? R.t : 0), txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos con ' + quienTxt(k) },
     { id: 'sup-b2', cat: 'sup', r: 'B', goal: 12 * MIN, u: 'min', modo: 'max', med: (R) => R.tRamen, txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos sin comer ramen' },
-    { id: 'sup-a1', cat: 'sup', r: 'A', goal: 15 * MIN, u: 'min', modo: 'max', key: K.char, med: (R, k) => (R.char === k ? R.t : 0), txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos con ' + nomC(k) },
+    { id: 'sup-a1', cat: 'sup', r: 'A', goal: 15 * MIN, u: 'min', modo: 'max', key: K.quien, med: (R, k) => (quienOk(R, k) ? R.t : 0), txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos con ' + quienTxt(k) },
     { id: 'sup-a2', cat: 'sup', r: 'A', goal: 20 * MIN, u: 'min', modo: 'max', med: (R) => R.t, txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos en una partida' },
     { id: 'sup-s1', cat: 'sup', r: 'S', goal: 30 * MIN, u: 'min', modo: 'max', med: (R) => R.t, txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos en una partida' },
     // B. Eliminación
@@ -103,14 +122,14 @@
     { id: 'eli-s1', cat: 'eli', r: 'S', goal: 3000, modo: 'max', med: (R) => R.kills, txt: (k, g) => 'Elimina ' + N(g) + ' enemigos en una partida' },
     // C. Personajes (los personajes, los animes y los tipos, de los que tiene)
     { id: 'per-d1', cat: 'per', r: 'D', goal: 1, modo: 'sum', key: K.anime, med: (R, k) => (R.anime === k ? jug(R) : 0), txt: (k) => 'Juega una partida con un personaje de ' + nomA(k) },
-    { id: 'per-d2', cat: 'per', r: 'D', goal: 1, modo: 'sum', key: K.char, med: (R, k) => (R.char === k ? jug(R) : 0), txt: (k) => 'Juega una partida con ' + nomC(k) },
-    { id: 'per-c1', cat: 'per', r: 'C', goal: 6 * MIN, u: 'min', modo: 'max', key: K.char, med: (R, k) => (R.char === k ? R.t : 0), txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos con ' + nomC(k) },
+    { id: 'per-d2', cat: 'per', r: 'D', goal: 1, modo: 'sum', key: K.quien, med: (R, k) => (quienOk(R, k) ? jug(R) : 0), txt: (k) => 'Juega una partida con ' + quienTxt(k) },
+    { id: 'per-c1', cat: 'per', r: 'C', goal: 6 * MIN, u: 'min', modo: 'max', key: K.quien, med: (R, k) => (quienOk(R, k) ? R.t : 0), txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos con ' + quienTxt(k) },
     { id: 'per-c2', cat: 'per', r: 'C', goal: 300, modo: 'sum', key: K.anime, med: (R, k) => (R.anime === k ? R.kills : 0), txt: (k, g) => 'Elimina ' + N(g) + ' enemigos con personajes de ' + nomA(k) },
-    { id: 'per-b1', cat: 'per', r: 'B', goal: 10 * MIN, u: 'min', modo: 'max', key: K.char, med: (R, k) => (R.char === k ? R.t : 0), txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos con ' + nomC(k) },
-    { id: 'per-b2', cat: 'per', r: 'B', goal: 1, modo: 'sum', key: K.char, med: (R, k) => (R.char === k ? R.jefes : 0), txt: (k) => 'Derrota a un jefe con ' + nomC(k) },
-    { id: 'per-a1', cat: 'per', r: 'A', goal: 15 * MIN, u: 'min', modo: 'max', key: K.char, med: (R, k) => (R.char === k ? R.t : 0), txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos con ' + nomC(k) },
+    { id: 'per-b1', cat: 'per', r: 'B', goal: 10 * MIN, u: 'min', modo: 'max', key: K.quien, med: (R, k) => (quienOk(R, k) ? R.t : 0), txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos con ' + quienTxt(k) },
+    { id: 'per-b2', cat: 'per', r: 'B', goal: 1, modo: 'sum', key: K.quien, med: (R, k) => (quienOk(R, k) ? R.jefes : 0), txt: (k) => 'Derrota a un jefe con ' + quienTxt(k) },
+    { id: 'per-a1', cat: 'per', r: 'A', goal: 15 * MIN, u: 'min', modo: 'max', key: K.quien, med: (R, k) => (quienOk(R, k) ? R.t : 0), txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos con ' + quienTxt(k) },
     { id: 'per-a2', cat: 'per', r: 'A', goal: 1000, modo: 'sum', key: K.anime, med: (R, k) => (R.anime === k ? R.kills : 0), txt: (k, g) => 'Elimina ' + N(g) + ' enemigos con personajes de ' + nomA(k) },
-    { id: 'per-s1', cat: 'per', r: 'S', goal: 30 * MIN, u: 'min', modo: 'max', key: K.char, med: (R, k) => (R.char === k ? R.t : 0), txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos con ' + nomC(k) },
+    { id: 'per-s1', cat: 'per', r: 'S', goal: 30 * MIN, u: 'min', modo: 'max', key: K.quien, med: (R, k) => (quienOk(R, k) ? R.t : 0), txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos con ' + quienTxt(k) },
     // D. Habilidades (las técnicas; las reliquias, «habilidades especiales»)
     { id: 'hab-d1', cat: 'hab', r: 'D', goal: 100, modo: 'sum', med: (R) => R.casts, txt: (k, g) => 'Lanza ' + N(g) + ' técnicas' },
     { id: 'hab-d2', cat: 'hab', r: 'D', goal: 50, modo: 'sum', med: (R) => R.castsMag, txt: (k, g) => 'Lanza ' + N(g) + ' técnicas mágicas' },
@@ -120,6 +139,11 @@
     { id: 'hab-b2', cat: 'hab', r: 'B', goal: 300, modo: 'sum', med: (R) => R.killsMag, txt: (k, g) => 'Elimina ' + N(g) + ' enemigos con técnicas mágicas' },
     { id: 'hab-a1', cat: 'hab', r: 'A', goal: 50000, modo: 'sum', key: K.jutsu, med: (R, k) => (R.dmgBy && R.dmgBy[k]) || 0, txt: (k, g) => 'Inflige ' + N(g) + ' de daño con ' + nomJ(k) },
     { id: 'hab-a2', cat: 'hab', r: 'A', goal: 3, modo: 'max', med: (R) => R.maxTec, txt: (k, g) => 'Lleva ' + g + ' técnicas al nivel máximo en una partida' },
+    // (las reliquias, 17-12-2026, Sergio: «misiones de tener que jugar con objetos, pero que no sea uno en específico, el
+    // que sea»: con cualquier reliquia puesta, la del principio o una del mapa)
+    { id: 'hab-d3', cat: 'hab', r: 'D', goal: 1, modo: 'sum', key: K.rel, med: (R) => (R.rel ? jug(R) : 0), txt: () => 'Juega una partida con una reliquia' },
+    { id: 'hab-c3', cat: 'hab', r: 'C', goal: 300, modo: 'sum', key: K.rel, med: (R) => R.killsRel || 0, txt: (k, g) => 'Elimina ' + N(g) + ' enemigos con una reliquia puesta' },
+    { id: 'hab-b3', cat: 'hab', r: 'B', goal: 800, modo: 'sum', key: K.rel, med: (R) => R.killsRel || 0, txt: (k, g) => 'Elimina ' + N(g) + ' enemigos con una reliquia puesta' },
     { id: 'hab-s1', cat: 'hab', r: 'S', goal: 5, modo: 'max', med: (R) => R.maxTec, txt: (k, g) => 'Lleva ' + g + ' técnicas al nivel máximo en una partida' },
     // E. Jefes
     { id: 'jef-d1', cat: 'jef', r: 'D', goal: 1, modo: 'sum', med: (R) => R.vistos, txt: () => 'Encuentra un jefe durante una partida' },
@@ -128,7 +152,7 @@
     { id: 'jef-b1', cat: 'jef', r: 'B', goal: 2, modo: 'max', med: (R) => R.jefes, txt: (k, g) => 'Derrota a ' + g + ' jefes en una partida' },
     { id: 'jef-b2', cat: 'jef', r: 'B', goal: 1, modo: 'sum', med: (R) => R.jefeSano, txt: () => 'Derrota a un jefe sin bajar de la mitad de tu vida' },
     { id: 'jef-a1', cat: 'jef', r: 'A', goal: 3, modo: 'max', med: (R) => R.jefes, txt: (k, g) => 'Derrota a ' + g + ' jefes en una misma partida' },
-    { id: 'jef-a2', cat: 'jef', r: 'A', goal: 1, modo: 'sum', key: K.char, med: (R, k) => (R.char === k ? R.jefes : 0), txt: (k) => 'Derrota a un jefe con ' + nomC(k) },
+    { id: 'jef-a2', cat: 'jef', r: 'A', goal: 1, modo: 'sum', key: K.quien, med: (R, k) => (quienOk(R, k) ? R.jefes : 0), txt: (k) => 'Derrota a un jefe con ' + quienTxt(k) },
     { id: 'jef-s1', cat: 'jef', r: 'S', goal: 5, modo: 'max', med: (R) => R.jefes, txt: (k, g) => 'Derrota a ' + g + ' jefes en una misma partida' },
     // F. Tienda y economía (las compras: en la Tienda o el Entrenamiento; los objetos de la partida, los cofres)
     { id: 'tie-d1', cat: 'tie', r: 'D', goal: 1, ev: 'cajas', txt: () => 'Abre 1 caja en la Tienda' },
@@ -159,6 +183,9 @@
     { id: 'esp-b2', cat: 'esp', r: 'B', goal: 6, modo: 'max', med: (R) => R.mejDist, txt: (k, g) => 'Consigue ' + g + ' mejoras diferentes en una partida' },
     { id: 'esp-a1', cat: 'esp', r: 'A', goal: 15 * MIN, u: 'min', modo: 'max', med: (R) => (R.sinRel ? R.t : 0), txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos sin reliquias' },
     { id: 'esp-a2', cat: 'esp', r: 'A', goal: 2, modo: 'set', key: K.dosAnimes, med: (R) => (R.jugada ? R.anime : null), txt: (k, g) => 'Juega ' + g + ' partidas con personajes de animes diferentes' },
+    { id: 'esp-c3', cat: 'esp', r: 'C', goal: 6 * MIN, u: 'min', modo: 'max', key: K.rel, med: (R) => R.tRel || 0, txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos con una reliquia' },
+    { id: 'esp-b3', cat: 'esp', r: 'B', goal: 10 * MIN, u: 'min', modo: 'max', key: K.rel, med: (R) => R.tRel || 0, txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos con una reliquia' },
+    { id: 'esp-a3', cat: 'esp', r: 'A', goal: 1, modo: 'sum', key: K.rel, med: (R) => (R.rel ? R.jefes : 0), txt: () => 'Derrota a un jefe con una reliquia puesta' },
     { id: 'esp-s1', cat: 'esp', r: 'S', goal: 30 * MIN, u: 'min', modo: 'max', key: K.comun, med: (R) => (R.rar <= 1 ? R.t : 0), txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos con un personaje común o raro' },
   ];
 
@@ -173,6 +200,8 @@
     { id: 'sem-b2', r: 'B', goal: 5, modo: 'sum', med: (R) => R.jefes, txt: (k, g) => 'Derrota a ' + g + ' jefes' },
     { id: 'sem-b3', r: 'B', goal: 10, modo: 'sum', med: (R) => R.cofres, txt: (k, g) => 'Abre ' + g + ' cofres en partidas' },
     { id: 'sem-b4', r: 'B', goal: 25, modo: 'sum', med: (R) => R.elites, txt: (k, g) => 'Elimina ' + g + ' enemigos élite' },
+    { id: 'sem-b5', r: 'B', goal: 5, modo: 'sum', key: K.rel, med: (R) => (R.rel ? jug(R) : 0), txt: (k, g) => 'Juega ' + g + ' partidas con una reliquia' },
+    { id: 'sem-a7', r: 'A', goal: 30 * MIN, u: 'min', modo: 'sum', key: K.rel, med: (R) => R.tRel || 0, txt: (k, g) => 'Sobrevive ' + g / MIN + ' minutos en total con una reliquia' },
     { id: 'sem-a1', r: 'A', goal: 5, modo: 'set', key: (cx) => (cx.owned.length >= 5 ? 'x' : null), med: (R) => (R.jugada ? R.char : null), txt: (k, g) => 'Juega con ' + g + ' personajes diferentes' },
     { id: 'sem-a2', r: 'A', goal: 10, modo: 'sum', med: (R) => (R.fin ? 1 : 0), txt: (k, g) => 'Completa ' + g + ' partidas' },
     { id: 'sem-a3', r: 'A', goal: 5000, modo: 'sum', med: (R) => R.casts, txt: (k, g) => 'Lanza ' + N(g) + ' técnicas' },

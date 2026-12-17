@@ -1041,7 +1041,7 @@
         // derrotados con técnicas físicas, mágicas o con las reliquias, segundos con menos del 10 % de vida, jefes
         // derrotados sin bajar de la mitad de la vida, más reliquias a la vez, si ha llevado alguna, cuándo bajó por
         // primera vez de la mitad de la vida y cuándo comió el primer ramen (null: aún no) y los mapas por los que ha pasado
-        casts: 0, castsMag: 0, killsFis: 0, killsMag: 0, killsEsp: 0, lowT: 0, jefeSano: 0, maxRel: 0, conRel: false, tMedia: null, tRamen: null, mapas: {} };
+        casts: 0, castsMag: 0, killsFis: 0, killsMag: 0, killsEsp: 0, lowT: 0, jefeSano: 0, maxRel: 0, conRel: false, tRel: 0, killsRel: 0, tMedia: null, tRamen: null, mapas: {} };
       this.stats.mapas[this.terrainDef.biome] = 1;
       // Pruebas de Dominio (11-12-2026; ver js/data/dominio.js): lo que cuenta para la prueba del personaje en esta
       // partida (no en el Desafío semanal, que va con un personaje prestado, ni en la partida de prueba del jefe final).
@@ -1704,7 +1704,7 @@
       for (const k in P.cds) if (P.cds[k] > 0) P.cds[k] = Math.max(0, P.cds[k] - dt);
       // (misiones y logros: el tiempo con menos del 10 % de vida y las reliquias que lleva)
       if (P.hp > 0 && P.hp < P.hpMax * 0.1) this.stats.lowT += dt;
-      { const nr = this.spIds().length; if (nr) { this.stats.conRel = true; if (nr > this.stats.maxRel) this.stats.maxRel = nr; } }
+      { const nr = this.spIds().length; if (nr) { this.stats.conRel = true; this.stats.tRel += dt; if (nr > this.stats.maxRel) this.stats.maxRel = nr; } }
       if (P.sand && (P.sand.t += dt) >= SAND.T) P.sand = null;
       this.seedTick(dt); this.potTick(dt); this.chainTick(); this.rikaTick(); this.sylphTick(dt); this.zeusTick(dt);
       for (const g of P.ghosts) g.t += dt;
@@ -3258,6 +3258,7 @@
       if (e.dead) return;
       e.dead = true; e.deadT = 0;
       this.stats.kills++;
+      if (this.spIds().length) this.stats.killsRel++; // (misiones: con una reliquia puesta)
       if (e.bq) this.bqFoe(e); // (uno de un evento de la búsqueda de las bolas de dragón: js/bolas.js)
       this.dropXp(e.x, e.y, e.xp);
       const luck = 1 + (this.S.luck || 0), r = Math.random() / luck; // (la suerte de la pasiva: todo un poco más a menudo)
@@ -4697,7 +4698,7 @@
         sk: Math.round(s.ryo + Math.floor(t / 60) * 25 + s.kills * 0.35),
         tMedia: s.tMedia === null ? t : s.tMedia, tRamen: s.tRamen === null ? t : s.tRamen, jefeSano: s.jefeSano,
         maxTec: P.owned.filter((a) => a.lvl >= ML && !(SS.isTecPasiva && SS.isTecPasiva(a.id))).length,
-        rel: s.maxRel, sinRel: !s.conRel, lowT: s.lowT, dif: this.difId, dmgBy: s.dmgBy, mapas: Object.keys(s.mapas),
+        rel: s.maxRel, sinRel: !s.conRel, tRel: Math.floor(s.tRel), killsRel: s.killsRel, lowT: s.lowT, dif: this.difId, dmgBy: s.dmgBy, mapas: Object.keys(s.mapas),
         // (sin ninguna mejora del Entrenamiento: el personaje prestado del Desafío semanal tampoco las lleva)
         sinEntreno: !!this.reto || !cs || !Object.values(cs.training || {}).some((v) => v > 0),
       };

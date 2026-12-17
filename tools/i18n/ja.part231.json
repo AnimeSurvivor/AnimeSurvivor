@@ -1,0 +1,21 @@
+{
+ "Derrota a un jefe con una reliquia puesta": "秘宝を装備したままボスを倒す",
+ "Elimina {} enemigos con una reliquia puesta": "秘宝を装備したまま敵を{}体倒す",
+ "enemigos con una reliquia puesta": "体の敵（秘宝を装備中）",
+ "Juega {} partidas con una reliquia": "秘宝を持って{}回プレイする",
+ "Juega una partida con una reliquia": "秘宝を持って1回プレイする",
+ "minutos con una reliquia": "分（秘宝あり）",
+ "minutos en total con una reliquia": "分（合計・秘宝あり）",
+ "partidas con una reliquia": "回（秘宝あり）",
+ "Sobrevive {} minutos con una reliquia": "秘宝を持って{}分生き残る",
+ "Sobrevive {} minutos en total con una reliquia": "秘宝を持って合計{}分生き残る",
+ "un personaje común": "コモンのキャラ",
+ "un personaje de tipo": "タイプのキャラ：",
+ "un personaje de tipo {}": "{}タイプのキャラ",
+ "un personaje épico": "エピックのキャラ",
+ "un personaje legendario": "レジェンドのキャラ",
+ "un personaje raro": "レアのキャラ",
+ "un personaje único": "ユニークのキャラ",
+ "Misiones con tus personajes y con reliquias": "自分のキャラと秘宝の任務",
+ "Las misiones de jugar con un personaje concreto solo te piden personajes que tienes, y ahora se turnan con otras de jugar con un personaje de un tipo o de una rareza (común, raro, épico, legendario o único). Y hay misiones nuevas de jugar con una reliquia, la que quieras: la que eliges para empezar o una que encuentres en el mapa.": "特定のキャラでプレイする任務は、持っているキャラだけが対象になりました。さらに、特定のタイプやレアリティ（コモン・レア・エピック・レジェンド・ユニーク）のキャラでプレイする任務とも入れ替わりで登場します。秘宝を持ってプレイする新しい任務も追加。秘宝はどれでもOK：最初に選んだものでも、マップで見つけたものでもかまいません。"
+}

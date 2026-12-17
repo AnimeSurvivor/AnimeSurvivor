@@ -1,0 +1,21 @@
+{
+ "Derrota a un jefe con una reliquia puesta": "携带遗物击败一名首领",
+ "Elimina {} enemigos con una reliquia puesta": "携带遗物消灭{}名敌人",
+ "enemigos con una reliquia puesta": "名敌人（携带遗物）",
+ "Juega {} partidas con una reliquia": "携带遗物进行{}局",
+ "Juega una partida con una reliquia": "携带遗物进行一局",
+ "minutos con una reliquia": "分钟（携带遗物）",
+ "minutos en total con una reliquia": "分钟（累计，携带遗物）",
+ "partidas con una reliquia": "局（携带遗物）",
+ "Sobrevive {} minutos con una reliquia": "携带遗物生存{}分钟",
+ "Sobrevive {} minutos en total con una reliquia": "携带遗物累计生存{}分钟",
+ "un personaje común": "普通角色",
+ "un personaje de tipo": "以下属性的角色：",
+ "un personaje de tipo {}": "{}属性的角色",
+ "un personaje épico": "史诗角色",
+ "un personaje legendario": "传说角色",
+ "un personaje raro": "稀有角色",
+ "un personaje único": "独特角色",
+ "Misiones con tus personajes y con reliquias": "用你的角色和遗物完成的任务",
+ "Las misiones de jugar con un personaje concreto solo te piden personajes que tienes, y ahora se turnan con otras de jugar con un personaje de un tipo o de una rareza (común, raro, épico, legendario o único). Y hay misiones nuevas de jugar con una reliquia, la que quieras: la que eliges para empezar o una que encuentres en el mapa.": "要求使用特定角色的任务现在只会选择你拥有的角色，并且会与使用特定属性或稀有度（普通、稀有、史诗、传说、独特）角色的任务轮流出现。此外还新增了携带遗物进行游戏的任务，任意遗物均可：开局时选择的遗物或在地图上找到的遗物都算。"
+}
