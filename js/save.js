@@ -962,6 +962,25 @@
       this.data.ach[id] = 1;
       return this.darPremio(SS.MIS_RANGO[a.r].logro);
     },
+    // cobra todos los conseguidos sin cobrar (17-12-2026, Sergio: «en logros añade un botón para poder recogerlo todo»):
+    // un solo premio con la suma de todos. Devuelve { n, g } (g: lo dado, como darPremio) o null si no había ninguno
+    // (en vueltas: los ShuriKoins cobrados pueden completar los de Economía, que se cobran también)
+    logroCobrarTodo() {
+      const out = { n: 0, g: { ryo: 0, llaves: {}, perg: [], rel: [] } };
+      for (let vuelta = 0; vuelta < 10; vuelta++) {
+        const c = this.logroCtx(), L = SS.LOGROS.filter((a) => !this.data.ach[a.id] && c.done(a)); if (!L.length) break;
+        const pr = { ryo: 0, llaves: {} };
+        for (const a of L) {
+          this.data.ach[a.id] = 1;
+          const P = SS.MIS_RANGO[a.r].logro; pr.ryo += P.ryo || 0;
+          for (const k in P.llaves || {}) pr.llaves[k] = (pr.llaves[k] || 0) + P.llaves[k];
+        }
+        const g = this.darPremio(pr);
+        out.n += L.length; out.g.ryo += g.ryo;
+        for (const k in g.llaves) out.g.llaves[k] = (out.g.llaves[k] || 0) + g.llaves[k];
+      }
+      return out.n ? out : null;
+    },
     pendingAch(c = this.logroCtx()) { return SS.LOGROS.filter((a) => !this.data.ach[a.id] && c.done(a)).length; },
     // los logros conseguidos (para ver cuáles acaba de conseguir una partida)
     logrosHechos() { const c = this.logroCtx(); return new Set(SS.LOGROS.filter((a) => c.done(a)).map((a) => a.id)); },

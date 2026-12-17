@@ -403,6 +403,10 @@ pestañas; estilos en «MISIONES Y LOGROS» al final de `css/pixelglass.css`).
   300, C 600, B 1200, A 2500 + 1 rara, S 5000 + 1 legendaria). Los secretos salen como «???» hasta conseguirlos. Leen
   `d.stats` y lo demás de la cuenta (`SS.logroCtx`); se suman al terminar la partida (`Save.statsRun`). Completar una
   categoría da su **título** en el Perfil (Secretos, el marco **Enigma**; Prestigio, el fondo **Renacimiento**).
+- **Reclamar todo** (17-12-2026, Sergio: «en logros añade un boton para poder recogerlo todo»): en la pestaña Logros,
+  si hay logros cumplidos sin cobrar (de cualquier categoría), sale una fila con cuántos son, la recompensa sumada y el
+  botón; `Save.logroCobrarTodo()` los cobra todos y repite mientras salgan más (los ShuriKoins cobrados pueden completar
+  los de Economía en el momento).
 - **Niveles** (desde el 17-12-2026, al subir de nivel más caro cada 10 niveles: ver `XP_DECENA` en **Niveles**): los
   logros de «Alcanza el nivel X en una partida» piden 10, 20, 35, 50, 65, 85 y 100, y el secreto «Más allá del
   límite», 120 (antes, 10, 20, 40, 60, 80, 120, 160 y 250); las misiones diarias de nivel, D 10, C 20, B 35, A 60 y S 85
