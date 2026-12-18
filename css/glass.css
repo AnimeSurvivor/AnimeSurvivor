@@ -2708,8 +2708,10 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 @media (orientation: landscape) and (max-height: 360px) { :root { --dock-r: 14px; } }
 /* (Jugar, desde el 18-12-2026, a petición: «Aumenta la altura del botón jugar para que sea igual de alto que el dock»: en
    el escritorio, del alto del dock, --dock-h, en todos los tamaños, y el ancho que le toca a ese alto, como en su diseño
-   (sin estirarlo). Antes, de --play-w de ancho: unos 10 px menos de alto que el dock. En el móvil, como antes) */
-@media (min-width: 721px) and (min-height: 501px) { :root { --play-h: var(--dock-h); --play-w: calc(var(--dock-h) * 4.126); } }
+   (sin estirarlo); y luego, «aumenta la altura del botón jugar 6px», --play-mas: 6 px más que el dock (3 por arriba y
+   3 por abajo: sigue centrado a lo alto con él). Antes, de --play-w de ancho: unos 10 px menos de alto que el dock. En
+   el móvil, como antes) */
+@media (min-width: 721px) and (min-height: 501px) { :root { --play-mas: 6px; --play-h: calc(var(--dock-h) + var(--play-mas)); --play-w: calc(var(--play-h) * 4.126); } }
 /* (--dock-wr: lo que mide el dock de ancho de verdad: --dock-w, o lo que deje el botón de la derecha; también el pie) */
 :root { --dock-wr: min(var(--dock-w), calc(100vw - var(--dock-x) - var(--play-x) - var(--play-w) - var(--play-gap))); }
 #mainnav.dock { left: var(--dock-x); transform: none; transform-origin: 0 100%; animation-name: dkInL; width: var(--dock-wr); }

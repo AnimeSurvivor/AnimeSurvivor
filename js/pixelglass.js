@@ -281,6 +281,8 @@
     }
     return { k, t, x0, x1: x0 + 6 * k, cx, cy, yt, yb, cw, ch };
   }
+  // (el hexágono de dentro de la cara, el de su línea de cristal: k2 en vez de k; de él sale el haz de luz, hazBuild)
+  const hexK2 = (k) => Math.max(1, k - Math.max(2, Math.round(k * 0.22)));
   const hFace = (G, x, y) => x >= G.x0 && x < G.x1 && y >= G.yt[x] && y <= G.yb[x];
   const hMask = (G, x, y) => x >= G.x0 && x < G.x1 && y >= G.yt[x] && y <= G.yb[x] + G.t;
   // (lo de cada baldosa que se lee del CSS: --hx-c, el color de su canto de luz; --hx-a, cuánta luz; --hx-t, el grueso
@@ -303,7 +305,7 @@
     const c = document.createElement('canvas'); c.width = cw; c.height = ch;
     const g = c.getContext('2d'), img = g.createImageData(cw, ch), d = img.data;
     const inF = (x, y) => hFace(G, x, y), inM = (x, y) => hMask(G, x, y);
-    const k2 = Math.max(1, k - Math.max(2, Math.round(k * 0.22))), lim2 = (x) => 2 * k2 - Math.abs(x + 0.5 - cx) / 3;
+    const k2 = hexK2(k), lim2 = (x) => 2 * k2 - Math.abs(x + 0.5 - cx) / 3;
     const inI = (x, y) => Math.abs(x + 0.5 - cx) <= 3 * k2 && Math.abs(y + 0.5 - cy) <= lim2(x) + 1e-6;
     const light = mix(C, 0.55), soft = mix(C, 0.25), dark = C.map((v) => Math.round(v * 0.42)), deep = C.map((v) => Math.round(v * 0.24));
     for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
@@ -366,12 +368,13 @@
   // cuando pasemos el ratón por encima. El color del haz de luz será verde como el botón en dificultad normal»). En el
   // recuadro .lb-haz de cada baldosa (css/pixelglass.css): de su mismo ancho, con su mismo abajo y más alto que ella, en
   // celdas de 3 px (U) alineadas con las de la baldosa (.hx, la de al lado: hexBuild; con la misma geometría, hexGeom).
-  // Un prisma de luz que sube desde la cara de la baldosa (HAZ_K de su ancho: entera; a petición, «El haz de luz ocupará
-  // toda la baldosa no solo el centro»; al principio, un hexágono de algo más de la mitad), con sus aristas más claras,
-  // un hilo de luz en medio, tramado, y que se apaga al subir; en la cara, el hexágono iluminado, con su contorno de luz.
+  // Un prisma de luz que sube desde el hexágono de dentro de la cara (el de su línea de cristal, hexK2; a petición: «Las
+  // baldosas de grupo tienen dos hexágonos… Quiero que el haz de luz se dibuje desde ese hexágono interior». Antes, de un
+  // hexágono de algo más de la mitad y luego, también a petición, de la cara entera), con sus aristas más claras, un hilo
+  // de luz en medio, tramado, y que se apaga al subir; en la cara, el hexágono iluminado, con su contorno de luz.
   // Encima, las motas que suben (::after: --haz-sp, una tira de motas que se repite y se desliza hacia arriba de celda en
   // celda, en css/pixelglass.css). Los verdes, los del botón Jugar de Normal
-  const HAZ_K = 1, HAZ_C = [52, 226, 112], HAZ_L = [150, 255, 185], HAZ_W = [222, 255, 230];
+  const HAZ_C = [52, 226, 112], HAZ_L = [150, 255, 185], HAZ_W = [222, 255, 230];
   function hazBuild(el) {
     const hx = el.parentNode && el.parentNode.querySelector('.hx');
     const W = el.clientWidth, Hb = el.clientHeight, Hh = hx ? hx.clientHeight : 0;
@@ -380,8 +383,8 @@
     const tk = hexOpts(hx).tk, key = cw + 'x' + chx + 'x' + E + tk;
     if (el._pgKey === key) return; el._pgKey = key;
     const G = hexGeom(cw, chx, tk), ch = E + chx, cx = G.cx, cy = G.cy + E;
-    const k2 = Math.max(2, Math.round(G.k * HAZ_K)), lim = (x) => 2 * k2 - Math.abs(x + 0.5 - cx) / 3;
-    const xa = Math.round(cx - 3 * k2), xb = Math.round(cx + 3 * k2) - 1;
+    const k2 = hexK2(G.k), lim = (x) => 2 * k2 - Math.abs(x + 0.5 - cx) / 3;
+    const xa = cx - 3 * k2, xb = cx + 3 * k2 - 1;
     const yTop = (x) => Math.ceil(cy - lim(x) - 0.5 - 1e-6), yBot = (x) => Math.floor(cy + lim(x) - 0.5 + 1e-6);
     const inH = (x, y) => x >= xa && x <= xb && y >= yTop(x) && y <= yBot(x);
     const c = document.createElement('canvas'); c.width = cw; c.height = ch;
