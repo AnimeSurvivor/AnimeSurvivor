@@ -2245,7 +2245,7 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .pf-bg { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
 /* (una sombra arriba y abajo, para que el nombre, el título y las horas se lean sobre cualquier fondo) */
 .pf-bgw::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,4,20,.42), rgba(6,4,20,.08) 34%, rgba(6,4,20,0) 62%, rgba(6,4,20,.5)); }
-.pf-top { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.pf-top { display: flex; flex-direction: column; align-items: center; gap: 12px; align-self: stretch; } /* (a lo ancho de la tarjeta: lo que puede medir el banner, js/ui.js pfBanner) */
 .pf-av { position: relative; flex: none; display: grid; place-items: center; width: var(--pf-ph); height: var(--pf-ph); }
 .pf-top .pf-av { margin-bottom: 8px; }
 .pf-ph { display: grid; place-items: center; width: var(--pf-ph); height: var(--pf-ph); clip-path: circle(50%); background: radial-gradient(circle at 50% 38%, rgba(255,244,232,.16), rgba(6,4,20,.6) 72%); }
@@ -2257,7 +2257,14 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .pf-name { display: flex; align-items: center; height: 40px; max-width: 100%; padding: 0 18px; box-sizing: border-box; color: var(--cream); font-size: 19px; line-height: 1; white-space: nowrap;
   background: var(--gl-fill); text-shadow: 0 2px 0 rgba(6,4,20,.7); clip-path: var(--pg-cut-s); border-image: var(--pg-bi-s); -webkit-backdrop-filter: var(--gl-blur-s); backdrop-filter: var(--gl-blur-s); }
 .pf-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.pf-name.bn-on, #hero-prof.bn-on, #hero-prof.bn-on:hover { background: var(--bn); image-rendering: pixelated; }
+/* el banner (desde el 18-12-2026, los diseños de Sergio, imágenes de 324 × 42 px: js/ui.js pfBanner): la placa entera
+   al alto de la píldora, con el nombre en medio; los extremos, a su medida, y el centro, estirado si hace falta (sin el
+   cristal de la píldora: la placa lleva su propio marco) */
+.pf-name.bn-on, #hero-prof.bn-on, #hero-prof.bn-on:hover { justify-content: center; min-width: min(var(--bn-w, 0px), 100%); background: none; box-shadow: none;
+  border-image: var(--bn) 0 96 fill / 0 var(--bn-e) / 0 stretch; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* (en pantallas de alta densidad, que la agrandan ×2 o ×3, sin suavizar, como el resto del pixel art; a ×1 se encoge un
+   poco, 42 → 40 px, y ahí suavizada, para que no se pierda ninguna línea de su marco) */
+@media (min-resolution: 1.5dppx) { .pf-name.bn-on, #hero-prof.bn-on { image-rendering: pixelated; } }
 #hero-prof.bn-on:hover { filter: brightness(1.12); }
 /* (lo que va escrito sobre el fondo, con un contorno oscuro de píxeles: así se lee sobre cualquiera, también el dorado) */
 .pf-card { --pf-ol: 2px 0 0 rgba(6,4,20,.88), -2px 0 0 rgba(6,4,20,.88), 0 2px 0 rgba(6,4,20,.88), 0 -2px 0 rgba(6,4,20,.88), 0 4px 0 rgba(6,4,20,.5); }

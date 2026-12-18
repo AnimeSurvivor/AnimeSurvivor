@@ -640,6 +640,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { img: 'assets/ui/dock/perfil.png', t: 'Nuevos banners para tu perfil', p: 'Llegan 20 banners nuevos para la píldora del perfil: 10 fijos, como Shuriken, Sombrero de paja, Sakura o Kitsune, y 10 animados, como Incendio, Marea, Relámpago, Galaxia o Dragón. Elígelos en Perfil → Banner: se ven en la tarjeta del perfil y en la píldora con tu nombre, encima del personaje. Los banners provisionales de antes ya no están.' },
     { ic: 'i_trophy', t: 'Récords pasa a llamarse Ranking', p: 'Récords pasa a llamarse Ranking y estrena diseño: arriba, Shenlong en su aro dorado, rodeado de las siete bolas de dragón, en un templo de mármol y oro entre las nubes. Debajo eliges Solo o Grupo y filtras por periodo, por cuenta o por personaje. Los tres primeros de cada lista suben al podio, con el personaje con el que jugaron, la foto y el marco de su Perfil y su marca; el primero, con corona. Desde el 4.º, la lista de siempre. Se abre igual: con el trofeo del menú de abajo o tocando tus récords, bajo la tarjeta del personaje.' },
     { ic: 'i_mission', t: 'Reclamar todos los logros a la vez', p: 'En Logros hay un botón «Reclamar todo» cuando tienes logros cumplidos sin reclamar: te dice cuántos son y cuánto ganas, y los cobra todos de una vez, de todas las categorías.' },
     { img: 'assets/ui/marca/icono-192.png', t: 'Nuevo icono, isotipo y logotipo', p: 'Anime Survivor estrena imagen: un sol naranja con un torii delante de una montaña nevada, entre nubes y envuelto en estelas de fuego. El logotipo sale al abrir el juego, mientras se prepara el mundo; el isotipo, en la pantalla de la cuenta, y el icono, en la pestaña del navegador y al añadir el juego a la pantalla de inicio del móvil.' },
@@ -4088,14 +4089,21 @@
   const pfPhHtml = (f, cls = '') => `<span class="pf-ph ${cls}${f.gold ? ' gold' : ''}${f.id ? ' on' : ''}">${f.id ? `<canvas class="pf-face" data-face="${f.id}"></canvas>` : ic('i_user')}</span>`;
   // horas jugadas: «12 h 05 min» (siempre con las horas: «0 h 36 min»)
   const pfHoras = (s) => { const m = Math.floor((s || 0) / 60); return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; };
-  // el banner en una píldora: su imagen de fondo, del tamaño de la píldora, en píxeles de 3 px (Cristal: el de siempre)
+  // el banner en una píldora (desde el 18-12-2026, los diseños de Sergio: una placa de 324 × 42 px con sus adornos en
+  // los extremos y el centro liso): la placa entera, al alto de la píldora, con el nombre en medio. La píldora mide al
+  // menos lo que la placa a ese alto (--bn-w; o lo que quepa, si no cabe: el CSS) y, si el nombre es más largo, crece y la
+  // placa se estira solo por el centro: sus extremos (--bn-e), siempre a su medida (border-image, en css/glass.css).
+  // Cristal: el de siempre
   function pfBanner(el, id) {
     if (el.offsetWidth < 6 || el.offsetHeight < 6) return; // (escondida: ya se pondrá al verse)
-    const u = id && id !== 'cristal' && SS.Perfil ? SS.Perfil.banner(id, el.offsetWidth, el.offsetHeight) : null;
+    const u = id && id !== 'cristal' && SS.Perfil ? SS.Perfil.banner(id) : null;
     el.classList.toggle('bn-on', !!u);
-    if (!u) { el.style.removeProperty('--bn'); return; }
-    const U = SS.Perfil.U;
-    el.style.setProperty('--bn', `url("${u}") 0 0 / ${Math.ceil(el.offsetWidth / U) * U}px ${Math.ceil(el.offsetHeight / U) * U}px no-repeat`);
+    if (!u) { for (const k of ['--bn', '--bn-e', '--bn-w']) el.style.removeProperty(k); return; }
+    const I = SS.PF_BANNER_IMG, k = el.offsetHeight / I.h;
+    // (la ruta, entera: una relativa en una variable de CSS se busca desde la hoja que la usa, css/, y no se encuentra)
+    el.style.setProperty('--bn', `url("${new URL(u, document.baseURI).href}")`);
+    el.style.setProperty('--bn-e', (I.e * k).toFixed(2) + 'px');
+    el.style.setProperty('--bn-w', (I.w * k).toFixed(2) + 'px');
   }
   // dibuja lo que haya en root: caras, marcos y fondos
   function pfDraw(root) {
@@ -4302,7 +4310,10 @@
       const L = SS.PF_MARCOS, n = L.filter((m) => !lockOf(m)).length;
       h += pfHead('Marcos', n, L.length) + `<div class="pf-grid g-marco">${L.map((m) => pfOpt('marco', m.id, cur.marco === m.id, lockOf(m), `<span class="pf-av sm">${pfPhHtml(me, 'sm')}<canvas class="pf-mc" data-marco="${m.id}"></canvas></span>`, m.name)).join('')}</div>`;
     } else if (pfTab === 'banner') {
-      h += pfHead('Banners de la píldora') + `<div class="pf-grid g-banner">${SS.PF_BANNERS.map((b) => pfOpt('banner', b.id, cur.banner === b.id, lockOf(b), `<span class="pf-name sm" data-bn="${b.id}"><span>${escN(d.name)}</span></span>`, b.name)).join('')}</div>`;
+      // (18-12-2026, con los diseños de Sergio: los fijos, con Cristal delante, y los animados, aparte)
+      const bOpt = (b) => pfOpt('banner', b.id, cur.banner === b.id, lockOf(b), `<span class="pf-name sm" data-bn="${b.id}"><span>${escN(d.name)}</span></span>`, b.name);
+      h += pfHead('Banners de la píldora') + `<div class="pf-grid g-banner">${SS.PF_BANNERS.filter((b) => !b.anim).map(bOpt).join('')}</div>`;
+      h += pfHead('Animados') + `<div class="pf-grid g-banner">${SS.PF_BANNERS.filter((b) => b.anim).map(bOpt).join('')}</div>`;
     } else if (pfTab === 'titulo') {
       const T = SS.pfTitulos(x), n = T.filter((t) => !lockOf(t)).length;
       h += pfHead('Títulos', n, T.length) + `<div class="pf-grid g-tit">${pfOpt('titulo', '', !cur.titulo, '', '', 'Sin título', 'none')}</div>`;

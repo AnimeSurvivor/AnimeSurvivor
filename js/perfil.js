@@ -1,12 +1,13 @@
 /* Anime Survivor — los dibujos del Perfil del jugador (14-12-2026; los datos, en js/data/perfil.js; la pantalla, en
-   js/ui.js, SCREENS.perfil): los marcos de la foto, los banners de la píldora y los fondos del perfil, en pixel art
+   js/ui.js, SCREENS.perfil): los marcos de la foto y los fondos del perfil (y los banners de la píldora, hasta el
+   18-12-2026: desde entonces son imágenes), en pixel art
    hecho con código (sin imágenes), al estilo Pixel Glass: píxeles de 3 px (SS.PG.U), tramado Bayer (SS.PG.bay), luz
    de arriba a la izquierda y un contorno oscuro de un píxel alrededor de cada cosa. Cada dibujo se hace a un píxel por
    celda en un lienzo pequeño, que el CSS agranda sin suavizar (image-rendering: pixelated), y se guarda hecho (caché).
    - SS.Perfil.fondo(cv, id): pinta el fondo id en el lienzo cv, a su tamaño en pantalla.
    - SS.Perfil.marco(cv, id, R, small): el marco id para una foto de R celdas de radio; small: el de la píldora (un aro
      por dentro del círculo, sin adornos).
-   - SS.Perfil.banner(id, w, h): la imagen (data URL) del banner id para una píldora de w × h px. */
+   - SS.Perfil.banner(id): la ruta de la imagen del banner id (los diseños de Sergio, desde el 18-12-2026). */
 (function () {
   'use strict';
   const SS = window.SS;
@@ -385,28 +386,12 @@
     const g = cv.getContext('2d'); g.clearRect(0, 0, N, N); g.drawImage(img, 0, 0);
   }
 
-  // ---------- Banners de la píldora (provisionales) ----------
-  // (lo de encima, suave y repartido por toda la píldora: el nombre va encima y no debe taparlo nada grande)
-  const BFX = {
-    estrellas(B, R) { stars(B, R, Math.round(B.w * B.h * 0.05), 1, P('#ffffff', '#bff5dc', '#cfd8ff')); },
-    bandas(B) { for (let y = Math.floor(B.h * 0.55); y < B.h; y += 2) for (let x = 0; x < B.w; x++) put(B, x, y, hex('#ffb060'), 0.16 + 0.3 * (y / B.h - 0.55)); },
-    luna(B, R) { stars(B, R, Math.round(B.w * B.h * 0.045), 1, P('#ffffff', '#cfe0ff', '#fff3c4')); },
-    petalos(B, R) { for (let i = 0; i < B.w * B.h * 0.035; i++) { const x = R() * B.w, y = R() * B.h, c = hex(R() < 0.5 ? '#ffb0d0' : '#ff8ab8'); put(B, x, y, c, 0.75); if (R() < 0.6) put(B, x + 1, y, c, 0.5); } },
-    llamas(B, R) { for (let x = 0; x < B.w; x++) { const h = B.h * (0.18 + 0.22 * Math.abs(Math.sin(x * 0.45 + R() * 0.3)) * (0.5 + 0.5 * Math.sin(x * 0.13))); for (let y = Math.floor(B.h - h); y < B.h; y++) put(B, x, y, ramp(P('#8a1a08', '#d8460e', '#ff9a2a'), 1 - (y - (B.h - h)) / Math.max(1, h), x, y), 0.6); } },
-    olas(B) { for (let x = 0; x < B.w; x++) for (const [yb, c] of [[0.55, '#1f7aa0'], [0.82, '#2fa0c0']]) { const y = Math.round(B.h * yb + Math.sin(x * 0.5) * 1.2); put(B, x, y, hex(c), 0.7); put(B, x, y + 1, hex('#0a3a5e'), 0.5); } },
-  };
-  const bcache = new Map();
-  // el banner id para una píldora de w × h px (en celdas de U px): la data URL de su imagen (null: Cristal, sin nada)
-  function banner(id, w, h) {
-    const Bn = SS.PF_BANNERS.find((b) => b.id === id); if (!Bn || (!Bn.g && !Bn.img) || !(w >= 3 && h >= 3)) return null;
-    if (Bn.img) return Bn.img;
-    const cw = Math.ceil(w / U), ch = Math.ceil(h / U), k = id + '|' + cw + 'x' + ch; let u = bcache.get(k); if (u) return u;
-    const B = Buf(cw, ch), G = Bn.g.map(hex), R = rng(seedOf(id));
-    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) put(B, x, y, ramp(G, x / Math.max(1, cw - 1), x, y));
-    if (BFX[Bn.fx]) BFX[Bn.fx](B, R);
-    // (una sombra por encima de todo, algo más fuerte a la izquierda, detrás de la foto: para que el nombre se lea)
-    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) put(B, x, y, [6, 4, 20], 0.16 + 0.14 * Math.max(0, 1 - x / (cw * 0.5)));
-    u = done(B).toDataURL('image/png'); if (bcache.size > 40) bcache.clear(); bcache.set(k, u); return u;
+  // ---------- Banners de la píldora ----------
+  // (desde el 18-12-2026, los diseños de Sergio: imágenes, js/data/perfil.js; los provisionales dibujados con código, que
+  // había hasta entonces, ya no están) La ruta de la imagen del banner id (null: Cristal, sin nada)
+  function banner(id) {
+    const Bn = SS.PF_BANNERS.find((b) => b.id === id);
+    return Bn && Bn.img ? Bn.img : null;
   }
 
   SS.Perfil = { U, fondo, fondoImg, marco, banner, FONDOS };

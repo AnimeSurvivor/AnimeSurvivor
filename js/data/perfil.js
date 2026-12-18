@@ -3,15 +3,16 @@
    el personaje favorito, y un pequeño texto con las horas jugadas).
    Se abre tocando la píldora del perfil, encima de la tarjeta del personaje (js/ui.js, SCREENS.perfil). Lo elegido se
    guarda en la cuenta (d.perfil, js/save.js) y se ve en la tarjeta del perfil y, la foto, su marco y el banner, en la
-   píldora del inicio. Los marcos, los banners y los fondos se dibujan en pixel art con código (js/perfil.js): no hay
-   imágenes nuevas.
+   píldora del inicio. Los marcos y los fondos se dibujan en pixel art con código (js/perfil.js); los banners, desde el
+   18-12-2026, son los diseños de Sergio (imágenes, en assets/ui/perfil/pildoras/).
    Qué hay y cómo se consigue (elección de Claude; Sergio no lo pidió):
    - Fotos: la del personaje escogido (la de siempre, y cambia con él), el icono de una persona o la cara de cualquier
      personaje que tengas. Con la Foto de maestría de un personaje (10.000 puntos de su maestría), su foto dorada.
    - Marcos: Sencillo y Cristal, para todos; uno por rareza, al tener un personaje de esa rareza; y cuatro por hazañas
      (derrotar a un jefe de grieta, reunir las 7 bolas de dragón, aguantar 30 minutos en Pesadilla y el Marco de
      maestría de un personaje, 50.000 puntos).
-   - Banners de la píldora: Cristal (el de siempre) y unos provisionales para todos, hasta que lleguen los diseños.
+   - Banners de la píldora: Cristal (el de siempre) y, desde el 18-12-2026, los 20 diseños de Sergio (10 fijos y 10
+     animados), para todos.
    - Títulos: uno por cada categoría de logros completada (Misiones → Logros; desde el 17-12-2026, el sistema de logros
      nuevo: hasta entonces, el nombre de cada logro), «Maestro de …» por cada personaje con el Título de maestro (25.000
      puntos) y cuatro por hazañas. Completar los logros Secretos da el marco Enigma; los de Prestigio, el fondo
@@ -62,18 +63,21 @@
     { id: 'enigma', name: 'Enigma', c: ['#1a0f3a', '#5a3aa8', '#a88aff', '#f0e8ff'], orn: 'enigma', ok: (x) => x.lg.catHecha('sec'), how: 'Completa todos los logros secretos (Misiones → Logros)' },
   ];
 
-  // Banners de la píldora del perfil (14-12-2026: «aún no hay diseños»: provisionales, dibujados con código, hasta que
-  // lleguen los de verdad; para uno con imagen: img, la ruta de su png). g: el degradado de izquierda a derecha;
-  // fx: su dibujo encima (js/perfil.js). Cristal, el de siempre: sin nada
+  // Banners de la píldora del perfil. Desde el 18-12-2026, los diseños de Sergio («añade los nuevos diseños para los
+  // banners del perfil, elimina los anteriores creados»: los 6 provisionales, dibujados con código, ya no están): una
+  // placa de 324 × 42 px con su marco y sus adornos en los dos extremos y el centro liso, donde va el nombre. img: su
+  // imagen (assets/ui/perfil/pildoras/); anim: animada (webp). Cristal, el de siempre: sin imagen. Todos, para todos
+  const PB = 'assets/ui/perfil/pildoras/';
   SS.PF_BANNERS = [
     { id: 'cristal', name: 'Cristal' },
-    { id: 'aurora', name: 'Aurora', g: ['#122a3a', '#14524a', '#2a2f6a', '#3a1d5a'], fx: 'estrellas' },
-    { id: 'atardecer', name: 'Atardecer', g: ['#3a1440', '#6a2050', '#9a3a40', '#b0602a'], fx: 'bandas' },
-    { id: 'noche', name: 'Noche', g: ['#0a0f2a', '#152050', '#1d2c66', '#101a40'], fx: 'luna' },
-    { id: 'sakura', name: 'Sakura', g: ['#3a1a3a', '#6a2a56', '#8a3a6a', '#5a2450'], fx: 'petalos' },
-    { id: 'llamas', name: 'Llamas', g: ['#2a0806', '#5a1408', '#8a2a0a', '#3a0c06'], fx: 'llamas' },
-    { id: 'oceano', name: 'Océano', g: ['#06223a', '#0a3a5e', '#0f5070', '#082c4a'], fx: 'olas' },
+    ...[['shuriken', 'Shuriken'], ['sombrero-de-paja', 'Sombrero de paja'], ['esfera-solar', 'Esfera solar'], ['sakura', 'Sakura'],
+      ['trebol', 'Trébol'], ['luna-roja', 'Luna roja'], ['ancla', 'Ancla'], ['glaciar', 'Glaciar'], ['grimorio', 'Grimorio'],
+      ['kitsune', 'Kitsune']].map(([id, name]) => ({ id, name, img: PB + id + '.png' })),
+    ...[['incendio', 'Incendio'], ['marea', 'Marea'], ['relampago', 'Relámpago'], ['galaxia', 'Galaxia'], ['corona', 'Corona'],
+      ['arce', 'Arce'], ['mariposa', 'Mariposa'], ['dragon', 'Dragón'], ['rubi', 'Rubí'], ['nevada', 'Nevada']].map(([id, name]) => ({ id, name, img: PB + id + '.webp', anim: true })),
   ];
+  // (la placa: su tamaño y lo que miden sus extremos, que no se estiran; el centro se estira si el nombre es largo)
+  SS.PF_BANNER_IMG = { w: 324, h: 42, e: 96 };
 
   // Fondos del perfil (js/perfil.js los dibuja: escenas de pixel art)
   SS.PF_FONDOS = [
