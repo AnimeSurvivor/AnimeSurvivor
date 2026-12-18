@@ -1841,7 +1841,7 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       meteoritos y las brechas de jefes de la búsqueda); antes se quedaba quieto durante las cinemáticas y luego seguía.
       Toda la pantalla, también el HUD, se pone blanca y se apaga en 1,1 s (`#destello`; con «Menos sacudidas y
       destellos», un velo blanco suave) y sale el nombre de la etapa en grande (`#fase-pop`, `UI.fasePop`;
-      `SS.BUSQUEDA.etapas`): «Fase 2 · Búsqueda de las bolas de dragón» en naranja y «Fase 3 · Los deseos de Shenlong»
+      `SS.BUSQUEDA.etapas`): «Fase 2 · Búsqueda de las bolas de dragón» en naranja y «Fase 3 · ¡Juicio Final!» (hasta el 18-12-2026, «Los deseos de Shenlong»)
       en verde, que se va antes de que se abra la brecha de Shenlong. La reunión de las siete también limpia los ataques.
       Desde el 18-12-2026 (Sergio: «siguen apareciendo los ataques, orbes, grietas y demás objetos al pasar de fase»),
       también lo que quedaba en el suelo (`limpiaSuelo`: los orbes, el dinero y las llaves, que se cobran, la grieta,

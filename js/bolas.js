@@ -348,7 +348,7 @@
   // pequeño y circular; ahí tendremos que aguantar todo lo posible»; «ya no aparecerán enemigos normales, solo estará
   // Shenlong, pero atacándote al máximo … y conforme pase el tiempo te irá aplicando nerfeos»). Es un cambio de etapa
   // (cambioFase en js/game.js, desde el 17-12-2026; hasta entonces, la pantalla de antes se difuminaba): destello blanco,
-  // «Fase 3: Los deseos de Shenlong» en grande y, fuera, los enemigos y todo lo de los ataques; el personaje vuelve al
+  // «Fase 3: ¡Juicio Final!» en grande y, fuera, los enemigos y todo lo de los ataques; el personaje vuelve al
   // centro de la Arena Final, que ahora es un círculo de fase3.radio px (otro mundo con el mismo suelo: world.round), y
   // Shenron llega otra vez con su cinemática (this.cine.f3; al acabar, endCine → bqFase3Lucha). all: con las siete bolas
   G.bqFase3 = function (all) {

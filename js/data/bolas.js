@@ -208,12 +208,13 @@
       ],
     },
     // El nombre de cada etapa, que sale en grande al empezar (17-12-2026, Sergio: «de la fase 1 a la 2 se llamará Fase 2:
-    // Búsqueda de las bolas de dragón y de la fase 2 a la 3 se llamará Los deseos de Shenlong»), con un destello blanco:
+    // Búsqueda de las bolas de dragón y de la fase 2 a la 3 se llamará Los deseos de Shenlong»; la 3, desde el 18-12-2026,
+    // «¡Juicio Final!»: «cámbiale el nombre a la fase 3 por ¡Juicio Final!»), con un destello blanco:
     // cambioFase en js/game.js y UI.fasePop en js/ui.js. fase: la línea pequeña de encima; name: el nombre; color: el de
     // sus rayas y su brillo (la 2, el naranja de las bolas; la 3, el verde de Shenlong)
     etapas: {
       2: { fase: 'Fase 2', name: 'Búsqueda de las bolas de dragón', color: '#ffa21a' },
-      3: { fase: 'Fase 3', name: 'Los deseos de Shenlong', color: '#22d06a' },
+      3: { fase: 'Fase 3', name: '¡Juicio Final!', color: '#22d06a' },
     },
     // Partida de prueba de la búsqueda (?bolas o #bolas en la dirección): empieza en el 30:00 con la cinemática de
     // Shenron; los tiempos entre oportunidades y entre jefes, × k (más seguidos; lo que dura cada oportunidad, no), y los
