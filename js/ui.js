@@ -1008,7 +1008,9 @@
   // detrás y dos delante, medio paso a la izquierda (en escritorio, fuera de la columna, placeLobby; en el móvil en
   // horizontal, entre la tarjeta y los récords; css/glass.css, «EL GRUPO»).
   //  - Vacía (.off): apagada, de cristal oscuro y sin color, con un + de cristal encima; al tocarla, el aviso de que jugar
-  //    con amigos llegará pronto.
+  //    con amigos llegará pronto. (Desde el 18-12-2026, a petición: «deja que al pasar el ratón por encima se iluminen las
+  //    baldosas y que puedan pulsarse normalmente. Aunque al hacerlo diga que todavía no se puede»: se encienden al pasar
+  //    el ratón y se pulsan como un botón más, todas, también las de los amigos que hay; css/pixelglass.css)
   //  - Con alguien (.on): su personaje, de pie en ella, con el aura, el charco, las ondas y las chispas del color de su
   //    rareza (como el protagonista) y, encima de su cabeza, su nombre y su rareza.
   // Quién hay en cada baldosa: lobbyMembers ([{ name, char }], null si está libre): 0 y 1, las de delante; 2 y 3, las de
@@ -1028,10 +1030,10 @@
     // (en el orden de la página, las de detrás primero: las de delante se pintan encima; ls: su sitio en el panal)
     lb.innerHTML = [2, 3, 0, 1].map((i) => {
       const m = list[i];
-      if (!m) return `<div class="lb-slot off ls${i}"><button class="lb-tile off" type="button" data-slot="${i}" aria-disabled="true" title="${LOBBY_TIP}" aria-label="${LOBBY_TIP}"><span class="hx" aria-hidden="true"></span></button></div>`;
+      if (!m) return `<div class="lb-slot off ls${i}"><button class="lb-tile off" type="button" data-slot="${i}" title="${LOBBY_TIP}" aria-label="${LOBBY_TIP}"><span class="hx" aria-hidden="true"></span></button></div>`;
       const ch = SS.CHARS[m.char];
-      return `<div class="lb-slot on ls${i}"><div class="lb-tile on rar${ch.rarity}" data-slot="${i}"><span class="hx" aria-hidden="true"></span>${heroFx(ch.rarity)}${showArt(m.char, 'lb-art', 'idle')}`
-        + `<div class="lb-tag"><span class="lb-nm">${escN(m.name)}</span><span class="rtext rar${ch.rarity}">${ch.short}</span></div></div></div>`;
+      return `<div class="lb-slot on ls${i}"><button class="lb-tile on rar${ch.rarity}" type="button" data-slot="${i}" aria-label="${escN(m.name)}"><span class="hx" aria-hidden="true"></span>${heroFx(ch.rarity)}${showArt(m.char, 'lb-art', 'idle')}`
+        + `<span class="lb-tag"><span class="lb-nm">${escN(m.name)}</span><span class="rtext rar${ch.rarity}">${ch.short}</span></span></button></div>`;
     }).join('');
     if (SS.PG) {
       for (const f of $$('#lobby .hx')) if (SS.PG.hexFx) SS.PG.hexFx(f);
@@ -5915,9 +5917,10 @@
     // del perfil, que abre el Perfil del jugador (desde el 14-12-2026; hasta entonces, un aviso: «llegará muy pronto»)
     $('#tb-set').onclick = (e) => { click(); if (e.detail) $('#tb-set').blur(); goScreen('settings'); };
     $('#hero-prof').onclick = () => { click(); goScreen('perfil'); };
-    // (las baldosas vacías del grupo, apagadas: al tocarlas, que llegará pronto; 18-12-2026)
+    // (las baldosas del grupo: al tocarlas, que llegará pronto; 18-12-2026. Al principio solo las vacías; luego, a
+    // petición, todas, como un botón más)
     $('#lobby').onclick = (e) => {
-      const t = e.target.closest && e.target.closest('.lb-tile.off'); if (!t) return;
+      const t = e.target.closest && e.target.closest('.lb-tile'); if (!t) return;
       click(); if (e.detail) t.blur();
       toast('Jugar con amigos llegará muy pronto.');
     };
