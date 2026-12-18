@@ -1120,12 +1120,13 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     aumentando gradualmente la defensa de los enemigos y el daño»; `FOE.tramo`, `foeTramo`): por cada tramo cumplido,
     hasta el 30, +4 % de defensa (`e.def`: para ese tanto por ciento del daño que les haces) y +8 % de daño, sobre su
     escala del minuto de siempre (minuto 30: 24 % y +48 %). Valores de Claude.
-  - **Vida y defensa ×2 desde el principio** (18-12-2026, Sergio: «los enemigos deben tener más vida y más defensa
-    desde el principio de la partida, auméntalo un ×2 en todos los modos»; `FOE.hp` y `FOE.toma`): vida base 24, 34,
-    48, 66 y 90 (antes 12, 17, 24, 33 y 45) y, desde el minuto 0, solo les llega la mitad del daño (`FOE.toma` 0,5,
-    en `e.def`); la defensa de los tramos de 5 minutos va encima (minuto 30: les llega un 38 %). Hace falta el
-    cuádruple de daño para tumbar a cada uno. Todas las dificultades (la suya, `dif.hp`, encima), el Desafío semanal y
-    las grietas; también élites y hordas; los jefes, no. El Sello explosivo gigante se salta la defensa (`o.mata`).
+  - **Vida ×2 desde el principio** (18-12-2026, Sergio: «los enemigos deben tener más vida y más defensa desde el
+    principio de la partida, auméntalo un ×2 en todos los modos»; `FOE.hp`): vida base 24, 34, 48, 66 y 90 (antes 12,
+    17, 24, 33 y 45). Todas las dificultades (la suya, `dif.hp`, encima), el Desafío semanal y las grietas; también
+    élites y hordas; los jefes, no. Unas horas, además, defensa ×2 desde el minuto 0 (solo les llegaba la mitad del
+    daño: `FOE.toma` 0,5, en `e.def`); esa noche, a petición («quita lo de que solo les llegue la mitad del daño que
+    hago»), `FOE.toma` 1: les llega todo, salvo la defensa de los tramos de 5 minutos. El Sello explosivo gigante se
+    salta la defensa (`o.mata`).
   - **Lo que dejan sus ataques sigue haciendo daño** (18-12-2026, Sergio: «los ataques de los enemigos que dejan unas
     estelas o unas explosiones tienen que seguir haciendo daño»; `QUEDA`, `quedaDano`, `updateZonas`): las explosiones
     (`explodeAt`), los saltos al caer, los golpes de los jefes de las grietas que dejan algo en el suelo (`gjBoom`,
@@ -1192,8 +1193,10 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     ficha, `foeSkill`, y los que tenían uno solo golpeaban cuerpo a cuerpo; se quitaron y desde entonces **todos los
     que tienen técnica a distancia lanzan el Tirador**.)
   - **Enemigos con papel** (desde el 11-12-2026, a petición: `FOE_ROL` en `js/game.js`): algunos de los que salen
-    llevan uno de cuatro papeles, con **su símbolo encima de la cabeza** (pixel art de 9 px, `ROL_ICON`, por encima de
-    la barra de vida y siempre a la vista; se enciende un momento al usarlo). Los que tienen papel no lanzan el Tirador.
+    llevan uno de seis papeles. Los que tienen papel no lanzan el Tirador. **Sin símbolo encima de la cabeza** desde el
+    18-12-2026 (Sergio: «quita la señal que sale arriba de la cabeza de los enemigos que indica los ataques que van a
+    hacer»; hasta entonces, pixel art de 9 px, `ROL_ICON`/`drawRoles`: escudo celeste, cruz verde, flecha naranja y rayo
+    amarillo): se les reconoce por lo que hacen y por sus avisos en el suelo.
     Cada papel sale desde su minuto, con probabilidad `p[0] + p[1] × minuto` (como mucho `pMax`) y como mucho
     `max[0] + max[1] × minuto` vivos a la vez (hasta `max[2]`); los números los eligió Claude:
     - **Escudo** (escudo celeste; desde el minuto 1,5, 3,5 %, hasta 6 a la vez): se queda atrás (a 70-125 px) y cada
@@ -1212,7 +1215,17 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       menos de 200 px, **marca la trayectoria** hacia donde estás (una franja de 9 px de ancho y hasta 260 px, que paran
       los edificios) durante 0,9 s; luego dispara por ella (×1,3 de su daño si estás dentro). No cambia de dirección: se
       esquiva apartándose.
-    - **Los saltos y los rayos son de su tipo** (tabla de tipos, `hurtPlayer`) **y de su color** (`SS.TIPOS[…].dot`; el
+    - **Invoca** (18-12-2026, con la lista de Sergio de otro juego: «enemigos con personalidad: hay Pokémon que curan,
+      ponen escudos, invocan ayuda, explotan o disparan rayos avisando en el suelo»; desde el minuto 2,5, 3 %, hasta 4):
+      se queda atrás (90-150 px) y cada 8-11 s, si caben más enemigos (`foeCap`), marca en el suelo, a 22-42 px de él,
+      2 círculos (+0,1 por minuto, hasta 4) del color de su tipo que se llenan en 0,9 s; de cada uno sale un enemigo sin
+      papel, con la mitad de experiencia (`invocaStart`, `invocaSale`). Si cae antes, no sale ninguno.
+    - **Explota** (18-12-2026, misma lista; desde el minuto 1,25, 4 %, hasta 8): corre un 20 % más deprisa; a menos de
+      40 px de ti se para y se enciende: su círculo (38 px) sale en el suelo y se llena en 1 s mientras parpadea cada vez
+      más deprisa; luego explota (×2 de su daño si sigues dentro, y su estela un rato: `QUEDA`) y desaparece sin contar
+      como derrota ni soltar nada (`fuseStart`, `fuseTick`, `foeBoom`). Si le tumbas antes, no explota; si le aturden o le
+      atrapan, se apaga y lo vuelve a probar.
+    - **Los saltos, los rayos, las invocaciones y las explosiones son de su tipo** (tabla de tipos, `hurtPlayer`) **y de su color** (`SS.TIPOS[…].dot`; el
       cuerpo del rayo, `color`): el círculo y la franja, con un contorno oscuro y el borde de 2 px para que se vean sobre
       cualquier suelo (`drawTele`, `t.col`). Los élite usan su papel algo más a menudo (×0,75 de espera).
   - **Aura roja en sus ataques** (desde el 11-12-2026, a petición: «que los ataques de los enemigos tengan una cierta

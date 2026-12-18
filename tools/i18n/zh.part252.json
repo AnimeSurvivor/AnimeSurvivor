@@ -1,6 +1,8 @@
 {
  "Enemigos más resistentes": "敌人更耐打",
- "Desde el principio de la partida y en todas las dificultades, los enemigos tienen el doble de vida y el doble de defensa: solo les llega la mitad del daño que les haces. La defensa que ganan cada 5 minutos va encima. Los jefes no cambian. Y la pantalla ya no se queda temblando al pausar justo después de un golpe fuerte.": "从对局一开始起，在所有难度下，敌人的生命值和防御力都翻倍：你造成的伤害只有一半能打进去。每 5 分钟增加的防御力会再叠加上去。首领不变。另外，在受到重击后立刻暂停时，画面不会再一直抖动。",
+ "Desde el principio de la partida y en todas las dificultades, los enemigos tienen el doble de vida. La defensa que ganan cada 5 minutos sigue igual. Los jefes no cambian. Y la pantalla ya no se queda temblando al pausar justo después de un golpe fuerte.": "从对局一开始起，在所有难度下，敌人的生命值都翻倍。每 5 分钟增加的防御力保持不变。首领不变。另外，在受到重击后立刻暂停时，画面不会再一直抖动。",
  "Frenesí y Concentración, hasta +40 %": "狂暴与专注，最多 +40%",
- "Las técnicas pasivas Frenesí y Concentración dan ahora +8 % por nivel: como mucho, al nivel 5, un 40 % más de daño con tus técnicas Físicas o Mágicas (antes, +13 % por nivel, hasta +65 %).": "被动技狂暴与专注现在每级提供 +8%：最多在 5 级时，你的物理或魔法技能伤害提高 40%（之前每级 +13%，最多 +65%）。"
+ "Las técnicas pasivas Frenesí y Concentración dan ahora +8 % por nivel: como mucho, al nivel 5, un 40 % más de daño con tus técnicas Físicas o Mágicas (antes, +13 % por nivel, hasta +65 %).": "被动技狂暴与专注现在每级提供 +8%：最多在 5 级时，你的物理或魔法技能伤害提高 40%（之前每级 +13%，最多 +65%）。",
+ "Enemigos con personalidad": "有个性的敌人",
+ "Hay dos enemigos nuevos con papel: unos invocan ayuda, marcando en el suelo unos círculos de su color de los que salen más enemigos (si los tumbas antes, no sale ninguno), y otros corren hacia ti, se paran, parpadean con su círculo en el suelo y explotan. Se suman a los que curan, ponen escudos, saltan sobre ti y disparan rayos. Y ya no llevan ningún símbolo encima de la cabeza: se les reconoce por lo que hacen y por sus avisos en el suelo.": "敌人新增了两种角色：一种会呼叫援军，在地上标出自己颜色的圆圈，圆圈里会冒出更多敌人（如果你先击倒它，就一个也不会出来）；另一种会冲向你，停下来，随着地上的圆圈闪烁，然后爆炸。它们与会治疗、套护盾、扑向你和发射光线的敌人一起出现。而且它们头上不再有任何标志：可以通过它们的行为和地上的预警来分辨。"
 }
