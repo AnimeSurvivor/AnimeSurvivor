@@ -253,5 +253,137 @@
     fx._pgRO.observe(fx);
   }
 
-  SS.PG = { U, frame, paint, circle, bay, glyph, glyphPath, hasGlyph, heroFx };
+  // ---------- La tarjeta del protagonista: su cristal, en píxeles ----------
+  // (18-12-2026, Sergio, con una captura: «Si te fijas ahora el fondo de la tarjeta es un difuminado liso. Quiero que el
+  // difuminado entero de la tarjeta sea con estilo pixel glass, y que sea un poco más transparente»). Hasta entonces
+  // era el cristal de css/glass.css: lo de detrás desenfocado por el navegador (backdrop-filter), liso, con un tinte
+  // oscuro en degradado, el color de su rareza abajo y por dentro del borde y un reflejo arriba; y la placa del nombre,
+  // igual, más oscura. Ahora los pinta esto, como el fondo aurora de js/fondo.js (en píxeles de 3 px, U, con tramado),
+  // cada uno en un lienzo de una celda por píxel (.hc-glass, justo debajo del marco o de la placa, con su forma: el
+  // marco de píxeles y todo lo de dentro van encima, como antes):
+  //  1. lo que hay detrás (los lienzos del fondo: la aurora y sus chispas o, con el fondo Mundo, el mapa; y, detrás de
+  //     la placa, también el cristal del marco), copiado a un tercio;
+  //  2. desenfocado: encogido a la mitad cuatro veces y vuelto a estirar con suavizado (el navegador lo hace en la
+  //     tarjeta gráfica y vale igual en todos, también en Safari, que no tiene filter en el lienzo); y con más color,
+  //     como el saturate(1.5) del cristal;
+  //  3. el tinte de antes, encima, pero más transparente (k: el marco, al 70 %; la placa, al 85 %, que lleva letra);
+  //  4. tramado (Bayer, 8 x 8) a escalones de GQ, como la aurora: así se ven los píxeles de 3 px y no un degradado liso.
+  // Se pinta a 30 fotogramas por segundo mientras el fondo se mueve; con el fondo quieto, solo si la tarjeta se mueve o
+  // cambia. Si no puede leer el fondo (un lienzo «manchado» por una imagen de otro sitio), lo deja y vuelve el de antes
+  // (sin la clase pgg-on en #hero-card).
+  // Los dos cristales: el tinte de antes (glass.css) por capas, de abajo arriba: [color, transparencia] de arriba y de
+  // abajo del degradado; el color de su rareza abajo en el centro (radial-gradient(90% 60% at 50% 72%): del 20 % a nada
+  // al 72 %); por dentro del borde (el inset de antes: hasta dónde llega, en px) o el dorado del Marco de maestría; y el
+  // reflejo de arriba (blanco, del 10 % a nada en el 45 % de arriba)
+  const PANES = {
+    frame: { k: 0.7, top: [48, 45, 49, 0.5], bot: [22, 22, 26, 0.66], glow: 0.2, edge: 0.3, gold: 0.6, hi: 0.1, cut: 'l' },
+    plate: { k: 0.85, top: [60, 56, 60, 0.72], bot: [36, 34, 38, 0.78], cut: 'm' },
+  };
+  const SAT = 1.5, GQ = 12, GLUT = (() => {
+    const L = new Uint8ClampedArray(64 * 256);
+    for (let c = 0; c < 64; c++) { const o = ((B8[c >> 3][c & 7] + 0.5) / 64 - 0.5) * GQ; for (let v = 0; v < 256; v++) L[(c << 8) | v] = Math.round((v + o) / GQ) * GQ; }
+    return L;
+  })();
+  let glOff = false;
+  // (los lienzos de en medio, en la tarjeta gráfica; el que se ve, en memoria (willReadFrequently): se lee en cada
+  // fotograma y así solo baja a memoria su última copia, la más pequeña)
+  const mkc = (w, h, rd) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', rd ? { willReadFrequently: true } : undefined); g.imageSmoothingEnabled = true; return { c, g }; };
+  // lo que queda de una campana de Gauss más allá de z desviaciones (para las sombras desenfocadas)
+  const tail = (z) => { const t = 1 / (1 + 0.2316419 * z), p = t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429)))); return 0.3989423 * Math.exp(-z * z / 2) * p; };
+  // el tinte de cada celda, ya junto: color = detrás · mul + add (cada capa, encima de la de antes, como source-over)
+  function glassTint(P, cw, ch, col, gold) {
+    const T = PANES[P.kind], n = cw * ch, mul = new Float32Array(n), add = new Float32Array(n * 3), K = T.k;
+    // (lo de por dentro del borde, como el inset de antes: «inset 0 0 60px -20px», una sombra desenfocada (σ 30 px) que
+    // empieza 20 px por fuera del borde; o el dorado, «50px -24px»)
+    const ein = gold ? 24 : 20, esd = gold ? 25 : 30, ex = 3 * esd;
+    for (let y = 0; y < ch; y++) {
+      const v = (y + 0.5) / ch;
+      for (let x = 0; x < cw; x++) {
+        const i = y * cw + x, u = (x + 0.5) / cw; let m = 1, r = 0, g = 0, b = 0;
+        const over = (c, a) => { if (a <= 0) return; m *= 1 - a; r = r * (1 - a) + c[0] * a; g = g * (1 - a) + c[1] * a; b = b * (1 - a) + c[2] * a; };
+        over([T.top[0] + (T.bot[0] - T.top[0]) * v, T.top[1] + (T.bot[1] - T.top[1]) * v, T.top[2] + (T.bot[2] - T.top[2]) * v], (T.top[3] + (T.bot[3] - T.top[3]) * v) * K);
+        if (T.glow) { const t = Math.hypot((u - 0.5) / 0.9, (v - 0.72) / 0.6); if (t < 0.72) over(col, T.glow * (1 - t / 0.72) * K); }
+        if (T.edge) { const d = Math.min(x + 0.5, cw - x - 0.5, y + 0.5, ch - y - 0.5) * U; if (d < ex) over(gold ? [255, 197, 49] : col, (gold ? T.gold : T.edge) * tail((d + ein) / esd) * K); }
+        if (T.hi && v < 0.45) over([255, 255, 255], T.hi * (1 - v / 0.45));
+        mul[i] = m; add[i * 3] = r; add[i * 3 + 1] = g; add[i * 3 + 2] = b;
+      }
+    }
+    P.mul = mul; P.add = add;
+  }
+  // un cristal: el (el marco o la placa) en hc (#hero-card), con lo que tienen detrás (srcs: lienzos, de atrás adelante)
+  function pane(P, el, hc, srcs, dt, still) {
+    if (!el || !el.offsetWidth) return false;
+    let wrap = P.wrap;
+    if (!wrap || wrap.parentNode !== hc || wrap.nextElementSibling !== el) {
+      if (!wrap) { wrap = P.wrap = document.createElement('div'); wrap.className = 'hc-glass hcg-' + P.kind; wrap.setAttribute('aria-hidden', 'true'); }
+      hc.insertBefore(wrap, el); P.okey = P.key = '';
+    }
+    // (su sitio y su tamaño, los suyos, con decimales: offsetLeft y los demás van redondeados)
+    const r = el.getBoundingClientRect(), hr = hc.getBoundingClientRect(), fx = r.left - hr.left, fy = r.top - hr.top, fw = r.width, fh = r.height;
+    const cw = Math.ceil(fw / U - 0.01), ch = Math.ceil(fh / U - 0.01);
+    const cs = getComputedStyle(el), col = rgbOf(cs.getPropertyValue('--fx') || cs.getPropertyValue('--rc')), gold = el.classList.contains('mae-marco');
+    const okey = [fx, fy, fw, fh].map((v) => v.toFixed(2)).join() + col.join() + gold;
+    if (okey !== P.okey) {
+      P.okey = okey;
+      Object.assign(wrap.style, { left: fx + 'px', top: fy + 'px', width: fw + 'px', height: fh + 'px' });
+      if (!P.m || P.m.c.width !== cw || P.m.c.height !== ch) {
+        P.m = mkc(cw, ch); P.s = [2, 4, 8, 16].map((k) => mkc(Math.ceil(cw / k), Math.ceil(ch / k)));
+        P.cv = mkc(cw, ch, true); P.cv.c.style.width = cw * U + 'px'; P.cv.c.style.height = ch * U + 'px';
+      }
+      glassTint(P, cw, ch, col, gold);
+    }
+    if (P.cv.c.parentNode !== wrap) wrap.replaceChildren(P.cv.c);
+    const key = okey + Math.round(r.left * 4) + ',' + Math.round(r.top * 4);
+    // (a 30 por segundo con el fondo en marcha; quieto, solo si algo cambia)
+    P.acc = (P.acc || 0) + dt;
+    if (key === P.key && (still || P.acc < 1 / 31)) return true;
+    P.acc = 0; P.key = key;
+    const g = P.m.g, S = P.s;
+    // 1. lo de detrás, a una celda por píxel
+    g.globalAlpha = 1; g.fillStyle = '#090c0e'; g.fillRect(0, 0, cw, ch);
+    for (const s of srcs) {
+      if (!s || !s.width || !s.offsetWidth) continue;
+      const sr = s.getBoundingClientRect(), kx = s.width / sr.width, ky = s.height / sr.height;
+      // (el trozo, recortado al lienzo: Safari no pinta nada si se sale)
+      const x0 = Math.max(r.left, sr.left), y0 = Math.max(r.top, sr.top), x1 = Math.min(r.left + cw * U, sr.right), y1 = Math.min(r.top + ch * U, sr.bottom);
+      if (x1 - x0 < 1 || y1 - y0 < 1) continue;
+      g.drawImage(s, (x0 - sr.left) * kx, (y0 - sr.top) * ky, (x1 - x0) * kx, (y1 - y0) * ky, (x0 - r.left) / U, (y0 - r.top) / U, (x1 - x0) / U, (y1 - y0) / U);
+    }
+    // 2. desenfocado: a la mitad cuatro veces y otra vez grande, con suavizado
+    let p = P.m;
+    for (const q2 of S) { q2.g.clearRect(0, 0, q2.c.width, q2.c.height); q2.g.drawImage(p.c, 0, 0, p.c.width, p.c.height, 0, 0, q2.c.width, q2.c.height); p = q2; }
+    for (let k = S.length - 2; k >= 0; k--) { S[k].g.drawImage(p.c, 0, 0, p.c.width, p.c.height, 0, 0, S[k].c.width, S[k].c.height); p = S[k]; }
+    const v = P.cv.g; v.drawImage(p.c, 0, 0, p.c.width, p.c.height, 0, 0, cw, ch);
+    // 3 y 4. más color, el tinte y el tramado
+    const img = v.getImageData(0, 0, cw, ch), d = img.data, mul = P.mul, add = P.add;
+    for (let y = 0, i = 0; y < ch; y++) {
+      const row = (y & 7) << 3;
+      for (let x = 0; x < cw; x++, i++) {
+        const o = i * 4, l = d[o] * 0.299 + d[o + 1] * 0.587 + d[o + 2] * 0.114, mm = mul[i], c = (row | (x & 7)) << 8;
+        d[o] = GLUT[c | Math.max(0, Math.min(255, (l + (d[o] - l) * SAT) * mm + add[i * 3]))];
+        d[o + 1] = GLUT[c | Math.max(0, Math.min(255, (l + (d[o + 1] - l) * SAT) * mm + add[i * 3 + 1]))];
+        d[o + 2] = GLUT[c | Math.max(0, Math.min(255, (l + (d[o + 2] - l) * SAT) * mm + add[i * 3 + 2]))];
+        d[o + 3] = 255;
+      }
+    }
+    v.putImageData(img, 0, 0);
+    return true;
+  }
+  const GF = { kind: 'frame' }, GP = { kind: 'plate' };
+  function heroGlass(srcs, dt, still) {
+    if (glOff) return;
+    const fr = document.querySelector('#hero-card > .frame'), hc = fr && fr.parentElement;
+    if (!fr || !fr.offsetWidth || !hc.offsetParent) return;
+    try {
+      if (!pane(GF, fr, hc, srcs, dt, still)) return;
+      // (la placa: detrás, también el cristal del marco, que ya está pintado)
+      pane(GP, hc.querySelector(':scope > .plate'), hc, srcs.concat(GF.cv.c), dt, still);
+      hc.classList.add('pgg-on');
+    } catch (e) {
+      // (no se puede leer: el cristal de antes)
+      glOff = true; hc.classList.remove('pgg-on'); for (const P of [GF, GP]) if (P.wrap) P.wrap.remove();
+    }
+  }
+
+  SS.PG = { U, frame, paint, circle, bay, glyph, glyphPath, hasGlyph, heroFx, heroGlass };
 })();

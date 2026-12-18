@@ -324,6 +324,22 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
     0 6px 0 color-mix(in srgb, var(--fx) 35%, transparent), 0 -6px 0 color-mix(in srgb, var(--fx) 35%, transparent); }
 @keyframes pgxTw { 70% { box-shadow: none; } }
 
+/* ---------- La tarjeta del protagonista: su cristal, de píxeles ---------- */
+/* (18-12-2026, Sergio: «el fondo de la tarjeta es un difuminado liso. Quiero que el difuminado entero de la tarjeta sea
+   con estilo pixel glass, y que sea un poco más transparente»). Lo pinta js/pixelglass.js (SS.PG.heroGlass) en .hc-glass:
+   lo de detrás desenfocado, el tinte y el tramado, en píxeles de 3 px, debajo del marco y con su forma (y lo mismo para la
+   placa del nombre). El marco y la placa, sin su desenfoque, su degradado, su reflejo ni sus luces de dentro, lisos, que
+   ya van ahí; solo con sus sombras de fuera. (pgg-on: en cuanto se ha pintado; si no se puede, el cristal de antes) */
+#hero-card { position: relative; }
+#hero-card > .hc-glass { position: absolute; z-index: 0; overflow: hidden; pointer-events: none; clip-path: var(--pg-cut-l); }
+#hero-card > .hc-glass.hcg-plate { z-index: 2; clip-path: var(--pg-cut-m); }
+#hero-card > .hc-glass canvas { display: block; image-rendering: pixelated; }
+#hero-card.pgg-on .frame { background: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: var(--gl-drop), 0 0 40px -16px color-mix(in srgb, var(--fx, var(--rc, #888)) 60%, transparent); }
+#hero-card.pgg-on .frame.mae-marco { box-shadow: var(--gl-drop), 0 0 34px -10px rgba(255,197,49,.75); }
+#hero-card.pgg-on .frame::before { content: none; }
+#hero-card.pgg-on .plate { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
 /* ---------- Apertura de cajas: la ruleta y su marca, las cartas y el recuento por rareza ---------- */
 /* (13-12-2026, Sergio: «Haz también esos detalles de la apertura de cajas con el estilo Pixel Glass», con capturas del
    recuento por rareza, las cartas del final de varias cajas y la ruleta con su marca) */

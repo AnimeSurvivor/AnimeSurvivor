@@ -5870,7 +5870,7 @@
   // según Ajustes → Gráficos (settings.menuBg; sin cuenta, Aurora). body.bg-mundo enseña uno u otro (css/glass.css);
   // al cambiar, el elegido se pinta entero
   const menuBg = () => { const d = D(); return d && d.settings.menuBg === 'mundo' ? 'mundo' : 'aurora'; };
-  let bgMode = '';
+  let bgMode = '', glassSrc = null;
   function applyMenuBg() {
     const m = menuBg(); if (m === bgMode) return;
     bgMode = m; document.body.classList.toggle('bg-mundo', m === 'mundo'); bgDirty = true; bg.drawn = false;
@@ -5897,6 +5897,12 @@
         bgStill -= dt;
         if (bgDirty || bgStill <= 0) { bg.drawn = false; drawBg(0); bgDirty = false; bgStill = 0.5; }
       } else drawBg(dt);
+      // (Pixel Glass, 18-12-2026: el cristal de la tarjeta del protagonista, de píxeles, con lo que tiene detrás: los
+      // lienzos del fondo, el que se vea; js/pixelglass.js)
+      if (SS.PG && SS.PG.heroGlass) {
+        if (!glassSrc) glassSrc = [$('#menu-bg'), $('#menu-fondo .mf-aura'), $('#menu-fondo .mf-sparks')];
+        SS.PG.heroGlass(glassSrc, dt, hold || !!(d && d.settings.bgPaused));
+      }
       // (mientras se abre una caja, solo los dibujos de la apertura: los de debajo, tapados, no se ven)
       if (SS.Anim) drawAnims(now, caseHold ? '#case-anim canvas.anim' : 'canvas.anim');
     }
