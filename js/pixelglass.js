@@ -373,14 +373,23 @@
   // hexágono de algo más de la mitad y luego, también a petición, de la cara entera), con sus aristas más claras, un hilo
   // de luz en medio, tramado, y que se apaga al subir; en la cara, el hexágono iluminado, con su contorno de luz.
   // Encima, las motas que suben (::after: --haz-sp, una tira de motas que se repite y se desliza hacia arriba de celda en
-  // celda, en css/pixelglass.css). Los verdes, los del botón Jugar de Normal
-  const HAZ_C = [52, 226, 112], HAZ_L = [150, 255, 185], HAZ_W = [222, 255, 230];
+  // celda, en css/pixelglass.css). Del color de la dificultad escogida (a petición: «El haz de luz de las baldosas de
+  // grupo cambiará según la dificultad escogida. Normal - verde, difícil - naranja, pesadilla - rojo ennegrecido»; al
+  // principio, siempre verde): los del botón Jugar de cada una, HAZ_PAL (c, el haz; l, sus aristas y el contorno; w, el
+  // hilo de en medio y las motas). La dificultad, la de #lobby[data-dif] (js/ui.js, lobbyDif, que lo vuelve a pintar)
+  const HAZ_PAL = {
+    normal: { c: [52, 226, 112], l: [150, 255, 185], w: [222, 255, 230] },
+    dificil: { c: [255, 146, 18], l: [255, 200, 110], w: [255, 240, 210] },
+    pesadilla: { c: [138, 21, 32], l: [172, 28, 40], w: [214, 82, 80] },
+  };
   function hazBuild(el) {
     const hx = el.parentNode && el.parentNode.querySelector('.hx');
     const W = el.clientWidth, Hb = el.clientHeight, Hh = hx ? hx.clientHeight : 0;
     if (W < 24 || Hh < 18 || Hb <= Hh) return;
     const cw = Math.ceil(W / U - 0.01), chx = Math.ceil(Hh / U - 0.01), E = Math.ceil((Hb - Hh) / U - 0.01);
-    const tk = hexOpts(hx).tk, key = cw + 'x' + chx + 'x' + E + tk;
+    const lb = el.closest('[data-dif]'), dif = lb && HAZ_PAL[lb.dataset.dif] ? lb.dataset.dif : 'normal';
+    const { c: HAZ_C, l: HAZ_L, w: HAZ_W } = HAZ_PAL[dif];
+    const tk = hexOpts(hx).tk, key = cw + 'x' + chx + 'x' + E + tk + dif;
     if (el._pgKey === key) return; el._pgKey = key;
     const G = hexGeom(cw, chx, tk), ch = E + chx, cx = G.cx, cy = G.cy + E;
     const k2 = hexK2(G.k), lim = (x) => 2 * k2 - Math.abs(x + 0.5 - cx) / 3;
@@ -650,5 +659,5 @@
     }
   }
 
-  SS.PG = { U, frame, paint, circle, bay, glyph, glyphPath, hasGlyph, heroFx, heroGlass, hexFx, hazFx };
+  SS.PG = { U, frame, paint, circle, bay, glyph, glyphPath, hasGlyph, heroFx, heroGlass, hexFx, hazFx, hazDraw: hazBuild };
 })();

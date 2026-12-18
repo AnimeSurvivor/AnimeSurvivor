@@ -1028,6 +1028,13 @@
   const HAZ = window.matchMedia && matchMedia('(hover: hover)').matches ? '<span class="lb-haz" aria-hidden="true"></span>' : '';
   let lobbyMembers = /[?#&]grupo\b/i.test((location.search || '') + (location.hash || ''))
     ? [{ name: 'Shinobi_77', char: 'kakashi' }, null, null, { name: 'Mugiwara', char: 'luffy' }] : [];
+  // (la dificultad escogida, en #lobby[data-dif]: el haz de luz de las baldosas, de su color; al cambiarla, se vuelven a
+  // pintar. Desde Dock: al construirlo y en setDif)
+  function lobbyDif(id) {
+    const lb = $('#lobby'); if (!lb || lb.dataset.dif === id) return;
+    lb.dataset.dif = id;
+    if (SS.PG && SS.PG.hazDraw) for (const f of $$('#lobby .lb-haz')) if (f._pgKey) SS.PG.hazDraw(f);
+  }
   UI.lobby = (list) => { lobbyMembers = Array.isArray(list) ? list.slice(0, LOBBY_N) : []; renderLobby(); };
   function renderLobby() {
     const lb = $('#lobby'); if (!lb) return;
@@ -1183,6 +1190,7 @@
       if (!el) return;
       el.dataset.dif = id;
       if (pb) pb.dataset.dif = id;
+      lobbyDif(id);
       for (const im of document.querySelectorAll('#mainnav img.dk-pic-play')) im.src = playSrc(id);
       playArt();
       playFx.fit(); playFx.kick();
@@ -1590,6 +1598,7 @@
       el._orb = el.querySelector('.dk-orb'); el._orbIc = el.querySelector('.dk-orb-ic'); el._tip = el.querySelector('.dk-tip');
       el._px = el.querySelector('.dk-px'); el._orbSvg = el.querySelector('.dk-orb-px'); el._orbFill = el.querySelector('.dk-orb-fill'); el._orbPx = el.querySelector('.dk-orb-g');
       el.dataset.dif = dif;
+      lobbyDif(dif);
       // (los botones de Jugar de las otras dificultades, ya pedidos: al cambiarla, sale el nuevo sin esperar)
       if (SS.DIF_ORDER) for (const id of SS.DIF_ORDER) SS.img(playSrc(id));
       if (window.ResizeObserver) new ResizeObserver(() => measure()).observe(el);
