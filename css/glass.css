@@ -2609,13 +2609,16 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
      concentrada en el centro de la pantalla. Da más espacio entre elementos y baldosas. Puedes mover a nuestro personaje
      principal hacia la izquierda»), la columna, desplazada (--lb-shift) hasta el 27 % del ancho de la ventana y el grupo,
      centrado en el 68 %, con más hueco entre baldosas (--lb-p 1,3 y --lb-r ,7; eran 1,05 y ,56). Las pantallas se abren
-     encima, en ventanas emergentes, y el menú se queda detrás tal cual.
+     encima, en ventanas emergentes, y el menú se queda detrás tal cual. Y ese día, luego («las baldosas de grupo tendrán
+     todas la misma separación entre ellas y aumentarán su tamaño un 10 %»): --lb-r ,83, con el que el hueco entre las
+     de delante y las de detrás (en diagonal) es el mismo que entre las de una misma fila (medido en la pantalla, de
+     contorno a contorno: unos 93 px a 1858 x 972), y todas un 10 % más grandes (--lb-w, en todos los tamaños).
    - En el móvil en horizontal, en la fila de la tarjeta: la tarjeta, el grupo y los récords; en las ventanas muy bajas
      (360 px o menos), la tarjeta, el grupo y, a su derecha, la píldora encima de los récords.
    - En una ventana estrecha y alta (móvil en vertical), debajo de la tarjeta.
    Cómo se ven, en css/pixelglass.css, «EL GRUPO».
    ====================================================================================================================== */
-#lobby { --lb-p: 1.3; --lb-r: .7; --lb-s: 1.5; position: relative; width: calc(var(--lb-w, 120px) * (1 + 1.5 * var(--lb-p))); height: calc(var(--lb-w, 120px) * (var(--lb-s) + var(--lb-r))); }
+#lobby { --lb-p: 1.3; --lb-r: .83; --lb-s: 1.5; position: relative; width: calc(var(--lb-w, 120px) * (1 + 1.5 * var(--lb-p))); height: calc(var(--lb-w, 120px) * (var(--lb-s) + var(--lb-r))); }
 .lb-slot { position: absolute; width: var(--lb-w, 120px); height: calc(var(--lb-w, 120px) * var(--lb-s)); }
 .lb-slot.ls0, .lb-slot.ls1 { z-index: 2; top: calc(var(--lb-w, 120px) * var(--lb-r)); }
 .lb-slot.ls2, .lb-slot.ls3 { z-index: 1; top: 0; }
@@ -2634,7 +2637,7 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 /* móvil en vertical (y ventanas de menos de 721 px de ancho): debajo de los récords (lo de siempre, arriba; el grupo, al
    bajar), del ancho del marco. (La tarjeta, del ancho de su marco: el personaje, que le daba el ancho, ya va suelto) */
 @media (max-width: 720px) {
-  #lobby { --lb-w: calc(var(--mfr) / 2.95); align-self: center; order: 1; margin-top: 4px; }
+  #lobby { --lb-w: calc(var(--mfr) / 2.68); align-self: center; order: 1; margin-top: 4px; }
 }
 @media (max-width: 720px) and (min-height: 501px), (max-width: 720px) and (orientation: portrait) {
   #hero-card { width: var(--mfr); align-self: center; }
@@ -2642,16 +2645,16 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 /* móvil en horizontal: la tarjeta, el grupo (del alto del marco y algo metido en él, que a los lados de la baldosa del
    protagonista no hay nada) y los récords, en fila */
 @media (orientation: landscape) and (max-height: 500px) {
-  #lobby { --lb-w: calc(var(--hero-h) / 2.2); grid-column: 2; grid-row: 2; align-self: start; margin-left: calc(var(--hero-h) * -.04); }
+  #lobby { --lb-w: calc(var(--hero-h) / 2); grid-column: 2; grid-row: 2; align-self: start; margin-left: calc(var(--hero-h) * -.04); }
   #hero { grid-template-columns: var(--hero-h) auto auto; column-gap: 22px; }
-  #hero-stats { grid-column: 3; width: min(400px, calc(100vw - 2.3 * var(--hero-h) - 44px - 48px - var(--sa-l, 0px) - var(--sa-r, 0px))); }
+  #hero-stats { grid-column: 3; width: min(400px, calc(100vw - 2.44 * var(--hero-h) - 44px - 48px - var(--sa-l, 0px) - var(--sa-r, 0px))); }
 }
 /* (en los móviles más estrechos, 720 px o menos, el grupo un poco más pequeño y menos hueco, para que los récords sigan
    leyéndose enteros) */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
-  #lobby { --lb-w: calc(var(--hero-h) / 2.45); }
+  #lobby { --lb-w: calc(var(--hero-h) / 2.23); }
   #hero { column-gap: 16px; }
-  #hero-stats { width: min(400px, calc(100vw - 2.17 * var(--hero-h) - 32px - 48px - var(--sa-l, 0px) - var(--sa-r, 0px))); }
+  #hero-stats { width: min(400px, calc(100vw - 2.29 * var(--hero-h) - 32px - 48px - var(--sa-l, 0px) - var(--sa-r, 0px))); }
 }
 @media (orientation: landscape) and (max-height: 360px) {
   #hero { grid-template-columns: var(--hero-h) auto auto; }
@@ -2665,3 +2668,83 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   #hero-stats { container-type: inline-size; }
   @container (max-width: 359px) { #hero-stats .st-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 }
+
+/* ======================================================================================================================
+   DOCK A LA IZQUIERDA Y COMENZAR PARTIDA (18-12-2026, a petición: «El dock ahora estará abajo a la izquierda de la
+   pantalla. El botón de jugar desaparecerá del dock. Con lo cual el dock se cierra en una burbuja perfecta. Las esquinas
+   del dock son un poco menos redondeadas. Ahora el botón de jugar aparecerá abajo a la derecha y será un botón similar al
+   de la imagen adjuntada en el que pondrá "Comenzar partida", el cual brillará y tendrá una pequeña animación de pulso.
+   Al pasar el ratón por encima se iluminará un poco más incluso»)
+   - El dock: abajo a la izquierda (--dock-x del borde), sin Jugar y sin círculo (una burbuja cerrada), con las esquinas
+     algo menos redondas (--dock-r: 28 px; eran 40) y de seis opciones (--dock-w, seis séptimos de lo de antes), y como
+     mucho lo que deje el botón de la derecha. La opción abierta, con su icono encendido.
+   - «Comenzar partida» (#play-go; js/ui.js, Dock: playBuild): abajo a la derecha (--play-x), centrado a lo alto con el
+     dock; --play-w x --play-h. Su forma y su relleno (el color de la dificultad elegida, como el Jugar de antes), en
+     píxeles; aquí, su brillo de alrededor, que late con el pulso del botón (.pgo-in, del 100 al 104 %), el reflejo que lo
+     cruza cada pocos segundos y, al pasar el ratón, más luz (brillo y un segundo halo).
+   ====================================================================================================================== */
+:root { --dock-x: 24px; --play-x: 24px; --play-gap: 24px; --play-w: 340px; --play-h: 72px; --dock-r: 28px; --dock-w: 870px; }
+@media (max-height: 860px) and (min-width: 721px) { :root { --play-w: 300px; --play-h: 64px; --dock-r: 24px; --dock-w: 770px; } }
+@media (max-height: 700px) and (min-width: 721px) { :root { --play-w: 250px; --play-h: 54px; --dock-r: 20px; --dock-w: 630px; } }
+/* (en las ventanas de escritorio estrechas, el botón más pequeño, para que al dock le quede sitio para sus iconos) */
+@media (max-width: 1100px) and (min-width: 721px) and (min-height: 501px) { :root { --play-w: 270px; --play-h: 58px; } }
+@media (max-width: 900px) and (min-width: 721px) and (min-height: 501px) { :root { --play-w: 232px; --play-h: 52px; --play-gap: 16px; --dock-px: 28px; } }
+@media (max-width: 720px) { :root { --dock-x: 8px; --play-x: 8px; --play-gap: 10px; --play-w: 190px; --play-h: 50px; --dock-r: 18px; --dock-w: 460px; } }
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --dock-x: max(8px, var(--sa-l)); --play-x: max(8px, var(--sa-r)); --play-gap: 12px; --play-w: 220px; --play-h: 44px; --dock-r: 16px; --dock-w: 600px; }
+}
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 700px) { :root { --play-w: 184px; --play-gap: 8px; } }
+@media (orientation: landscape) and (max-height: 360px) { :root { --play-h: 40px; --dock-r: 14px; } }
+#mainnav.dock { left: var(--dock-x); transform: none; transform-origin: 0 100%; animation-name: dkInL;
+  width: min(var(--dock-w), calc(100vw - var(--dock-x) - var(--play-x) - var(--play-w) - var(--play-gap))); }
+@keyframes dkInL { from { opacity: 0; transform: translateY(26px) scale(.96); } }
+.dk-orb { display: none; }
+/* (la opción abierta: su icono, encendido y algo subido, y una rayita de su color debajo) */
+.dk-it.on .dk-pic { transform: translateY(-2px); filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)) drop-shadow(0 0 8px rgba(39,161,153,.85)) brightness(1.12); }
+.dk-it.on::after { content: ''; position: absolute; left: 50%; bottom: 7px; width: 18px; height: 3px; margin-left: -9px; background: #6fd3cb; box-shadow: 0 0 8px rgba(39,161,153,.9); }
+
+#play-go { position: fixed; right: var(--play-x); bottom: calc(var(--dock-y) + env(safe-area-inset-bottom, 0px) + (var(--dock-h) - var(--play-h)) / 2); z-index: 8;
+  display: block; width: var(--play-w); height: var(--play-h); margin: 0; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-shadow: none;
+  cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
+  --p-hi: #ffd98a; --p-c: #FFAE00; --p-lo: #c98500; --pgo-glow: rgba(255,174,0,.6); --pgo-ink: #3a2300;
+  animation: pgoIn .8s var(--ease) .08s both; }
+#play-go[data-dif="normal"] { --p-hi: #b2f38c; --p-c: #2fbf55; --p-lo: #178a3a; --pgo-glow: rgba(47,191,85,.6); --pgo-ink: #06300f; }
+#play-go[data-dif="pesadilla"] { --p-hi: #c4403c; --p-c: #8a1520; --p-lo: #48070f; --pgo-glow: rgba(190,30,44,.7); --pgo-ink: #1d0306; }
+@keyframes pgoIn { from { opacity: 0; transform: translateY(26px) scale(.96); } }
+#menu.hidden ~ #play-go, #screen.scr-login:not(.hidden) ~ #play-go, #game-wrap:not(.hidden) ~ #play-go { display: none; }
+.pgo-in { position: absolute; inset: 0; display: block; transform-origin: 55% 50%; animation: pgoPulse 1.9s ease-in-out infinite; transition: filter .25s; }
+@keyframes pgoPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+.pgo-glow { position: absolute; left: 6%; right: 8%; top: 14%; bottom: 14%; z-index: 0; pointer-events: none;
+  box-shadow: 0 0 calc(var(--play-h) * .42) calc(var(--play-h) * .1) var(--pgo-glow); opacity: .55; animation: pgoGlow 1.9s ease-in-out infinite; }
+.pgo-glow::after { content: ''; position: absolute; inset: 0; box-shadow: 0 0 calc(var(--play-h) * .55) calc(var(--play-h) * .2) var(--pgo-glow); opacity: 0; transition: opacity .25s; }
+@keyframes pgoGlow { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+.pgo-shape { position: absolute; left: 0; top: 0; z-index: 1; overflow: visible; shape-rendering: crispEdges; pointer-events: none; filter: drop-shadow(0 10px 14px rgba(0,0,0,.4)); }
+.pgo-fill { fill: url(#pgo-g); }
+.pgo-shape .p-hi { stop-color: var(--p-hi); stop-opacity: .95; }
+.pgo-shape .p-c { stop-color: var(--p-c); stop-opacity: .9; }
+.pgo-shape .p-lo { stop-color: var(--p-lo); stop-opacity: .95; }
+/* (el reflejo: una franja de luz que cruza el botón cada 4 s, a saltos, recortada a su forma) */
+.pgo-shine { position: absolute; left: 0; top: 0; z-index: 2; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+.pgo-shine::before { content: ''; position: absolute; top: 0; bottom: 0; left: -30%; width: 22%; background: linear-gradient(100deg, rgba(255,255,255,0) 15%, rgba(255,255,255,.34) 50%, rgba(255,255,255,0) 85%);
+  animation: pgoShine 4s steps(28) infinite; }
+@keyframes pgoShine { 0% { transform: translateX(0); } 40%, 100% { transform: translateX(640%); } }
+/* (la moneda de Jugar, a la izquierda, algo más grande que el botón y saliendo un poco por su borde) */
+.pgo-em { position: absolute; z-index: 3; left: calc(var(--play-h) * -.2); top: 50%; width: calc(var(--play-h) * 1.14); height: calc(var(--play-h) * 1.14); margin-top: calc(var(--play-h) * -.57);
+  display: grid; place-items: center; pointer-events: none; }
+.pgo-em .dk-pic { width: 100%; height: 100%; filter: drop-shadow(0 3px 0 rgba(0,0,0,.35)); }
+.pgo-t { position: absolute; z-index: 3; left: calc(var(--play-h) * 1.02); right: calc(var(--pgo-tip, 36px) * .8); top: 0; bottom: 3px; display: flex; align-items: center; justify-content: center;
+  font-size: min(calc(var(--play-h) * .31), calc((var(--play-w) - var(--play-h) * 1.44) / 10)); font-weight: 900; line-height: 1; letter-spacing: .01em; white-space: nowrap; color: #fff;
+  text-shadow: 0 2px 0 var(--pgo-ink), 2px 0 0 var(--pgo-ink), -2px 0 0 var(--pgo-ink), 0 -2px 0 var(--pgo-ink), 0 4px 0 rgba(0,0,0,.3); }
+#play-go:hover .pgo-in, #play-go:focus-visible .pgo-in { filter: brightness(1.16) saturate(1.08); }
+#play-go:hover .pgo-glow::after, #play-go:focus-visible .pgo-glow::after { opacity: 1; }
+#play-go:active .pgo-in { animation: none; transform: scale(.97); }
+#play-go.go .pgo-in { animation: pgoGo .32s ease-out; filter: brightness(1.35); }
+@keyframes pgoGo { 0% { transform: scale(.95); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+/* (los rayos de Pesadilla alrededor de la moneda, como en el Jugar del dock) */
+#play-go[data-dif="pesadilla"] .dk-storm { display: block; }
+@media (max-width: 720px), (orientation: landscape) and (max-height: 500px) {
+  .pgo-t { text-shadow: 0 1px 0 var(--pgo-ink), 1px 0 0 var(--pgo-ink), -1px 0 0 var(--pgo-ink), 0 -1px 0 var(--pgo-ink), 0 3px 0 rgba(0,0,0,.3); font-size: min(calc(var(--play-h) * .32), calc((var(--play-w) - var(--play-h) * 1.44) / 10)); }
+  .pgo-shape { filter: none; }
+  .dk-it.on::after { bottom: 3px; }
+}
+@media (prefers-reduced-motion: reduce) { .pgo-in, .pgo-glow, .pgo-shine::before { animation: none; } }

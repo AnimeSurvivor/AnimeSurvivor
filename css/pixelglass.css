@@ -502,7 +502,7 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
    ====================================================================================================================== */
 @media (hover: none) and (pointer: coarse), (max-width: 720px), (max-height: 500px) {
   .bx-art img { animation: none; }
-  body.caja-abierta :is(#menu-bg, #menu, #screen, #mainnav) { visibility: hidden; }
+  body.caja-abierta :is(#menu-bg, #menu, #screen, #mainnav, #play-go) { visibility: hidden; }
   /* (sin el desenfoque de detrás, la ventana de contenido dejaba leer la Tienda a través: más opaca) */
   .mbox.shop-info { background: linear-gradient(180deg, rgba(46,44,48,.96), rgba(26,26,29,.97)); }
 }

@@ -1084,7 +1084,8 @@
     const col = Save.collection();
     const pm = Save.pendingMissions() + Save.pendingAch();
     const keysTotal = SS.KEYS.reduce((s, K) => s + Save.keyCount(K.id), 0);
-    // el menú: el dock de iconos de abajo (estilo glass, 08-12-2026; ver Dock, aquí debajo). Jugar en el centro; cada
+    // el menú: el dock de iconos de abajo (estilo glass, 08-12-2026; ver Dock, aquí debajo). Hasta el 18-12-2026, Jugar
+    // en el centro; desde entonces, fuera del dock, en su botón «Comenzar partida» (#play-go, abajo a la derecha). Cada
     // opción con su nombre y lo de siempre debajo (en la burbuja que sale al pasar el ratón) y, en Misiones, un aviso con
     // lo que hay por cobrar. (La Tienda llevaba otro con las llaves que tienes: se quitó la noche del 08-12-2026, a
     // petición; las llaves siguen en su burbuja y en la barra superior.) (Hasta el 08-12-2026, el menú de la izquierda, con
@@ -1093,7 +1094,6 @@
       ['collection', 'Colección', `${col.chars} / ${col.total} personajes · ${col.pct}% completada`],
       ['train', 'Entrenamiento', 'Habilidades y mejoras de tu personaje'],
       ['shop', 'Tienda', keysTotal === 1 ? '¡1 llave disponible!' : keysTotal ? '¡' + keysTotal + ' llaves disponibles!' : 'Cajas de personajes y llaves'],
-      ['play', 'Jugar', ch ? 'Entra en combate' : 'Necesitas un personaje para jugar'],
       ['missions', 'Misiones', 'Mesa de misiones y logros', pm],
       ['records', 'Ranking', 'Rankings de partidas'],
       // (el último, Perfil desde el 14-12-2026, a petición: «el último icono que aparece es el de ajustes. Este dejará de
@@ -1101,14 +1101,15 @@
       // su píldora de la barra superior, #tb-set)
       ['perfil', 'Perfil', 'Foto, marco, título, fondo y favorito'],
     ];
-    // con una pantalla abierta en el panel (o a pantalla completa), su opción queda marcada (la de la primera, si se abrió
-    // otra desde ella; al volver a tocarla, se cierra: goScreen); sin ninguna, Jugar
+    // con una pantalla abierta (o a pantalla completa), su opción queda marcada (la de la primera, si se abrió otra desde
+    // ella; al volver a tocarla, se cierra: goScreen); sin ninguna, ninguna
     Dock.set(items, dockKey());
     toggleNews(false);
     fitHero();
   }
-  // la opción del dock que va marcada: la pantalla abierta (la primera, si desde ella se abrió otra) o, en el inicio, Jugar
-  const dockKey = () => (curScreen ? (stack.length ? stack[0][0] : curScreen) : 'play');
+  // la opción del dock que va marcada: la pantalla abierta (la primera, si desde ella se abrió otra); en el inicio, ninguna
+  // (hasta el 18-12-2026, Jugar, que iba en el dock)
+  const dockKey = () => (curScreen ? (stack.length ? stack[0][0] : curScreen) : null);
 
   // ---------- Dock (estilo glass, 08-12-2026) ----------
   // El menú principal, como el del vídeo de referencia: una barra de cristal (desenfoca lo de detrás) con los iconos de
@@ -1133,9 +1134,15 @@
   //  - Con ratón, cada icono se tiñe al pasar y sale encima una burbuja con su nombre y lo que hay; en pantallas
   //    táctiles, el nombre va siempre bajo cada icono.
   // (Hasta esa noche, el círculo solo se movía al tocar, con una animación de duración fija)
+  // Desde el 18-12-2026, a petición («El dock ahora estará abajo a la izquierda de la pantalla. El botón de jugar
+  // desaparecerá del dock. Con lo cual el dock se cierra en una burbuja perfecta. Las esquinas del dock son un poco menos
+  // redondeadas»): el dock, abajo a la izquierda, sin Jugar y sin círculo ni muesca: una burbuja cerrada (target, siempre
+  // null; lo de arriba, el círculo y su muelle, se queda por si vuelve, pero no sale). La opción abierta se marca con su
+  // icono encendido (.on, en css/glass.css). Jugar pasa a su botón, «Comenzar partida», abajo a la derecha (#play-go:
+  // playBuild, aquí debajo), con el dibujo y el color de la dificultad y, en Pesadilla, sus rayos (storm).
   // Las medidas (alto, círculo) las pone css/glass.css (--dock-h, --dock-orb); aquí se leen al cambiar de tamaño.
   const Dock = (() => {
-    let el = null, items = [], built = false;
+    let el = null, pb = null, items = [], built = false;
     let G = null; // medidas: W, H, R (esquinas), r (radio del círculo), gap, s (curvas de los hombros), depth, iw (de icono a icono)
     let sel = null; // la opción marcada: el círculo va a ella
     // x: dónde está (el centro de la muesca) y v, a qué velocidad; k: el tamaño del círculo (0, nada; 1, entero) y kv;
@@ -1145,7 +1152,7 @@
     const WX = 13, ZX = 0.8; // muelle del sitio: rigidez (rad/s) y amortiguación (algo menos de 1: se pasa un pelo y vuelve)
     const WK = 17, ZK = 0.34; // muelle del tamaño: más blando, así al frenar rebota (crece algo más y vuelve)
     const WD = 14, ZD = 1; // muelle de la muesca, al salir o esconderse: sin rebote
-    const target = () => sel;
+    const target = () => null; // (el círculo ya no sale: ver arriba. Hasta el 18-12-2026, sel)
     // el dibujo de cada opción: los iconos ilustrados de Sergio (13-12-2026, a petición: «cambia iconos de la barra del
     // menú principal por esos nuevos iconos»; de tools/pack-dock.py, en assets/ui/dock/<clave>.png), en la barra y
     // dentro del círculo. Solo cambia el dibujo: la animación es la de siempre. (Hasta entonces, los iconos de línea de
@@ -1165,7 +1172,8 @@
       dif = id;
       if (!el) return;
       el.dataset.dif = id;
-      for (const im of el.querySelectorAll('img.dk-pic-play')) im.src = playSrc(id);
+      if (pb) pb.dataset.dif = id;
+      for (const im of document.querySelectorAll('#mainnav img.dk-pic-play, #play-go img.dk-pic-play')) im.src = playSrc(id);
       storm.kick();
     }
     // En Pesadilla, rayos y chispas de rojo ennegrecido alrededor del botón Jugar (14-12-2026, a petición: «añade al
@@ -1187,13 +1195,14 @@
       const rnd = (a, b) => a + Math.random() * (b - a);
       // (hacia dónde: sobre todo hacia arriba y a los lados, donde no está la barra)
       const upAng = () => -Math.PI / 2 + Math.max(-2.1, Math.min(2.1, (Math.random() + Math.random() + Math.random() - 1.5) * 2.3));
-      const cvs = () => (el ? el.querySelectorAll('canvas.dk-storm') : []);
+      // (los de Jugar: desde el 18-12-2026, el del botón «Comenzar partida», #play-go)
+      const cvs = () => (el ? document.querySelectorAll('#mainnav canvas.dk-storm, #play-go canvas.dk-storm') : []);
       // el tamaño del lienzo, en píxeles enteros, centrado en su botón; R, el radio del botón (en píxeles del lienzo)
       function fit(cv) {
         const box = cv.parentNode, img = box && box.querySelector('img.dk-pic-play');
         const bw = box ? box.clientWidth : 0, bh = box ? box.clientHeight : 0;
         if (!bw || !img) { cv._s = null; return null; }
-        const iw = img.clientWidth || bw, inOrb = !!box.closest('.dk-orb'), n = Math.max(20, Math.round((iw * K) / P));
+        const iw = img.clientWidth || bw, inOrb = !!box.closest('.dk-orb, #play-go'), n = Math.max(20, Math.round((iw * K) / P));
         if (cv.width !== n) { cv.width = cv.height = n; cv.style.width = cv.style.height = n * P + 'px'; }
         cv.style.left = Math.round(bw / 2 - (n * P) / 2) + 'px'; cv.style.top = Math.round(bh / 2 - (n * P) / 2) + 'px';
         const old = cv._s;
@@ -1321,7 +1330,7 @@
         if (tg._tr !== v) { tg._tr = v; tg.style.translate = v; }
       }
       // (y al parar, o al dejar Pesadilla, todo quieto)
-      function calm() { if (el) for (const tg of el.querySelectorAll('.dk-orb, .dk-ic')) if (tg._tr) { tg._tr = ''; tg.style.translate = ''; } }
+      function calm() { if (el) for (const tg of document.querySelectorAll('#mainnav .dk-orb, #mainnav .dk-ic, #play-go .pgo-em')) if (tg._tr) { tg._tr = ''; tg.style.translate = ''; } }
       return {
         kick() { if (!raf && el && dif === 'pesadilla' && !document.hidden) { chk = 1; raf = requestAnimationFrame(frame); } },
         calm,
@@ -1519,8 +1528,62 @@
       el.addEventListener('pointerleave', () => tip(null));
       // (el círculo, que sobresale por encima de la barra, también se toca: es la opción que tiene debajo)
       el._orb.addEventListener('click', () => { const k = target(); if (k && cx[k] != null) press(k); });
+      playBuild();
       built = true;
       return true;
+    }
+    // «Comenzar partida» (18-12-2026, a petición: «el botón de jugar aparecerá abajo a la derecha y será un botón similar
+    // al de la imagen adjuntada en el que pondrá "Comenzar partida", el cual brillará y tendrá una pequeña animación de
+    // pulso. Al pasar el ratón por encima se iluminará un poco más incluso»; la imagen, un botón ancho con un emblema a la
+    // izquierda, el texto y el lado derecho en punta). En Pixel Glass: la forma, en píxeles de 3 px (playShape: los
+    // extremos de la izquierda, en escalón, y la derecha, en punta, a 45°), con su contorno, su canto de luz, su brillo y
+    // su sombra (SS.PG.frame, como el dock) y un relleno del color de la dificultad elegida; a la izquierda, la moneda de
+    // Jugar de esa dificultad (la del dock de antes, con los rayos de Pesadilla); encima, un reflejo que la cruza de vez en
+    // cuando (.pgo-shine, recortado a la forma). El brillo de alrededor, el pulso y la luz al pasar el ratón, en
+    // css/glass.css («DOCK A LA IZQUIERDA Y COMENZAR PARTIDA»). Se ve solo con el menú a la vista (en el escritorio, con
+    // una ventana abierta, queda detrás del velo)
+    function playShape(Wc, Hc) {
+      const m = new Uint8Array(Wc * Hc), mid = (Hc - 1) / 2;
+      for (let y = 0; y < Hc; y++) {
+        const d = Math.abs(y - mid), cut = y === 0 || y === Hc - 1 ? 2 : y === 1 || y === Hc - 2 ? 1 : 0;
+        const xr = Wc - Math.round(Math.max(0, d - 0.5)); // (la punta, a 45°: una celda menos por fila)
+        for (let x = cut; x < xr; x++) m[y * Wc + x] = 1;
+      }
+      return m;
+    }
+    function playMeasure() {
+      if (!pb || !SS.PG || !pb.offsetWidth) return;
+      const U = SS.PG.U, Wc = Math.floor(pb.offsetWidth / U), Hc = Math.floor(pb.offsetHeight / U), key = Wc + 'x' + Hc;
+      if (pb._key !== key) {
+        pb._key = key;
+        const f = SS.PG.frame(playShape(Wc, Hc), Wc, Hc, { gloss: Math.max(3, Math.round(Hc / 4)), streaks: true });
+        pb._svg.setAttribute('viewBox', `0 0 ${Wc * U} ${Hc * U}`);
+        pb._svg.style.width = Wc * U + 'px'; pb._svg.style.height = Hc * U + 'px';
+        pb._fill.setAttribute('d', f.fill);
+        SS.PG.paint(pb._px, f.paths);
+        pb._shine.style.clipPath = `path("${f.fill}")`;
+        pb.style.setProperty('--pgo-tip', Math.round(Hc / 2) * U + 'px'); // (lo que mide la punta: el texto, antes)
+      }
+      storm.fit(); storm.kick();
+    }
+    function playBuild() {
+      pb = $('#play-go'); if (!pb) return;
+      pb.innerHTML = '<span class="pgo-in"><span class="pgo-glow" aria-hidden="true"></span>'
+        + '<svg class="pgo-shape" aria-hidden="true"><defs><linearGradient id="pgo-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="p-hi"/><stop offset=".5" class="p-c"/><stop offset="1" class="p-lo"/></linearGradient></defs><path class="pgo-fill"/><g class="pgo-px"></g></svg>'
+        + '<span class="pgo-shine" aria-hidden="true"></span><span class="pgo-em" aria-hidden="true">' + dkIc('play') + '</span>'
+        + '<span class="pgo-t">Comenzar partida</span></span>';
+      pb._svg = pb.querySelector('.pgo-shape'); pb._fill = pb.querySelector('.pgo-fill'); pb._px = pb.querySelector('.pgo-px'); pb._shine = pb.querySelector('.pgo-shine');
+      pb.dataset.dif = dif;
+      // (al pulsarlo, un destello, y la partida empieza enseguida; sin personaje, el aviso de siempre: playNow)
+      pb.onclick = (e) => {
+        if (e.detail) pb.blur();
+        if (pb._go) return; // (dos clics seguidos: una partida)
+        click(); tip(null);
+        pb.classList.remove('go'); void pb.offsetWidth; pb.classList.add('go');
+        pb._go = setTimeout(() => { pb._go = 0; playNow(); setTimeout(() => pb.classList.remove('go'), 200); }, 160);
+      };
+      if (window.ResizeObserver) new ResizeObserver(() => playMeasure()).observe(pb);
+      window.addEventListener('resize', () => playMeasure());
     }
     function set(list, k) {
       if (!built && !build()) return;
@@ -1554,7 +1617,7 @@
     // llegado (o enseguida, con una onda, si ya estaba en él)
     function press(k) {
       click(); tip(null);
-      if (k === 'play') {
+      if (k === 'play') { // (ya no está en el dock: desde el 18-12-2026, «Comenzar partida», playBuild)
         const at = G && cx.play != null && Math.abs(cx.play - st.x) < 4 && st.k > 0.85;
         mark('play');
         el._orb.classList.remove('beat'); void el._orb.offsetWidth; el._orb.classList.add('beat');
@@ -1706,8 +1769,10 @@
   // ancho, --lb-p, y a lo alto, --lb-r, y el alto de cada sitio, con su personaje encima, --lb-s). La columna se
   // desplaza con --lb-shift (en el transform de #side, desde el centro). Por debajo de LB_MIN, sin grupo. Va fuera de la
   // columna (posición absoluta): no cambia lo que mide (fitHeroNow)
-  const LB_CX = 0.27, LB_GX = 0.68, LB_PR = 0.36, LB_GAP = [0.06, 32], LB_BOT = 0.965, LB_W = 0.46, LB_MIN = 48;
-  const LB_WK = 1 + 1.5 * 1.3, LB_HK = 1.5 + 0.7;
+  // (y ese mismo día, luego, a petición: «las baldosas de grupo tendrán todas la misma separación entre ellas y
+  // aumentarán su tamaño un 10 %»: LB_W, de 0,46 a 0,506; y --lb-r, de 0,7 a 0,83, en LB_HK)
+  const LB_CX = 0.27, LB_GX = 0.68, LB_PR = 0.36, LB_GAP = [0.06, 32], LB_BOT = 0.965, LB_W = 0.506, LB_MIN = 48;
+  const LB_WK = 1 + 1.5 * 1.3, LB_HK = 1.5 + 0.83;
   function placeLobby(side) {
     const lb = $('#lobby'), card = $('#hero-card'), fr = card && card.querySelector('.frame');
     if (!lb || !side) return;
