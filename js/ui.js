@@ -5064,6 +5064,7 @@
     }
     if (reto && !Save.desafioEmpezar(reto)) { toast('Ya has jugado el desafío de esta semana.'); return; }
     $('#screen').classList.add('hidden'); $('#menu').classList.add('hidden'); $('#menu-bg').classList.add('hidden');
+    avisosFuera(); // (antes de enseñar la partida: ver avisosFuera)
     $('#game-wrap').classList.remove('hidden');
     $('#modal').classList.add('hidden');
     slotSig = ''; tpSeen = {}; tpCd = []; tpSig = '';
@@ -5088,8 +5089,21 @@
     $('#hud-portrait').innerHTML = hasPortrait(cid) ? '<canvas class="face"></canvas>' : noArt();
     if (hasPortrait(cid)) drawFace($('#hud-portrait canvas'), cid);
   }
+  // Quita los avisos grandes de la partida anterior (18-12-2026, a petición: «al empezar una partida sale esto»: el nombre
+  // del terreno, el de un jefe de grieta, «¡JEFE! …» y una llave salían a la vez, uno encima de otro, en el segundo 1).
+  // Cada aviso se queda con su clase show al acabar su animación, ya invisible; al esconder la partida (#game-wrap,
+  // display none) y volver a enseñarla, el navegador vuelve a empezar todas sus animaciones y salían otra vez los de la
+  // partida anterior. Se quita show (y lo que dejan el del jefe final y el de las bolas) antes de enseñarla
+  function avisosFuera() {
+    clearTimeout(UI.finalIntro && UI.finalIntro.t);
+    for (const s of ['#banner', '#terrain-pop', '#boss-pop', '#destello', '#fase-pop', '#key-flash', '#bola-pop']) {
+      const el = $(s); if (el) el.classList.remove('show', 'big', 'final', 'suave');
+    }
+    const em = $('#boss-pop em'); if (em) em.remove();
+  }
   function exitGame() {
     if (game) { game.destroy(); game = null; soltarPartida(); }
+    avisosFuera();
     $('#game-wrap').classList.add('hidden'); $('#menu-bg').classList.remove('hidden');
     SS.Audio.music('menu');
     UI.home();
