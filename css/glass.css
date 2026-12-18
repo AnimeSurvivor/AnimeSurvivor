@@ -2229,7 +2229,7 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 
 /* ======================================================================================================================
    PERFIL DEL JUGADOR (14-12-2026, a petición: «vamos a crear la sección de perfil»; js/ui.js, SCREENS.perfil)
-   - A la izquierda, la tarjeta del perfil (.pf-card): el fondo elegido (un lienzo de pixel art, .pf-bg: js/perfil.js),
+   - A la izquierda, la tarjeta del perfil (.pf-card): el fondo elegido (.pf-bg: desde el 18-12-2026, una imagen),
      la foto con su marco (.pf-av: el círculo de la foto, .pf-ph, y el marco encima, .pf-mc, un lienzo centrado en ella
      que sobresale lo que miden sus adornos), el nombre en su píldora (.pf-name, con el banner elegido de fondo), el
      título, el personaje favorito con su animación y las horas jugadas. En el panel, se queda quieta al bajar.
@@ -2242,7 +2242,8 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .pf-card { position: sticky; top: 0; z-index: 1; isolation: isolate; display: flex; flex-direction: column; align-items: center; min-height: 520px; padding: 46px 18px 16px; box-sizing: border-box; overflow: hidden;
   background: #070816; box-shadow: 0 18px 36px -20px rgba(0,0,0,.9); clip-path: var(--pg-cut-m); border-image: var(--pg-bi-m); }
 .pf-bgw { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
-.pf-bg { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+/* (el fondo, desde el 18-12-2026, la imagen del de Sergio, de 360 × 600: cubre la tarjeta y se recorta lo que sobra) */
+.pf-bg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; margin: 0; object-fit: cover; }
 /* (una sombra arriba y abajo, para que el nombre, el título y las horas se lean sobre cualquier fondo) */
 .pf-bgw::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,4,20,.42), rgba(6,4,20,.08) 34%, rgba(6,4,20,0) 62%, rgba(6,4,20,.5)); }
 .pf-top { display: flex; flex-direction: column; align-items: center; gap: 12px; align-self: stretch; } /* (a lo ancho de la tarjeta: lo que puede medir el banner, js/ui.js pfBanner) */
@@ -2253,7 +2254,9 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .pf-ph > img { width: 44%; height: 44%; margin: 0; opacity: .85; }
 /* (la foto dorada, la de una Foto de maestría) */
 .pf-ph.gold, #hero-prof .hp-av.gold { background: radial-gradient(circle at 50% 36%, #fff1b8, #f2c64a 38%, #b07a1e 72%, #5a3a08); }
-.pf-mc { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); image-rendering: pixelated; pointer-events: none; }
+/* (el marco, desde el 18-12-2026, la imagen del de Sergio, de 162 × 162 con la foto en un círculo de 108 en medio: a 1,5
+   veces la foto, --pf-ph) */
+.pf-mc { position: absolute; left: 50%; top: 50%; width: calc(var(--pf-ph) * 1.5); height: calc(var(--pf-ph) * 1.5); max-width: none; margin: 0; transform: translate(-50%, -50%); pointer-events: none; }
 .pf-name { display: flex; align-items: center; height: 40px; max-width: 100%; padding: 0 18px; box-sizing: border-box; color: var(--cream); font-size: 19px; line-height: 1; white-space: nowrap;
   background: var(--gl-fill); text-shadow: 0 2px 0 rgba(6,4,20,.7); clip-path: var(--pg-cut-s); border-image: var(--pg-bi-s); -webkit-backdrop-filter: var(--gl-blur-s); backdrop-filter: var(--gl-blur-s); }
 .pf-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -2264,7 +2267,7 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   border-image: var(--bn) 0 96 fill / 0 var(--bn-e) / 0 stretch; -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* (en pantallas de alta densidad, que la agrandan ×2 o ×3, sin suavizar, como el resto del pixel art; a ×1 se encoge un
    poco, 42 → 40 px, y ahí suavizada, para que no se pierda ninguna línea de su marco) */
-@media (min-resolution: 1.5dppx) { .pf-name.bn-on, #hero-prof.bn-on { image-rendering: pixelated; } }
+@media (min-resolution: 1.5dppx) { .pf-name.bn-on, #hero-prof.bn-on, .pf-bg { image-rendering: pixelated; } }
 #hero-prof.bn-on:hover { filter: brightness(1.12); }
 /* (lo que va escrito sobre el fondo, con un contorno oscuro de píxeles: así se lee sobre cualquiera, también el dorado) */
 .pf-card { --pf-ol: 2px 0 0 rgba(6,4,20,.88), -2px 0 0 rgba(6,4,20,.88), 0 2px 0 rgba(6,4,20,.88), 0 -2px 0 rgba(6,4,20,.88), 0 4px 0 rgba(6,4,20,.5); }
@@ -2319,7 +2322,7 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .g-tit .pf-opt .pf-nm { color: var(--gold); white-space: normal; }
 .g-tit .pf-opt.none .pf-nm { color: var(--tan); }
 .pf-fthumb { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; }
-.pf-fthumb canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.pf-fthumb img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; margin: 0; object-fit: cover; }
 .pf-note { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; color: var(--tan); font-size: 13px; line-height: 1.25; background: rgba(6,4,20,.22); }
 .pf-note img { flex: none; width: 24px; height: 24px; margin: 0; }
 /* la barra de filtros de Foto y Favorito (16-12-2026, a petición: «filtrar por personajes como en el apartado de
@@ -2340,9 +2343,12 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .pf-fbar .chip { padding: 4px 9px; }
 .pf-fbar .cx-dot { margin-right: 6px; }
 /* la píldora del inicio: con un marco del Perfil (no el Sencillo), el aro claro de siempre se quita y va el marco */
-#hero-prof .hp-av.mk { position: relative; }
+/* (en la píldora del menú, el marco a 1,5 veces la foto, como en el Perfil, saliendo del círculo; la cara, recortada en
+   su círculo ella sola) */
+#hero-prof .hp-av.mk { position: relative; overflow: visible; }
 #hero-prof .hp-av.mk::after { display: none; }
-#hero-prof .hp-mc { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); image-rendering: pixelated; pointer-events: none; }
+#hero-prof .hp-av.mk .hp-face { clip-path: circle(50%); }
+#hero-prof .hp-av .hp-mc { position: absolute; left: 50%; top: 50%; width: 150%; height: 150%; max-width: none; margin: 0; transform: translate(-50%, -50%); pointer-events: none; }
 /* ventanas más estrechas: la tarjeta, más pequeña; y por debajo de 760 px, una encima de la otra */
 @media (max-width: 1240px) {
   .pf-scr { grid-template-columns: 296px minmax(0, 1fr); }
