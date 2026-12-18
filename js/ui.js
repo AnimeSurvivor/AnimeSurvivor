@@ -5240,7 +5240,9 @@
     tm.classList.toggle('near', t >= FT - 60 && t < FT); tm.classList.toggle('final', t >= FT);
     // encima del reloj: el terreno en el que estás (con su color; dentro de una grieta, la grieta) y los enemigos y jefes
     // (del mapa y de las grietas) derrotados en la partida
-    const zone = G.inRift ? G.inRift.def : G.terrainDef || {}, bosses = G.stats.bossKills.length + G.stats.riftWins.length;
+    // (en una grieta, el nombre de su arena legendaria y el color de su tipo, si la tiene: SS.RIFT_ARENAS, 18-12-2026)
+    const RA = G.inRift && G.world && G.world.arenaTipo && SS.RIFT_ARENAS ? SS.RIFT_ARENAS[G.world.arenaTipo] : null;
+    const zone = G.inRift ? RA || G.inRift.def : G.terrainDef || {}, bosses = G.stats.bossKills.length + G.stats.riftWins.length;
     // (se monta solo al cambiar de terreno; después solo cambian los dos números: con muchos derrotados, rehacer sus
     // iconos varias veces por segundo también costaba; 28-11-2026)
     // (y, en Difícil y Pesadilla, su nombre en su color delante: 10-12-2026)
@@ -5379,10 +5381,11 @@
   };
   // Al entrar en una grieta: el nombre de su jefe (B, de SS.BOSSES) en grande, con su color, y encima, la grieta. Sin
   // jefe, el aviso del terreno (el Coliseo Final, SS.RIFT_TERRAIN) con el nombre de la grieta
-  UI.riftIntro = (def, B) => {
+  // (A: la arena legendaria de su tipo, SS.RIFT_ARENAS, desde el 18-12-2026: encima, su nombre en vez de «Grieta Dimensional»)
+  UI.riftIntro = (def, B, A) => {
     const p = $('#boss-pop');
-    if (!p || !B) { if (SS.RIFT_TERRAIN.name) UI.terrainPop(SS.RIFT_TERRAIN.name, def.name, def.color); return; }
-    $('small', p).textContent = def.name; $('b', p).textContent = B.name; // (encima, «Grieta Dimensional»)
+    if (!p || !B) { if (SS.RIFT_TERRAIN.name) UI.terrainPop(A ? A.name : SS.RIFT_TERRAIN.name, def.name, A ? A.color : def.color); return; }
+    $('small', p).textContent = A ? A.name : def.name; $('b', p).textContent = B.name; // (encima, «Grieta Dimensional» o el nombre de su arena)
     // (si aún seguía el del jefe final o el de las siete bolas, sin su línea de abajo ni su estilo: también lo usan los
     // guardianes dimensionales de la búsqueda de las bolas)
     clearTimeout(UI.finalIntro && UI.finalIntro.t); const em = $('em', p); if (em) em.remove();
@@ -5693,7 +5696,7 @@
   function pauseOpen(G, keep) {
     const P = G.P;
     if (!keep) pzTab = 'game';
-    const m = modal(`<div class="panel mbox" id="pause-box"><h2>Pausa</h2><div class="muted">${G.inRift ? G.inRift.def.name : G.terrainDef.name} · ${clock(G.time)} · Nivel ${P.lvl}</div>
+    const m = modal(`<div class="panel mbox" id="pause-box"><h2>Pausa</h2><div class="muted">${G.inRift ? ((G.world.arenaTipo && SS.RIFT_ARENAS && SS.RIFT_ARENAS[G.world.arenaTipo]) || G.inRift.def).name : G.terrainDef.name} · ${clock(G.time)} · Nivel ${P.lvl}</div>
       <div class="set-tabs pz-tabs" id="pz-tabs">${PZ_TABS.map(([k, t, i]) => `<button class="atab ${k === pzTab ? 'on' : ''}" data-tab="${k}">${ic(i)}<span class="an">${t}</span></button>`).join('')}</div>
       <div class="pz-body" id="pz-body"></div>
       <div class="row pz-foot"><button class="btn big" id="p-go">Continuar</button><button class="btn red" id="p-quit">Abandonar</button></div></div>`);

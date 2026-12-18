@@ -576,7 +576,13 @@
   const QUEDA = { cada: 0.45, dmg: 0.5, min: 0.15 };
   // el mundo con el que empieza la partida (T0: su terreno): alrededor de la aparición; en la partida de prueba de la
   // Grieta Dimensional (ver SS.MAPA_PRUEBA), cerrado en el cuadrado de las grietas (la Arena Final ya lleva el suyo)
-  const worldOpts = (T0) => ({ origin: { x: 0, y: 30 }, bound: T0 === SS.RIFT_TERRAIN ? RIFT_R : undefined });
+  const worldOpts = (T0) => ({ origin: { x: 0, y: 30 }, bound: T0 === SS.RIFT_TERRAIN || (T0 && T0.tipo) ? RIFT_R : undefined }); // (y las arenas de las grietas por tipo: ?mapa=grieta-fuego...)
+  // Los adornos de las arenas legendarias de las grietas (18-12-2026; SS.RIFT_ARENAS en js/data/levels.js): su efecto de
+  // pixelfx (el aspecto arena-<tipo>, js/data/jefes-fx.js) en el borde del cuadrado de la arena (fuera: px hacia fuera
+  // de su borde; negativo, hacia dentro: en la franja de su borde donde no se pone nada, ver fuera en js/terrain.js), en
+  // sus esquinas y en medio de cada lado (sitios: en fracciones del lado, desde el centro); cada uno, desfasado del
+  // anterior desfase s, y uno sí y otro no, volteado (Game.drawArenaFx)
+  const ARENA_FX = { fuera: -10, desfase: 0.41, sitios: [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]] };
   const RIFT_BOSS_WAIT = 9; // s dentro de la grieta: si la hoja del jefe aún no ha cargado, sale igualmente (provisional)
   // Caer dentro de una grieta no acaba la partida (desde el 21-11-2026): te expulsa de ella (riftLost), sin su
   // recompensa, con esta parte de la vida
@@ -1021,6 +1027,7 @@
       const pre = !R && nextRun && nextRun.biome === T0.biome ? nextRun : null; if (!R) nextRun = null;
       this.seed = R ? R.seed : pre ? pre.seed : (Math.random() * 1e9) | 0;
       this.world = this.mainWorld = pre ? pre.world : new SS.World(T0.biome, this.seed, worldOpts(T0));
+      if (T0 && T0.tipo) { this.world.arenaTipo = T0.tipo; this.arenaPre(T0.tipo); } // (la partida de prueba de una arena de las grietas, con sus adornos; sus dibujos son perezosos)
       this.terrainDef = T0;
       // (el personaje prestado del desafío, sin sus técnicas de pergamino: ver SS.learnedOf en js/save.js)
       SS.prestado = R ? cfg.charId : null;
@@ -3915,7 +3922,10 @@
       const P = this.P, def = list[Math.floor(Math.random() * list.length)], boss = this.pickRiftBoss();
       let x = 0, y = 0;
       for (let i = 0; i < 10; i++) { const a = Math.random() * TAU, dd = rand(110, 170); x = P.x + Math.cos(a) * dd; y = P.y + Math.sin(a) * dd; if (!this.world.blocked(x, y, 14)) break; }
-      this.portal = { x, y, t: 30, def, boss, at: 0 };
+      // (la arena: la del tipo del jefe, con dos, una de las dos al azar; sus dibujos y sus adornos se preparan ya)
+      const arena = SS.riftArena ? SS.riftArena(boss) : null;
+      this.portal = { x, y, t: 30, def, boss, at: 0, arena };
+      if (arena) this.arenaPre(arena);
       SS.Anim.need('boss:' + boss); // su hoja se descarga mientras el portal está abierto
       if (this.gjPre) this.gjPre(boss); // (y sus ataques se van preparando: js/jefes-grieta.js)
       this.riftsThisRun++;
@@ -3930,9 +3940,28 @@
       if (p.closing !== undefined) { p.closing += dt; if (p.closing >= FX.RIFT.close) this.portal = null; return; }
       p.t -= dt;
       if (p.t <= 0) { p.t = 0; p.closing = 0; return; }
-      if (p.at >= FX.RIFT.open && Math.hypot(this.P.x - p.x, this.P.y - (p.y)) < 16) this.enterRift(p.def, p.boss);
+      if (p.at >= FX.RIFT.open && Math.hypot(this.P.x - p.x, this.P.y - (p.y)) < 16) this.enterRift(p.def, p.boss, p.arena);
     }
-    enterRift(def, boss) {
+    // Que se descarguen los dibujos de la arena de tipo t (son perezosos: js/terrain.js) y se hornee su adorno
+    arenaPre(t) {
+      const A = SS.RIFT_ARENAS && SS.RIFT_ARENAS[t]; if (!A) return;
+      if (SS.Terrain && SS.Terrain.load) SS.Terrain.load([A.biome]);
+      const F = SS.PFX && SS.JEFES_FX && SS.JEFES_FX.aspectos[A.fx];
+      if (F) SS.PFX.pre(F, t);
+    }
+    // Los adornos de la arena de la grieta (ARENA_FX): su efecto, encima de la penumbra (dan luz), si ya está horneado
+    drawArenaFx(ctx, cx, cy, vw, vh) {
+      const W = this.world, t = W.arenaTipo, A = t && SS.RIFT_ARENAS && SS.RIFT_ARENAS[t];
+      const F = A && SS.PFX && SS.JEFES_FX && SS.JEFES_FX.aspectos[A.fx]; if (!F || !W.bound) return;
+      const c = SS.PFX.pre(F, t); if (!SS.PFX.listo(c)) return;
+      const o = W.origin, R = W.bound + ARENA_FX.fuera, now = this.realTime || 0;
+      ARENA_FX.sitios.forEach(([kx, ky], i) => {
+        const x = o.x + kx * R - cx, y = o.y + ky * R - cy;
+        if (x < -90 || x > vw + 90 || y < -40 || y > vh + 110) return;
+        SS.PFX.draw(ctx, c, now + i * ARENA_FX.desfase, x, y, { esc: F.esc || 1, flip: i % 2 === 1, rs: this.rs });
+      });
+    }
+    enterRift(def, boss, arena) {
       const P = this.P;
       // (el jefe del mapa que siguiera vivo se guarda y vuelve al salir, con su barra)
       this.saved = { world: this.world, enemies: this.enemies, picks: this.picks, eproj: this.eproj, tele: this.tele, chests: this.chests, vaults: this.vaults, boss: this.boss && !this.boss.dead ? this.boss : null, px: P.x, py: P.y, portal: null };
@@ -3945,19 +3974,24 @@
       // (17-12-2026, Sergio: «cambia la configuración de la grieta para que aparezcan aleatoriamente los árboles, piedras
       // y demás objetos»: cada grieta, con otra semilla (antes, this.seed + 77 en todas: la misma arena en toda la
       // partida), reparte sus objetos al azar por toda la arena: arena, ver arenaPlan en js/terrain.js)
-      this.world = new SS.World(SS.RIFT_TERRAIN.biome, this.seed + 77 + 7919 * this.stats.riftsEntered, { origin: { x: 0, y: 0 }, bound: RIFT_R, arena: true });
+      // (18-12-2026, Sergio: «Jefes y grietas con 11 arenas legendarias, una por tipo»: la arena del tipo del jefe, elegida
+      // al abrirse el portal, arena; si no, una de las suyas al azar; sin tipo, la de siempre. SS.RIFT_ARENAS)
+      if (!SS.BOSSES[boss]) boss = this.pickRiftBoss();
+      if (arena === undefined) { arena = SS.riftArena ? SS.riftArena(boss) : null; if (arena) this.arenaPre(arena); }
+      const TA = (arena && SS.RIFT_ARENAS[arena]) || SS.RIFT_TERRAIN;
+      this.world = new SS.World(TA.biome, this.seed + 77 + 7919 * this.stats.riftsEntered, { origin: { x: 0, y: 0 }, bound: RIFT_R, arena: true });
+      this.world.arenaTipo = TA.tipo || null;
       // (17-12-2026, Sergio: «cuando estás en la grieta los árboles y la piedra también tienen que parar tus ataques al
       // igual que hacen los pilares»: sus árboles y rocas paran todos los ataques, como los muros; js/jefes-grieta.js)
       if (this.gjTapan) this.world.tapan = this.gjTapan(this.world);
       this.enemies = []; this.picks = []; this.eproj = []; this.tele = []; this.zonas = []; this.chests = []; this.vaults = []; this.openChests = []; this.breakables = [];
       P.x = 0; P.y = 110; P.inv = 2; P.warp = null; // (un teletransporte encadenado a medias se acaba aquí)
       this.cam.x = P.x - this.vw / 2; this.cam.y = P.y - this.vh / 2;
-      if (!SS.BOSSES[boss]) boss = this.pickRiftBoss();
       this.inRift = { def, boss, t: 0, state: 'intro' };
       this.riftBossesSeen.push(boss);
       this.stats.riftsEntered++;
       this.fade = { snap: this.snapshot(), t: 0, dur: RIFT_FADE_T }; // la pantalla de antes se difumina
-      this.cfg.ui.riftIntro(def, SS.BOSSES[boss]); // el nombre del jefe, en grande
+      this.cfg.ui.riftIntro(def, SS.BOSSES[boss], TA.tipo ? TA : null); // el nombre del jefe, en grande (y encima, el de su arena)
       SS.Audio && SS.Audio.music(Array.isArray(def.biome) ? def.biome[Math.floor(Math.random() * def.biome.length)] : def.biome); // (una de sus músicas, al azar)
       SS.Audio && SS.Audio.sfx('boss');
     }
@@ -5101,6 +5135,7 @@
       if (this.reunion) this.bqDrawReunion(ctx, cx, cy); // (las siete bolas, juntándose)
       this.world.drawClouds(ctx, cx, cy, vw, vh, this.realTime);
       this.drawPlayerLight(ctx, cx, cy, vw, vh);
+      if (this.world.arenaTipo) this.drawArenaFx(ctx, cx, cy, vw, vh); // (los adornos de las arenas de las grietas por tipo)
       if (this.gjFx) this.gjAire(ctx, cx, cy); // (y lo de encima, también de la penumbra: js/jefes-grieta.js)
       // capas de pantalla completa (la viñeta): no tiemblan
       ctx.setTransform(rs, 0, 0, rs, 0, 0);

@@ -40,6 +40,24 @@
     // lo que se desvanecen al final de su corte
     funde: 0.35,
     aspectos: {
+      // ---------- Las arenas legendarias de las grietas (18-12-2026; SS.RIFT_ARENAS en js/data/levels.js) ----------
+      // Lo que adorna cada una, fuera de su cuadrado, en sus esquinas y en medio de cada lado (Game.drawArenaFx), con
+      // la rampa de su tipo (Claude): braseros en la de Fuego, esferas de plasma en la de Eléctrico, cristales de hielo
+      // en la de Agua, remolinos de arena en la de Tierra, orbes del vacío en la de Oscuro, fuegos fatuos en la de
+      // Fantasmal, mariposas en la de Natural, velas doradas en la de Luz, antorchas (con su fuego de siempre: tinte) en
+      // la de Normal, tornados en la de Viento y orbes arcanos en la de Psíquico. fps: a menos fotogramas que los ataques
+      // (se ven de lejos y así ocupan la mitad)
+      'arena-fuego': { fx: 'fire/brazier', esc: 0.7, fps: 12 },
+      'arena-electrico': { fx: 'lightning/plasma-ball', esc: 0.55, fps: 12 },
+      'arena-agua': { fx: 'ice/ice-crystal', esc: 0.8, fps: 12 },
+      'arena-tierra': { fx: 'water/whirlpool', esc: 0.55, fps: 12 },
+      'arena-oscuro': { fx: 'shadow/void-orb', esc: 0.5, fps: 12 },
+      'arena-fantasmal': { fx: 'fire/spirit-flame', esc: 0.55, fps: 12 },
+      'arena-natural': { fx: 'critters/butterfly', esc: 0.7, fps: 12 },
+      'arena-luz': { fx: 'fire/candle', esc: 0.8, fps: 12 },
+      'arena-fisico': { fx: 'fire/torch', esc: 0.6, fps: 12, tinte: '#e8742a' },
+      'arena-viento': { fx: 'nature/tornado', esc: 0.35, fps: 12 },
+      'arena-psiquico': { fx: 'arcane/arcane-orb', esc: 0.45, fps: 12 },
       // ---------- Proyectiles (vuelan hacia la derecha y se giran hacia donde van; la punta en su sitio) ----------
       'bola-fuego': { fx: 'fire/fireball', o: { radius: 6 }, gira: true, esc: 1 },
       plasma: { fx: 'projectiles/plasma-shot', o: { size: 6 }, gira: true },

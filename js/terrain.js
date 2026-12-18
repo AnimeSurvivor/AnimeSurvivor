@@ -51,6 +51,16 @@
     // de otro color» (era morada, como la de antes): rojo carmesí (Claude), ver tools/colorear-mapas.py. Sus objetos,
     // desde el 17-12-2026, repartidos al azar en cada grieta (ver arenaPlan; ?mapa=grieta, la de prueba, los de siempre)
     grieta: { konoha: true, dir: 'grieta', dark: true, heal: 0, charcos: [['elec', 1]] },
+    // Las 11 arenas legendarias de las grietas, una por tipo (18-12-2026, Sergio: «Jefes y grietas con 11 arenas
+    // legendarias, una por tipo. Quiero que haya una arena con cada tipo de color y que en los bosses con dos tipos que
+    // aparezcan a veces en una y otras en la otra»): grieta-<tipo>, la de la Grieta Dimensional con los colores de su
+    // tipo (tools/colorear-mapas.py, ARENAS) y sus charcos; las oscuras, con la luz del personaje (Claude). Qué arena le
+    // toca a cada grieta y su nombre: SS.RIFT_ARENAS en js/data/levels.js; sus efectos de pixelfx, Game.drawArenaFx
+    ...Object.fromEntries([
+      ['fuego', true, 'lava'], ['electrico', true, 'elec'], ['agua', false, 'water'], ['tierra', false, 'water'],
+      ['oscuro', true, 'elec'], ['fantasmal', true, 'elec'], ['natural', false, 'water'], ['luz', false, 'water'],
+      ['fisico', false, 'water'], ['viento', false, 'water'], ['psiquico', true, 'elec'],
+    ].map(([t, dark, ch]) => ['grieta-' + t, { konoha: true, dir: 'grieta-' + t, dark, heal: 0, charcos: [[ch, 1]], perezosa: true }])),
     // La Arena Final, la del jefe final, sigue como antes (scene, abajo): su suelo de mármol, sin nada encima. (Esa noche
     // tuvo un rato el diseño de Konoha; Sergio: «la arena final déjala como estaba antes».) suelo: su textura
     // (assets/terrain/suelo/); bg: el color mientras carga; arbol / hierba: sus dibujos (null, sin); trees / rocks /
@@ -70,11 +80,12 @@
   }
   const done = (im) => im.complete && im.naturalWidth > 0 && !!im.src;
   function load(ids) {
-    const list = ids ? ids.flatMap((id) => bySc[id] || []) : images;
+    // (sin ids, todas menos las perezosas: las de las arenas de las grietas por tipo, que se piden al abrirse su portal)
+    const list = ids ? ids.flatMap((id) => bySc[id] || []) : images.filter((im) => !im.perezosa);
     for (const im of list) if (!im.src) im.src = im._src;
     return Promise.all(list.map((im) => (done(im) || (im.src && im.complete) ? null : new Promise((res) => { im.addEventListener('load', res, { once: true }); im.addEventListener('error', res, { once: true }); }))));
   }
-  const loaded = () => images.every(done);
+  const loaded = () => images.every((im) => im.perezosa || done(im));
   const ready = (id) => (bySc[id] || []).every(done);
 
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -288,7 +299,7 @@
   // KONOHA.muro); contorno, el de sus muros; tonos (si los tiene), los de las manchas de su suelo, en vez de los de
   // KONOHA.tierra.tonos. (Konoha, sin entrada: los de KONOHA.muro)
   // <paletas-mapas>
-  const PALETAS = {"marineford":{"bg":"#a2adb8","tinte":"rgba(205,228,230,0.42)","borde":"rgba(243,254,255,0.55)","contorno":"#161e2c"},"namek":{"bg":"#2ea084","tinte":"rgba(78,215,128,0.42)","borde":"rgba(174,242,198,0.55)","contorno":"#0f160a"},"shibuya":{"bg":"#74767b","tinte":"rgba(178,185,189,0.42)","borde":"rgba(208,211,213,0.55)","contorno":"#10160c"},"palacio":{"bg":"#281f30","tinte":"rgba(84,80,118,0.42)","borde":"rgba(116,114,133,0.55)","contorno":"#060507"},"continente":{"bg":"#1a412b","tinte":"rgba(63,137,66,0.42)","borde":"rgba(118,155,119,0.55)","contorno":"#11170c"},"grieta":{"bg":"#5c181e","tinte":"rgba(206,62,58,0.42)","borde":"rgba(244,150,136,0.55)","contorno":"#1a0408"}};
+  const PALETAS = {"marineford":{"bg":"#a2adb8","tinte":"rgba(205,228,230,0.42)","borde":"rgba(243,254,255,0.55)","contorno":"#161e2c"},"namek":{"bg":"#2ea084","tinte":"rgba(78,215,128,0.42)","borde":"rgba(174,242,198,0.55)","contorno":"#0f160a"},"shibuya":{"bg":"#74767b","tinte":"rgba(178,185,189,0.42)","borde":"rgba(208,211,213,0.55)","contorno":"#10160c"},"palacio":{"bg":"#281f30","tinte":"rgba(84,80,118,0.42)","borde":"rgba(116,114,133,0.55)","contorno":"#060507"},"continente":{"bg":"#1a412b","tinte":"rgba(63,137,66,0.42)","borde":"rgba(118,155,119,0.55)","contorno":"#11170c"},"grieta":{"bg":"#5c181e","tinte":"rgba(206,62,58,0.42)","borde":"rgba(244,150,136,0.55)","contorno":"#1a0408"},"grieta-fuego":{"bg":"#4c2a22","tinte":"rgba(230,110,50,0.42)","borde":"rgba(255,190,120,0.55)","contorno":"#140604"},"grieta-electrico":{"bg":"#32364c","tinte":"rgba(234,200,60,0.42)","borde":"rgba(255,240,150,0.55)","contorno":"#080a16"},"grieta-agua":{"bg":"#88b4c7","tinte":"rgba(150,220,245,0.42)","borde":"rgba(225,248,255,0.55)","contorno":"#0a1e32"},"grieta-tierra":{"bg":"#a87d54","tinte":"rgba(220,160,90,0.42)","borde":"rgba(250,215,160,0.55)","contorno":"#281408"},"grieta-oscuro":{"bg":"#1d162b","tinte":"rgba(110,60,170,0.42)","borde":"rgba(170,130,230,0.55)","contorno":"#06020c"},"grieta-fantasmal":{"bg":"#4b3d52","tinte":"rgba(180,130,230,0.42)","borde":"rgba(225,200,255,0.55)","contorno":"#0e0814"},"grieta-natural":{"bg":"#174c20","tinte":"rgba(110,210,100,0.42)","borde":"rgba(200,250,170,0.55)","contorno":"#061408"},"grieta-luz":{"bg":"#e0d1a9","tinte":"rgba(255,230,140,0.42)","borde":"rgba(255,250,220,0.55)","contorno":"#3c2d14"},"grieta-fisico":{"bg":"#81868c","tinte":"rgba(190,195,205,0.42)","borde":"rgba(235,238,242,0.55)","contorno":"#14161a"},"grieta-viento":{"bg":"#498573","tinte":"rgba(110,220,200,0.42)","borde":"rgba(200,250,240,0.55)","contorno":"#061816"},"grieta-psiquico":{"bg":"#4c223b","tinte":"rgba(230,110,180,0.42)","borde":"rgba(255,190,230,0.55)","contorno":"#180412"}};
   // </paletas-mapas>
   const KT = 32, KN = CP / KT; // la baldosa (px) y cuántas hay por lado de sector
   const KC = 4, KCN = CP / KC; // casillas del suelo (px; por lado de sector): dónde hay tierra, para colocar los elementos
@@ -486,6 +497,8 @@
     const use = (path) => { const im = img(path); if (!list.includes(im)) list.push(im); return im; };
     const tex = { hierba: use(M.dir + '/hierba.png') };
     const atlas = use(M.dir + '/elementos.png');
+    // (M.perezosa: sus dibujos no se descargan al arrancar con los demás, sino cuando hacen falta: load([id]))
+    if (M.perezosa) tex.hierba.perezosa = atlas.perezosa = true;
     // sus colores (ver PALETAS)
     const PAL = Object.assign({ bg: M.bg, tinte: KONOHA.muro.tinte, borde: KONOHA.muro.borde, contorno: KONOHA.muro.color }, PALETAS[id] || {});
     const cura = M.heal ? use('elementos/curacion.png') : null;
