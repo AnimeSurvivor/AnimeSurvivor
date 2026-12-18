@@ -4093,20 +4093,26 @@
   // horas jugadas: «12 h 05 min» (siempre con las horas: «0 h 36 min»)
   const pfHoras = (s) => { const m = Math.floor((s || 0) / 60); return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; };
   // el banner en una píldora (desde el 18-12-2026, los diseños de Sergio: una placa de 324 × 42 px con sus adornos en
-  // los extremos y el centro liso): la placa entera, al alto de la píldora, con el nombre en medio. La píldora mide al
-  // menos lo que la placa a ese alto (--bn-w; o lo que quepa, si no cabe: el CSS) y, si el nombre es más largo, crece y la
-  // placa se estira solo por el centro: sus extremos (--bn-e), siempre a su medida (border-image, en css/glass.css).
+  // los extremos y el centro liso), al alto de la píldora, con el nombre en medio (css/glass.css):
+  //  - en la tarjeta del perfil y en la pestaña Banner, la placa entera: la píldora mide al menos lo que la placa a ese
+  //    alto (--bn-w; o lo que quepa, si no cabe: el CSS);
+  //  - en la píldora del perfil del menú (#hero-prof; 18-12-2026, Sergio: «que se redimensione según la longitud del
+  //    nombre»), lo que mida el nombre, como sin banner: si es más corta que la placa (bn-fit), cada mitad de la píldora
+  //    lleva su lado de la placa, sin estirar ni encoger, y lo del centro no se ve;
+  //  - si el nombre es más largo que la placa, la píldora crece y la placa se estira solo por el centro: sus extremos
+  //    (--bn-e), siempre a su medida (border-image).
   // Cristal: el de siempre
   function pfBanner(el, id) {
     if (el.offsetWidth < 6 || el.offsetHeight < 6) return; // (escondida: ya se pondrá al verse)
     const u = id && id !== 'cristal' && SS.Perfil ? SS.Perfil.banner(id) : null;
     el.classList.toggle('bn-on', !!u);
-    if (!u) { for (const k of ['--bn', '--bn-e', '--bn-w']) el.style.removeProperty(k); return; }
+    if (!u) { el.classList.remove('bn-fit'); for (const k of ['--bn', '--bn-e', '--bn-w']) el.style.removeProperty(k); return; }
     const I = SS.PF_BANNER_IMG, k = el.offsetHeight / I.h;
     // (la ruta, entera: una relativa en una variable de CSS se busca desde la hoja que la usa, css/, y no se encuentra)
     el.style.setProperty('--bn', `url("${new URL(u, document.baseURI).href}")`);
     el.style.setProperty('--bn-e', (I.e * k).toFixed(2) + 'px');
-    el.style.setProperty('--bn-w', (I.w * k).toFixed(2) + 'px');
+    if (el.id === 'hero-prof') el.classList.toggle('bn-fit', el.getBoundingClientRect().width < I.w * k); // (sin --bn-w)
+    else el.style.setProperty('--bn-w', (I.w * k).toFixed(2) + 'px');
   }
   // dibuja lo que haya en root: las caras (los marcos y los fondos, desde el 18-12-2026, son imágenes)
   function pfDraw(root) {

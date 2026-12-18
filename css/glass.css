@@ -2269,6 +2269,12 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
    poco, 42 → 40 px, y ahí suavizada, para que no se pierda ninguna línea de su marco) */
 @media (min-resolution: 1.5dppx) { .pf-name.bn-on, #hero-prof.bn-on, .pf-bg { image-rendering: pixelated; } }
 #hero-prof.bn-on:hover { filter: brightness(1.12); }
+/* (la píldora del menú, a lo que mida el nombre: más corta que la placa, bn-fit, cada mitad con su lado de la placa, sin
+   estirar ni encoger, y la de la izquierda, un píxel más ancha, para que no quede una raya entre las dos) */
+#hero-prof.bn-on.bn-fit { position: relative; isolation: isolate; border-image: none; }
+#hero-prof.bn-fit::before, #hero-prof.bn-fit::after { content: ''; position: absolute; top: 0; bottom: 0; z-index: -1; background: var(--bn) no-repeat; background-size: auto 100%; pointer-events: none; }
+#hero-prof.bn-fit::before { left: 0; right: calc(50% - 1px); background-position: 0 50%; }
+#hero-prof.bn-fit::after { left: 50%; right: 0; background-position: 100% 50%; }
 /* (lo que va escrito sobre el fondo, con un contorno oscuro de píxeles: así se lee sobre cualquiera, también el dorado) */
 .pf-card { --pf-ol: 2px 0 0 rgba(6,4,20,.88), -2px 0 0 rgba(6,4,20,.88), 0 2px 0 rgba(6,4,20,.88), 0 -2px 0 rgba(6,4,20,.88), 0 4px 0 rgba(6,4,20,.5); }
 .pf-tit { margin-top: -4px; color: var(--gold); font-size: 16px; text-align: center; text-shadow: var(--pf-ol); }
