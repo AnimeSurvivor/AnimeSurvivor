@@ -1159,6 +1159,18 @@
       }
       return out;
     },
+    // las demás cuentas de este dispositivo, con sus datos tal cual (18-12-2026, para el Ranking: la foto y el marco de
+    // su Perfil en el podio)
+    otherAccounts() {
+      const me = this.data, out = [];
+      for (const p of this.profiles()) {
+        if (me && p.name.toLowerCase() === me.name.toLowerCase()) continue;
+        let d = null;
+        try { d = JSON.parse(ls.get(DKEY + p.name.toLowerCase()) || 'null'); } catch (e) { d = null; }
+        if (d) out.push(Object.assign({}, d, { name: d.name || p.name }));
+      }
+      return out;
+    },
   };
   SS.Save = Save;
 })();
