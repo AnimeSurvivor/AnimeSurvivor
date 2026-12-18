@@ -253,11 +253,12 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
 #topbar .pill.btn.gold:hover { filter: brightness(1.1); border-color: rgba(242,207,106,.7); }
 #topbar .pill.btn.gold .gi { color: #ff9eae; animation: glBeat 2.4s var(--ease) infinite; }
 @keyframes glBeat { 0%, 60%, 100% { transform: scale(1); } 70% { transform: scale(1.22); } 80% { transform: scale(.96); } 90% { transform: scale(1.1); } }
-/* la columna: protagonista y récords. Sin pantalla abierta, centrada a lo ancho, encima del dock (desde el
-   08-12-2026, a petición); con el panel de una pantalla abierto (#menu.with-screen, applyDock en js/ui.js), se desliza a
-   la izquierda para dejarle sitio, y vuelve al centro al cerrarlo. Su sitio en la rejilla es el de la izquierda (ahí se
-   mide el panel, fitDock); el centrado es un desplazamiento: la mitad del ancho de la ventana menos el relleno de #menu
-   y la mitad de la columna (el ancho del marco).
+/* la columna: protagonista y récords. Centrada a lo ancho, encima del dock (desde el 08-12-2026, a petición; en el
+   escritorio, desde el 18-12-2026, a la izquierda, con el grupo a la derecha: --lb-shift, placeLobby en js/ui.js). Hasta
+   ese día, con una pantalla abierta (#menu.with-screen) se deslizaba a la izquierda para dejar sitio a su panel; ahora las
+   pantallas son ventanas emergentes en medio y el menú se queda quieto detrás. Su sitio en la rejilla es el de la
+   izquierda; el centrado es un desplazamiento: la mitad del ancho de la ventana menos el relleno de #menu y la mitad de
+   la columna (el ancho del marco).
    --hero-ar: el ancho del marco dividido por su alto. 0,8 (4:5) hasta la noche del 08-12-2026; ahora cuadrado, a
    petición («demasiado rectangular»).
    --rec-k: el ancho de la columna (el de los récords) dividido por el del marco: desde el 13-12-2026, a petición
@@ -265,9 +266,6 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
    va centrado sobre ellos (hasta entonces, los dos del mismo ancho) */
 #side { --hero-ar: 1; --rec-k: 1.1; grid-column: 1; grid-row: 2; align-self: center; position: relative; z-index: 1; min-height: 0; width: calc(var(--hero-h, 440px) * var(--hero-ar) * var(--rec-k)); display: flex; flex-direction: column; gap: 14px;
   transform: translateX(calc(50vw - 24px - var(--hero-h, 440px) * var(--hero-ar) * var(--rec-k) / 2)); }
-#menu.with-screen #side { transform: none; }
-/* (se desliza solo al abrirse o cerrarse el panel, .glide: al arrancar o al cambiar la ventana se coloca sin más) */
-#menu.glide #side { transition: transform .75s var(--ease); }
 /* (el logotipo de encima del protagonista se quitó el 08-12-2026 por la tarde, a petición: su CSS de entonces, en
    _retirado/logo-en-el-inicio/) */
 /* (a todo el ancho de la columna, align-self: stretch: con el start de css/style.css medía lo que el lienzo del
@@ -327,14 +325,12 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
   /* (--rec-min: lo menos que miden de ancho los récords y la columna, desde el 14-12-2026: en ventanas bajas, con la
      tarjeta del personaje pequeña, más anchos que ella, para que quepan los nombres de las cuatro casillas: si no, solo
      sus iconos) */
-  /* (--hero-dy: la tarjeta del personaje, sola, más arriba de donde la deja la columna (y el sello de detrás con ella):
+  /* (--hero-dy: la tarjeta del personaje, sola, más arriba de donde la deja la columna:
      14-12-2026, Sergio, «sube la tarjeta de héroe 10 px más arriba»; con top, sin mover los récords ni cambiar tamaños) */
   #hero-card { position: relative; top: var(--hero-dy); }
-  #hero > .sello { top: calc(var(--hero-h, 440px) / 2 + var(--hero-dy)); }
   #side { --hero-dy: -10px; --rec-k: 1.02; --rec-w: 1.02; --rec-lift: 100.8px; --rec-min: 366px; margin-bottom: var(--rec-lift); top: -5px;
     width: max(calc(var(--hero-h, 440px) * var(--hero-ar) * var(--rec-k)), var(--rec-min));
     transform: translateX(calc(50vw - 24px - max(calc(var(--hero-h, 440px) * var(--hero-ar) * var(--rec-k)), var(--rec-min)) / 2)); }
-  #menu.with-screen #side { transform: none; }
   #hero { gap: 6px; }
   #hero-stats { position: relative; top: 2px; width: max(calc(var(--hero-h, 440px) * var(--hero-ar) * var(--rec-w)), var(--rec-min)); align-self: center; padding: 9px 10px 10px; }
   #hero-stats .st-grid { gap: 8px; }
@@ -363,36 +359,8 @@ input[type=checkbox]:focus-visible { outline: 2px solid rgba(143,192,234,.7); ou
 /* pie: una línea pequeña abajo en el centro, bajo el dock */
 #legal { position: fixed; left: 50%; bottom: 9px; transform: translateX(-50%); width: max-content; max-width: min(1000px, calc(100vw - 48px)); text-align: center; font-size: 10px; line-height: 13px; color: rgba(238,232,224,.42); text-shadow: none; pointer-events: none; z-index: 1; }
 
-/* ======================================================================================================================
-   FONDO «AURORA» DEL INICIO (08-12-2026, de prueba; js/fondo.js)
-   Detrás de todo (como #menu-bg, el mapa pixel art de antes, que se elige en Ajustes → Gráficos: body.bg-mundo): la
-   aurora (un lienzo pequeño estirado con suavizado), las chispas y luces (a la resolución de la pantalla) y un grano muy
-   suave encima. El sello va en la columna del protagonista, detrás de su marco: tres capas de líneas que giran
-   despacio, cada una a su ritmo y la de dentro respirando; quieto con el fondo en pausa (body.fondo-still)
-   ====================================================================================================================== */
-#menu-fondo { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #090c0e; }
-#menu-fondo canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: auto; }
-/* (el lienzo de la aurora, de un sexto de tamaño: algo más grande que la ventana, para que sus bordes no se vean) */
-#menu-fondo .mf-aura { inset: -2%; width: 104%; height: 104%; }
-.mf-grain { position: absolute; inset: 0; opacity: .07; mix-blend-mode: overlay;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-body:not(.bg-mundo) #menu-bg { display: none; }
-body.bg-mundo #menu-fondo, body.bg-mundo .sello { display: none; }
-/* con la aurora, la viñeta del inicio más suave (la aurora ya es oscura por los bordes) */
-body:not(.bg-mundo) #menu::before { background: radial-gradient(140% 95% at 50% 45%, rgba(8,10,12,0) 50%, rgba(8,10,12,.35) 100%); }
-/* el sello: centrado detrás del marco del protagonista (--hero-h), algo más del doble de alto que él */
-.sello { position: absolute; left: 50%; top: calc(var(--hero-h, 440px) / 2); z-index: -1; width: calc(var(--hero-h, 440px) * 2.15); aspect-ratio: 1; translate: -50% -50%; pointer-events: none; color: #c2dcf2; opacity: .72;
-  -webkit-mask-image: radial-gradient(closest-side, #000 76%, transparent); mask-image: radial-gradient(closest-side, #000 76%, transparent); }
-.sello .sl { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; will-change: transform; }
-.sello .sl-out { opacity: .55; animation: slSpin 150s linear infinite; }
-.sello .sl-mid { opacity: .7; color: #8fc0ea; animation: slSpin 210s linear infinite reverse; }
-.sello .sl-in { opacity: .85; color: #e2eef8; animation: slSpin 95s linear infinite, slBreath 6s ease-in-out infinite; }
-@keyframes slSpin { to { rotate: 360deg; } }
-@keyframes slBreath { 50% { opacity: .45; scale: .97; } }
-body.fondo-still .sello .sl { animation-play-state: paused; }
-/* al pasar el ratón por el protagonista, el sello brilla un poco más */
-#hero:has(#hero-card:hover) .sello { opacity: .95; }
-.sello { transition: opacity .6s var(--ease); }
+/* (el fondo «Aurora» del inicio, #menu-fondo, con el sello que giraba detrás del protagonista, se quitó el 18-12-2026, a
+   petición: el único fondo es el de los mapas, #menu-bg. Su CSS, en la historia del repositorio) */
 
 /* ======================================================================================================================
    DOCK: EL MENÚ PRINCIPAL (ver Dock en js/ui.js)
@@ -502,12 +470,19 @@ body.fondo-still .sello .sl { animation-play-state: paused; }
 /* a pantalla completa (Cuenta, móvil): un velo ahumado que desenfoca el fondo animado */
 #screen { background: radial-gradient(120% 80% at 50% 0%, rgba(44,42,46,.5), rgba(10,11,13,.84)); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); padding: 0 18px 30px; scrollbar-color: rgba(255,244,232,.22) transparent; }
 #screen:not(.scr-login):not(.docked) { padding-bottom: calc(var(--dock-space) + 6px); }
-/* en escritorio: el panel de cristal a la derecha de la columna, de la barra superior al dock */
-#screen.docked { inset: var(--dock-t, 76px) 24px var(--dock-space) var(--dock-l, 50%); padding: 0 18px 22px; border-radius: var(--r-xl);
+/* en escritorio: ventanas emergentes (18-12-2026, a petición: «ahora las ventanas pasarán a abrirse en formato pop up en
+   mitad de la pantalla sobreponiéndose al menú principal y dejando el menú principal en segundo plano y oscurecido»).
+   La ventana, en medio, y detrás, sobre todo el menú (barra superior y dock incluidos), un velo oscuro, #scr-veil, que
+   la cierra al tocarlo (applyDock en js/ui.js). Hasta entonces, un panel a la derecha de la columna, de la barra
+   superior al dock, con el menú en uso. Como la barra superior queda detrás, la ventana enseña sus ShuriKoins y llaves */
+#scr-veil { position: fixed; inset: 0; z-index: 9; background: radial-gradient(130% 100% at 50% 46%, rgba(5,6,8,.52), rgba(3,4,5,.8)); animation: scrVeil .22s ease-out; }
+@keyframes scrVeil { from { opacity: 0; } }
+#screen.docked { inset: 0; margin: auto; z-index: 10; width: min(1200px, calc(100vw - 96px)); height: min(880px, calc(100vh - 64px)); padding: 0 18px 22px; border-radius: var(--r-xl);
   background: linear-gradient(180deg, rgba(44,42,45,.66), rgba(26,26,29,.76)); border: 1px solid var(--gl-line); box-shadow: var(--gl-drop), var(--gl-hi);
   -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); scrollbar-color: rgba(255,244,232,.22) transparent; }
 .screen-head { gap: 12px; padding: 12px 0; background: var(--tp-head); border-bottom: 1px solid var(--gl-line-2); box-shadow: 0 12px 22px -18px rgba(0,0,0,.8); }
 #screen.docked .screen-head { margin: 0 -18px 14px; padding: 12px 18px; }
+#screen.docked:not(.scr-rank) .screen-cur { display: flex; }
 /* a pantalla completa, la cabecera flota arriba como una barra de cristal redonda */
 #screen:not(.docked) .screen-head { top: 10px; margin: 10px 0 16px; padding: 9px 14px 9px 10px; border: 1px solid var(--gl-line); border-radius: 22px; box-shadow: var(--gl-drop-s), var(--gl-hi); }
 .screen-head h2 { font-size: 20px; font-weight: 900; letter-spacing: -.015em; color: #fff; text-shadow: none; }
@@ -1026,9 +1001,8 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
   #menu { --mfr: min(340px, calc(100vw - 24px), 46vh); }
   #side { grid-row: auto; min-height: auto; width: var(--mfr); justify-self: center; align-self: start; transform: none; transition: none; }
   #legal { grid-row: auto; }
-  /* (el sello, a la altura del marco de móvil, y sin que la página se deslice de lado) */
+  /* (sin que la página se deslice de lado) */
   #menu { overflow-x: hidden; }
-  .sello { top: calc(var(--mfr) / 2); width: min(100vw, 560px); }
   #hero-card .frame { height: var(--mfr); }
   #hero-card { --hs: min(62vw, 37vh, 320px); }
   #hero-stats { width: 100%; margin: 0; }
@@ -1096,7 +1070,6 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
      llegaba hasta abajo del todo para dejar el pie fuera de la vista: ver arriba) */
   #side { grid-column: 1; grid-row: 2; justify-self: center; align-self: center; justify-content: center; width: auto; transform: none; transition: none;
     min-height: 0; padding-bottom: 0; }
-  #menu.glide #side { transition: none; }
   #hero { flex-direction: row; align-items: center; justify-content: center; gap: 16px; margin: 0; }
   #hero-card { flex: none; width: var(--hero-h); --hs: var(--hero-h); }
   #hero-card .frame { width: var(--hero-h); height: var(--hero-h); flex: none; border-radius: var(--r-lg); }
@@ -1105,7 +1078,6 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
   #hero-card .el { margin-top: 1px; font-size: 9px; line-height: 12px; }
   /* (los récords, en una línea desde el 14-12-2026: más anchos, para que quepan sus cuatro casillas; antes, 250 px) */
   #hero-stats { flex: none; width: min(400px, calc(100vw - var(--hero-h) - 56px)); margin: 0; }
-  .sello { left: calc(var(--hero-h) / 2); top: calc(var(--hero-h) / 2); width: calc(var(--hero-h) * 1.9); }
   /* (el pie no cabe sin deslizar: se lee en Ajustes, debajo de lo de cada pestaña, .set-legal) */
   #legal { display: none; }
   .set-legal { display: block; }
@@ -2207,19 +2179,17 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
    para que crezca hacia fuera: así la foto y el nombre siguen en su sitio y nada más se mueve (js/ui.js, al medir el
    hueco de la columna, cuenta los dos márgenes); max-width, 6 px más, para que un nombre se corte donde antes) */
 /* escritorio: en la columna, encima de la tarjeta (10 px: el hueco de #hero, 6, y 4 más; y los 5 que sube), centrada y
-   subida con ella (--hero-dy); el sello de detrás, otra vez a la altura de la tarjeta */
+   subida con ella (--hero-dy) */
 /* (18-12-2026, a petición: «mueve la tarjeta de héroe y la de récords 2 px hacia abajo» (js/ui.js, REC_PLAY: la columna
    entera baja 2 px, también la píldora) y «la burbuja de perfil 2 px hacia arriba»: la píldora, 4 px más arriba que la
    columna, - 4px; así queda 2 px más arriba que antes y a 4 px más de la tarjeta) */
 @media (min-width: 721px) and (min-height: 501px) {
   #hero-prof { position: relative; top: calc(var(--hero-dy) + var(--prof-dy) - 4px); align-self: center; width: fit-content; max-width: calc(var(--hero-h, 440px) * var(--hero-ar) + 6px); margin-bottom: -4px; }
-  #hero > .sello { top: calc(var(--hero-h, 440px) / 2 + var(--hero-dy) + 50px); }
 }
 /* móvil en vertical: Ajustes, solo el engranaje; la píldora, del ancho del marco (el de la columna), a 10 px */
 @media (max-width: 720px) {
   #topbar #tb-set { width: 36px; padding: 0; justify-content: center; }
   #hero-prof { margin-bottom: -12px; }
-  #hero > .sello { top: calc(var(--mfr) / 2 + 50px); }
 }
 /* móvil en horizontal: la tarjeta y los récords siguen en fila, y la píldora, encima de la tarjeta (el marco, 44 px más
    bajo para que quepa) */
@@ -2232,7 +2202,6 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   #hero-prof .hp-av { width: 26px; height: 26px; }
   #hero-card { grid-column: 1; grid-row: 2; }
   #hero-stats { grid-column: 2; grid-row: 2; }
-  #hero > .sello { top: calc(var(--hero-h) / 2 + 44px); }
 }
 
 /* ======================================================================================================================
@@ -2622,7 +2591,6 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   #hero-prof { grid-column: 2; grid-row: 1; align-self: end; justify-self: start; max-width: calc(100% + 6px); }
   #hero-stats { grid-column: 2; grid-row: 2; align-self: start; }
   #hero-card .plate { max-width: none; width: max-content; min-width: 70%; margin-left: -20px; margin-right: -20px; justify-self: center; }
-  #hero > .sello { top: calc(var(--hero-h) / 2); }
 }
 
 /* ======================================================================================================================
@@ -2637,15 +2605,17 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
      medio paso a la izquierda. Cada sitio (.lb-slot) mide lo de su baldosa, abajo, y lo de su personaje, encima (--lb-s
      anchos de alto); de una a la siguiente, --lb-p anchos; de la fila de detrás a la de delante, --lb-r.
    - En escritorio, fuera de la columna (posición absoluta, desde #hero: --lb-x, --lb-y y --lb-w, de placeLobby), con las
-     de delante a la altura de la del protagonista, y la columna, desplazada (--lb-shift) para que el conjunto quede
-     centrado encima del dock. Con el panel de una pantalla abierto, la columna va a la izquierda como siempre y el grupo
-     se apaga.
+     de delante a la altura de la del protagonista. Desde el 18-12-2026, a petición («toda la información está muy
+     concentrada en el centro de la pantalla. Da más espacio entre elementos y baldosas. Puedes mover a nuestro personaje
+     principal hacia la izquierda»), la columna, desplazada (--lb-shift) hasta el 27 % del ancho de la ventana y el grupo,
+     centrado en el 68 %, con más hueco entre baldosas (--lb-p 1,3 y --lb-r ,7; eran 1,05 y ,56). Las pantallas se abren
+     encima, en ventanas emergentes, y el menú se queda detrás tal cual.
    - En el móvil en horizontal, en la fila de la tarjeta: la tarjeta, el grupo y los récords; en las ventanas muy bajas
      (360 px o menos), la tarjeta, el grupo y, a su derecha, la píldora encima de los récords.
    - En una ventana estrecha y alta (móvil en vertical), debajo de la tarjeta.
    Cómo se ven, en css/pixelglass.css, «EL GRUPO».
    ====================================================================================================================== */
-#lobby { --lb-p: 1.05; --lb-r: .56; --lb-s: 1.5; position: relative; width: calc(var(--lb-w, 120px) * (1 + 1.5 * var(--lb-p))); height: calc(var(--lb-w, 120px) * (var(--lb-s) + var(--lb-r))); }
+#lobby { --lb-p: 1.3; --lb-r: .7; --lb-s: 1.5; position: relative; width: calc(var(--lb-w, 120px) * (1 + 1.5 * var(--lb-p))); height: calc(var(--lb-w, 120px) * (var(--lb-s) + var(--lb-r))); }
 .lb-slot { position: absolute; width: var(--lb-w, 120px); height: calc(var(--lb-w, 120px) * var(--lb-s)); }
 .lb-slot.ls0, .lb-slot.ls1 { z-index: 2; top: calc(var(--lb-w, 120px) * var(--lb-r)); }
 .lb-slot.ls2, .lb-slot.ls3 { z-index: 1; top: 0; }
@@ -2660,13 +2630,11 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   #lobby { position: absolute; left: var(--lb-x, 100%); top: var(--lb-y, 0px); z-index: 1; transition: opacity .45s var(--ease) .15s, visibility 0s; }
   #lobby.lb-none { display: none; }
   #side { transform: translateX(calc(50vw - 24px - max(calc(var(--hero-h, 440px) * var(--hero-ar) * var(--rec-k)), var(--rec-min)) / 2 + var(--lb-shift, 0px))); }
-  #menu.with-screen #side { transform: none; }
-  #menu.with-screen #lobby { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s var(--ease), visibility 0s .2s; }
 }
 /* móvil en vertical (y ventanas de menos de 721 px de ancho): debajo de los récords (lo de siempre, arriba; el grupo, al
    bajar), del ancho del marco. (La tarjeta, del ancho de su marco: el personaje, que le daba el ancho, ya va suelto) */
 @media (max-width: 720px) {
-  #lobby { --lb-w: calc(var(--mfr) / 2.575); align-self: center; order: 1; margin-top: 4px; }
+  #lobby { --lb-w: calc(var(--mfr) / 2.95); align-self: center; order: 1; margin-top: 4px; }
 }
 @media (max-width: 720px) and (min-height: 501px), (max-width: 720px) and (orientation: portrait) {
   #hero-card { width: var(--mfr); align-self: center; }
@@ -2674,9 +2642,16 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 /* móvil en horizontal: la tarjeta, el grupo (del alto del marco y algo metido en él, que a los lados de la baldosa del
    protagonista no hay nada) y los récords, en fila */
 @media (orientation: landscape) and (max-height: 500px) {
-  #lobby { --lb-w: calc(var(--hero-h) / 2.06); grid-column: 2; grid-row: 2; align-self: start; margin-left: calc(var(--hero-h) * -.1); }
-  #hero { grid-template-columns: var(--hero-h) auto auto; column-gap: 14px; }
-  #hero-stats { grid-column: 3; width: min(400px, calc(100vw - 2.17 * var(--hero-h) - 28px - 48px - var(--sa-l, 0px) - var(--sa-r, 0px))); }
+  #lobby { --lb-w: calc(var(--hero-h) / 2.2); grid-column: 2; grid-row: 2; align-self: start; margin-left: calc(var(--hero-h) * -.04); }
+  #hero { grid-template-columns: var(--hero-h) auto auto; column-gap: 22px; }
+  #hero-stats { grid-column: 3; width: min(400px, calc(100vw - 2.3 * var(--hero-h) - 44px - 48px - var(--sa-l, 0px) - var(--sa-r, 0px))); }
+}
+/* (en los móviles más estrechos, 720 px o menos, el grupo un poco más pequeño y menos hueco, para que los récords sigan
+   leyéndose enteros) */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
+  #lobby { --lb-w: calc(var(--hero-h) / 2.45); }
+  #hero { column-gap: 16px; }
+  #hero-stats { width: min(400px, calc(100vw - 2.17 * var(--hero-h) - 32px - 48px - var(--sa-l, 0px) - var(--sa-r, 0px))); }
 }
 @media (orientation: landscape) and (max-height: 360px) {
   #hero { grid-template-columns: var(--hero-h) auto auto; }

@@ -97,8 +97,7 @@
       //    en la otra parte de la pantalla; desde el 17-12-2026, activado).
       //  - Accesibilidad: lang (idioma: 'es', 'en', 'fr', 'pt', 'ja', 'ko', 'zh') y mouseAim (apuntar con el ratón).
       //  - bgPaused: fondo animado del menú en pausa (botón de la barra superior).
-      //  - menuBg: el fondo del inicio (Ajustes → Gráficos, desde el 08-12-2026): 'aurora' (luces, sello y chispas, de
-      //    js/fondo.js) o 'mundo' (el mapa pixel art con personajes paseando, el de antes).
+      //  (menuBg, el fondo del inicio, 'aurora' o 'mundo', se quitó el 18-12-2026: solo queda el de los mapas)
       //  (worldStyle, el dibujo de los mapas, cristal o pixel art, se quitó el 09-12-2026 con los mapas)
       //  - groupDupes: al abrir varias cajas a la vez, el final agrupa los repetidos (cada personaje una vez, con las
       //    veces que ha salido) en vez de enseñarlos todos uno a uno (Ajustes → Gráficos, desde el 08-12-2026; ver
@@ -109,7 +108,7 @@
         quality: 'auto', dmgNums: true, lowFx: false, hpBars: true, showFps: false, showPing: false, fpsCap: 0,
         keys: {}, padVib: true, joySize: 'm', joyMode: 'float', joyX: null, joyY: null, touchAim: true,
         lang: 'es', mouseAim: false,
-        bgPaused: false, menuBg: 'aurora', groupDupes: false,
+        bgPaused: false, groupDupes: false,
       },
     };
   }
@@ -287,6 +286,7 @@
     if (!d.settings.keys || typeof d.settings.keys !== 'object') d.settings.keys = {};
     delete d.settings.keys.ult; // (la tecla de la técnica definitiva, que se quitó el 02-12-2026)
     delete d.settings.zoom; // (el zoom de cámara de los ajustes se quitó el 21-11-2026: siempre a la distancia normal)
+    delete d.settings.menuBg; // (el fondo del inicio a elegir, Aurora o Mundo, se quitó el 18-12-2026: solo hay uno)
     // Partidas guardadas antiguas: se retiran equipo, cofres, trajes y variantes de color
     delete d.inventory; delete d.equipped; delete d.uidSeq; delete d.stats.fusions; delete d.stats.bestRarity; delete d.pity;
     if (d.stats.variants !== undefined) { delete d.stats.variants; delete d.ach.c3; }

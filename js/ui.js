@@ -1586,14 +1586,12 @@
   // se quitó a petición: _retirado/logo-en-el-inicio/) Luego,
   // a máxima calidad: el marco encoge lo justo para que un personaje de altura normal (HERO_REF), dibujado a un número
   // entero de píxeles de la pantalla por píxel de su hoja, llene al menos ART_MIN de su alto (ver drawAnims).
-  //  - --dock-l y --dock-t (en #screen): dónde empieza el panel de las pantallas, a la derecha de la columna (fitDock).
   // En móvil no se toca nada (va todo en una columna que se desliza, con el dock fijo abajo).
   // (Hasta el 08-12-2026, el menú de la izquierda con la escala --k, el marco cuadrado y el logo encima de los tres
   // recuadros: _retirado/pixel-art-antes-de-glass/ui.js)
   // (y desde el 09-12-2026, con más de 500 px de alto: un móvil tumbado, ancho pero bajo, va como el móvil, con las
   // pantallas a pantalla completa; su menú, en css/glass.css, MÓVIL EN HORIZONTAL)
   const DESK = window.matchMedia('(min-width: 721px) and (min-height: 501px)');
-  const GAP_Y = 20; // de la barra superior al panel de las pantallas
   const HERO_H_MIN = 230, HERO_H_MAX = 560; // alto del marco del protagonista, mínimo y máximo
   // y, como mucho, esta parte del alto de la ventana (13-12-2026, a petición: «redimensiona la tarjeta del personaje»,
   // con unas guías, algo más pequeña: en una ventana de 972 px de alto, 515 en vez de 550; hasta entonces, todo lo alto
@@ -1605,13 +1603,6 @@
   const REC_PLAY = 26;
   // lo menos que queda entre la barra superior y la píldora del perfil, encima de la tarjeta (14-12-2026; ver fitHeroNow)
   const PROF_GAP = 16, PROF_H_MIN = 160;
-  const DOCK_GAP = 20, DOCK_Y = 50; // panel de las pantallas: hueco con los recuadros y distancia a los bordes de arriba y abajo
-  // y su ancho mínimo: en ventanas de escritorio altas y estrechas (una tableta en vertical, 768 × 1024) el menú, que se
-  // escala por el alto, se come casi todo el ancho y el panel se quedaba en nada (37 px, con todos los botones fuera,
-  // hasta el 02-12-2026); si no le quedan DOCK_MIN px, las pantallas se abren a pantalla completa, como en móvil
-  // (dockFits, que mide fitHero; a 1024 × 768 le quedan 335 y sigue siendo panel)
-  const DOCK_R = 20, DOCK_MIN = 300;
-  let dockFits = true;
   const HERO_REF = 92; // px de la hoja que mide de alto un personaje de PixelLab de altura normal (56 px del juego × PL_K)
   // Letra del menú principal: desde el 08-12-2026 (estilo glass), el texto tal cual, en la letra de la web (Nunito); los
   // títulos ya no se dibujan al estilo del logo en pixel art (js/logotext.js, SS.LogoText, que se queda para otros usos):
@@ -1666,8 +1657,7 @@
   // protagonista); el resto es lo que pone (las ShuriKoins y las llaves de la barra, el contador de la Colección y el aviso
   // de Misiones del menú, los récords). Si solo cambia eso (al comprar una mejora, abrir cajas, cobrar una misión…), no
   // hace falta colocarlo entero (de 50 a 60 ms, con unas 60 mediciones): se redibujan los títulos y los récords
-  // (fitStats), el panel de las pantallas se pone en su sitio respecto a la barra (fitDock) y, solo si alguno de los
-  // recuadros ha cambiado de tamaño (lo que vigila el observador de boot: otra línea en el menú, en la barra…), se
+  // (fitStats) y, solo si alguno de los recuadros ha cambiado de tamaño (lo que vigila el observador de boot: otra línea en el menú, en la barra…), se
   // coloca entero
   let fitGeo = '';
   const fitGeoKey = () => { const hc = $('#hero-card'); return [window.innerWidth, window.innerHeight, window.devicePixelRatio, DESK.matches, hc ? hc.dataset.key : ''].join('\u0001'); };
@@ -1680,26 +1670,11 @@
     if (!force && fitDone && geo === fitGeo && DESK.matches && $('#hero-card .frame')) {
       fitDone = key;
       const stats = $('#hero-stats'); if (stats) fitStats(stats); else menuText();
-      fitDock();
       if (fitSizesNow() === fitSizes) return;
     }
     fitDone = key; fitGeo = geo; // (antes de colocarlo: si al colocarlo se vuelve a pedir, con lo mismo, no se repite)
     fitHeroNow();
     fitSizes = fitSizesNow();
-  }
-  // el panel de las pantallas (#screen.docked): 20 px a la derecha de los tres recuadros (--dock-l); a la derecha y
-  // abajo, a 20 y 50 px de los bordes (CSS); arriba, a 50 px, salvo que choque con la barra superior (sus botones llegan
-  // más a la derecha de donde empieza el panel): entonces, 20 px bajo ella (--dock-t). Devuelve dónde empieza
-  // (desde el 08-12-2026, la columna del protagonista va centrada sobre el dock mientras no hay ninguna pantalla abierta
-  // y se desliza a la izquierda al abrirse una: el sitio del panel se mide donde queda la columna a la izquierda, su
-  // sitio en la rejilla sin el desplazamiento, con offsetLeft, que no cuenta los transform)
-  function fitDock() {
-    const side = $('#side'), bar = $('#topbar'), scr = $('#screen'), left = side.offsetLeft + side.offsetWidth + DOCK_GAP;
-    const barR = Math.max(...[...bar.children].map((c) => c.getBoundingClientRect().right));
-    const put = (p, v) => { if (scr.style.getPropertyValue(p) !== v) scr.style.setProperty(p, v); };
-    put('--dock-l', left.toFixed(2) + 'px');
-    put('--dock-t', (barR > left ? Math.max(DOCK_Y, bar.getBoundingClientRect().bottom + GAP_Y) : DOCK_Y).toFixed(2) + 'px');
-    return left;
   }
   // la columna (la tarjeta del personaje y los récords), sin cambiar de tamaño, tan abajo que entre lo de abajo de los
   // récords y lo más alto del botón Jugar del dock queden REC_PLAY px (14-12-2026, a petición). El círculo del dock, quieto, tiene su
@@ -1720,15 +1695,19 @@
     const top = (parseFloat(getComputedStyle(side).top) || 0) + (Math.round(playTop) - REC_PLAY - u - bottom);
     if (Math.abs((parseFloat(side.style.top) || 0) - top) > 0.05 || !side.style.top) side.style.top = top.toFixed(2) + 'px';
   }
-  // el grupo en escritorio (18-12-2026; ver renderLobby): a la derecha de la baldosa del protagonista, a LB_GAP (en
-  // fracción del marco y en px) de ella, con las de delante abajo, a la altura de la suya (LB_BOT, en fracción del alto
-  // del marco). Cada baldosa, de --lb-w de ancho: LB_W del alto del marco, o menos si a lo ancho no cabe. El panal mide
-  // LB_WK x LB_HK baldosas (css/glass.css, «EL GRUPO»: el paso a lo ancho, --lb-p, y a lo alto, --lb-r, y el alto de cada
-  // sitio, con su personaje encima, --lb-s). La columna se desplaza (--lb-shift, en el transform de #side) para que el
-  // conjunto quede centrado en la ventana, encima del dock. Por debajo de LB_MIN, sin grupo. Va fuera de la columna
-  // (posición absoluta): no cambia lo que mide (fitHeroNow, fitDock). Con el panel de una pantalla abierto, se apaga (CSS)
-  const LB_GAP = [0.85 + 0.07, 6], LB_BOT = 0.965, LB_W = 0.46, LB_MIN = 48;
-  const LB_WK = 1 + 1.5 * 1.05, LB_HK = 1.5 + 0.56;
+  // el grupo en escritorio (18-12-2026; ver renderLobby). Con aire, a petición («Actualmente toda la información está
+  // muy concentrada en el centro de la pantalla. Da más espacio entre elementos y baldosas. Puedes mover a nuestro
+  // personaje principal hacia la izquierda lo que necesites»): la columna del protagonista (su baldosa, la píldora del
+  // perfil y los récords), centrada en el LB_CX del ancho de la ventana (sin pasar del relleno de #menu, 24 px); el
+  // grupo, centrado en el LB_GX, como poco a LB_GAP (en fracción del marco y en px) de la baldosa del protagonista (su
+  // borde derecho: LB_PR del marco desde su centro) y sin salirse por la derecha; con las de delante abajo, a la altura
+  // de la del protagonista (LB_BOT, en fracción del alto del marco). Cada baldosa, de --lb-w de ancho: LB_W del alto del
+  // marco, o menos si a lo ancho no cabe. El panal mide LB_WK x LB_HK baldosas (css/glass.css, «EL GRUPO»: el paso a lo
+  // ancho, --lb-p, y a lo alto, --lb-r, y el alto de cada sitio, con su personaje encima, --lb-s). La columna se
+  // desplaza con --lb-shift (en el transform de #side, desde el centro). Por debajo de LB_MIN, sin grupo. Va fuera de la
+  // columna (posición absoluta): no cambia lo que mide (fitHeroNow)
+  const LB_CX = 0.27, LB_GX = 0.68, LB_PR = 0.36, LB_GAP = [0.06, 32], LB_BOT = 0.965, LB_W = 0.46, LB_MIN = 48;
+  const LB_WK = 1 + 1.5 * 1.3, LB_HK = 1.5 + 0.7;
   function placeLobby(side) {
     const lb = $('#lobby'), card = $('#hero-card'), fr = card && card.querySelector('.frame');
     if (!lb || !side) return;
@@ -1737,20 +1716,23 @@
       for (const p of ['--lb-x', '--lb-y', '--lb-w', '--lb-shift']) side.style.removeProperty(p);
       lb.classList.remove('lb-none'); return;
     }
-    // (sin lo que sube la tarjeta al pasar el ratón; la columna y la tarjeta llevan el mismo desplazamiento a lo ancho)
+    // (sin lo que sube la tarjeta al pasar el ratón ni el desplazamiento de la columna: dónde quedaría centrada)
     const tf = getComputedStyle(card).transform, dy = tf && tf !== 'none' ? new DOMMatrixReadOnly(tf).m42 : 0;
-    // (su sitio, desde #hero, que lo contiene: position: relative)
-    const hr = lb.parentElement.getBoundingClientRect(), r = fr.getBoundingClientRect(), sr = side.getBoundingClientRect();
-    const W = r.width, H = r.height, top = r.top - dy - hr.top, left = r.left + W * LB_GAP[0] + LB_GAP[1];
-    // (lo que cabe: el conjunto, con la columna entera a la vista, a 24 px de cada lado, el relleno de #menu)
-    const room = document.documentElement.clientWidth - 48 - (left - sr.left);
-    const w = Math.floor(Math.min(H * LB_W, room / LB_WK));
+    const vw = document.documentElement.clientWidth, sw = side.offsetWidth, shift = parseFloat(side.style.getPropertyValue('--lb-shift')) || 0;
+    const hr = lb.parentElement.getBoundingClientRect(), r = fr.getBoundingClientRect(), W = r.width, H = r.height;
+    const top = r.top - dy - hr.top;
+    // la columna: su centro, y el de la baldosa, que va en medio de ella
+    const cx = Math.max(vw * LB_CX, 24 + sw / 2), pr = cx + W * LB_PR, gap = W * LB_GAP[0] + LB_GAP[1];
+    const w = Math.floor(Math.min(H * LB_W, (vw - 24 - pr - gap) / LB_WK));
+    put('--lb-shift', (cx - vw / 2).toFixed(2) + 'px');
     lb.classList.toggle('lb-none', w < LB_MIN);
     if (w < LB_MIN) { put('--lb-shift', '0px'); return; }
+    const gw = w * LB_WK, left = Math.min(vw - 24 - gw, Math.max(pr + gap, vw * LB_GX - gw / 2));
+    // (desde #hero, que lo contiene (position: relative) y se mueve con la columna: lo que se mueve esta, se descuenta)
+    const hx = hr.left - (shift - (cx - vw / 2));
     put('--lb-w', w + 'px');
-    put('--lb-x', (left - hr.left).toFixed(2) + 'px');
+    put('--lb-x', (left - hx).toFixed(2) + 'px');
     put('--lb-y', (top + H * LB_BOT - w * LB_HK).toFixed(2) + 'px');
-    put('--lb-shift', (-Math.max(0, left + w * LB_WK - sr.right) / 2).toFixed(2) + 'px');
   }
   function fitHeroNow() {
     const menu = $('#menu'), side = $('#side'), stats = $('#hero-stats'), fr = $('#hero-card .frame'), plate = $('#hero-card .plate'), bar = $('#topbar');
@@ -1776,7 +1758,7 @@
       const a = Math.max(0.5, (c1 - c0) / (HERO_H_MAX - HERO_H_MIN));
       // (y, desde el 18-12-2026, que a su derecha quepa el grupo, con sus baldosas a su tamaño: en las ventanas estrechas
       // y altas, la tarjeta, como mucho, lo que deja; ver placeLobby)
-      const wcap = (document.documentElement.clientWidth - 48 - 16 - LB_GAP[1]) / (LB_GAP[0] + LB_WK * LB_W);
+      const wcap = (document.documentElement.clientWidth - 48 - LB_GAP[1]) / (0.51 + LB_PR + LB_GAP[0] + LB_WK * LB_W);
       const top = Math.max(HERO_H_MIN, Math.min(HERO_H_MAX, window.innerHeight * HERO_VH, wcap));
       let h = Math.max(HERO_H_MIN, Math.min(top, HERO_H_MIN + (avail - c0) / a));
       put(h);
@@ -1809,13 +1791,7 @@
     placeSide(side, stats); // (y la columna, abajo, junto al botón Jugar)
     placeLobby(side); // (y el grupo, a la derecha de la tarjeta, con el conjunto centrado: 18-12-2026)
     if (prof) profInk(prof); // (la píldora del perfil: si el nombre ahora cabe o no, su última letra)
-    // 4) el panel de las pantallas, junto a la columna (fitDock)
-    const left = fitDock();
-    fitCol(); // la Colección, si está abierta, al alto nuevo del panel
-    //    si al panel no le queda su ancho mínimo, la pantalla abierta pasa a pantalla completa (y el menú se esconde:
-    //    al volver a él se mide otra vez; si la ventana crece con la pantalla abierta, ver redock en init)
-    const fits = document.documentElement.clientWidth - DOCK_R - left >= DOCK_MIN;
-    if (fits !== dockFits) { dockFits = fits; if (curScreen) applyDock(); }
+    fitCol(); // (la Colección, si está abierta, a la ventana)
   }
   UI._fitHero = fitHero;
 
@@ -1872,26 +1848,21 @@
   }
 
   // ---------- Pantallas ----------
-  // En escritorio, con una cuenta abierta, las pantallas se abren en la propia pantalla principal: en un panel a la
-  // derecha de los tres recuadros (#screen.docked, que coloca fitHero), con el menú, la barra superior y el logo a la
-  // vista y en uso. En móvil, y en la de Cuenta (sin sesión), ocupan toda la pantalla en lugar del menú, como antes.
+  // En escritorio, con una cuenta abierta, las pantallas se abren como ventanas emergentes (desde el 18-12-2026, a
+  // petición: «ahora las ventanas pasarán a abrirse en formato pop up en mitad de la pantalla sobreponiéndose al menú
+  // principal y dejando el menú principal en segundo plano y oscurecido»): #screen.docked, en medio de la ventana
+  // (css/glass.css, «VENTANAS EMERGENTES»), con el menú entero detrás, quieto y oscurecido por #scr-veil (tocarlo cierra
+  // la ventana, como «Volver» hasta el inicio). Hasta entonces, un panel a la derecha de la columna del protagonista, que
+  // se apartaba a la izquierda, con el menú, la barra superior y el dock en uso. En móvil, y en la de Cuenta (sin sesión),
+  // ocupan toda la pantalla en lugar del menú, como antes.
   const SCREENS = {};
-  const docked = () => !!(curScreen && curScreen !== 'login' && D() && DESK.matches && dockFits);
-  // con el panel abierto, la columna del protagonista se aparta a la izquierda; sin él, va centrada sobre el dock
-  // (css/glass.css). Al cambiar, se desliza (.glide, solo mientras dura: así no se mueve al arrancar ni al cambiar la
-  // ventana)
-  let glideT = 0;
-  function sideAside(on) {
-    const m = $('#menu'); if (m.classList.contains('with-screen') === on) return;
-    m.classList.add('glide'); m.classList.toggle('with-screen', on);
-    clearTimeout(glideT); glideT = setTimeout(() => m.classList.remove('glide'), 900);
-  }
+  const docked = () => !!(curScreen && curScreen !== 'login' && D() && DESK.matches);
   function applyDock() {
     const dock = docked();
     $('#screen').classList.toggle('docked', dock);
     $('#menu').classList.toggle('hidden', !!curScreen && !dock);
-    sideAside(dock);
-    if (dock) renderMenu(); // el menú al día (marca la opción abierta) y el panel en su sitio (fitHero)
+    $('#scr-veil').classList.toggle('hidden', !dock);
+    if (dock) renderMenu(); // el menú al día (marca la opción abierta)
   }
   // Con la Colección abierta (18-11-2026), para que vaya fluida: el fondo animado del menú se queda quieto (bgHold, ver
   // uiLoop) y no hay más animaciones que las de los personajes (las fotos que giran al pasar el ratón y la ficha:
@@ -1949,7 +1920,7 @@
     if (prev) { curScreen = null; openScreen(prev[0], prev[1], true); return; }
     UI.home();
   }
-  UI.home = () => { colSave(); colMode(false); stack = []; curScreen = null; $('#screen').classList.add('hidden'); $('#screen').classList.remove('docked'); $('#menu').classList.remove('hidden'); sideAside(false); renderMenu(); };
+  UI.home = () => { colSave(); colMode(false); stack = []; curScreen = null; $('#screen').classList.add('hidden'); $('#screen').classList.remove('docked'); $('#scr-veil').classList.add('hidden'); $('#menu').classList.remove('hidden'); renderMenu(); };
   function setScreen(title, html, noBack) {
     $('#scr-title').textContent = title;
     $('#scr-back').style.visibility = noBack ? 'hidden' : 'visible';
@@ -4545,8 +4516,7 @@
       + setRow('Mostrar ping', 'Lo que tarda en responder el servidor, en la esquina de arriba a la derecha.', setYN('showPing', s.showPing))
       + setRow('Limitar FPS', 'Fotogramas por segundo como mucho en la partida (gasta menos batería).', setSeg('fpsCap', [[0, 'Sin límite'], [240, '240'], [144, '144'], [120, '120'], [60, '60'], [30, '30']], +s.fpsCap || 0))
       + setRow('Pantalla completa', 'El juego ocupa toda la pantalla (Esc para salir).', setYN('fullscreen', !!document.fullscreenElement))
-      // (08-12-2026: el fondo nuevo, de prueba, y el de antes)
-      + setRow('Fondo del inicio', s.menuBg === 'mundo' ? 'El mapa del escenario, con personajes de la Colección paseando.' : 'Aurora: luces de colores, un sello que gira detrás de tu personaje y chispas, vistas a través del cristal.', setSeg('menuBg', [['aurora', 'Aurora'], ['mundo', 'Mundo']], s.menuBg === 'mundo' ? 'mundo' : 'aurora'))
+      // (del 08 al 18-12-2026, aquí se elegía el fondo del inicio, «Aurora» o «Mundo»: ahora solo hay uno, los mapas)
       // (08-12-2026, noche: el final de abrir varias cajas, todos uno a uno o agrupados; ver multiCards en js/tienda.js)
       + setRow('Agrupar repetidos en la invocación', s.groupDupes ? 'Al abrir varias cajas a la vez, cada personaje sale una sola vez, con las veces que ha tocado.' : 'Al abrir varias cajas a la vez, salen todos los personajes que han tocado, uno a uno, aunque se repitan.', setYN('groupDupes', s.groupDupes)),
     // Controles: teclas (dos por acción; se cambian tocándolas y pulsando la nueva), mando y joystick táctil
@@ -4595,8 +4565,6 @@
     showFps: (v, s) => { s.showFps = !!+v; SS.Perf && SS.Perf.apply(s); },
     showPing: (v, s) => { s.showPing = !!+v; SS.Perf && SS.Perf.apply(s); },
     fpsCap: (v, s) => { s.fpsCap = +v; },
-    menuBg: (v, s) => { s.menuBg = v === 'mundo' ? 'mundo' : 'aurora'; }, // (lo aplica el siguiente fotograma: applyMenuBg)
-    // (el fondo «Mundo» del inicio se vuelve a pintar con el nuevo; los sectores ya pintados se repintan solos: js/world.js)
     groupDupes: (v, s) => { s.groupDupes = !!+v; },
     fullscreen: (v) => setFullscreen(!!+v),
     padVib: (v, s) => { s.padVib = !!+v; },
@@ -4645,7 +4613,7 @@
       click(); for (const x of g.querySelectorAll('.chip')) x.classList.toggle('on', x === b);
       const f = setOn[g.dataset.key]; if (f) f(b.dataset.v, s);
       Save.persist(); gameSettingsApply();
-      if (g.dataset.key === 'quality' || g.dataset.key === 'menuBg' || g.dataset.key === 'groupDupes') renderSetTab(); // (su explicación cambia)
+      if (g.dataset.key === 'quality' || g.dataset.key === 'groupDupes') renderSetTab(); // (su explicación cambia)
     };
     const vol = (id, k) => { const r = $('#' + id, body); if (!r) return; r.oninput = () => { s[k] = +r.value; $('#' + id + '-v', body).textContent = Math.round(s[k] * 100) + '%'; applyVolume(); Save.persist(); topbar(); }; };
     vol('s-mus', 'music'); vol('s-sfx', 'sfx');
@@ -4775,7 +4743,7 @@
       return;
     }
     if (reto && !Save.desafioEmpezar(reto)) { toast('Ya has jugado el desafío de esta semana.'); return; }
-    $('#screen').classList.add('hidden'); $('#menu').classList.add('hidden'); $('#menu-bg').classList.add('hidden'); $('#menu-fondo').classList.add('hidden');
+    $('#screen').classList.add('hidden'); $('#menu').classList.add('hidden'); $('#menu-bg').classList.add('hidden');
     $('#game-wrap').classList.remove('hidden');
     $('#modal').classList.add('hidden');
     slotSig = ''; tpSeen = {}; tpCd = []; tpSig = '';
@@ -4802,7 +4770,7 @@
   }
   function exitGame() {
     if (game) { game.destroy(); game = null; soltarPartida(); }
-    $('#game-wrap').classList.add('hidden'); $('#menu-bg').classList.remove('hidden'); $('#menu-fondo').classList.remove('hidden');
+    $('#game-wrap').classList.add('hidden'); $('#menu-bg').classList.remove('hidden');
     SS.Audio.music('menu');
     UI.home();
     prepNext(); // (el mundo de la siguiente)
@@ -4810,12 +4778,14 @@
   // Al acabar una partida se sueltan los fotogramas reducidos de los personajes y jefes que han salido en ella (cientos
   // de lienzos por personaje; si vuelven a salir, se rehacen): hasta el 17-12-2026 se quedaban guardados y cada partida
   // sumaba los de sus enemigos (revisión de errores: unos 300-700 lienzos más por partida, y su memoria fuera de la de
-  // JavaScript). Se quedan los del protagonista (keepId: el de la partida que empieza), los del elegido y los que el fondo
-  // del menú tiene preparados (bg.prep)
+  // JavaScript). Se quedan los del protagonista (keepId: el de la partida que empieza), los del elegido y los de los
+  // amigos del grupo, que salen en el menú (hasta el 18-12-2026, también los que el fondo del menú tenía preparados: ya
+  // no pasea nadie por él)
   function soltarPartida(keepId) {
     if (!SS.Anim || !SS.Anim.releaseAll) return;
-    const keep = new Set(bg.prep.keys()), d = D();
+    const keep = new Set(), d = D();
     if (d && d.selected) keep.add(d.selected);
+    for (const m of lobbyMembers) if (m && m.char) keep.add(m.char);
     if (keepId) keep.add(keepId);
     SS.Anim.releaseAll(keep);
   }
@@ -5664,28 +5634,19 @@
     VERTICAL.addEventListener ? VERTICAL.addEventListener('change', onTurn) : VERTICAL.addListener(onTurn);
   }
 
-  // ---------- Fondo animado del menú: un terreno de la partida recorrido por la cámara, con personajes paseando ----------
+  // ---------- Fondo animado del menú: un terreno de la partida recorrido por la cámara, vacío ----------
   // Uno de los terrenos ilustrados del juego (los 6 de la partida y el Coliseo Final), elegido al azar; cada 5 minutos
   // (BG_SWAP) cambia a otro distinto, también al azar, con un fundido (BG_FADE): el anterior (suelo y objetos) se desvanece
   // encima del nuevo. En los 30 s antes del cambio se dejan preparados los dibujos y texturas del siguiente, como en la
-  // partida, para que no haya tirones. Se dibuja a la resolución de la pantalla (rs px del lienzo por px del juego) y los
-  // personajes se ven con todo su detalle, ordenados por profundidad entre los objetos del terreno.
+  // partida, para que no haya tirones. Se dibuja a la resolución de la pantalla (rs px del lienzo por px del juego).
+  // Desde el 18-12-2026 es el único fondo del inicio y va vacío, a petición («el fondo del menú principal ahora serán los
+  // mapas en movimiento y vacíos. Sin personajes corriendo por el fondo. También este será el único fondo que habrá.
+  // Elimina el fondo Aurora»): hasta entonces paseaban por él cinco personajes de la Colección (con su preparación, bgUpdate
+  // y bgDrawActor) y se podía cambiar en Ajustes → Gráficos por «Aurora» (js/fondo.js: luces, un sello detrás del
+  // protagonista y chispas), que era el de serie. Los dos, en la historia del repositorio.
   // (Antes era la aldea de Konoha en pixel art, el bioma «konoha» de js/world.js: quitada el 02-12-2026.)
   const BG_SWAP = 300, BG_FADE = 2;
-  const bg = { world: null, terrain: null, next: null, old: null, fadeT: 0, swapLeft: BG_SWAP, drawn: false, t: 0, actors: [], swapT: 22, prep: new Map(), recent: new Set() };
-  // BG_SCALE: tamaño de los personajes del fondo respecto a la partida (0,85 × 0,85: reducidos un 15 % dos veces), con su
-  // sombra. BG_H: altura de pie (px del juego, antes de BG_SCALE) a la que se igualan todos: cada uno se amplía o
-  // reduce lo justo para que su reposo mida eso (ver bgK), así ninguno sale más grande que otro aunque su ficha diga otra cosa.
-  const BG_MAX = 5, BG_SPD = { walk: 28, run: 72 }, BG_SCALE = 0.85 * 0.85, BG_H = 56;
-  // Escala de un personaje en el fondo: BG_SCALE por lo que le falta o le sobra para medir BG_H de pie (mediana de la
-  // altura de sus fotogramas de reposo, para no fiarse de uno solo; el pelo o la respiración cambian algo de uno a otro)
-  function bgK(set) {
-    if (set._bgK) return set._bgK;
-    const pad = (SS.CHAR_SHEETS[set.id] || {}).pad || 2;
-    const hs = set.anims.idle.f.map((f) => (f.ay - pad) / set.k).sort((p, q) => p - q), mid = hs[Math.floor(hs.length / 2)];
-    return (set._bgK = BG_SCALE * (mid > 0 ? BG_H / mid : 1));
-  }
-  const BG_TALL = BG_H * BG_SCALE; // altura de pie de todos en el fondo (px del juego)
+  const bg = { world: null, terrain: null, next: null, old: null, fadeT: 0, swapLeft: BG_SWAP, drawn: false, t: 0 };
   // terrenos que pueden salir de fondo: los de la partida, el del jefe final y el de las grietas (los que tienen escenario)
   const bgTerrains = () => [...(SS.TERRAINS || []), SS.FINAL_TERRAIN, SS.RIFT_TERRAIN].filter((T) => T && T.biome && SS.BIOMES && SS.BIOMES[T.biome]);
   // uno al azar distinto del actual
@@ -5697,9 +5658,7 @@
   const terrReady = (T) => !T || !SS.Terrain || !SS.Terrain.ready || SS.Terrain.ready(T.biome);
   // para depurar desde la consola: UI._bg.swapLeft = 1 fuerza el cambio de terreno; UI._bgStep(dt) avanza el fondo dt s
   UI._bg = bg; UI._bgStep = (dt) => drawBg(dt);
-  // cambio de terreno: el anterior se queda para el fundido. Con él se va todo el reparto (se desvanece en 1 s, sin dejar
-  // de moverse) y llega uno nuevo de personajes distintos (bg.recent: los que se van, que no vuelven hasta el siguiente
-  // cambio), ya preparado en los 30 s anteriores (ver bgUpdate)
+  // cambio de terreno: el anterior se queda para el fundido
   function bgSwap() {
     // el terreno nuevo, solo con sus imágenes ya descargadas (si aún no, se espera unos segundos)
     const T = bg.next || bgPick(bg.terrain);
@@ -5709,9 +5668,7 @@
     // (el que se dejó generado en los 30 s de antes, bgPrebuild; si no llegó a crearse, uno nuevo)
     bg.world = bg.nextWorld && bg.nextWorld._T === T ? bg.nextWorld : bgWorld(bg.terrain); bg.drawn = false;
     bg.nextWorld = null;
-    bg.recent = new Set(bg.actors.map((a) => a.id));
-    for (const a of bg.actors) { bg.world.collide(a); a.fade = -0.5; }
-    bg.swapLeft = BG_SWAP; bg.swapT = 16 + Math.random() * 14;
+    bg.swapLeft = BG_SWAP;
   }
   // prepara (reducidos a esta resolución) los dibujos del siguiente terreno en los 30 s antes del cambio y, el resto del
   // tiempo, los del actual que aún no hayan salido, uno por fotograma
@@ -5728,7 +5685,7 @@
   // al cambiar de terreno, todos los de la vista en el mismo fotograma: un tirón de 40-60 ms cada 5 minutos y otros más
   // pequeños por el camino. Ahora se dejan hechos antes, uno por fotograma, todos los que puede llegar a mirar: la cámara
   // va y viene siempre dentro del mismo recuadro (ver drawBg), con el margen con el que se buscan sus objetos (propsIn,
-  // en js/world.js) y el de los personajes que chocan con ellos; el suelo, solo el que se ve. (w._pb: lo que queda)
+  // en js/world.js); el suelo, solo el que se ve. (w._pb: lo que queda)
   function bgPrebuild(w, vw, vh) {
     const CP = SS.World.CP; if (!CP) return;
     const key = vw + 'x' + vh;
@@ -5744,166 +5701,6 @@
     }
     // (lo que ya estaba hecho no gasta el turno)
     while (w._pb.length) if (w._pb.pop()()) break;
-  }
-  // personajes que pueden salir: los existentes que tienen hoja de animación
-  const bgPool = () => (SS.CHAR_ORDER || []).filter((id) => SS.CHARS[id] && SS.Anim && SS.Anim.has(id));
-  // animaciones que usa en el fondo: reposo, caminar, correr y el puñetazo
-  const bgAnims = (id) => { const s = SS.Anim.get(id); return ['idle', 'walk', 'run', 'punch'].filter((n) => s.anims[n]); };
-  // Preparación antes de salir, para que su llegada no dé tirones: su hoja (≈3000 × 3700 px) se decodifica fuera del
-  // hilo principal (createImageBitmap desde el archivo; desde el <img> bloquearía ~130 ms) y después se dejan hechos,
-  // unos pocos por fotograma, los dibujos reducidos de sus animaciones (quedan guardados en sus fotogramas).
-  // Primero se descarga su hoja (SS.Anim.need: solo la de los que van a salir, de una en una); si no se puede, no sale.
-  function bgPrepare(id) {
-    if (bg.prep.has(id)) return;
-    const p = { state: 'loading', jobs: [], rs: 0, bmp: null };
-    bg.prep.set(id, p);
-    const go = (bmp) => { p.bmp = bmp || null; p.state = 'warming'; };
-    SS.Anim.need(id).then((set) => {
-      if (bg.prep.get(id) !== p) return; // se olvidó mientras cargaba
-      if (!set) { bg.prep.delete(id); return; }
-      p.state = 'decoding';
-      // desde el archivo que acaba de descargar SS.Anim (sin volver a pedirlo); si ya no lo guarda, se pide otra vez
-      const b = SS.Anim.blob && SS.Anim.blob(id);
-      if (window.createImageBitmap && b) createImageBitmap(b).then(go, () => go());
-      else if (window.createImageBitmap && window.fetch && location.protocol !== 'file:') fetch(SS.CHAR_SHEETS[id].src).then((r) => r.blob()).then((b2) => createImageBitmap(b2)).then(go, () => go());
-      else go();
-    });
-  }
-  // Un fotograma de la hoja ya decodificada (p.bmp), recortado en un lienzo de CPU: así solo ese trozo pasa a la GPU al
-  // reducirlo (dibujar desde la hoja entera la subiría completa, decenas de ms). Devuelve el conjunto y el fotograma con
-  // los que dibujar; lo reducido se guarda en el fotograma real (misma caché _hd), listo para el fondo y la partida.
-  function bgCrop(p, set, f) {
-    if (!p.bmp) return [set, f];
-    const c = bg.cropCv || (bg.cropCv = document.createElement('canvas')), x = bg.cropX || (bg.cropX = c.getContext('2d', { willReadFrequently: true }));
-    if (c.width < f.w || c.height < f.h) { c.width = Math.max(c.width, f.w); c.height = Math.max(c.height, f.h); }
-    x.clearRect(0, 0, f.w, f.h); x.drawImage(p.bmp, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
-    return [Object.assign({}, set, { img: c }), Object.assign({}, f, { x: 0, y: 0, _hd: f._hd || (f._hd = new Map()) })];
-  }
-  // rs0: px del lienzo por px del juego; cada personaje se prepara a la resolución con la que se dibuja (rs0 × bgK)
-  function bgWarm(rs0, budgetMs) {
-    const t0 = performance.now(), c = bg.warmCv || (bg.warmCv = document.createElement('canvas')), x = c.getContext('2d');
-    for (const [id, p] of bg.prep) {
-      if (p.state !== 'warming') continue;
-      const set = SS.Anim.get(id), rs = rs0 * bgK(set);
-      if (p.rs !== rs) { // lista de dibujos que va a necesitar a esta resolución
-        p.rs = rs; p.jobs = [];
-        for (const n of bgAnims(id)) {
-          const a = set.anims[n];
-          // (con la misma escala con la que se dibujan, crisp: ver bgDrawActor)
-          for (let i = 0; i < a.f.length; i++) p.jobs.push(() => { const [s2, f2] = bgCrop(p, set, a.f[i]); SS.Anim.draw(x, s2, f2, 0, 0, 1, { rs, scale: SS.Anim.crisp(set, rs) }); });
-        }
-      }
-      while (p.jobs.length && performance.now() - t0 < budgetMs) p.jobs.pop()();
-      if (!p.jobs.length) { p.state = 'ready'; if (p.bmp) { p.bmp.close(); p.bmp = null; } } // libera la hoja decodificada
-      if (performance.now() - t0 >= budgetMs) return;
-    }
-  }
-  // zonas de la interfaz (en px del fondo) donde un personaje recién llegado quedaría tapado
-  function uiZones(s, cx, cy) {
-    if ($('#menu').classList.contains('hidden')) return [];
-    return ['#hero-prof', '#hero-card .frame', '#hero-card .plate', '#hero-stats', '#mainnav'].map((q) => { const e = $(q); if (!e) return null; const r = e.getBoundingClientRect(); return [cx + r.left / s, cy + r.top / s, cx + r.right / s, cy + r.bottom / s]; }).filter(Boolean);
-  }
-  function bgSpot(set, vw, vh, cx, cy, s) {
-    const zones = uiZones(s, cx, cy), top = BG_TALL + 4; let any = null;
-    for (let i = 0; i < 60; i++) {
-      const x = cx + 14 + Math.random() * (vw - 28), y = cy + top + Math.random() * Math.max(1, vh - top - 6), my = y - BG_TALL * 0.5;
-      if (bg.world.blocked(x, y, 6) || bg.actors.some((a) => Math.hypot(a.x - x, a.y - y) < 30)) continue;
-      any = any || { x, y };
-      if (!zones.some((z) => x > z[0] - 8 && x < z[2] + 8 && my > z[1] - 8 && my < z[3] + 8)) return { x, y };
-    }
-    return any || { x: cx + vw * 0.15, y: cy + vh * 0.75 };
-  }
-  // Siguiente acción al azar: caminar, correr, su puñetazo o un respiro. El puñetazo (de una sola pasada) se repite unas
-  // veces con una pausa corta; si se ha salido de la vista, vuelve caminando o corriendo.
-  function bgAct(a, vw, vh, cx, cy) {
-    const set = a.set, A = (n) => !!set.anims[n];
-    const sx = a.x - cx, sy = a.y - cy, away = sx < 0 || sx > vw || sy < BG_TALL * 0.5 || sy > vh;
-    const opts = [];
-    if (A('walk')) opts.push(['walk', 30]);
-    if (A('run')) opts.push(['run', 25]);
-    if (!away || !opts.length) { if (A('punch')) opts.push(['punch', 25]); opts.push(['idle', 8]); }
-    let r = Math.random() * opts.reduce((n, o) => n + o[1], 0), name = opts[0][0];
-    for (const [n, w] of opts) if ((r -= w) < 0) { name = n; break; }
-    const an = SS.Anim.anim(set, name);
-    a.anim = name; a.t = 0;
-    if (name === 'walk' || name === 'run') {
-      const ang = away ? Math.atan2(cy + vh * 0.65 - a.y, cx + vw / 2 - a.x) : (Math.random() - 0.5) * 1.1 + (Math.random() < 0.5 ? Math.PI : 0);
-      a.vx = Math.cos(ang) * BG_SPD[name]; a.vy = Math.sin(ang) * BG_SPD[name] * 0.6; a.face = a.vx >= 0 ? 1 : -1;
-      a.left = 2.5 + Math.random() * 3;
-    } else {
-      a.vx = a.vy = 0; a.cyc = an.once ? an.dur + 0.35 : 0;
-      a.left = name === 'idle' || !an.once ? 1.2 + Math.random() * 1.5 : a.cyc * (2 + Math.floor(Math.random() * 3));
-      if (Math.random() < 0.5) a.face = -a.face;
-    }
-  }
-  // Un personaje que se ha ido del fondo: se olvida su preparación y se sueltan sus dibujos reducidos (cientos de lienzos
-  // por personaje); si vuelve a salir, se prepara otra vez. Así solo ocupan memoria los que están en pantalla y los de
-  // reserva. (Los del protagonista elegido se dejan: los usa su marco del menú.)
-  function bgRelease(id) {
-    bg.prep.delete(id);
-    if (id === (D() || {}).selected) return;
-    const set = SS.Anim.get(id); if (!set) return;
-    // (_lc: el último fotograma reducido que pidió SS.Anim, guardado aparte desde el 28-11-2026: también se suelta)
-    const free = (f) => { if (f && f._hd) { f._hd.clear(); f._lc = null; } };
-    for (const n in set.anims) for (const f of set.anims[n].f || []) free(f);
-  }
-  function bgUpdate(dt, vw, vh, cx, cy, s, rs) {
-    const pool = bgPool(); if (!pool.length) return;
-    const shown = (id) => bg.actors.some((a) => a.id === id), ready = (id) => (bg.prep.get(id) || {}).state === 'ready';
-    const live = () => bg.actors.filter((a) => a.fade > 0).length; // los que se están yendo ya no cuentan
-    // candidatos: los que no están en pantalla ni se acaban de ir con el terreno anterior (si con eso no llega para un
-    // reparto entero, también estos)
-    const fresh = pool.filter((id) => !shown(id) && !bg.recent.has(id)), free = fresh.length >= BG_MAX ? fresh : pool.filter((id) => !shown(id));
-    // se preparan al azar, de uno en uno: los que faltan para llegar a 5 y dos de reserva para los relevos; en los 30 s
-    // antes de cambiar de terreno, un reparto entero de reserva (el que llegará con el terreno nuevo)
-    const want = Math.min(free.length, BG_MAX - live() + (bg.swapLeft < 30 ? BG_MAX : 2));
-    if (![...bg.prep.values()].some((p) => p.state !== 'ready') && free.filter(ready).length < want) {
-      const c = free.filter((id) => !bg.prep.has(id)); if (c.length) bgPrepare(c[Math.floor(Math.random() * c.length)]);
-    }
-    bgWarm(rs, 4); // a la resolución con la que se dibujan (ver bgDrawActor)
-    // hasta 5 personajes distintos, en cuanto están listos (aparecen poco a poco). Llegan mientras los que se van se
-    // desvanecen (no esperan a que desaparezcan)
-    while (live() < Math.min(BG_MAX, pool.length)) {
-      const ok = free.filter((id) => !shown(id) && ready(id)); if (!ok.length) break;
-      const id = ok[Math.floor(Math.random() * ok.length)], set = SS.Anim.get(id), p = bgSpot(set, vw, vh, cx, cy, s);
-      const a = { id, set, x: p.x, y: p.y, r: 5, face: Math.random() < 0.5 ? 1 : -1, alpha: 0, fade: 1 };
-      bgAct(a, vw, vh, cx, cy); bg.actors.push(a);
-    }
-    // de vez en cuando uno se desvanece y llega otro distinto (solo si el relevo ya está listo)
-    bg.swapT -= dt;
-    if (bg.swapT <= 0) {
-      bg.swapT = 16 + Math.random() * 14;
-      const stay = bg.actors.filter((a) => a.fade > 0);
-      if (stay.length && free.some((id) => !shown(id) && ready(id))) stay[Math.floor(Math.random() * stay.length)].fade = -1;
-    }
-    for (const a of bg.actors) {
-      a.alpha = Math.max(0, Math.min(1, a.alpha + a.fade * dt * 2));
-      a.t += dt; a.left -= dt;
-      if (a.vx || a.vy) {
-        // vuelve hacia dentro en los bordes de la vista (la cámara también se mueve) y se da la vuelta al chocar con
-        // casas, árboles o vallas
-        const sx = a.x - cx, sy = a.y - cy;
-        if (sx < 14) a.vx = Math.abs(a.vx); else if (sx > vw - 14) a.vx = -Math.abs(a.vx);
-        if (sy < BG_TALL * 0.9) a.vy = Math.max(Math.abs(a.vy), 8); else if (sy > vh - 4) a.vy = -Math.max(Math.abs(a.vy), 8);
-        if (bg.world.move(a, a.vx * dt, a.vy * dt)) { a.vx = -a.vx; a.vy = (Math.random() - 0.5) * Math.abs(a.vx) * 0.8; }
-        a.face = a.vx >= 0 ? 1 : -1;
-      }
-      if (a.left <= 0) bgAct(a, vw, vh, cx, cy);
-    }
-    for (const a of bg.actors) if (a.fade < 0 && a.alpha <= 0 && !bg.actors.some((b) => b !== a && b.id === a.id)) bgRelease(a.id);
-    bg.actors = bg.actors.filter((a) => !(a.fade < 0 && a.alpha <= 0));
-  }
-  // rs: px del lienzo por px del juego. El personaje se dibuja reducido a su escala del fondo (bgK) alrededor de sus pies,
-  // y se le pasa la resolución que tendrá de verdad (rs × bgK) para que use dibujos de su tamaño (los mismos que deja bgWarm).
-  function bgDrawActor(ctx, a, cx, cy, rs) {
-    const set = a.set, an = SS.Anim.anim(set, a.anim), t = an.once ? a.t % a.cyc : a.t, K = bgK(set), rk = rs * K;
-    const f = SS.Anim.frame(set, a.anim, t), scale = SS.Anim.crisp(set, rk);
-    ctx.save();
-    ctx.translate(Math.round((a.x - cx) * rs) / rs, Math.round((a.y - cy) * rs) / rs); ctx.scale(K, K); // a píxeles del lienzo
-    ctx.globalAlpha = 0.28 * a.alpha; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(0, 0, 11, 3.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = a.alpha;
-    SS.Anim.draw(ctx, set, f, 0, 0, a.face, { rs: rk, scale });
-    ctx.restore();
   }
   function drawBg(dt) {
     const cv = $('#menu-bg');
@@ -5930,7 +5727,6 @@
     const cx = Math.floor(camX * rs) / rs, cy = Math.floor(camY * rs) / rs;
     const subX = (camX - cx) * s, subY = (camY - cy) * s; // lo que falta, en px CSS (menos de un píxel del lienzo)
     bg.world.subRs = rs; if (bg.old) bg.old.subRs = rs; // el terreno, sus objetos y las nubes, a píxeles del lienzo
-    bgUpdate(dt, vw, vh, cx, cy, s, rs);
     // fundido entre terrenos: k va de 0 a 1 (suavizado); el anterior se pinta encima con opacidad 1 - k
     const old = bg.old, k0 = old ? Math.min(1, bg.fadeT / BG_FADE) : 1, k = k0 * k0 * (3 - 2 * k0);
     // suelo: si hay que pintar sectores nuevos, pocos por fotograma (4 ms) para que no haya tirones; el primero, todos.
@@ -5948,12 +5744,8 @@
       for (const p of ps) if (!p.def.flat) list.push({ y: p.y, p, w, al });
     }
     ctx.globalAlpha = 1;
-    for (const a of bg.actors) list.push({ y: a.y, a });
     list.sort((p, q) => p.y - q.y);
-    for (const it of list) {
-      if (it.a) bgDrawActor(ctx, it.a, cx, cy, rs);
-      else { ctx.globalAlpha = it.al; it.w.drawProp(ctx, it.p, cx, cy); ctx.globalAlpha = 1; }
-    }
+    for (const it of list) { ctx.globalAlpha = it.al; it.w.drawProp(ctx, it.p, cx, cy); ctx.globalAlpha = 1; }
     bg.world.drawClouds(ctx, cx, cy, W, H, bg.t);
     ctx.globalAlpha = 1;
     if (old) { bg.fadeT += dt; if (bg.fadeT >= BG_FADE) bg.old = null; }
@@ -5966,20 +5758,11 @@
     cv.style.transform = 'translate3d(' + (-subX).toFixed(3) + 'px,' + (-subY).toFixed(3) + 'px,0)'; // el resto de la cámara (ver arriba)
   }
   // Fondo animado en pausa (botón de la barra superior, settings.bgPaused): se queda quieto en el último fotograma, sin
-  // avanzar el tiempo (ni la cámara, ni los personajes, ni el cambio de terreno de cada 5 minutos). Solo se vuelve a
-  // pintar quieto (dt = 0, con todo el suelo de golpe) al cambiar el tamaño de la ventana y, por si aún cargaban sus
-  // texturas o personajes, cada medio segundo: así no gasta casi nada. El protagonista del menú sigue animado.
+  // avanzar el tiempo (ni la cámara ni el cambio de terreno de cada 5 minutos). Solo se vuelve a pintar quieto (dt = 0,
+  // con todo el suelo de golpe) al cambiar el tamaño de la ventana y, por si aún cargaban sus texturas, cada medio segundo: así no gasta casi nada. El protagonista del menú sigue animado.
   let lastT = performance.now(), bgDirty = true, bgStill = 0;
   window.addEventListener('resize', () => { bgDirty = true; });
-  // Fondo del inicio (08-12-2026): «Aurora» (js/fondo.js, el de serie) o «Mundo» (el mapa pixel art de aquí arriba),
-  // según Ajustes → Gráficos (settings.menuBg; sin cuenta, Aurora). body.bg-mundo enseña uno u otro (css/glass.css);
-  // al cambiar, el elegido se pinta entero
-  const menuBg = () => { const d = D(); return d && d.settings.menuBg === 'mundo' ? 'mundo' : 'aurora'; };
-  let bgMode = '', glassSrc = null;
-  function applyMenuBg() {
-    const m = menuBg(); if (m === bgMode) return;
-    bgMode = m; document.body.classList.toggle('bg-mundo', m === 'mundo'); bgDirty = true; bg.drawn = false;
-  }
+  let glassSrc = null;
   function uiLoop(now) { uiFrame(now); requestAnimationFrame(uiLoop); }
   // para medir desde la consola: UI._frame(performance.now()) hace un fotograma del menú (con el panel del navegador
   // oculto no hay ninguno)
@@ -5989,23 +5772,20 @@
     animBmpGc(now); // (las hojas descodificadas que ya no se usan, también durante la partida)
     if (!game) {
       const d = D();
-      applyMenuBg();
       // con la Colección abierta, el fondo no se mueve: se queda el último fotograma (solo se repinta al cambiar el tamaño
       // de la ventana)
       // (y mientras se abre una caja de la Tienda, que tapa toda la pantalla: caseHold, ver js/tienda.js)
-      // Aurora: lo mismo (quieto con la Colección, una caja abriéndose o el fondo en pausa; se repinta si hace falta)
       // (y en el móvil, con una pantalla abierta, que lo tapa entero: bgTapado, 16-12-2026)
       const hold = bgHold || caseHold || bgTapado();
-      if (bgMode === 'aurora') { if (SS.Fondo) SS.Fondo.frame(dt, hold || !!(d && d.settings.bgPaused), bgDirty); bgDirty = false; }
-      else if (hold) { if (bgDirty) { bg.drawn = false; drawBg(0); bgDirty = false; } }
+      if (hold) { if (bgDirty) { bg.drawn = false; drawBg(0); bgDirty = false; } }
       else if (d && d.settings.bgPaused) {
         bgStill -= dt;
         if (bgDirty || bgStill <= 0) { bg.drawn = false; drawBg(0); bgDirty = false; bgStill = 0.5; }
       } else drawBg(dt);
       // (Pixel Glass, 18-12-2026: el cristal de la tarjeta del protagonista, de píxeles, con lo que tiene detrás: los
-      // lienzos del fondo, el que se vea; js/pixelglass.js)
+      // lienzo del fondo; js/pixelglass.js)
       if (SS.PG && SS.PG.heroGlass) {
-        if (!glassSrc) glassSrc = [$('#menu-bg'), $('#menu-fondo .mf-aura'), $('#menu-fondo .mf-sparks')];
+        if (!glassSrc) glassSrc = [$('#menu-bg')];
         SS.PG.heroGlass(glassSrc, dt, hold || !!(d && d.settings.bgPaused));
       }
       // (mientras se abre una caja, solo los dibujos de la apertura: los de debajo, tapados, no se ven)
@@ -6106,20 +5886,19 @@
     window.addEventListener('resize', () => toggleNews(false));
     // la columna del protagonista se vuelve a ajustar al alto del menú si este cambia (ventana, fuentes cargadas) o si
     // cambia el de los récords; en el siguiente fotograma, para no encadenar avisos del observador
-    let fitQ = 0, redock = false;
-    // (redock: si la ventana cambia con una pantalla abierta a pantalla completa porque no cabía el panel, se prueba
-    // otra vez como panel; fitHero la devuelve a pantalla completa si sigue sin caber, en el mismo fotograma. Solo al
-    // cambiar la ventana: el observador salta también al esconderse el menú, y volvería a probar sin fin)
+    let fitQ = 0;
     const fitSoon = () => { if (!fitQ) fitQ = requestAnimationFrame(() => {
       fitQ = 0;
-      if (redock) { redock = false; if (curScreen && !dockFits && DESK.matches) { dockFits = true; applyDock(); } }
       // (se vuelve a colocar si ha cambiado algo de lo que depende o el tamaño de los recuadros: al esconderse y volver a
       // verse el menú, con todo igual, no hace falta)
       fitHero(UI._fitSizesChanged());
     }); };
     if (window.ResizeObserver) { const ro = new ResizeObserver(fitSoon); ro.observe($('#mainnav')); ro.observe($('#hero-stats')); ro.observe($('#topbar')); }
-    window.addEventListener('resize', () => { redock = true; fitSoon(); }); // al crecer la ventana, la escala puede volver a subir
-    // al pasar de escritorio a móvil (o al revés) con una pantalla abierta, cambia de panel a pantalla completa
+    window.addEventListener('resize', fitSoon); // al crecer la ventana, la escala puede volver a subir
+    // tocar el velo de detrás de una ventana emergente la cierra, hasta el inicio (18-12-2026; no donde «Volver» está
+    // escondido)
+    $('#scr-veil').onclick = () => { if (docked() && $('#scr-back').style.visibility !== 'hidden') { click(); UI.home(); } };
+    // al pasar de escritorio a móvil (o al revés) con una pantalla abierta, cambia de ventana emergente a pantalla completa
     const onDesk = () => { if (curScreen) applyDock(); fitSoon(); };
     DESK.addEventListener ? DESK.addEventListener('change', onDesk) : DESK.addListener(onDesk);
     $('#tb-donate').innerHTML = gi('heart') + '<span class="tb-t">Donaciones</span>';

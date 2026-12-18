@@ -102,7 +102,7 @@ h1, h2, h3, b, strong { font-weight: inherit; }
 /* (los círculos de verdad, círculos) */
 :is(.dot, .hc-aura, .hc-floor, .hc-ring, .dk-orb, .cx-dot, .cd-pips i, .hd-lv b, .assistant .emblem, #hud-pause, .act, .tp-dot0, .dif-dot,
   #hero-prof .hp-av, .mp-face, .mp-ic, .mc-av .rk-av, .mae-ic, #nexo-pop .np-glow, #hud-bolas .hb-b, #joy, #joy-knob, #aim, #aim-knob, #joy-edit .je-joy, #joy-edit .je-joy i,
-  .co-halo, .co-spot, .co-disc, .sello, .sello *) { border-radius: 50% !important; }
+  .co-halo, .co-spot, .co-disc) { border-radius: 50% !important; }
 
 /* ---------- Cristal pixelado: marco y escalera ---------- */
 /* l: paneles y ventanas */
@@ -146,9 +146,6 @@ input[type=text], input[type=password], textarea, select {
 .dk-tip { clip-path: var(--pg-cut-m); border-image: var(--pg-bi-m); }
 .dk-badge { clip-path: var(--pg-cut-xs); border-image: var(--pg-bi-xs); }
 
-/* ---------- Fondo «aurora»: en píxeles de 3 px, con tramado (js/fondo.js) ---------- */
-#menu-fondo canvas { image-rendering: pixelated; }
-.mf-grain { display: none; }
 
 /* ---------- Iconos de píxel (js/pixelglass.js: SS.PG.glyph; gi en js/ui.js) ---------- */
 svg.gi.gi-px, svg.gi.gi-px * { fill: currentColor !important; stroke: none !important; }
@@ -505,7 +502,7 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
    ====================================================================================================================== */
 @media (hover: none) and (pointer: coarse), (max-width: 720px), (max-height: 500px) {
   .bx-art img { animation: none; }
-  body.caja-abierta :is(#menu-bg, #menu-fondo, #menu, #screen, #mainnav) { visibility: hidden; }
+  body.caja-abierta :is(#menu-bg, #menu, #screen, #mainnav) { visibility: hidden; }
   /* (sin el desenfoque de detrás, la ventana de contenido dejaba leer la Tienda a través: más opaca) */
   .mbox.shop-info { background: linear-gradient(180deg, rgba(46,44,48,.96), rgba(26,26,29,.97)); }
 }

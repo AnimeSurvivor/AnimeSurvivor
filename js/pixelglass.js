@@ -366,19 +366,19 @@
   // difuminado entero de la tarjeta sea con estilo pixel glass, y que sea un poco más transparente»; y luego: «Aplícalo
   // también en el heroe favorito del perfil. Y en el perfil incluso más transparente»). Hasta entonces era el cristal de
   // css/glass.css: lo de detrás desenfocado por el navegador (backdrop-filter), liso, con un tinte en degradado y luces
-  // lisas encima. Ahora lo pinta esto, como el fondo aurora de js/fondo.js (en píxeles de 3 px, U, con tramado), en un
+  // lisas encima. Ahora lo pinta esto (en píxeles de 3 px, U, con tramado, como el fondo Aurora que hubo), en un
   // lienzo de una celda por píxel (.hc-glass, justo debajo del recuadro, con su forma: su marco de píxeles y todo lo de
   // dentro van encima, como antes). Tres cristales (PANES): el marco de la tarjeta del protagonista, la placa con su
   // nombre y la vitrina del favorito en la tarjeta del Perfil (.pf-fav-box). En cada uno:
-  //  1. lo que hay detrás, copiado a un tercio: en el menú, los lienzos del fondo (la aurora y sus chispas o, con el
-  //     fondo Mundo, el mapa; detrás de la placa, también el cristal del marco); en el Perfil, la imagen de su fondo
+  //  1. lo que hay detrás, copiado a un tercio: en el menú, el lienzo del fondo (el mapa; hasta el 18-12-2026, con el
+  //     fondo Aurora, la aurora y sus chispas; detrás de la placa, también el cristal del marco); en el Perfil, la imagen de su fondo
   //     (object-fit: cover) y la sombra que lleva encima;
   //  2. desenfocado: encogido a la mitad lv veces y vuelto a estirar con suavizado (el navegador lo hace en la tarjeta
   //     gráfica y vale igual en todos, también en Safari, que no tiene filter en el lienzo); y con más color, como el
   //     saturate(1.5) del cristal;
   //  3. el tinte de antes, encima, pero más transparente (k: el marco, al 70 %; la placa, al 85 %, que lleva letra; la
   //     vitrina, más aún: al 35 %, con sus luces al 70 %);
-  //  4. tramado (Bayer, 8 x 8) a escalones de GQ, como la aurora: así se ven los píxeles de 3 px y no un degradado liso.
+  //  4. tramado (Bayer, 8 x 8) a escalones de GQ: así se ven los píxeles de 3 px y no un degradado liso.
   // En el menú se pinta a 30 fotogramas por segundo mientras el fondo se mueve; con el fondo quieto (y en el Perfil,
   // cuyo fondo es una imagen), solo si el recuadro se mueve o cambia. Si no puede leer lo de detrás (una imagen de otro
   // sitio), lo deja y vuelve el de antes (sin la clase pgg-on).
@@ -552,7 +552,7 @@
       // (las baldosas del grupo, a la derecha, 18-12-2026: cada una, su cristal, debajo de su .hx; no con el panel de una
       // pantalla abierto, que las apaga, ni sin sitio para ellas, lb-none)
       const lb = document.getElementById('lobby');
-      if (lb && lb.offsetParent && !lb.classList.contains('lb-none') && !lb.closest('.with-screen')) {
+      if (lb && lb.offsetParent && !lb.classList.contains('lb-none')) {
         for (const sl of lb.querySelectorAll('.lb-slot')) {
           const h = sl.querySelector('.hx'), kind = sl.classList.contains('on') ? 'tile' : 'off';
           if (!h) continue;
