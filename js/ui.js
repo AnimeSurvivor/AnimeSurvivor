@@ -1026,8 +1026,17 @@
   // (el haz de luz verde que sube de la baldosa al pasar el ratón por encima, 18-12-2026, a petición: .lb-haz; se dibuja
   // en js/pixelglass.js, hazFx, y se enciende en css/pixelglass.css. Solo donde hay ratón: en táctil no se pone)
   const HAZ = window.matchMedia && matchMedia('(hover: hover)').matches ? '<span class="lb-haz" aria-hidden="true"></span>' : '';
-  let lobbyMembers = /[?#&]grupo\b/i.test((location.search || '') + (location.hash || ''))
-    ? [{ name: 'Shinobi_77', char: 'kakashi' }, null, null, { name: 'Mugiwara', char: 'luffy' }] : [];
+  // (con ?grupo=4, las cuatro llenas: 18-12-2026, a petición, «Dame una vista previa como si hubiera 4 personas unidas a
+  // mi grupo»; ?grupo=1, =2 o =3, esas; ?grupo solo, las dos de siempre)
+  const LOBBY_PRUEBA = [{ name: 'Shinobi_77', char: 'kakashi' }, { name: 'SaiyanZ', char: 'goku' }, { name: 'Gojo_Fan', char: 'gojo' }, { name: 'Mugiwara', char: 'luffy' }];
+  const LOBBY_ORDEN = { 1: [0], 2: [0, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3] };
+  let lobbyMembers = (() => {
+    const m = /[?#&]grupo\b(?:=(\d))?/i.exec((location.search || '') + (location.hash || ''));
+    if (!m) return [];
+    const n = Math.max(1, Math.min(LOBBY_N, +(m[1] || 2))), list = [null, null, null, null];
+    for (const i of LOBBY_ORDEN[n]) list[i] = LOBBY_PRUEBA[i];
+    return list;
+  })();
   // (la dificultad escogida, en #lobby[data-dif]: el haz de luz de las baldosas, de su color; al cambiarla, se vuelven a
   // pintar. Desde Dock: al construirlo y en setDif)
   function lobbyDif(id) {
