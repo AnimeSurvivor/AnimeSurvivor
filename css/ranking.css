@@ -32,6 +32,17 @@
   background: linear-gradient(#fff6c0, #fff6c0) 3px 0 / 3px 9px no-repeat, linear-gradient(#fff6c0, #fff6c0) 0 3px / 9px 3px no-repeat;
   animation: rkTw 2.4s steps(1) infinite; }
 @keyframes rkTw { 0%, 100% { opacity: 0; } 20% { opacity: .5; } 40% { opacity: 1; } 60% { opacity: .5; } }
+/* (en el móvil, sin capas aparte: una animación de opacidad hace de cada chispa una capa de la tarjeta gráfica, y del podio y
+   de la cabecera, recortados en pixel art, una máscara cada uno. Aquí se encienden y se apagan cambiando su dibujo, que
+   se pinta con lo demás: 18-12-2026, con el parpadeo del Ranking al abrirlo en el móvil; ver openScreen en js/ui.js) */
+@media (hover: none) and (pointer: coarse), (max-width: 720px), (max-height: 500px) {
+  .rk-sps i, .rk-sp { animation-name: rkTwP; }
+}
+@keyframes rkTwP {
+  0%, 100% { background-image: none, none; }
+  20%, 60% { background-image: linear-gradient(rgba(255,246,192,.5), rgba(255,246,192,.5)), linear-gradient(rgba(255,246,192,.5), rgba(255,246,192,.5)); }
+  40% { background-image: linear-gradient(#fff6c0, #fff6c0), linear-gradient(#fff6c0, #fff6c0); }
+}
 /* el título: oro con su contorno de píxel y la sombra dura debajo; «Volver», a la derecha */
 #screen.scr-rank #scr-title { position: relative; z-index: 6; order: 0; flex: 1; align-self: flex-start; margin: 2px 0 0 4px; font-size: 46px; line-height: 1; color: #fae987; letter-spacing: .01em;
   text-shadow: 3px 0 0 #1a0f05, -3px 0 0 #1a0f05, 0 3px 0 #1a0f05, 0 -3px 0 #1a0f05, 3px 3px 0 #1a0f05, -3px 3px 0 #1a0f05, 3px -3px 0 #1a0f05, -3px -3px 0 #1a0f05, 0 6px 0 rgba(6,4,20,.6); }
