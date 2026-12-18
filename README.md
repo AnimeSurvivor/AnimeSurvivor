@@ -1841,7 +1841,7 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       meteoritos y las brechas de jefes de la búsqueda); antes se quedaba quieto durante las cinemáticas y luego seguía.
       Toda la pantalla, también el HUD, se pone blanca y se apaga en 1,1 s (`#destello`; con «Menos sacudidas y
       destellos», un velo blanco suave) y sale el nombre de la etapa en grande (`#fase-pop`, `UI.fasePop`;
-      `SS.BUSQUEDA.etapas`): «Fase 2 · Búsqueda de las bolas de dragón» en naranja y «Fase 3 · Los deseos de Shenlong»
+      `SS.BUSQUEDA.etapas`): «Fase 2 · Búsqueda de las bolas de dragón» en naranja y «Fase 3 · ¡Juicio Final!» (hasta el 18-12-2026, «Los deseos de Shenlong»)
       en verde, que se va antes de que se abra la brecha de Shenlong. La reunión de las siete también limpia los ataques.
       Desde el 18-12-2026 (Sergio: «siguen apareciendo los ataques, orbes, grietas y demás objetos al pasar de fase»),
       también lo que quedaba en el suelo (`limpiaSuelo`: los orbes, el dinero y las llaves, que se cobran, la grieta,
@@ -1854,6 +1854,12 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       **ShuriKoins ×2** (el doble de lo ganado en la partida, al acabar: `endRun`, `ryoParts.deseo`; en los resultados,
       «Deseo de Shenlong»). Sin reliquias que elegir (o con la regla Sin reliquias del Desafío), solo los otros dos.
       Luego, la etapa 3.
+      Prueba: **`?siete`** en la dirección (`SS.PRUEBA_SIETE`; 18-12-2026, Sergio: «dame una prueba de justo cuando
+      consigues las siete bolas del dragón»): la partida de prueba de la búsqueda (con su build), pero al minuto 30 sin
+      la cinemática de Shenlong, ya con seis bolas al azar y, a los 1,5 s, la séptima cae del cielo con su rayo de luz a
+      unos pasos del personaje (`bqPruebaSiete` y `bqSieteTick` en `js/bolas.js`, como la última de verdad: 45 s para
+      recogerla; si no, vuelve a esconderse y sale «Protege el artilugio»). Al recogerla, la reunión, el Deseo de
+      Shenlong y la etapa 3. Las bolas regaladas no cuentan para el Ranking (`bqResult` → `regalo`, `applyRun`).
   - **Kurama** (`kurama`, el primero; exportación de PixelLab en `assets/bosses/src/kurama/`, original en
     `PERSONAJES/JEFES DE LAS GRIETAS/KURAMA/`): el Zorro de Nueve Colas, de unos 94 px del juego de alto (algo menos
     del doble que el jugador). Quieto (la exportación no trae reposo animado: la imagen de cada dirección), caminando

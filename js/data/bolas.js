@@ -208,12 +208,13 @@
       ],
     },
     // El nombre de cada etapa, que sale en grande al empezar (17-12-2026, Sergio: «de la fase 1 a la 2 se llamará Fase 2:
-    // Búsqueda de las bolas de dragón y de la fase 2 a la 3 se llamará Los deseos de Shenlong»), con un destello blanco:
+    // Búsqueda de las bolas de dragón y de la fase 2 a la 3 se llamará Los deseos de Shenlong»; la 3, desde el 18-12-2026,
+    // «¡Juicio Final!»: «cámbiale el nombre a la fase 3 por ¡Juicio Final!»), con un destello blanco:
     // cambioFase en js/game.js y UI.fasePop en js/ui.js. fase: la línea pequeña de encima; name: el nombre; color: el de
     // sus rayas y su brillo (la 2, el naranja de las bolas; la 3, el verde de Shenlong)
     etapas: {
       2: { fase: 'Fase 2', name: 'Búsqueda de las bolas de dragón', color: '#ffa21a' },
-      3: { fase: 'Fase 3', name: 'Los deseos de Shenlong', color: '#22d06a' },
+      3: { fase: 'Fase 3', name: '¡Juicio Final!', color: '#22d06a' },
     },
     // Partida de prueba de la búsqueda (?bolas o #bolas en la dirección): empieza en el 30:00 con la cinemática de
     // Shenron; los tiempos entre oportunidades y entre jefes, × k (más seguidos; lo que dura cada oportunidad, no), y los
@@ -229,7 +230,12 @@
   // la búsqueda: al llegar, directamente su etapa 3 (la arena redonda, con su cinemática; js/game.js → summonFinal), con
   // sus debilitamientos a su ritmo de siempre (sin el × k) y sus ataques en orden al azar sin repetir hasta que salen
   // todos (updateFinal), para verlos todos enseguida
+  // Partida de prueba de las siete (?siete o #siete; 18-12-2026, Sergio: «dame una prueba de justo cuando consigues las
+  // siete bolas del dragón»): la de la búsqueda (con su build), pero al minuto 30, sin la cinemática de Shenlong, ya con
+  // seis bolas y la séptima cayendo enseguida cerca del personaje (js/bolas.js → bqPruebaSiete): al recogerla, la reunión,
+  // el Deseo de Shenlong y la etapa 3, como en una partida de verdad. Las bolas regaladas no cuentan para el Ranking
   const dir = (() => { try { return (location.search || '') + (location.hash || ''); } catch (e) { return ''; } })();
   SS.PRUEBA_SHENLONG = /[?#&]shenlong\b/i.test(dir);
-  SS.PRUEBA_BOLAS = SS.PRUEBA_SHENLONG || /[?#&]bolas\b/i.test(dir);
+  SS.PRUEBA_SIETE = !SS.PRUEBA_SHENLONG && /[?#&]siete\b/i.test(dir);
+  SS.PRUEBA_BOLAS = SS.PRUEBA_SHENLONG || SS.PRUEBA_SIETE || /[?#&]bolas\b/i.test(dir);
 })();

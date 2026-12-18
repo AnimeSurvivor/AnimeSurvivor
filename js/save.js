@@ -1063,7 +1063,7 @@
       // semana, para su ranking)
       const des = res.desafio && res.desafio.semana;
       if (des && d.desafio && d.desafio.semana === des) d.desafio.res = { time: secs, kills: s.kills, lvl: res.lvl };
-      d.runs.unshift(runOf({ at: Date.now(), char: res.charId, kills: s.kills, lvl: res.lvl, win: res.win, time: secs, des, dif: res.dif, bo: res.bolas ? res.bolas.ok : undefined, bl: res.bolas ? res.bolas.lost : undefined }));
+      d.runs.unshift(runOf({ at: Date.now(), char: res.charId, kills: s.kills, lvl: res.lvl, win: res.win, time: secs, des, dif: res.dif, bo: res.bolas && !res.bolas.regalo ? res.bolas.ok : undefined, bl: res.bolas && !res.bolas.regalo ? res.bolas.lost : undefined }));
       d.runs = pruneRuns(d.runs);
       // (el candado de las dificultades, 14-12-2026: llegar al minuto 30 en Normal abre Difícil, y en Difícil, Pesadilla;
       // no en el Desafío semanal ni en las partidas de prueba, res.prueba. difNueva: la que acaba de abrir, para los

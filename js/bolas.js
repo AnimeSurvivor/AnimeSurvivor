@@ -105,6 +105,10 @@
     P.owned = t.concat(P.owned.filter((a) => !t.includes(a)));
     return t.slice(0, SS.MAX_SLOTS);
   };
+  // Lo que dura el nombre de Shenlong en grande al acabar cada una de sus cinemáticas (UI.finalIntro: finalPop, 5 s, en
+  // css/style.css): lo que esperan los avisos que salen después, para no salir encima de él (el de la etapa 2, «Reúne las
+  // siete bolas de dragón», y el de la 3, «¡Supervivencia infinita!»)
+  const TRAS_NOMBRE = 5;
   G.bqStart = function () {
     if (this.bq) return;
     const k = this.pruebaBolas && !this.pruebaShenlong ? B.prueba.k : 1, t0 = this.time;
@@ -122,8 +126,37 @@
       objs: [], aire: [], fin: false, t3: 0, debil: null,
     };
     this.stats.bolas = 0;
-    // (y el aviso, al irse el nombre de Shenron)
-    if (!this.pruebaShenlong) this.tele.push({ type: 'timer', t: 4.6, tMax: 0, onEnd: () => { if (this.cfg.ui.terrainPop) this.cfg.ui.terrainPop('Reúne las siete bolas de dragón', 'Una cada 35 s · 45 s para conseguir cada una', B.color); } });
+    // (y el aviso, al irse el nombre de Shenron: TRAS_NOMBRE; hasta el 18-12-2026, a los 4,6 s, aún encima de él)
+    if (!this.pruebaShenlong && !this.pruebaSiete) this.tele.push({ type: 'timer', t: TRAS_NOMBRE, tMax: 0, onEnd: () => { if (this.cfg.ui.terrainPop) this.cfg.ui.terrainPop('Reúne las siete bolas de dragón', 'Una cada 35 s · 45 s para conseguir cada una', B.color); } });
+    if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
+  };
+  // La partida de prueba de las siete (?siete; 18-12-2026, Sergio: «dame una prueba de justo cuando consigues las siete
+  // bolas del dragón»; SS.PRUEBA_SIETE): al empezar la etapa 2 (summonFinal en js/game.js, sin la cinemática), seis bolas
+  // al azar ya conseguidas y la séptima, la que queda, se juega como la última de verdad (la de «Protege el artilugio»):
+  // en cuanto Shenlong está listo (su hoja preparada, como en su cinemática: sin tirones en la reunión), cae del cielo
+  // con su rayo de luz cerca del personaje (bqWin, con sus 45 s para recogerla; si no, vuelve a esconderse y sale el
+  // artilugio). Al recogerla, la reunión, el Deseo de Shenlong y la etapa 3, como siempre
+  const SIETE = { espera: 1.5, max: 6, dist: [110, 150] };
+  G.bqPruebaSiete = function () {
+    const Q = this.bq; if (!Q) return;
+    const n = 1 + Math.floor(Math.random() * 7);
+    for (let i = 1; i <= 7; i++) if (i !== n) { Q.est[i] = 'ok'; Q.ok |= bit(i); }
+    this.stats.bolas = SS.bolasN(Q.ok);
+    Q.est[n] = 'juego'; Q.regalo = true;
+    Q.siete = { n, at: this.time + SIETE.espera };
+    Q.nextAt = Q.siete.at; // (para el HUD: «La última bola, en 0:02»)
+    if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
+  };
+  G.bqSieteTick = function () {
+    const Q = this.bq, S = Q.siete, J = this.finalJob;
+    if (J && J.state !== 'ready' && J.state !== 'failed') J.step(4);
+    if (S.cae || this.time < S.at) return;
+    if (J && J.state !== 'ready' && J.state !== 'failed' && this.time < S.at + SIETE.max) return;
+    S.cae = true; this.finalJob = null;
+    const op = { k: 'evento', tipo: B.ultimo, i: Q.ops.length, at: this.time, n: S.n, t0: this.time, fin: this.time + B.tiempo };
+    Q.ops.push(op); Q.nextAt = 0;
+    const [x, y] = this.bqSpot(SIETE.dist[0], SIETE.dist[1]);
+    this.bqWin(op, x, y);
     if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
   };
   // la bola que se juega una oportunidad que se abre: una al azar de las que aún están escondidas
@@ -172,11 +205,12 @@
     if (this.P.hp <= 0) return;
     if (Q.fase === 3) { this.bqDebilTick(); return; }
     if (Q.fase !== 2 || Q.fin) return;
+    if (Q.siete) this.bqSieteTick(); // (la partida de prueba de las siete, ?siete)
     // los jefes, uno detrás de otro
     this.bqJefesTick(dt);
     // abrir la siguiente oportunidad cuando le toca, de una en una: la primera a los B.primera s; las demás, B.hueco s
     // después de que acabe la anterior (Q.hueco: al recoger su bola o al perderla)
-    if (this.time >= Q.nextAt && !Q.act && !Q.jefe && !Q.suelo && this.time >= Q.hueco) {
+    if (this.time >= Q.nextAt && !Q.act && !Q.jefe && !Q.suelo && this.time >= Q.hueco && !(Q.siete && !Q.siete.cae)) {
       const op = this.bqNuevaOp();
       Q.nextAt = 0; // (desde el 14-12-2026, solo cuenta el hueco tras la anterior: antes, además, una cada 3 minutos)
       if (op.k === 'jefe') this.bqGuard(op); else this.bqOpen(op);
@@ -314,7 +348,7 @@
   // pequeño y circular; ahí tendremos que aguantar todo lo posible»; «ya no aparecerán enemigos normales, solo estará
   // Shenlong, pero atacándote al máximo … y conforme pase el tiempo te irá aplicando nerfeos»). Es un cambio de etapa
   // (cambioFase en js/game.js, desde el 17-12-2026; hasta entonces, la pantalla de antes se difuminaba): destello blanco,
-  // «Fase 3: Los deseos de Shenlong» en grande y, fuera, los enemigos y todo lo de los ataques; el personaje vuelve al
+  // «Fase 3: ¡Juicio Final!» en grande y, fuera, los enemigos y todo lo de los ataques; el personaje vuelve al
   // centro de la Arena Final, que ahora es un círculo de fase3.radio px (otro mundo con el mismo suelo: world.round), y
   // Shenron llega otra vez con su cinemática (this.cine.f3; al acabar, endCine → bqFase3Lucha). all: con las siete bolas
   G.bqFase3 = function (all) {
@@ -347,12 +381,13 @@
     if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
   };
   // Al acabar la cinemática de la etapa 3 (endCine): empieza la lucha (Shenron desde el principio de su batalla, e.t = 0,
-  // pero con todo al máximo: ver updateFinal) y la cuenta de los debilitamientos
+  // pero con todo al máximo: ver updateFinal) y la cuenta de los debilitamientos. El aviso «¡Supervivencia infinita!», al
+  // irse su nombre en grande (TRAS_NOMBRE; hasta el 18-12-2026 salía a los 0,3 s, encima de él. Sergio: «si, solucionalo»)
   G.bqFase3Lucha = function () {
     const Q = this.bq, e = this.finalBoss;
     if (e) { e.t = 0; e.cd = 1.5; e.act = null; e.hold = false; e.dash = null; }
     Q.debil.next = this.time + B.fase3.debil.cada * Q.k;
-    this.tele.push({ type: 'timer', t: 0.3, tMax: 0, onEnd: () => { this.banner('¡Supervivencia infinita!', '#ff3a4a', 2.6, true); SS.Audio && SS.Audio.sfx('warn'); } });
+    this.tele.push({ type: 'timer', t: e ? TRAS_NOMBRE : 0.3, tMax: 0, onEnd: () => { if (this.P.hp <= 0 || this.over) return; this.banner('¡Supervivencia infinita!', '#ff3a4a', 2.6, true); SS.Audio && SS.Audio.sfx('warn'); } });
     if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
   };
   // Los debilitamientos de la etapa 3 (fase3.debil): cada `cada` s, uno más, en su orden. Se aplican en recalc (js/game.js:
@@ -936,7 +971,8 @@
     return out;
   };
   // lo que se guarda de la búsqueda al terminar la partida (null si no llegó a empezar)
-  G.bqResult = function () { const Q = this.bq; return Q ? { ok: Q.ok, lost: Q.lost, fase: Q.fase } : null; };
+  // (regalo: las de la partida de prueba de las siete, ?siete, que no cuentan para el Ranking: ver applyRun en js/save.js)
+  G.bqResult = function () { const Q = this.bq; return Q ? Object.assign({ ok: Q.ok, lost: Q.lost, fase: Q.fase }, Q.regalo ? { regalo: true } : null) : null; };
 
   // ================= DIBUJO =================
   // lo del suelo (debajo del botín y de los personajes)
