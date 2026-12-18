@@ -3377,7 +3377,7 @@ SS.I18N.add('fr', {
 "Premio Mayor": "Jackpot",
 "Prende Amaterasu bajo un enemigo al azar, que le quema cada segundo durante 5 segundos; si muere antes, las llamas se propagan al más cercano.": "Embrase Amaterasu sous un ennemi au hasard, qui le brûle chaque seconde pendant 5 secondes ; s'il meurt avant, les flammes se propagent au plus proche.",
 "Preparando el mundo…": "Préparation du monde…",
-"Preparando Mundo...": "Préparation du monde...",
+"Preparando Mundo": "Préparation du monde",
 "Presencia del Emperador": "Présence de l'Empereur",
 "Presencia imperial": "Présence impériale",
 "Prestigiar": "Prendre le prestige",

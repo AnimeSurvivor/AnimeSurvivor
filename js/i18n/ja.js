@@ -3377,7 +3377,7 @@ SS.I18N.add('ja', {
 "Premio Mayor": "大当たり",
 "Prende Amaterasu bajo un enemigo al azar, que le quema cada segundo durante 5 segundos; si muere antes, las llamas se propagan al más cercano.": "ランダムな敵の足元に天照を灯し、5秒間毎秒焼く。先に倒れたら、炎が最も近い敵に燃え移る。",
 "Preparando el mundo…": "ワールドを準備中…",
-"Preparando Mundo...": "ワールドを準備中…",
+"Preparando Mundo": "ワールドを準備中",
 "Presencia del Emperador": "四皇の威圧",
 "Presencia imperial": "四皇の風格",
 "Prestigiar": "名声を得る",

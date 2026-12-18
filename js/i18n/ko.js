@@ -3377,7 +3377,7 @@ SS.I18N.add('ko', {
 "Premio Mayor": "대박",
 "Prende Amaterasu bajo un enemigo al azar, que le quema cada segundo durante 5 segundos; si muere antes, las llamas se propagan al más cercano.": "무작위 적의 발밑에 아마테라스를 붙여 5초 동안 매초 태운다. 먼저 쓰러지면 불꽃이 가장 가까운 적에게 번진다.",
 "Preparando el mundo…": "월드 준비 중…",
-"Preparando Mundo...": "월드 준비 중...",
+"Preparando Mundo": "월드 준비 중",
 "Presencia del Emperador": "황제의 위압",
 "Presencia imperial": "황제의 위엄",
 "Prestigiar": "명성 얻기",

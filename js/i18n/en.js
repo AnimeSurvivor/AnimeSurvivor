@@ -3377,7 +3377,7 @@ SS.I18N.add('en', {
 "Premio Mayor": "Jackpot",
 "Prende Amaterasu bajo un enemigo al azar, que le quema cada segundo durante 5 segundos; si muere antes, las llamas se propagan al más cercano.": "Ignites Amaterasu beneath a random enemy, burning it every second for 5 seconds; if it dies first, the flames spread to the nearest one.",
 "Preparando el mundo…": "Preparing the world…",
-"Preparando Mundo...": "Preparing World...",
+"Preparando Mundo": "Preparing World",
 "Presencia del Emperador": "Emperor's Presence",
 "Presencia imperial": "Imperial Presence",
 "Prestigiar": "Prestige",

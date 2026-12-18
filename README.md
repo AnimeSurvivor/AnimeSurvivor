@@ -3187,7 +3187,12 @@ todo el 02-12-2026). El empujón de la onda de los jefes, que usaba lo mismo, si
     oscuro con el resplandor naranja que la imagen trae en lo transparente), `manifest.webmanifest` (Android:
     `icono-192.png`, `icono-512.png` y `icono-maskable-512.png`, este también con el resplandor; pantalla completa y en
     horizontal) y, a su tamaño (`icono.png`, 347×256), encima de «Bienvenido a la aldea» en la pantalla de la cuenta
-    (`.lg-iso`). En `index.html` y la 404 los iconos llevan `?v=2`, para que el navegador no siga enseñando el de antes.
+    (`.lg-iso`). **Pantalla de carga en Pixel Glass** (18-12-2026, a petición: «Cambia el preparando mundo y dale una
+    estética más pixel glass»; `css/pixelglass.css`, Pantalla de carga): bajo el logotipo, una placa de cristal
+    pixelado (marco m) con «Preparando Mundo» y tres puntos de píxel que se encienden por turnos (`.boot-dots`), y una
+    barra hundida (marco sunk-s) de 16 celdas por la que corre a saltos una luz de tres celdas (`.boot-bar`); el fondo,
+    con un tramado de píxeles de 3 px muy suave. Sin movimiento con «reducir movimiento». Sustituye al texto suelto y
+    a la línea de luz de 3 px de `css/glass.css`. En `index.html` y la 404 los iconos llevan `?v=2`, para que el navegador no siga enseñando el de antes.
     **Antes** (del 17 al 18-12-2026), la marca era una sola imagen con tres piezas (un sol naranja con un torii delante
     de una montaña nevada): el icono en su cuadrado de marco naranja, el isotipo (en la pantalla de la cuenta) y el
     logotipo con el sol encima; su icono queda solo como miniatura de su novedad (`assets/ui/icono-anterior.png`). El

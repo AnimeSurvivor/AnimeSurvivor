@@ -3377,7 +3377,7 @@ SS.I18N.add('zh', {
 "Premio Mayor": "大奖",
 "Prende Amaterasu bajo un enemigo al azar, que le quema cada segundo durante 5 segundos; si muere antes, las llamas se propagan al más cercano.": "在随机敌人脚下点燃天照，5秒内每秒灼烧；若目标先倒下，火焰会蔓延到最近的敌人身上。",
 "Preparando el mundo…": "正在准备世界……",
-"Preparando Mundo...": "正在准备世界...",
+"Preparando Mundo": "正在准备世界",
 "Presencia del Emperador": "皇帝的气场",
 "Presencia imperial": "皇帝的威严",
 "Prestigiar": "获得声望",

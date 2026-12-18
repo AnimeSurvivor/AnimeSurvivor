@@ -3377,7 +3377,7 @@ SS.I18N.add('pt', {
 "Premio Mayor": "Prêmio Máximo",
 "Prende Amaterasu bajo un enemigo al azar, que le quema cada segundo durante 5 segundos; si muere antes, las llamas se propagan al más cercano.": "Acende Amaterasu sob um inimigo aleatório, que o queima a cada segundo durante 5 segundos; se ele morrer antes, as chamas se propagam para o mais próximo.",
 "Preparando el mundo…": "Preparando o mundo…",
-"Preparando Mundo...": "Preparando Mundo...",
+"Preparando Mundo": "Preparando Mundo",
 "Presencia del Emperador": "Presença do Imperador",
 "Presencia imperial": "Presença imperial",
 "Prestigiar": "Prestigiar",
