@@ -361,6 +361,84 @@
     el._pgRO.observe(el);
   }
 
+  // ---------- El haz de luz de las baldosas del grupo, al pasar el ratón (18-12-2026) ----------
+  // (Sergio: «En las baldosas del grupo de amigos, ahora saldrá un pequeño haz de luz hacia arriba dibujado en la baldosa
+  // cuando pasemos el ratón por encima. El color del haz de luz será verde como el botón en dificultad normal»). En el
+  // recuadro .lb-haz de cada baldosa (css/pixelglass.css): de su mismo ancho, con su mismo abajo y más alto que ella, en
+  // celdas de 3 px (U) alineadas con las de la baldosa (.hx, la de al lado: hexBuild; con la misma geometría, hexGeom).
+  // Un prisma de luz que sube desde un hexágono de su cara, más pequeño (HAZ_K de su ancho), con sus aristas más claras,
+  // un hilo de luz en medio, tramado, y que se apaga al subir; en la cara, el hexágono iluminado, con su contorno de luz.
+  // Encima, las motas que suben (::after: --haz-sp, una tira de motas que se repite y se desliza hacia arriba de celda en
+  // celda, en css/pixelglass.css). Los verdes, los del botón Jugar de Normal
+  const HAZ_K = 0.55, HAZ_C = [52, 226, 112], HAZ_L = [150, 255, 185], HAZ_W = [222, 255, 230];
+  function hazBuild(el) {
+    const hx = el.parentNode && el.parentNode.querySelector('.hx');
+    const W = el.clientWidth, Hb = el.clientHeight, Hh = hx ? hx.clientHeight : 0;
+    if (W < 24 || Hh < 18 || Hb <= Hh) return;
+    const cw = Math.ceil(W / U - 0.01), chx = Math.ceil(Hh / U - 0.01), E = Math.ceil((Hb - Hh) / U - 0.01);
+    const tk = hexOpts(hx).tk, key = cw + 'x' + chx + 'x' + E + tk;
+    if (el._pgKey === key) return; el._pgKey = key;
+    const G = hexGeom(cw, chx, tk), ch = E + chx, cx = G.cx, cy = G.cy + E;
+    const k2 = Math.max(2, Math.round(G.k * HAZ_K)), lim = (x) => 2 * k2 - Math.abs(x + 0.5 - cx) / 3;
+    const xa = Math.round(cx - 3 * k2), xb = Math.round(cx + 3 * k2) - 1;
+    const yTop = (x) => Math.ceil(cy - lim(x) - 0.5 - 1e-6), yBot = (x) => Math.floor(cy + lim(x) - 0.5 + 1e-6);
+    const inH = (x, y) => x >= xa && x <= xb && y >= yTop(x) && y <= yBot(x);
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d'), img = g.createImageData(cw, ch), d = img.data;
+    // (cuánto se ve, en 4 escalones tramados: luz de píxeles, no un degradado liso)
+    const tr = (x, y, a) => { const l = Math.max(0, Math.min(1, a)) * 4, b = Math.floor(l); return (b + (bay(x, y) < l - b ? 1 : 0)) / 4; };
+    const top = 1, alto = Math.max(1, cy - top);
+    for (let x = xa; x <= xb; x++) {
+      const u = (x + 0.5 - cx) / (3 * k2), au = Math.abs(u), arista = x === xa || x === xb;
+      for (let y = top; y <= yBot(x); y++) {
+        const h = Math.max(0, (cy - y) / alto), fv = Math.pow(1 - h, 1.5);
+        if (inH(x, y) && (!inH(x - 1, y) || !inH(x + 1, y) || !inH(x, y - 1) || !inH(x, y + 1))) {
+          // el contorno del hexágono en la cara: el de delante (abajo), más claro; el de detrás, más suave
+          cell(d, cw, x, y, HAZ_L, y + 0.5 >= cy ? 0.95 : 0.6);
+          continue;
+        }
+        if (arista) { cell(d, cw, x, y, HAZ_L, tr(x, y, 0.85 * fv)); continue; }
+        // (de lado: más luz junto a las aristas, como un tubo de cristal, y un hilo claro en medio)
+        const lado = 0.38 + 0.62 * Math.pow(au, 5), hilo = au < 0.18 ? 0.55 * (1 - au / 0.18) : 0;
+        const cara = inH(x, y) ? 0.25 : 0;
+        const a = tr(x, y, (lado + hilo) * fv * 0.9 + cara);
+        if (a > 0) cell(d, cw, x, y, hilo > 0.25 && a >= 0.5 ? HAZ_W : au > 0.75 ? HAZ_L : HAZ_C, a);
+      }
+    }
+    g.putImageData(img, 0, 0);
+    const oy = (Hb - Hh) - E * U; // (la fila E del dibujo, justo en lo alto de la baldosa)
+    el.style.backgroundImage = `url(${c.toDataURL()})`;
+    el.style.backgroundSize = `${cw * U}px ${ch * U}px`;
+    el.style.backgroundPosition = `0 ${oy}px`;
+    el.style.setProperty('--haz-oy', Math.round((cy + 0.5) * U + oy) + 'px');
+    // las motas: una tira del ancho del haz y de alto P (lo que sube hasta el centro de la cara), que se repite; unas
+    // pocas, de una celda o en cruz, en filas y columnas sueltas (siempre las mismas: un generador con semilla)
+    const P = Math.max(8, cy - top), s = document.createElement('canvas'); s.width = cw; s.height = P;
+    const gs = s.getContext('2d'), si = gs.createImageData(cw, P), sd = si.data;
+    let seed = 7 + k2 * 131;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const n = Math.max(4, Math.round(k2 * 0.9));
+    for (let i = 0; i < n; i++) {
+      const x = Math.round(xa + 2 + rnd() * (xb - xa - 4)), y = Math.floor((i + rnd() * 0.8) * P / n), cruz = rnd() < 0.35;
+      cell(sd, cw, x, y, HAZ_W, 1);
+      if (cruz) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) cell(sd, cw, x + dx, (y + dy + P) % P, HAZ_L, 0.7);
+    }
+    gs.putImageData(si, 0, 0);
+    el.style.setProperty('--haz-sp', `url(${s.toDataURL()})`);
+    el.style.setProperty('--haz-sw', cw * U + 'px');
+    el.style.setProperty('--haz-ph', P * U + 'px');
+    el.style.setProperty('--haz-n', String(P));
+    el.style.setProperty('--haz-t', (P * 0.045).toFixed(2) + 's');
+    el.style.setProperty('--haz-sy', (top * U + oy) + 'px');
+  }
+  function hazFx(el) {
+    if (!el || el._pgRO) return;
+    if (typeof ResizeObserver === 'undefined') { requestAnimationFrame(() => hazBuild(el)); return; }
+    let t = 0;
+    el._pgRO = new ResizeObserver(() => { clearTimeout(t); if (!el._pgKey) hazBuild(el); else t = setTimeout(() => hazBuild(el), 150); });
+    el._pgRO.observe(el);
+  }
+
   // ---------- Cristal de píxeles: la tarjeta del protagonista y el favorito del Perfil ----------
   // (18-12-2026, Sergio, con una captura: «Si te fijas ahora el fondo de la tarjeta es un difuminado liso. Quiero que el
   // difuminado entero de la tarjeta sea con estilo pixel glass, y que sea un poco más transparente»; y luego: «Aplícalo
@@ -568,5 +646,5 @@
     }
   }
 
-  SS.PG = { U, frame, paint, circle, bay, glyph, glyphPath, hasGlyph, heroFx, heroGlass, hexFx };
+  SS.PG = { U, frame, paint, circle, bay, glyph, glyphPath, hasGlyph, heroFx, heroGlass, hexFx, hazFx };
 })();

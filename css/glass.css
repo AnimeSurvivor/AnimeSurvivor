@@ -2706,8 +2706,23 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 @media (orientation: landscape) and (max-height: 360px) { :root { --play-w: 186px; } }
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 700px) { :root { --play-w: 180px; --play-gap: 8px; } }
 @media (orientation: landscape) and (max-height: 360px) { :root { --dock-r: 14px; } }
-#mainnav.dock { left: var(--dock-x); transform: none; transform-origin: 0 100%; animation-name: dkInL;
-  width: min(var(--dock-w), calc(100vw - var(--dock-x) - var(--play-x) - var(--play-w) - var(--play-gap))); }
+/* (Jugar, desde el 18-12-2026, a petición: «Aumenta la altura del botón jugar para que sea igual de alto que el dock»: en
+   el escritorio, del alto del dock, --dock-h, en todos los tamaños, y el ancho que le toca a ese alto, como en su diseño
+   (sin estirarlo). Antes, de --play-w de ancho: unos 10 px menos de alto que el dock. En el móvil, como antes) */
+@media (min-width: 721px) and (min-height: 501px) { :root { --play-h: var(--dock-h); --play-w: calc(var(--dock-h) * 4.126); } }
+/* (--dock-wr: lo que mide el dock de ancho de verdad: --dock-w, o lo que deje el botón de la derecha; también el pie) */
+:root { --dock-wr: min(var(--dock-w), calc(100vw - var(--dock-x) - var(--play-x) - var(--play-w) - var(--play-gap))); }
+#mainnav.dock { left: var(--dock-x); transform: none; transform-origin: 0 100%; animation-name: dkInL; width: var(--dock-wr); }
+/* el pie (#legal), centrado debajo del dock (18-12-2026, a petición: «Pon ese mensaje del menú principal centrado debajo
+   del dock»; antes, en el centro de la ventana): de su ancho, con la letra centrada, y a media altura entre el dock y el
+   borde de abajo. Si no cabe en una línea, js/ui.js (fitLegal) le pone la letra más pequeña (--legal-fs, hasta 8 px) y,
+   si ni así, en dos líneas iguales de 9 px (.lg-2). En el móvil, como antes (en vertical, al final de la página; en
+   horizontal, en Ajustes) */
+@media (min-width: 721px) and (min-height: 501px) {
+  #legal { left: var(--dock-x); bottom: calc((var(--dock-y) + env(safe-area-inset-bottom, 0px) - var(--lg-h, 13px)) / 2); transform: none;
+    width: var(--dock-wr); max-width: none; box-sizing: border-box; white-space: nowrap; font-size: var(--legal-fs, 10px); }
+  #legal.lg-2 { --lg-h: 22px; white-space: normal; text-wrap: balance; font-size: 9px; line-height: 11px; }
+}
 @keyframes dkInL { from { opacity: 0; transform: translateY(26px) scale(.96); } }
 .dk-orb { display: none; }
 /* (la opción abierta: su icono, encendido y algo subido, y una rayita de su color debajo) */
@@ -2747,12 +2762,17 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 @keyframes pgoReflejo { 0% { transform: translateX(-110%); } 22%, 100% { transform: translateX(290%); } }
 /* (la letra: blanca y con su sombra hacia abajo a la derecha, como la del diseño, y un poco de oscuro alrededor, del
    color de la dificultad; centrada. js la encoge si no cabe, --pgo-fs) */
-.pgo-t { position: absolute; z-index: 4; left: calc(var(--play-w) * .1); right: calc(var(--play-w) * .1); top: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
+.pgo-t { position: absolute; z-index: 4; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
   --pgo-s: calc(var(--play-h) * .045);
-  font-size: var(--pgo-fs, calc(var(--play-h) * .62)); font-weight: 900; line-height: 1; letter-spacing: .02em; white-space: nowrap; color: #fff; pointer-events: none;
+  font-size: var(--pgo-fs, calc(var(--play-h) * .5)); font-weight: 900; line-height: 1; letter-spacing: .02em; white-space: nowrap; color: #fff; pointer-events: none;
   text-shadow: calc(var(--pgo-s) * .5) calc(var(--pgo-s) * .5) 0 var(--pgo-ink), var(--pgo-s) var(--pgo-s) 0 var(--pgo-ink), calc(var(--pgo-s) * 1.5) calc(var(--pgo-s) * 1.5) 0 var(--pgo-ink),
     0 0 calc(var(--play-h) * .08) var(--pgo-ink), 0 0 calc(var(--play-h) * .16) var(--pgo-ink); }
-.pgo-t > span { display: block; transform: translateY(var(--pgo-ty, -4%)); }
+/* (desde el 18-12-2026, a petición: «encaja la palabra jugar del botón perfectamente dentro de él y centrada»: js/ui.js,
+   playFit, mide lo que se ve de la palabra (sus letras, de lo más alto a lo más bajo: la g de «Jugar» baja) y le pone el
+   tamaño (--pgo-fs: su alto, PGO_ALTO del botón, como en su diseño, sin pasar de PGO_ANCHO de ancho) y la mueve
+   (--pgo-tx, --pgo-ty) para que quede en el centro del cristal del botón. Hasta entonces, el 62 % del alto, centrada la
+   línea y no las letras: la g y su sombra se salían por abajo) */
+.pgo-t > span { display: block; transform: translate(var(--pgo-tx, 0px), var(--pgo-ty, 0px)); }
 /* al pasar el ratón (o con el foco del teclado): más luz, algo más grande, su halo más fuerte y el reflejo, ya */
 @media (hover: hover) {
   #play-go:hover .pgo-in { scale: 1.04; }

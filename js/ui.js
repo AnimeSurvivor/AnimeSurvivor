@@ -1023,6 +1023,9 @@
   // quedan (no se guarda nada)
   const LOBBY_N = 4;
   const LOBBY_TIP = 'Invitar a un amigo (próximamente)';
+  // (el haz de luz verde que sube de la baldosa al pasar el ratón por encima, 18-12-2026, a petición: .lb-haz; se dibuja
+  // en js/pixelglass.js, hazFx, y se enciende en css/pixelglass.css. Solo donde hay ratón: en táctil no se pone)
+  const HAZ = window.matchMedia && matchMedia('(hover: hover)').matches ? '<span class="lb-haz" aria-hidden="true"></span>' : '';
   let lobbyMembers = /[?#&]grupo\b/i.test((location.search || '') + (location.hash || ''))
     ? [{ name: 'Shinobi_77', char: 'kakashi' }, null, null, { name: 'Mugiwara', char: 'luffy' }] : [];
   UI.lobby = (list) => { lobbyMembers = Array.isArray(list) ? list.slice(0, LOBBY_N) : []; renderLobby(); };
@@ -1035,14 +1038,15 @@
     // (en el orden de la página, las de detrás primero: las de delante se pintan encima; ls: su sitio en el panal)
     lb.innerHTML = [2, 3, 0, 1].map((i) => {
       const m = list[i];
-      if (!m) return `<div class="lb-slot off ls${i}"><button class="lb-tile off" type="button" data-slot="${i}" title="${LOBBY_TIP}" aria-label="${LOBBY_TIP}"><span class="hx" aria-hidden="true"></span></button></div>`;
+      if (!m) return `<div class="lb-slot off ls${i}"><button class="lb-tile off" type="button" data-slot="${i}" title="${LOBBY_TIP}" aria-label="${LOBBY_TIP}"><span class="hx" aria-hidden="true"></span>${HAZ}</button></div>`;
       const ch = SS.CHARS[m.char];
-      return `<div class="lb-slot on ls${i}"><button class="lb-tile on rar${ch.rarity}" type="button" data-slot="${i}" aria-label="${escN(m.name)}"><span class="hx" aria-hidden="true"></span>${heroFx(ch.rarity)}${showArt(m.char, 'lb-art', 'idle')}`
+      return `<div class="lb-slot on ls${i}"><button class="lb-tile on rar${ch.rarity}" type="button" data-slot="${i}" aria-label="${escN(m.name)}"><span class="hx" aria-hidden="true"></span>${heroFx(ch.rarity)}${HAZ}${showArt(m.char, 'lb-art', 'idle')}`
         + `<span class="lb-tag"><span class="lb-nm">${escN(m.name)}</span><span class="rtext rar${ch.rarity}">${ch.short}</span></span></button></div>`;
     }).join('');
     if (SS.PG) {
       for (const f of $$('#lobby .hx')) if (SS.PG.hexFx) SS.PG.hexFx(f);
       for (const f of $$('#lobby .hc-fx')) if (SS.PG.heroFx) SS.PG.heroFx(f);
+      if (HAZ) for (const f of $$('#lobby .lb-haz')) if (SS.PG.hazFx) SS.PG.hazFx(f);
     }
   }
   function renderMenu() {
@@ -1619,13 +1623,53 @@
       if (im.getAttribute('srcset') === set && im.getAttribute('src') === src) return;
       im.srcset = set; im.src = src;
     }
-    // la letra: si no cabe (en otros idiomas, o con poco sitio), más pequeña
+    // la letra, encajada en el cristal del botón y centrada (18-12-2026, a petición: «encaja la palabra jugar del botón
+    // perfectamente dentro de él y centrada»; hasta entonces, el 62 % del alto del botón y centrada la línea, no las
+    // letras: la g de «Jugar» y su sombra se salían por abajo). Se mide en un lienzo, con su letra, lo que se ve de la
+    // palabra (de lo más alto de sus letras a lo más bajo, y de lado a lado) y se le da el tamaño con el que eso mide
+    // PGO_ALTO del alto del botón (la mitad: en su diseño, «Jugar» medía el 52 %; así su sombra, abajo a la derecha,
+    // no llega al canto), sin pasar de PGO_ANCHO de su ancho (los idiomas de palabras largas, más pequeña); y se mueve
+    // para que su centro quede en el del botón (PGO_CY: el del cristal, a media altura, como en su diseño)
+    const PGO_ALTO = 0.5, PGO_ANCHO = 0.6, PGO_CY = 0.5;
+    let pgoCtx = null, pgoProbe = null;
     function playFit() {
       const t = pb && pb._t, w = t && t.firstChild;
-      if (!w || !t.clientWidth) return;
-      pb.style.removeProperty('--pgo-fs');
-      const fs = parseFloat(getComputedStyle(t).fontSize), need = w.offsetWidth, room = t.clientWidth;
-      if (need > room) pb.style.setProperty('--pgo-fs', Math.floor((fs * room) / need * 10) / 10 + 'px');
+      if (!w || !pb.clientWidth) return;
+      const W = pb.clientWidth, H = pb.clientHeight, cs = getComputedStyle(w), txt = w.textContent, B = 100;
+      const quita = () => { pb.style.removeProperty('--pgo-fs'); pb.style.removeProperty('--pgo-tx'); pb.style.removeProperty('--pgo-ty'); };
+      if (!pgoCtx) pgoCtx = document.createElement('canvas').getContext('2d');
+      const g = pgoCtx, fam = `${cs.fontStyle} ${cs.fontWeight} `;
+      if ('letterSpacing' in g) g.letterSpacing = '0px';
+      // (la letra de la web lleva font-size-adjust, que el lienzo no tiene: cuánto más grande se ve de verdad, midiendo
+      // la palabra en la página, a B px y sin espacio entre letras, y en el lienzo)
+      // (y dónde queda su línea base en el renglón, de una letra de alto: una marca de 0 x 0 sobre ella; con letras de
+      // otra fuente, como el coreano, la de la página no es la que diría el lienzo)
+      if (!pgoProbe) {
+        pgoProbe = document.createElement('span'); pgoProbe.setAttribute('aria-hidden', 'true');
+        pgoProbe.style.cssText = `position:fixed;left:-9999px;top:0;display:block;visibility:hidden;pointer-events:none;white-space:nowrap;letter-spacing:0;line-height:1;font-size:${B}px`;
+        pgoProbe.innerHTML = '<span></span><i style="display:inline-block;width:0;height:0;vertical-align:baseline"></i>';
+        document.body.appendChild(pgoProbe);
+      }
+      Object.assign(pgoProbe.style, { fontFamily: cs.fontFamily, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle, fontSizeAdjust: cs.fontSizeAdjust });
+      pgoProbe.firstChild.textContent = txt;
+      g.font = `${fam}${B}px ${cs.fontFamily}`;
+      const pw = pgoProbe.firstChild.getBoundingClientRect().width, cw0 = g.measureText(txt).width;
+      const pr = pgoProbe.getBoundingClientRect(), bl = pgoProbe.lastChild.getBoundingClientRect().top - pr.top;
+      if (!(pw > 0 && cw0 > 0)) { quita(); return; }
+      g.font = `${fam}${B * (pw / cw0)}px ${cs.fontFamily}`;
+      const m = g.measureText(txt), up = m.actualBoundingBoxAscent, dn = m.actualBoundingBoxDescent, aL = m.actualBoundingBoxLeft, aR = m.actualBoundingBoxRight;
+      if (!(up + dn > 0 && aL + aR > 0)) { quita(); return; }
+      // (todo, por píxel de letra: el espacio entre letras, el de la web, en em; n letras)
+      const n = [...txt].length, ls = cs.letterSpacing === 'normal' ? 0 : (parseFloat(cs.letterSpacing) || 0) / (parseFloat(cs.fontSize) || 1);
+      const ih = (up + dn) / B, iw = (aL + aR) / B + (n - 1) * ls;
+      const fs = Math.floor(Math.min((PGO_ALTO * H) / ih, (PGO_ANCHO * W) / iw) * 10) / 10, k = fs / B;
+      // (la línea base, la de la marca, a su tamaño; el renglón, centrado en el botón, y la palabra, a lo ancho, también)
+      const base = (pr.height > 0 ? bl / pr.height : 0.8) * fs;
+      const inkCy = (H - fs) / 2 + base + ((dn - up) * k) / 2;
+      const adv = m.width * k + n * ls * fs, inkCx = (W - adv) / 2 + ((aR - aL) * k + (n - 1) * ls * fs) / 2;
+      pb.style.setProperty('--pgo-fs', fs + 'px');
+      pb.style.setProperty('--pgo-tx', Math.round((W / 2 - inkCx) * 10) / 10 + 'px');
+      pb.style.setProperty('--pgo-ty', Math.round((H * PGO_CY - inkCy) * 10) / 10 + 'px');
     }
     function playBuild() {
       pb = $('#play-go'); if (!pb) return;
@@ -1800,11 +1844,28 @@
   // coloca entero
   let fitGeo = '';
   const fitGeoKey = () => { const hc = $('#hero-card'); return [window.innerWidth, window.innerHeight, window.devicePixelRatio, DESK.matches, hc ? hc.dataset.key : ''].join('\u0001'); };
+  // el pie (#legal), centrado debajo del dock y de su ancho (18-12-2026, a petición: «Pon ese mensaje del menú principal
+  // centrado debajo del dock»; css/glass.css): si no cabe en una línea (las ventanas en las que el dock es más estrecho,
+  // y los idiomas de frases largas), la letra más pequeña, de cuarto en cuarto de píxel, hasta 8 px; si ni así, en dos
+  // líneas iguales (.lg-2, de 9 px). Al cambiar la ventana, el idioma o al llegar su letra (fitKey lleva el texto del pie)
+  const LEGAL_MIN = 8;
+  function fitLegal() {
+    const lg = $('#legal'); if (!lg) return;
+    lg.style.removeProperty('--legal-fs'); lg.classList.remove('lg-2');
+    if (!DESK.matches || !lg.clientWidth) return;
+    const room = lg.clientWidth, need = lg.scrollWidth;
+    if (need <= room) return;
+    const fs = Math.floor((parseFloat(getComputedStyle(lg).fontSize) * room) / need * 4) / 4;
+    if (fs >= LEGAL_MIN) lg.style.setProperty('--legal-fs', fs + 'px');
+    if (fs < LEGAL_MIN || lg.scrollWidth > lg.clientWidth) { lg.style.removeProperty('--legal-fs'); lg.classList.add('lg-2'); }
+  }
+  UI._fitLegal = fitLegal;
   function fitHero(force) {
     const menu = $('#menu');
     if (!menu || menu.classList.contains('hidden')) return;
     const key = fitKey();
     if (!force && key === fitDone) return;
+    fitLegal();
     const geo = fitGeoKey();
     if (!force && fitDone && geo === fitGeo && DESK.matches && $('#hero-card .frame')) {
       fitDone = key;
@@ -6035,7 +6096,7 @@
       click(); if (e.detail) t.blur();
       toast('Jugar con amigos llegará muy pronto.');
     };
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => UI._profInk()); // (con su letra ya cargada)
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { UI._profInk(); UI._fitLegal(); }); // (con su letra ya cargada)
     $('#tb-keys').onclick = () => { click(); goScreen('shop', 'cajas'); }; // (las llaves: a las cajas)
     $('#tb-reto').onclick = () => { click(); retoDialog(); }; // (el Desafío semanal, 10-12-2026)
     // (la dificultad y la Maestría, 10-12-2026: su desplegable, que también sale de #menu para verse encima del panel, y
