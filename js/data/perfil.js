@@ -49,7 +49,8 @@
 
   // Marcos de la foto de perfil. Desde el 18-12-2026, los diseños de Sergio («añade los nuevos diseños para los marcos
   // del perfil, elimina los anteriores creados»): un PNG o WebP animado de 162 × 162 px con la foto en un círculo de
-  // 108 px en el centro (vacío): se ve a 1,5 veces el tamaño de la foto. img: su imagen; anim: animado; ok: si está
+  // 108 px en el centro (vacío): se ve a 1,5 veces el tamaño de la foto. img: su imagen; anim: animado (y mini, su
+  // primer fotograma, fijo y pequeño, que se ve mientras se descarga: tools/pack-perfil-mini.py); ok: si está
   // desbloqueado (sin ok, para todos); how: cómo se consigue. Los desbloqueos de los marcos de antes (por rareza y por
   // hazañas) pasaron a los nuevos que más se les parecen (elección de Claude; Sergio puede cambiarlo)
   const PM = 'assets/ui/perfil/marcos/';
@@ -62,7 +63,7 @@
     ...[['inferno', 'Inferno', { ok: (x) => x.bolas7, how: 'Reúne las 7 bolas de dragón en una partida' }], ['marea', 'Marea'],
       ['tormenta', 'Tormenta', { ok: (x) => (x.st.riftWins || 0) >= 1, how: 'Derrota a un jefe de grieta' }], ['solar', 'Solar', porRar(3)], ['glaciar', 'Glaciar'],
       ['espectros', 'Espectros'], ['sakura', 'Sakura'], ['eclipse', 'Eclipse', { ok: (x) => x.lg.catHecha('sec'), how: 'Completa todos los logros secretos (Misiones → Logros)' }],
-      ['vampiro', 'Vampiro', { ok: (x) => x.pesWin, how: 'Aguanta 30 minutos en Pesadilla' }], ['celestial', 'Celestial']].map(([id, name, o]) => ({ id, name, img: PM + id + '.webp', anim: true, ...o })),
+      ['vampiro', 'Vampiro', { ok: (x) => x.pesWin, how: 'Aguanta 30 minutos en Pesadilla' }], ['celestial', 'Celestial']].map(([id, name, o]) => ({ id, name, img: PM + id + '.webp', mini: PM + 'mini/' + id + '.webp', anim: true, ...o })),
   ];
 
   // Banners de la píldora del perfil. Desde el 18-12-2026, los diseños de Sergio («añade los nuevos diseños para los

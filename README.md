@@ -901,7 +901,7 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     | Ultra Instinto | +2 % de esquivar un golpe | 5 | 900, 1.310, 1.890, 2.740, 3.980 | 10.820 | — |
     | Codicia de Nami | +8 % de ShuriKoins por partida | 5 | 600, 870, 1.260, 1.830, 2.650 | 7.210 | — |
     | Mil Técnicas | empezar con 2 habilidades | 1 | 3.000 | 3.000 | — |
-    | Fūinjutsu | sellar 1 habilidad | 5 | 800, 1.160, 1.680, 2.440, 3.540 | 9.620 | — |
+    | Fūinjutsu | sellar 1 habilidad | 3 (5 hasta el 18-12-2026) | 800, 1.160, 1.680 | 3.640 | — |
 
     **Cinco mejoras más (09-12-2026, a petición, con ideas de las mejoras de otro juego y nombres de anime)**, que
     tampoco son pasivas de la partida: **Destello Negro** (el Kokusen de Jujutsu Kaisen; idea del «Crítico Potente»:
@@ -1475,6 +1475,10 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     llega hacia el segundo 11 (antes, el 28), el 10 hacia el 24 (antes, el 84) y el 20 hacia el minuto 1,5 (antes, el
     4,4); al minuto 5, nivel ~43 (antes, ~22), y 10 de 12 siguen vivos al minuto 12 (antes, 1 de 12). Sin morir
     nunca, al minuto 30 se llega al nivel ~190-290 (antes, ~110-130): hay una carta de mejora cada pocos segundos.
+  - **Los primeros 5 minutos, un 20 % menos de experiencia** (`XP_INI`, en `gainXp`; 18-12-2026, Sergio: «hacer que
+    durante los primeros 5 min sea un poco mas difícil subir de nivel bajale un 20% la cantidad de experiencia que
+    consigues al pasar los 5 min vuelve a su estado normal»): hasta el 5:00 del reloj de la partida (también dentro de
+    una grieta) cada orbe da el 80 % de lo que daría; desde ahí, lo de siempre.
   - **Cada 10 niveles, más difícil** (`XP_DECENA`, en `xpNeed`; 17-12-2026, Sergio: «cada 10 niveles sea más
     complicado subir de experiencia y que aumente proceduralmente la cantidad de experiencia que necesitas», y después
     «endurecelo un 15 % en vez de un 30»): la experiencia de `XP_CURVE` se multiplica por **1,15 por cada decena** de
@@ -1593,9 +1597,10 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     vida baja al 55-75 % en algunos momentos entre los minutos 7 y 25, y el daño que recibe crece hasta el 24; el torpe
     puede morir hacia la mitad (una vez, al minuto 12); el **quieto muere una y otra vez hasta el minuto ~20-25**; y
     desde el minuto 25 los que se mueven ya no bajan del 94 % de vida. (El jefe final no se simuló: su contacto mata.)
-- **Grietas dimensionales** (desde el 21-11-2026): se abre una **cada 3:45 minutos** (18-12-2026, Sergio: «las grietas
-  aparecerán cada 3 min y 45 segundos»; hasta entonces, cada 1:30, 2:00 o 2:30 al azar; `RIFT_GAPS` y `riftGap`, al
-  principio de `js/game.js`), también la primera; la cuenta se para mientras estás dentro de una grieta. **Jefe del mapa o
+- **Grietas dimensionales** (desde el 21-11-2026): **la primera al 3:45 y después una cada 2:30** (18-12-2026 por la
+  tarde, Sergio: «la primera grieta aparecerá a los 3 min 45 segundos y a partir de ese minuto habrá una grieta cada 2
+  min y 30 segundos»; esa mañana, todas cada 3:45; hasta entonces, cada 1:30, 2:00 o 2:30 al azar; `RIFT_PRIMERA`,
+  `RIFT_GAPS` y `riftGap`, al principio de `js/game.js`); la cuenta se para mientras estás dentro de una grieta. **Jefe del mapa o
   grieta, nunca a la vez** (16-12-2026, Sergio: «no pueden aparecer bosses en el mapa y una grieta al mismo tiempo: o
   uno u otra; si hay un boss, en cuanto muera aparecerá una grieta»; `jefeMapa`, `riftEspera`, `RIFT_TRAS_JEFE`): si
   a la grieta le toca abrirse con un jefe en el mapa (vivo o con su aviso de llegada), espera y se abre 1,5 s después
@@ -1830,8 +1835,16 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       unen en una estrella de siete puntas y salen disparadas, girando, con su estela. Los avisos del suelo de todos sus
       ataques son verdes (`FINAL_BOSS.aviso`). Sin su aspecto horneado, cada ataque se ve como antes.
       Prueba: **`?shenlong`** en la dirección (`SS.PRUEBA_SHENLONG`): la partida de prueba de la búsqueda (con su
-      build), pero al minuto 30 va directamente a la etapa 3 (la arena redonda, con su cinemática), con los
-      debilitamientos a su ritmo de siempre y sus ataques en orden al azar sin repetir hasta que han salido todos.
+      build), pero al minuto 30 va directamente a la etapa 3 (la arena redonda), con los debilitamientos a su ritmo de
+      siempre y sus ataques en orden al azar sin repetir hasta que han salido todos. Desde el 18-12-2026 (Sergio: «haz
+      que en la prueba esté directamente en la fase 3»), sin su cinemática: al darle a Jugar, ya luchando, con el
+      destello y «Fase 3 · ¡Juicio Final!».
+    - **Torbellino del Dragón, con menos alcance** (18-12-2026, Sergio: «haz que tenga menos rango, que ahora mismo es
+      prácticamente imposible de esquivar»): radio de 95 a 125 px (antes, de 150 a 215), te arrastra menos (10-20 px/s,
+      antes 25-50) y solo hasta 1,25 × su radio (antes, 1,5). Shenlong se sigue moviendo con él («cuando Shenlong está
+      usando el ataque se puede mover»), pero al 35 % de su velocidad (`mueve`, `shTorbK`), y mientras gira no salta
+      delante de ti con su sello (antes iba a toda velocidad y, en el Juicio Final, más rápido que tú, no se podía salir).
+      Corriendo en cuanto sale su aviso, te da como mucho una vez (antes, de 7 a 9).
     - **Cambios de fase** (17-12-2026, Sergio: «soluciona que cuando se cambia de fase aparezcan por ahí los ataques;
       cuando se cambia de fase 1 a la 2 o de fase 2 a la 3 haya un destello blanco y salga … Fase 2: Búsqueda de las
       bolas de dragón … Los deseos de Shenlong»). Al llegar Shenlong (minuto 30) y al empezar la etapa 3 (tras reunir
@@ -1860,6 +1873,36 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       unos pasos del personaje (`bqPruebaSiete` y `bqSieteTick` en `js/bolas.js`, como la última de verdad: 45 s para
       recogerla; si no, vuelve a esconderse y sale «Protege el artilugio»). Al recogerla, la reunión, el Deseo de
       Shenlong y la etapa 3. Las bolas regaladas no cuentan para el Ranking (`bqResult` → `regalo`, `applyRun`).
+    - **El Juicio Final** (18-12-2026, a petición: Sergio pasó la idea de un jefe final de otro juego, «tómalo como
+      referencia, que en mi juego sigue siendo Shenlong con sus ataques»; todo adaptado a Shenlong; `js/juicio.js`,
+      `SS.BUSQUEDA.fase3.juicio` en `js/data/bolas.js`, sus ataques nuevos en `js/shenron.js`): la lucha de la etapa 3.
+      - **Invencible y cada vez más duro**: al empezar, un tipo al azar (su chip en la barra; tus ventajas de tipo
+        cuentan) y recibe el 50 % del daño; cada minuto, un 15 % menos (`toma`: hasta el 5 %). Sale en el HUD:
+        «Shenlong recibe X %».
+      - **Te persigue**: ×0,85 tu velocidad al empezar, ×1 al minuto 1, ×1,12 al 3 y ×1,4 al 10 (`vel`). Su toque quita
+        el 45 % de tu vida (y te aparta, con 0,9 s sin daño); desde el minuto 10, KO (`jzToque`).
+      - **Daño puro**: lo que te hace Shenlong no lo frenan la armadura, la defensa, las pasivas de aguante, los bloqueos,
+        Rouge ni las vueltas a la vida (`hurtPlayer`, `jzPuro`); solo Fragilidad lo sube.
+      - **No se huye**: si te alejas más de 300 px, o cada 20 s, desaparece y sale un sello dorado delante de ti, por
+        donde vas; a los 0,9 s cae ahí. Tres saltos así en 45 s te sellan el dash del Super Saiyan (y, sin dash, otra
+        Lentitud).
+      - **Rompe tus reliquias**: a los minutos 2, 4, 6 y 8, una al azar (en el HUD, cuánto falta).
+      - **Ataques nuevos** (además de los suyos de siempre): **Cruz de Jade** (4 rayos en cruz desde él hasta el borde,
+        uno hacia ti; 8 desde los 30 s), **Senda del Dragón** (estallidos dorados por el camino que acabas de pisar),
+        **Presión del Dragón** (4 s al 60 % de tu velocidad y sin dash) y **Abanico Celestial** (16 rayos finos que
+        barren un cuarto de vuelta uno tras otro). **Escamas Doradas**: desde el minuto 5, un carril de escamas que
+        giran alrededor de la arena; desde el 7, otro más dentro, al revés. Una escama quita el 35 % y te saca del carril.
+      - **Legendario**: aguantar 10 minutos (sale «Juicio Final · ¡Legendario!»; después, su toque ya es KO). En los
+        resultados, «m:ss en el Juicio Final»; en el Ranking de tiempo, «★ Legendario» y, a igual tiempo, gana quien
+        más daño le hizo en él (`jt` y `jd` en la partida guardada).
+      - Lo de «en grupo» de la referencia no está: aún no hay partidas en grupo de verdad. Prueba: **`?shenlong`**, y
+        **`?shenlong&juicio=5`** para empezar la lucha en el minuto 5 (`SS.PRUEBA_JUICIO`).
+    - **El gorro navideño de Shenlong** (18-12-2026, Sergio, con tres gorros de Papá Noel en pixel art de referencia:
+      «quiero que se vea bien con todas las animaciones que hace, así que anímalo todo bien»): está dibujado en su hoja
+      (`assets/bosses/shenron-gorro.png`) y en su icono (`shenron-icono.png`), con `tools/gorro-shenlong.py`: en cada
+      fotograma de cada dirección busca sus cuernos (la forma de los del reposo, girada) y pone ahí el gorro (de lado o
+      de frente, según la dirección), girado con la cabeza. La hoja sin gorro queda en `assets/bosses/src/shenron/`. Si
+      se vuelve a generar la de Shenlong con `tools/pack-characters.ps1`, hay que volver a pasar `tools/gorro-shenlong.py`.
   - **Kurama** (`kurama`, el primero; exportación de PixelLab en `assets/bosses/src/kurama/`, original en
     `PERSONAJES/JEFES DE LAS GRIETAS/KURAMA/`): el Zorro de Nueve Colas, de unos 94 px del juego de alto (algo menos
     del doble que el jugador). Quieto (la exportación no trae reposo animado: la imagen de cada dirección), caminando
@@ -4356,6 +4399,12 @@ puerta, los braseros, las estatuas y los estandartes, `ring`) tampoco se rompen.
   grandes, troncos… (los que tienen caja y no son planos ni rompibles) paran los tuyos y los de los enemigos y jefes,
   con su caja para los ataques (`tapaBox` en `js/world.js`: la del tronco, al menos `TAPA_ANCHO` 18 px de ancho; en
   `index`, `it.w`, y `solidAt` la mira). Moverse no cambia.
+- **Las rocas se rompen con dos golpes** (18-12-2026, Sergio: «las rocas se podrán romper con dos golpes»; `golpes` en
+  su tipo, `js/terrain.js`; `ROCA`, `breakProp` y `golpeTope` en `js/game.js`): las rocas con musgo, las grandes y las
+  medianas aguantan un golpe de tus técnicas (tiemblan y sueltan polvo) y se rompen con el segundo. Las grandes siguen
+  parando todos los ataques hasta que se rompen: el golpe que se para en ellas también cuenta (`world.tope`, el elemento
+  con el que ha chocado `solidAt`). Dos golpes en menos de 0,1 s cuentan como uno. En la grieta no se rompen: son la
+  cobertura de los especiales del jefe (`world.tapan`).
 
 **Cantidad de elementos** (desde el 02-12-2026, **la mitad que antes**): `DENSITY` = 0,52 en `js/terrain.js` (antes,
 0,775) multiplica la probabilidad de que cada celda de 64 px tenga un obstáculo; las mesetas y los charcos, que también

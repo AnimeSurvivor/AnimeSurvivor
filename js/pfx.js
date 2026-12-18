@@ -128,7 +128,7 @@
     let c = clips.get(key);
     if (c) return c;
     const meta = META[A.fx]; if (!meta) return null;
-    const fps = (SS.JEFES_FX && SS.JEFES_FX.fps) || 24, loop = !!meta.loop;
+    const fps = A.fps || (SS.JEFES_FX && SS.JEFES_FX.fps) || 24, loop = !!meta.loop; // (A.fps: los adornos de las arenas, a menos)
     const dur = loop ? meta.duration || 1 : Math.min(meta.duration || 1, A.corte || meta.duration || 1);
     const n = Math.max(1, loop ? Math.round(dur * fps) : Math.ceil(dur * fps));
     const o = Object.assign({}, A.o || {});

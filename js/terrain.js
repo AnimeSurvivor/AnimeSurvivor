@@ -51,6 +51,16 @@
     // de otro color» (era morada, como la de antes): rojo carmesí (Claude), ver tools/colorear-mapas.py. Sus objetos,
     // desde el 17-12-2026, repartidos al azar en cada grieta (ver arenaPlan; ?mapa=grieta, la de prueba, los de siempre)
     grieta: { konoha: true, dir: 'grieta', dark: true, heal: 0, charcos: [['elec', 1]] },
+    // Las 11 arenas legendarias de las grietas, una por tipo (18-12-2026, Sergio: «Jefes y grietas con 11 arenas
+    // legendarias, una por tipo. Quiero que haya una arena con cada tipo de color y que en los bosses con dos tipos que
+    // aparezcan a veces en una y otras en la otra»): grieta-<tipo>, la de la Grieta Dimensional con los colores de su
+    // tipo (tools/colorear-mapas.py, ARENAS) y sus charcos; las oscuras, con la luz del personaje (Claude). Qué arena le
+    // toca a cada grieta y su nombre: SS.RIFT_ARENAS en js/data/levels.js; sus efectos de pixelfx, Game.drawArenaFx
+    ...Object.fromEntries([
+      ['fuego', true, 'lava'], ['electrico', true, 'elec'], ['agua', false, 'water'], ['tierra', false, 'water'],
+      ['oscuro', true, 'elec'], ['fantasmal', true, 'elec'], ['natural', false, 'water'], ['luz', false, 'water'],
+      ['fisico', false, 'water'], ['viento', false, 'water'], ['psiquico', true, 'elec'],
+    ].map(([t, dark, ch]) => ['grieta-' + t, { konoha: true, dir: 'grieta-' + t, dark, heal: 0, charcos: [[ch, 1]], perezosa: true }])),
     // La Arena Final, la del jefe final, sigue como antes (scene, abajo): su suelo de mármol, sin nada encima. (Esa noche
     // tuvo un rato el diseño de Konoha; Sergio: «la arena final déjala como estaba antes».) suelo: su textura
     // (assets/terrain/suelo/); bg: el color mientras carga; arbol / hierba: sus dibujos (null, sin); trees / rocks /
@@ -70,11 +80,12 @@
   }
   const done = (im) => im.complete && im.naturalWidth > 0 && !!im.src;
   function load(ids) {
-    const list = ids ? ids.flatMap((id) => bySc[id] || []) : images;
+    // (sin ids, todas menos las perezosas: las de las arenas de las grietas por tipo, que se piden al abrirse su portal)
+    const list = ids ? ids.flatMap((id) => bySc[id] || []) : images.filter((im) => !im.perezosa);
     for (const im of list) if (!im.src) im.src = im._src;
     return Promise.all(list.map((im) => (done(im) || (im.src && im.complete) ? null : new Promise((res) => { im.addEventListener('load', res, { once: true }); im.addEventListener('error', res, { once: true }); }))));
   }
-  const loaded = () => images.every(done);
+  const loaded = () => images.every((im) => im.perezosa || done(im));
   const ready = (id) => (bySc[id] || []).every(done);
 
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -161,7 +172,7 @@
     // (ax / ay se calculan al dibujar, con la imagen ya cargada: hasta entonces mide 0 y no se dibuja)
     if (M.arbol) prop('arbol', 'arbol-' + M.arbol, { box: [[-5, -5, 5, 2]], sw: 34 }, (im) => Math.round(im.width / 2), (im) => im.height - 2);
     // (gw / gh: su tamaño en px del juego; los usa la partida para el radio con el que se golpea y el humo al romperse)
-    if (M.rocks) prop('roca', 'roca', { box: [[-13, -9, 13, 2]], sw: 30, brk: true, gw: 31, gh: 24 }, (im) => Math.round(im.width / 2), (im) => im.height - 3);
+    if (M.rocks) prop('roca', 'roca', { box: [[-13, -9, 13, 2]], sw: 30, brk: true, golpes: 2, gw: 31, gh: 24 }, (im) => Math.round(im.width / 2), (im) => im.height - 3);
     // la hierba se pisa y también se rompe con las técnicas (y a veces suelta un objeto, como las rocas)
     if (M.hierba) prop('hierba', 'hierba-' + M.hierba, { box: null, flat: true, brk: true, gw: 32, gh: 20 }, (im) => Math.round(im.width / 2), (im) => im.height - 2);
 
@@ -288,7 +299,7 @@
   // KONOHA.muro); contorno, el de sus muros; tonos (si los tiene), los de las manchas de su suelo, en vez de los de
   // KONOHA.tierra.tonos. (Konoha, sin entrada: los de KONOHA.muro)
   // <paletas-mapas>
-  const PALETAS = {"marineford":{"bg":"#a2adb8","tinte":"rgba(205,228,230,0.42)","borde":"rgba(243,254,255,0.55)","contorno":"#161e2c"},"namek":{"bg":"#2ea084","tinte":"rgba(78,215,128,0.42)","borde":"rgba(174,242,198,0.55)","contorno":"#0f160a"},"shibuya":{"bg":"#74767b","tinte":"rgba(178,185,189,0.42)","borde":"rgba(208,211,213,0.55)","contorno":"#10160c"},"palacio":{"bg":"#281f30","tinte":"rgba(84,80,118,0.42)","borde":"rgba(116,114,133,0.55)","contorno":"#060507"},"continente":{"bg":"#1a412b","tinte":"rgba(63,137,66,0.42)","borde":"rgba(118,155,119,0.55)","contorno":"#11170c"},"grieta":{"bg":"#5c181e","tinte":"rgba(206,62,58,0.42)","borde":"rgba(244,150,136,0.55)","contorno":"#1a0408"}};
+  const PALETAS = {"marineford":{"bg":"#a2adb8","tinte":"rgba(205,228,230,0.42)","borde":"rgba(243,254,255,0.55)","contorno":"#161e2c"},"namek":{"bg":"#2ea084","tinte":"rgba(78,215,128,0.42)","borde":"rgba(174,242,198,0.55)","contorno":"#0f160a"},"shibuya":{"bg":"#74767b","tinte":"rgba(178,185,189,0.42)","borde":"rgba(208,211,213,0.55)","contorno":"#10160c"},"palacio":{"bg":"#281f30","tinte":"rgba(84,80,118,0.42)","borde":"rgba(116,114,133,0.55)","contorno":"#060507"},"continente":{"bg":"#1a412b","tinte":"rgba(63,137,66,0.42)","borde":"rgba(118,155,119,0.55)","contorno":"#11170c"},"grieta":{"bg":"#5c181e","tinte":"rgba(206,62,58,0.42)","borde":"rgba(244,150,136,0.55)","contorno":"#1a0408"},"grieta-fuego":{"bg":"#4c2a22","tinte":"rgba(230,110,50,0.42)","borde":"rgba(255,190,120,0.55)","contorno":"#140604"},"grieta-electrico":{"bg":"#32364c","tinte":"rgba(234,200,60,0.42)","borde":"rgba(255,240,150,0.55)","contorno":"#080a16"},"grieta-agua":{"bg":"#88b4c7","tinte":"rgba(150,220,245,0.42)","borde":"rgba(225,248,255,0.55)","contorno":"#0a1e32"},"grieta-tierra":{"bg":"#a87d54","tinte":"rgba(220,160,90,0.42)","borde":"rgba(250,215,160,0.55)","contorno":"#281408"},"grieta-oscuro":{"bg":"#1d162b","tinte":"rgba(110,60,170,0.42)","borde":"rgba(170,130,230,0.55)","contorno":"#06020c"},"grieta-fantasmal":{"bg":"#4b3d52","tinte":"rgba(180,130,230,0.42)","borde":"rgba(225,200,255,0.55)","contorno":"#0e0814"},"grieta-natural":{"bg":"#174c20","tinte":"rgba(110,210,100,0.42)","borde":"rgba(200,250,170,0.55)","contorno":"#061408"},"grieta-luz":{"bg":"#e0d1a9","tinte":"rgba(255,230,140,0.42)","borde":"rgba(255,250,220,0.55)","contorno":"#3c2d14"},"grieta-fisico":{"bg":"#81868c","tinte":"rgba(190,195,205,0.42)","borde":"rgba(235,238,242,0.55)","contorno":"#14161a"},"grieta-viento":{"bg":"#498573","tinte":"rgba(110,220,200,0.42)","borde":"rgba(200,250,240,0.55)","contorno":"#061816"},"grieta-psiquico":{"bg":"#4c223b","tinte":"rgba(230,110,180,0.42)","borde":"rgba(255,190,230,0.55)","contorno":"#180412"}};
   // </paletas-mapas>
   const KT = 32, KN = CP / KT; // la baldosa (px) y cuántas hay por lado de sector
   const KC = 4, KCN = CP / KC; // casillas del suelo (px; por lado de sector): dónde hay tierra, para colocar los elementos
@@ -405,13 +416,16 @@
     // (sway: px que se mueven sus puntas; swayP, si un dibujo tuviera varias matas una encima de otra: cada cuántos px
     // de alto, desde abajo, empieza otra; ver drawProp en js/world.js), se rompe (brk) sin gastar lo que atraviesa un proyectil (blanda), con su zona
     // de golpe (radio hr, más que lo que da su ancho) y lo que suelta (drop: probabilidad y objetos con su peso, en vez
-    // de PROP_BREAK de js/game.js: un ramen de cada 20), y al romperse sale con un anillo verde (anillo)
+    // de PROP_BREAK de js/game.js: un ramen de cada 20), y al romperse sale con un anillo verde (anillo).
+    // Las rocas (18-12-2026, Sergio: «las rocas se podrán romper con dos golpes»): golpes, los que aguantan antes de
+    // romperse (js/game.js → breakProp). Las grandes (sin brk) siguen parando los ataques hasta que se rompen (solidAt en
+    // js/world.js) y en la grieta no se rompen: son la cobertura de los especiales del jefe (gjTapan)
     def: {
       arbol: { sw: 46 }, pino: { sw: 28 },
-      'roca-musgo': { sw: 56 },
+      'roca-musgo': { sw: 56, golpes: 2, hr: 20 },
       'hierba-campo': { brk: true, blanda: true, sway: 2, hr: 24, drop: { chance: 0.05, drops: [['ramen', 1]] }, anillo: '#b6e05a' },
       arbusto: { sw: 24, brk: true }, 'hierba-alta': { sw: 20, brk: true }, 'hierba-pequena': { flat: true, brk: true },
-      seta: { sw: 18, brk: true }, 'roca-mediana': { sw: 26, brk: true }, 'roca-grande': { sw: 56 }, tronco: { sw: 52 },
+      seta: { sw: 18, brk: true }, 'roca-mediana': { sw: 26, brk: true, golpes: 2 }, 'roca-grande': { sw: 56, golpes: 2, hr: 20 }, tronco: { sw: 52 },
     },
   };
   const kGroup = (k) => k.replace(/-\d+$/, ''); // 'arbusto-3' -> 'arbusto'
@@ -483,6 +497,8 @@
     const use = (path) => { const im = img(path); if (!list.includes(im)) list.push(im); return im; };
     const tex = { hierba: use(M.dir + '/hierba.png') };
     const atlas = use(M.dir + '/elementos.png');
+    // (M.perezosa: sus dibujos no se descargan al arrancar con los demás, sino cuando hacen falta: load([id]))
+    if (M.perezosa) tex.hierba.perezosa = atlas.perezosa = true;
     // sus colores (ver PALETAS)
     const PAL = Object.assign({ bg: M.bg, tinte: KONOHA.muro.tinte, borde: KONOHA.muro.borde, contorno: KONOHA.muro.color }, PALETAS[id] || {});
     const cura = M.heal ? use('elementos/curacion.png') : null;
@@ -504,7 +520,7 @@
         const t = id + '_' + k + (A.p.length > 1 ? '.' + i : ''), cv = canvas(P.r[2], P.r[3]);
         cv.ax = P.a[0]; cv.ay = P.a[1]; cv.k = 1; cv.r = P.r; partCv.push(cv);
         // (gw / gh: su tamaño en px del juego, para el radio con el que se golpea y el humo al romperse)
-        SS.PROPS[t] = { spr: () => cv, box: P.b ? [P.b] : null, sw: D.sw || 0, noShadow: !D.sw, flat: !!D.flat, brk: !!D.brk, gw: Math.min(P.r[2], 30), gh: Math.min(P.r[3], 28),
+        SS.PROPS[t] = { spr: () => cv, box: P.b ? [P.b] : null, sw: D.sw || 0, noShadow: !D.sw, flat: !!D.flat, brk: !!D.brk, golpes: D.golpes || 0, gw: Math.min(P.r[2], 30), gh: Math.min(P.r[3], 28),
           blanda: !!D.blanda, sway: D.sway || 0, swayP: D.swayP || 0, hr: D.hr || 0, drop: D.drop || null, anillo: D.anillo || null };
         return { t, o: P.o, a: P.a };
       });

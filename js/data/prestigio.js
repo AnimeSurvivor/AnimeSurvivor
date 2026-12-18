@@ -62,7 +62,7 @@
     { id: 'kills', name: 'Exterminador', icon: 'i_skull' },
     { id: 'min', name: 'Superviviente', icon: 'i_clock' },
   ];
-  // los niveles de Entrenamiento que tiene un personaje con todas sus mejoras al máximo (78 con las 21 de hoy)
+  // los niveles de Entrenamiento que tiene un personaje con todas sus mejoras al máximo (76 con las 21 de hoy: desde el 18-12-2026 el Fūinjutsu llega a 3)
   SS.trainMaxTotal = () => SS.TRAINING.reduce((s, t) => s + t.max, 0);
   // El personaje de la misión 4 de id: uno al azar de los demás que tienes (owned: sus ids), y si se puede, no el de la
   // vez anterior (evita); con un solo personaje, él mismo. rnd: el azar (Math.random)

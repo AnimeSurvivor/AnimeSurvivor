@@ -46,7 +46,10 @@ from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 TER = os.path.join(ROOT, 'assets', 'terrain')
 JS = os.path.join(ROOT, 'js', 'terrain.js')
-MAPAS = ['marineford', 'namek', 'shibuya', 'palacio', 'continente', 'grieta']
+# (y las 11 arenas legendarias de las grietas, una por tipo: grieta-<tipo>, ver ARENAS)
+ARENAS = ['grieta-fuego', 'grieta-electrico', 'grieta-agua', 'grieta-tierra', 'grieta-oscuro', 'grieta-fantasmal',
+          'grieta-natural', 'grieta-luz', 'grieta-fisico', 'grieta-viento', 'grieta-psiquico']
+MAPAS = ['marineford', 'namek', 'shibuya', 'palacio', 'continente', 'grieta'] + ARENAS
 # Partes con un color fijo (no sacado de su dibujo de antes): mapa -> parte (suelo, hojas, hierba; arbol: solo los
 # árboles grandes; tronco: los de los árboles y pinos; piedra: la de cada dibujo) -> (tono, saturación, brillo) de
 # destino para el color medio de esa parte (de lo verde; del tronco y de la piedra, lo que no es verde) en el dibujo de
@@ -67,6 +70,34 @@ FIJOS = {
     'palacio': {'suelo': (0.749, 0.36, 0.19), 'hojas': (0.79, 0.36, 0.44), 'hierba': (0.77, 0.30, 0.34)},
     'grieta': {'suelo': (0.985, 0.74, 0.36), 'hojas': (0.015, 0.78, 0.82, 0.3), 'hierba': (0.02, 0.76, 0.80, 0.3), 'tronco': (0.98, 0.35, 0.22),
                'piedra': (0.99, 0.30, 0.32, 0.3), 'contorno': (26, 4, 8), 'tinte': (206, 62, 58), 'borde': (244, 150, 136)},
+    # Las 11 arenas legendarias de las grietas (18-12-2026, Sergio: «Jefes y grietas con 11 arenas legendarias, una por
+    # tipo. Quiero que haya una arena con cada tipo de color»): el diseño de Konoha con los colores de cada tipo (los de
+    # SS.TIPOS, js/data/tipos.js) y su ambiente (Claude): Fuego, una caldera de ceniza con árboles en llamas; Eléctrico,
+    # pizarra de tormenta con hojas amarillas; Agua, un glaciar; Tierra, un cañón de arenisca; Oscuro, el vacío;
+    # Fantasmal, un cementerio lila; Natural, una selva; Luz, un templo de mármol y oro; Normal, piedra gris; Viento,
+    # unas cumbres turquesa; Psíquico, un sueño magenta
+    'grieta-fuego': {'suelo': (0.03, 0.55, 0.30), 'hojas': (0.06, 0.88, 0.88, 0.3), 'hierba': (0.04, 0.82, 0.78, 0.3), 'tronco': (0.02, 0.40, 0.18),
+                     'piedra': (0.02, 0.28, 0.28, 0.3), 'contorno': (20, 6, 4), 'tinte': (230, 110, 50), 'borde': (255, 190, 120)},
+    'grieta-electrico': {'suelo': (0.64, 0.35, 0.30), 'hojas': (0.14, 0.85, 0.90, 0.3), 'hierba': (0.15, 0.75, 0.85, 0.3), 'tronco': (0.62, 0.25, 0.25),
+                         'piedra': (0.63, 0.22, 0.42, 0.3), 'contorno': (8, 10, 22), 'tinte': (234, 200, 60), 'borde': (255, 240, 150)},
+    'grieta-agua': {'suelo': (0.55, 0.32, 0.78), 'hojas': (0.52, 0.42, 0.92, 0.3), 'hierba': (0.53, 0.48, 0.88, 0.3), 'tronco': (0.60, 0.45, 0.40),
+                    'piedra': (0.56, 0.22, 0.74, 0.3), 'contorno': (10, 30, 50), 'tinte': (150, 220, 245), 'borde': (225, 248, 255)},
+    'grieta-tierra': {'suelo': (0.08, 0.50, 0.66), 'hojas': (0.11, 0.62, 0.60, 0.3), 'hierba': (0.12, 0.56, 0.74, 0.3), 'tronco': (0.06, 0.50, 0.35),
+                      'piedra': (0.05, 0.45, 0.55, 0.3), 'contorno': (40, 20, 8), 'tinte': (220, 160, 90), 'borde': (250, 215, 160)},
+    'grieta-oscuro': {'suelo': (0.72, 0.50, 0.17), 'hojas': (0.76, 0.65, 0.48, 0.3), 'hierba': (0.75, 0.60, 0.42, 0.3), 'tronco': (0.75, 0.40, 0.14),
+                      'piedra': (0.73, 0.35, 0.24, 0.3), 'contorno': (6, 2, 12), 'tinte': (110, 60, 170), 'borde': (170, 130, 230)},
+    'grieta-fantasmal': {'suelo': (0.78, 0.25, 0.32), 'hojas': (0.77, 0.38, 0.80, 0.3), 'hierba': (0.78, 0.42, 0.70, 0.3), 'tronco': (0.78, 0.15, 0.30),
+                         'piedra': (0.75, 0.10, 0.46, 0.3), 'contorno': (14, 8, 20), 'tinte': (180, 130, 230), 'borde': (225, 200, 255)},
+    'grieta-natural': {'suelo': (0.36, 0.70, 0.30), 'hojas': (0.37, 0.80, 0.62, 0.3), 'hierba': (0.30, 0.78, 0.70, 0.3), 'tronco': (0.07, 0.55, 0.33),
+                       'piedra': (0.32, 0.28, 0.42, 0.3), 'contorno': (6, 20, 8), 'tinte': (110, 210, 100), 'borde': (200, 250, 170)},
+    'grieta-luz': {'suelo': (0.12, 0.25, 0.88), 'hojas': (0.13, 0.78, 0.98, 0.3), 'hierba': (0.14, 0.58, 0.95, 0.3), 'tronco': (0.10, 0.32, 0.78),
+                   'piedra': (0.11, 0.10, 0.92, 0.3), 'contorno': (60, 45, 20), 'tinte': (255, 230, 140), 'borde': (255, 250, 220)},
+    'grieta-fisico': {'suelo': (0.60, 0.08, 0.55), 'hojas': (0.30, 0.16, 0.46, 0.3), 'hierba': (0.25, 0.16, 0.56, 0.3), 'tronco': (0.07, 0.20, 0.35),
+                      'piedra': (0.60, 0.06, 0.60, 0.3), 'contorno': (20, 22, 26), 'tinte': (190, 195, 205), 'borde': (235, 238, 242)},
+    'grieta-viento': {'suelo': (0.45, 0.45, 0.52), 'hojas': (0.47, 0.66, 0.66, 0.3), 'hierba': (0.44, 0.50, 0.80, 0.3), 'tronco': (0.08, 0.30, 0.40),
+                      'piedra': (0.52, 0.15, 0.60, 0.3), 'contorno': (6, 24, 22), 'tinte': (110, 220, 200), 'borde': (200, 250, 240)},
+    'grieta-psiquico': {'suelo': (0.90, 0.55, 0.30), 'hojas': (0.92, 0.65, 0.85, 0.3), 'hierba': (0.90, 0.55, 0.80, 0.3), 'tronco': (0.88, 0.40, 0.25),
+                        'piedra': (0.86, 0.25, 0.45, 0.3), 'contorno': (24, 4, 18), 'tinte': (230, 110, 180), 'borde': (255, 190, 230)},
 }
 # Lo que se pinta en el juego con colores de Konoha (ver KONOHA.muro en js/terrain.js): tinte y borde de luz de la cima
 # de los muros (con su opacidad) y su contorno

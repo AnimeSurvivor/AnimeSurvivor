@@ -257,6 +257,26 @@
   ];
   SS.FINAL_TERRAIN = { name: 'Arena Final', biome: 'arena', color: '#ffd27a' };
   SS.RIFT_TERRAIN = { name: 'Grieta Dimensional', biome: 'grieta', color: '#b46aff' };
+  // Las 11 arenas legendarias de las grietas, una por tipo (18-12-2026, Sergio: «Jefes y grietas con 11 arenas
+  // legendarias, una por tipo. Quiero que haya una arena con cada tipo de color y que en los bosses con dos tipos que
+  // aparezcan a veces en una y otras en la otra; puedes usar efectos pixelfx»): cada grieta es la arena del tipo de su
+  // jefe (con dos tipos, uno de los dos al azar, SS.riftArena); sin tipo, la Grieta Dimensional de siempre
+  // (RIFT_TERRAIN). Su suelo y sus dibujos, los de la grieta con los colores del tipo (biome grieta-<tipo>, js/terrain.js);
+  // su nombre (Claude), con el del jefe al entrar (UI.riftIntro), y sus adornos de pixelfx (aspecto arena-<tipo>,
+  // js/data/jefes-fx.js). Ningún jefe es de Luz todavía: su arena, el Templo del Alba, solo sale con ?mapa=grieta-luz
+  SS.RIFT_ARENAS = {};
+  for (const [t, name] of [['fuego', 'Caldera Carmesí'], ['electrico', 'Santuario del Trueno'], ['agua', 'Glaciar Abisal'],
+    ['tierra', 'Cañón de Ámbar'], ['oscuro', 'Abismo del Vacío'], ['fantasmal', 'Cementerio de Almas'],
+    ['natural', 'Selva Primigenia'], ['luz', 'Templo del Alba'], ['fisico', 'Coliseo de Piedra'],
+    ['viento', 'Cumbres del Vendaval'], ['psiquico', 'Laberinto Onírico']]) {
+    // (color: el de su tipo; js/data/tipos.js carga después que este archivo)
+    SS.RIFT_ARENAS[t] = { name, biome: 'grieta-' + t, tipo: t, fx: 'arena-' + t, get color() { return (SS.TIPOS && SS.TIPOS[t] && SS.TIPOS[t].color) || '#b46aff'; } };
+  }
+  // el tipo de la arena de la grieta del jefe id (uno de los suyos al azar; null, sin tipo o sin su arena)
+  SS.riftArena = (id, rnd = Math.random) => {
+    const tp = ((SS.BOSSES && SS.BOSSES[id] && SS.BOSSES[id].tipos) || []).filter((t) => SS.RIFT_ARENAS[t]);
+    return tp.length ? tp[Math.floor(rnd() * tp.length)] : null;
+  };
   // Partida de prueba de un mapa (12-12-2026, Sergio: «dame una versión de prueba de todos los mapas que has cambiado»):
   // con ?mapa=<su biome> (o #mapa=...) en la dirección, por ejemplo ?mapa=namek, la partida empieza en ese mapa y se
   // queda en él hasta el minuto 30 (ver el constructor de Game, updateTime y terrainIntro en js/game.js). También la
@@ -265,8 +285,9 @@
   // null: sin prueba
   SS.MAPA_PRUEBA = (() => {
     try {
-      const m = /[?#&]mapa=([a-z]+)/i.exec((location.search || '') + (location.hash || ''));
-      return (m && [...SS.TERRAINS.slice(1), SS.FINAL_TERRAIN, SS.RIFT_TERRAIN].find((T) => T.biome === m[1].toLowerCase())) || null;
+      // (y las arenas de las grietas por tipo: ?mapa=grieta-fuego...)
+      const m = /[?#&]mapa=([a-z-]+)/i.exec((location.search || '') + (location.hash || ''));
+      return (m && [...SS.TERRAINS.slice(1), SS.FINAL_TERRAIN, SS.RIFT_TERRAIN, ...Object.values(SS.RIFT_ARENAS)].find((T) => T.biome === m[1].toLowerCase())) || null;
     } catch (e) { return null; }
   })();
 

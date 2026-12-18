@@ -218,6 +218,12 @@
   // tienen en cuenta los que hay a menos de near px del personaje (se miran cada scan s); los del borde de la arena del
   // Coliseo (p.ring), no
   const PROP_BREAK = { chance: 0.2, drops: [['ramen', 50], ['magnet', 25], ['bomb', 25]], near: 420, scan: 0.25 };
+  // Las rocas (18-12-2026, Sergio: «las rocas se podrán romper con dos golpes»): las que tienen def.golpes (js/terrain.js)
+  // aguantan ese número de golpes de tus técnicas antes de romperse (breakProp); las grandes, que paran los ataques como
+  // un muro, también cuentan el que se para en ellas (golpeTope). Dos golpes que llegan casi a la vez (en menos de cd s:
+  // el mismo proyectil que da en su caja y en su zona de golpe) cuentan como uno. En la grieta no se rompen las grandes
+  // (world.tapan): son la cobertura de los especiales del jefe
+  const ROCA = { cd: 0.1 };
   // Cofre maldito (21-11-2026): un cofre de madera roja con herrajes de hierro oscuro agrietados de luz roja, remaches de
   // rubí y una cerradura con un emblema demoníaco (original en assets/pickups/src/cofre-maldito.webp, 1254x1254;
   // assets/pickups/cofre-maldito.png: 160x133 en una celda de 164, con tools/pack-pixel.ps1 -Per 7, una cuadrícula más
@@ -570,7 +576,13 @@
   const QUEDA = { cada: 0.45, dmg: 0.5, min: 0.15 };
   // el mundo con el que empieza la partida (T0: su terreno): alrededor de la aparición; en la partida de prueba de la
   // Grieta Dimensional (ver SS.MAPA_PRUEBA), cerrado en el cuadrado de las grietas (la Arena Final ya lleva el suyo)
-  const worldOpts = (T0) => ({ origin: { x: 0, y: 30 }, bound: T0 === SS.RIFT_TERRAIN ? RIFT_R : undefined });
+  const worldOpts = (T0) => ({ origin: { x: 0, y: 30 }, bound: T0 === SS.RIFT_TERRAIN || (T0 && T0.tipo) ? RIFT_R : undefined }); // (y las arenas de las grietas por tipo: ?mapa=grieta-fuego...)
+  // Los adornos de las arenas legendarias de las grietas (18-12-2026; SS.RIFT_ARENAS en js/data/levels.js): su efecto de
+  // pixelfx (el aspecto arena-<tipo>, js/data/jefes-fx.js) en el borde del cuadrado de la arena (fuera: px hacia fuera
+  // de su borde; negativo, hacia dentro: en la franja de su borde donde no se pone nada, ver fuera en js/terrain.js), en
+  // sus esquinas y en medio de cada lado (sitios: en fracciones del lado, desde el centro); cada uno, desfasado del
+  // anterior desfase s, y uno sí y otro no, volteado (Game.drawArenaFx)
+  const ARENA_FX = { fuera: -10, desfase: 0.41, sitios: [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]] };
   const RIFT_BOSS_WAIT = 9; // s dentro de la grieta: si la hoja del jefe aún no ha cargado, sale igualmente (provisional)
   // Caer dentro de una grieta no acaba la partida (desde el 21-11-2026): te expulsa de ella (riftLost), sin su
   // recompensa, con esta parte de la vida
@@ -582,7 +594,10 @@
   // los 2 últimos minutos.)
   // Desde el 18-12-2026, a petición de Sergio («las grietas aparecerán cada 3 min y 45 segundos»), siempre cada 3:45
   // (225 s): la primera al 3:45 del reloj y las siguientes 3:45 después de la anterior, sin contar el tiempo dentro.
-  const RIFT_GAPS = [225];
+  // Y desde esa tarde (Sergio: «la primera grieta aparecerá a los 3 min 45 segundos y a partir de ese minuto habrá una
+  // grieta cada 2 min y 30 segundos»), la primera al 3:45 (RIFT_PRIMERA) y las siguientes cada 2:30 (RIFT_GAPS), también
+  // sin contar el tiempo dentro de una grieta
+  const RIFT_PRIMERA = 225, RIFT_GAPS = [150];
   const riftGap = () => RIFT_GAPS[Math.floor(Math.random() * RIFT_GAPS.length)];
   // Jefe del mapa o grieta, nunca los dos a la vez (16-12-2026, Sergio: «no pueden aparecer bosses en el mapa y una
   // grieta al mismo tiempo: o uno u otra; si hay un boss, en cuanto muera aparecerá una grieta»). Si a la grieta le toca
@@ -691,6 +706,11 @@
   // (cuántos y de qué tamaño, dropXp); solo vale más cada uno (gainXp, al cogerlo). Vale para todos: los de los
   // enemigos, los jefes y los cofres. (×3 desde esa noche, Sergio: «cambia el ×5 de experiencia por un ×3»)
   const XP_ORBE = 3;
+  // Los primeros 5 minutos de la partida, un 20 % menos de experiencia (18-12-2026, Sergio: «hacer que durante los
+  // primeros 5 min sea un poco mas difícil subir de nivel bajale un 20% la cantidad de experiencia que consigues al
+  // pasar los 5 min vuelve a su estado normal»): hasta XP_INI.t segundos del reloj de la partida (this.time, que sigue
+  // en las grietas), cada orbe da XP_INI.k de lo que daría (gainXp); desde el minuto 5, lo de siempre
+  const XP_INI = { t: 300, k: 0.8 };
   // Cambio de terreno: el terreno anterior se desvanece y se difumina durante FADE_T segundos mientras aparece el nuevo
   // (al entrar o salir de una grieta, la imagen de antes durante RIFT_FADE_T)
   const FADE_T = 1.6, RIFT_FADE_T = 0.9;
@@ -1007,6 +1027,7 @@
       const pre = !R && nextRun && nextRun.biome === T0.biome ? nextRun : null; if (!R) nextRun = null;
       this.seed = R ? R.seed : pre ? pre.seed : (Math.random() * 1e9) | 0;
       this.world = this.mainWorld = pre ? pre.world : new SS.World(T0.biome, this.seed, worldOpts(T0));
+      if (T0 && T0.tipo) { this.world.arenaTipo = T0.tipo; this.arenaPre(T0.tipo); } // (la partida de prueba de una arena de las grietas, con sus adornos; sus dibujos son perezosos)
       this.terrainDef = T0;
       // (el personaje prestado del desafío, sin sus técnicas de pergamino: ver SS.learnedOf en js/save.js)
       SS.prestado = R ? cfg.charId : null;
@@ -1023,7 +1044,7 @@
       // reloj (this.time, segundos sobrevividos): aparición de enemigos, grietas, avisos cada 5 minutos (mark) y el
       // jefe final
       // (riftT: lo que falta para la siguiente grieta; la cuenta empieza a los 2 s de respiro del principio, ver updateTime)
-      this.spawnAcc = 0; this.mark = 0; this.riftT = riftGap() - 2; this.riftEspera = false;
+      this.spawnAcc = 0; this.mark = 0; this.riftT = RIFT_PRIMERA - 2; this.riftEspera = false;
       this.waveMark = 0; this.mapBossMin = 0; // hordas (WAVES) y jefes del mapa (MAP_BOSS: el último minuto mirado) ya salidos
       this.mapBossVa = null; // (el jefe del mapa que toca y aún no ha salido: 'fijo', el de cada 3 minutos, o 'mas', uno de más)
       this.iniHecho = false; // (la emboscada del principio, FOE.ini, ya salió)
@@ -1495,7 +1516,7 @@
     // fantasmas (DASH_GHOST); los edificios y objetos le paran. Con Espacio / Mayús o el botón «Dash» (#btn-dash)
     dash() {
       const P = this.P, sp = this.spWith('dash'), D = sp && sp.dash;
-      if (!D || this.paused || this.over || P.hp <= 0 || P.dashCd > 0 || P.dashT > 0 || P.warp) return; // (ni en mitad de un teletransporte encadenado)
+      if (!D || this.paused || this.over || P.hp <= 0 || P.dashCd > 0 || P.dashT > 0 || P.warp || P.sinDash) return; // (ni en mitad de un teletransporte encadenado; sinDash: el Juicio Final, js/juicio.js)
       let dx = this.moveX || 0, dy = this.moveY || 0;
       const L = Math.hypot(dx, dy);
       if (L > 0.1) { dx /= L; dy /= L; }
@@ -1747,7 +1768,7 @@
       // salto, y nada le empuja. Su seguro (left): si la secuencia se perdiera, se acaba igual
       if (P.warp) { P.dashT = 0; P.warp.hide = Math.max(0, P.warp.hide - dt); if ((P.warp.left -= dt) <= 0) P.warp = null; }
       else if (P.dashT > 0) { P.dashT -= dt; this.world.move(P, P.dvx * dt, P.dvy * dt); }
-      else { const sp = S.spd * this.world.slowAt(P.x, P.y) * (zone === 'elec' ? ZONES.spd : 1); this.world.move(P, mx * sp * dt, my * sp * dt); }
+      else { const sp = S.spd * this.world.slowAt(P.x, P.y) * (zone === 'elec' ? ZONES.spd : 1) * (P.pesoK || 1); this.world.move(P, mx * sp * dt, my * sp * dt); } // (pesoK: la Presión del Dragón, js/juicio.js)
       if (zone === 'lava' && P.hp > 0) { if (!(P.burnT > 0)) P.burnTick = 0; P.burnT = ZONES.burn.dur * (1 - Math.min(0.9, this.pasSum('debuffIn'))); } // (menos con Sello Mágico, la pasiva de Nero)
       if (P.burnT > 0) { P.burnT -= dt; P.burnTick -= dt; if (P.burnTick <= 0) { P.burnTick += ZONES.burn.every; this.burnPlayer(); } }
       if (zone === 'heal' && P.hp > 0) { P.healTick = (P.healTick || 0) - dt; if (P.healTick <= 0) { P.healTick = ZONES.heal.every; this.heal(ZONES.heal.v); } }
@@ -1875,10 +1896,14 @@
       // Ultra Instinto (Entrenamiento, 09-12-2026): a veces lo esquiva. No hace daño, salta «¡Esquiva!» y queda el mismo
       // instante de invulnerable que tras un golpe (así el que sigue tocándole no vuelve a probar en cada fotograma). Los
       // golpes mortales (el jefe final) no se esquivan
+      // El daño puro (el de Shenlong en su Juicio Final, desde el 18-12-2026; jzPuro en js/juicio.js): sin tabla de tipos,
+      // sin esquiva, sin el golpe mínimo, sin armadura ni nada que reduzca el daño, y sin la Arena Protectora, el Gato del
+      // Destino ni volver a la vida. Solo cuentan la dificultad y la Fragilidad de sus debilitamientos
+      const puro = !!(src && src.final && this.jzPuro && this.jzPuro());
       // tabla de tipos: el tipo del golpe contra los del personaje (con dos, la media; js/data/tipos.js)
-      const tp = typeof src === 'string' ? src : src && src.tipoGolpe ? src.tipoGolpe : src && src.tipos ? src.tipos[0] : null, tm = lethal || !tp ? 1 : SS.tipoMulVs(tp, P.tipos);
+      const tp = puro ? null : typeof src === 'string' ? src : src && src.tipoGolpe ? src.tipoGolpe : src && src.tipos ? src.tipos[0] : null, tm = lethal || !tp ? 1 : SS.tipoMulVs(tp, P.tipos);
       // (y la esquiva de su habilidad pasiva: la de cualquier golpe ya va en S.dodge; la de solo unos tipos, aquí)
-      const dodge = Math.min(0.5, S.dodge + (this.pas && this.pas.dodge && tp ? this.pasSum('dodge', (f) => !!f.from && f.from.includes(tp)) : 0));
+      const dodge = puro ? 0 : Math.min(0.5, S.dodge + (this.pas && this.pas.dodge && tp ? this.pasSum('dodge', (f) => !!f.from && f.from.includes(tp)) : 0));
       if (!lethal && dodge > 0 && Math.random() < dodge) {
         P.inv = 0.45;
         this.num(P.x, P.y - 38, '¡Esquiva!', '#9fe8ff', true);
@@ -1886,17 +1911,18 @@
         return;
       }
       // (el golpe mínimo, FOE.golpeMin: 10, antes de la dificultad, los tipos y la armadura)
-      if (!lethal && dmg > 0) dmg = Math.max(FOE.golpeMin || 0, dmg);
+      if (!lethal && !puro && dmg > 0) dmg = Math.max(FOE.golpeMin || 0, dmg);
       if (!lethal && this.dif.dmg !== 1) dmg *= this.dif.dmg; // (la dificultad: ×1,5 en Difícil y ×2 en Pesadilla)
       // (contra Shenron, src.final, tu armadura cuenta menos: SS.BUSQUEDA.armadura; 13-12-2026, a petición: «que sus
       // ataques te puedan matar»)
       // (con la Armadura de la partida, S.red, desde el 17-12-2026: lo que deja pasar la una por lo que deja pasar la otra)
-      const red = (1 - (1 - S.armor / (S.armor + 15)) * (1 - (S.red || 0))) * (src && src.final && SS.BUSQUEDA ? SS.BUSQUEDA.armadura : 1);
-      let d = lethal ? P.hp : Math.max(1, dmg * tm * (this.clima ? SS.climaMul(this.clima, tp) : 1) * (1 - red)); // (y el clima del Desafío semanal)
-      if (!lethal && S.dmgIn) d = Math.max(1, d * (1 - S.dmgIn)); // (−10 % de la Arena Protectora de Gaara; +8 % del Dedo de Sukuna)
+      const red = puro ? 0 : (1 - (1 - S.armor / (S.armor + 15)) * (1 - (S.red || 0))) * (src && src.final && SS.BUSQUEDA ? SS.BUSQUEDA.armadura : 1);
+      let d = lethal ? P.hp : Math.max(1, dmg * tm * (this.clima && !puro ? SS.climaMul(this.clima, tp) : 1) * (1 - red)); // (y el clima del Desafío semanal)
+      if (!lethal && puro) { const DB = this.bqDebilK ? this.bqDebilK() : null; if (DB) d *= 1 + DB.dmgIn; } // (puro: solo la Fragilidad)
+      else if (!lethal && S.dmgIn) d = Math.max(1, d * (1 - S.dmgIn)); // (−10 % de la Arena Protectora de Gaara; +8 % del Dedo de Sukuna)
       // menos daño por su habilidad pasiva (dmgIn: según el tipo del golpe, su vida, si viene de cerca o si es eficaz
       // contra él; hasta un 60 % entre todo)
-      if (!lethal && this.pas && this.pas.dmgIn) {
+      if (!lethal && !puro && this.pas && this.pas.dmgIn) {
         const near = !!src && typeof src === 'object' && src.x !== undefined && Math.hypot(src.x - P.x, src.y - P.y) - (src.r || 0) < SS.PAS_NEAR;
         const k = Math.min(0.6, this.pasSum('dmgIn', (f) => (!f.from || f.from.includes(tp)) && (!f.near || near) && (!f.eff || tm > 1) && this.pasHp(f)));
         d = Math.max(1, d * (1 - k));
@@ -1905,10 +1931,10 @@
       // no hace nada (blockHit). También el mordisco y el contacto del jefe final (lethal), y antes que volver a la vida
       // con su pasiva (10-12-2026, a petición: solo ante un ataque mortal; unos minutos antes, cualquier golpe)
       const spB = this.spWith('block'), spR = this.spWith('rouge');
-      if (d >= P.hp && spB && !(P.cds.block > 0)) { this.blockHit(spB.block, src); return; }
+      if (d >= P.hp && spB && !puro && !(P.cds.block > 0)) { this.blockHit(spB.block, src); return; }
       // Rouge, el Gato del Destino: con el gato listo, el golpe importante (el que le quitaría sp.rouge.big de su vida
       // máxima o más, o le mataría; también el del jefe final) no le llega (rougeHit)
-      if (spR && !(P.cds.rouge > 0) && (d >= P.hp || d >= P.hpMax * spR.rouge.big)) { this.rougeHit(spR.rouge, src); return; }
+      if (spR && !puro && !(P.cds.rouge > 0) && (d >= P.hp || d >= P.hpMax * spR.rouge.big)) { this.rougeHit(spR.rouge, src); return; }
       if (this.pot) { this.pot.fill = 0; this.pot.debt = 0; } // (Potclean: le han pegado, la deuda vuelve a 0)
       P.hp -= d; P.inv = 0.45; P.hitT = 0.18; P.hurtT = P.set && P.set.anims.hurt ? P.set.anims.hurt.dur : 0.25; P.lastHurt = this.time;
       this.stats.dmgTaken = (this.stats.dmgTaken || 0) + d;
@@ -1920,7 +1946,7 @@
       if (this.pad && SS.Input) SS.Input.vibrate(this.save.settings, Math.min(1, 0.35 + (d / P.hpMax) * 3), 0.3, lethal ? 400 : 140);
       SS.Audio && SS.Audio.sfx('hurt');
       if (P.hp <= 0) {
-        if (!lethal && this.pas && this.pasRevive()) return; // (Inmortalidad, Milagro de Nanika: una vez por partida)
+        if (!lethal && !puro && this.pas && this.pasRevive()) return; // (Inmortalidad, Milagro de Nanika: una vez por partida; no ante el daño puro)
         if (this.inRift) this.riftLost(); // en una grieta, solo te expulsa
         else { P.hp = 0; this.endRun(); }
       }
@@ -2017,8 +2043,8 @@
       // cinemática; desde entonces, a petición, «durante la segunda fase no deben aparecer enemigos normales»: solo
       // Shenron y los jefes de la búsqueda, js/bolas.js; y en su etapa 3, solo Shenron)
       if (!this.prueba && t < FINAL_T) this.spawnTick(dt);
-      // grietas dimensionales: una cada 3:45 (RIFT_GAPS; la cuenta se para dentro de una grieta), hasta el minuto 30 (la
-      // primera, justo al 3:45 del reloj de la partida)
+      // grietas dimensionales: la primera al 3:45 del reloj de la partida (RIFT_PRIMERA) y después una cada 2:30
+      // (RIFT_GAPS; la cuenta se para dentro de una grieta), hasta el minuto 30
       // (si hay un jefe del mapa, la grieta espera a que caiga: riftEspera; ver RIFT_TRAS_JEFE)
       if (t < FINAL_T) {
         const jefe = this.jefeMapa();
@@ -2636,7 +2662,7 @@
     }
     // El jefe final como objetivo de las técnicas (desde la noche del 05-12-2026): en cuanto acaba su cinemática. No cae
     // nunca (vida infinita); lo que se le hace se suma en stats.finalDmg (hitEnemy) y se ve en su barra y en el resultado
-    finalTarget() { const e = this.finalBoss; return e && !e.intro && !this.cine && !this.inRift && !this.over ? e : null; }
+    finalTarget() { const e = this.finalBoss; return e && !e.intro && !e.oculto && !this.cine && !this.inRift && !this.over ? e : null; } // (oculto: saltando delante de ti, js/juicio.js)
     enemiesIn(x, y, r) { const out = []; this.query(x, y, r, (e) => { const rr = r + e.r; if ((e.x - x) ** 2 + (e.y - y - (e.boss ? 0 : 0)) ** 2 < rr * rr) out.push(e); }); return out; }
     // (desde el 12-12-2026, solo los que se ven desde (x, y), sin un muro en medio: ver vista. Si el más cercano está
     // detrás de uno, el más cercano de los que se ven, de los 12 más cercanos; si no se ve ninguno, null)
@@ -2930,6 +2956,7 @@
       // (cada golpe al marcado sube la deuda de Nen de Potclean; no los de daño continuo ni su propia explosión)
       if (pot && !o.dot && !o.pot) this.potHit(e, dealt, pot);
       if (e.final) this.stats.finalDmg = (this.stats.finalDmg || 0) + dmg; // (el jefe final: lo que se le hace, ver finalTarget)
+      if (e.final && this.bq && this.bq.fase === 3) this.stats.juicioDmg = (this.stats.juicioDmg || 0) + dmg; // (y en su Juicio Final, para el Ranking)
       // (los empujones, kb y pull, y el aturdimiento, la ralentización y las quemaduras de los enemigos se quitaron el
       // 02-12-2026: ya no los daba nada. Desde el 05-12-2026, las quemaduras las da el Ataque frontal, por su cuenta, al
       // golpear (burnOn; ver js/attacks.js). El empujón, el aturdimiento y la congelación que dio el Barrido horizontal
@@ -3585,9 +3612,10 @@
       if (this.cfg.ui.cine) this.cfg.ui.cine(true);
       if (SS.Audio) { if (SS.Audio.stopMusic) SS.Audio.stopMusic(1.6); SS.Audio.sfx('rumble'); }
       this.cam.shake = 3;
-      // (la partida de prueba de Shenlong, ?shenlong: sin la búsqueda de las bolas, directamente su etapa 3, con su
-      // cinemática en la arena redonda; js/bolas.js → bqFase3)
-      if (this.pruebaShenlong && this.bqStart) { this.cine = null; this.bqStart(); this.bqFase3(false); return; }
+      // (la partida de prueba de Shenlong, ?shenlong: sin la búsqueda de las bolas, directamente su etapa 3 en la arena
+      // redonda, js/bolas.js → bqFase3; desde el 18-12-2026, sin su cinemática: ya luchando, con el destello y «Fase 3 ·
+      // ¡Juicio Final!». Sergio: «haz que en la prueba esté directamente en la fase 3»)
+      if (this.pruebaShenlong && this.bqStart) { const J = this.finalJob; this.cine = null; this.bqStart(); this.bqFase3(false); if (this.cine) { this.cine.prueba = true; this.endCine(); this.finalJob = J; } return; }
       // (la de las siete bolas, ?siete: sin su cinemática ni el cambio de etapa, Shenlong ya rondando, con seis bolas y la
       // séptima a punto de caer; js/bolas.js → bqPruebaSiete)
       if (this.pruebaSiete && this.bqStart) {
@@ -3696,13 +3724,14 @@
     // empieza la persecución (con CINE.grace s de invulnerabilidad para el personaje). El premio por llegar al minuto 30,
     // una llave única de la Tienda, se ve ahora (se guarda al terminar la partida, en endRun)
     endCine() {
-      const e = this.finalBoss, P = this.P, f3 = this.cine && this.cine.f3;
+      const e = this.finalBoss, P = this.P, f3 = this.cine && this.cine.f3, prueba = this.cine && this.cine.prueba;
       this.cine = null; this.finalJob = null;
       e.intro = false; e.alpha = 1; e.an = 'idle'; e.at = 0; e.t = 0; e.wake = CINE.wake;
       if (this.cfg.ui.cine) this.cfg.ui.cine(false);
       // (la de la etapa 3 de la búsqueda de las bolas de dragón: vuelve a llegar, ahora a por todas; js/bolas.js)
       if (f3) {
-        if (this.cfg.ui.finalIntro) this.cfg.ui.finalIntro(FINAL_BOSS, 'Ahora va a por todas: aguanta todo lo que puedas');
+        // (en la prueba, ?shenlong, sin su nombre en grande: ya sale «Fase 3 · ¡Juicio Final!»)
+        if (this.cfg.ui.finalIntro && !prueba) this.cfg.ui.finalIntro(FINAL_BOSS, 'Ahora va a por todas: aguanta todo lo que puedas');
         this.cfg.ui.bossBar(e);
         P.inv = Math.max(P.inv, CINE.grace);
         if (SS.Audio) SS.Audio.music('final');
@@ -3725,6 +3754,8 @@
     // plataforma del Santuario Celestial (world.fly)
     updateFinal(dt) {
       const e = this.finalBoss, P = this.P, F = FINAL_FIGHT;
+      // (su hoja, aún preparándose: en la prueba ?shenlong, que empieza sin cinemática, y en la de las siete, ?siete)
+      if (this.finalJob && this.finalJob.state !== 'ready' && this.finalJob.state !== 'failed') this.finalJob.step(4);
       e.flash = Math.max(0, e.flash - dt); // (el destello de cada golpe que recibe)
       if (this.sh && this.sh.length) this.shTick(dt); // (sus ataques de js/shenron.js que están en marcha)
       // (al acabar la cinemática se queda quieto CINE.wake s, mientras sale su nombre, antes de empezar)
@@ -3741,20 +3772,23 @@
       const f = R ? R.fMax * Math.min(1, qm / R.fDur) : F3 ? F3.f : Math.min(1, e.t / F.ramp), lerp = (r) => r[0] + (r[1] - r[0]) * f;
       const m3 = F3 ? Math.min(1, e.t / F3.ramp) : 0, L3 = (r) => r[0] + (r[1] - r[0]) * m3;
       const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
-      const sp = (this.S.spdBase || this.S.spd) * (R ? R.spd : F3 ? L3(F3.spd) : F.spd[0] + ((F.spd[1] - F.spd[0]) * e.t) / F.ramp), D = R ? R.dist : lerp(F.dist);
+      // (en su Juicio Final, desde el 18-12-2026, cada vez más deprisa: fase3.juicio.vel, jzVel en js/juicio.js)
+      const sp = (this.S.spdBase || this.S.spd) * (R ? R.spd : F3 ? (this.jzVel ? this.jzVel(e.t) : L3(F3.spd)) : F.spd[0] + ((F.spd[1] - F.spd[0]) * e.t) / F.ramp), D = R ? R.dist : lerp(F.dist);
       const dk = Math.hypot(dx, dy * F.distY[dy > 0 ? 0 : 1]); // (su distancia «de pantalla»: ver distY; dy > 0, está encima)
       if (e.orb === undefined) { e.orb = Math.random() < 0.5 ? 1 : -1; e.orbT = rand(3, 6); e.cd = 1.2; e.last = null; }
+      // (su Juicio Final, js/juicio.js: lo de cada paso; mientras salta delante de ti, ya no está aquí)
+      if (F3 && this.jzTick && this.jzTick(dt, e, d)) return;
       let moving = false;
       if (e.dash) { // la embestida: en línea recta, muy deprisa
         const st = Math.min(e.dash.left, e.dash.sp * dt); e.x += e.dash.ux * st; e.y += e.dash.uy * st; e.dash.left -= st; moving = true;
         if (e.dash.left <= 0) { e.dash = null; e.cd = Math.max(e.cd, 0.5); if (this.shFinEmbestida) this.shFinEmbestida(e); }
-      } else if (!e.hold) {
+      } else if (!e.hold && !(e.quieto > 0)) { // (quieto: un momento, tras tocarte en el Juicio Final)
         // se acerca si está más lejos que su distancia y se aparta si estás mucho más cerca (al principio); y te rodea
         let mx = 0, my = 0;
         if (dk > D + 12 || D < 40) { mx = ux; my = uy; } else if (dk < D - 40) { const b = R ? 1 : 0.6; mx = -ux * b; my = -uy * b; }
         if (D > 40) { const w = dk < D + 60 ? 0.6 : 0.25; mx += -uy * e.orb * w; my += ux * e.orb * w; }
         if ((e.orbT -= dt) <= 0) { e.orbT = rand(3, 6); e.orb = -e.orb; }
-        const L = Math.hypot(mx, my), k = e.act ? 0.25 : 1; // (mientras hace su gesto, casi quieto)
+        const L = Math.hypot(mx, my), k = e.act ? 0.25 : this.shTorbK ? this.shTorbK(e) : 1; // (mientras hace su gesto, casi quieto; con su torbellino, más despacio: js/shenron.js)
         if (L > 0.05) { const st = sp * k * dt * Math.min(1, L); e.x += (mx / L) * st; e.y += (my / L) * st; moving = true; }
       }
       const V = this.world.fly;
@@ -3771,7 +3805,9 @@
         const a = e.set && e.set.anims.punch;
         e.act = { t: 0, pat: 'mordisco', ht: a ? (a.hit || 0) / a.fps : 0.3, dur: a ? a.dur : 0.6, fired: false };
       } else if (!e.dash && !e.hold && (e.cd -= dt) <= 0) {
-        const all = R ? R.pats.filter((p) => p !== 'aliento' || qm >= R.aliento) : F3 ? Object.keys(F.from) : Object.keys(F.from).filter((p) => e.t >= F.from[p]), pool = all.length > 1 ? all.filter((p) => p !== e.last) : all;
+        // (en la etapa 3, también los del Juicio Final, F.f3, cada uno desde su segundo de la lucha; en la prueba, todos)
+        const f3 = F3 && F.f3 ? Object.keys(F.f3).filter((p) => this.pruebaShenlong || e.t >= F.f3[p]) : [];
+        const all = R ? R.pats.filter((p) => p !== 'aliento' || qm >= R.aliento) : F3 ? Object.keys(F.from).concat(f3) : Object.keys(F.from).filter((p) => e.t >= F.from[p]), pool = all.length > 1 ? all.filter((p) => p !== e.last) : all;
         // (en la partida de prueba de Shenlong, todos en orden al azar, sin repetir hasta que han salido todos)
         if (this.pruebaShenlong && F3 && (!e.bolsa || !e.bolsa.length)) { e.bolsa = all.slice().sort(() => Math.random() - 0.5); if (e.bolsa[0] === e.last) e.bolsa.push(e.bolsa.shift()); }
         const pat = (e.last = this.pruebaShenlong && F3 ? e.bolsa.shift() : pool[Math.floor(Math.random() * pool.length)]), a = e.set && e.set.anims.punch;
@@ -3787,7 +3823,9 @@
       // su pulso (solo visual)
       e.ringT -= dt;
       if (e.ringT <= 0) { e.ringT = 1.6; this.addFx({ type: 'ring', x: e.x, y: e.y - 70, r0: 8, r1: 80, c: FINAL_BOSS.pulse, w: 2, life: 0.7 }); }
-      if (d < e.r + P.r && !R) this.hurtPlayer(0, null, true); // (en la búsqueda, solo ataca de lejos: tocarle no hace nada)
+      // (en la búsqueda, solo ataca de lejos: tocarle no hace nada. En su Juicio Final, un trozo de tu vida y, desde su
+      // minuto ko, mortal: jzToque)
+      if (d < e.r + P.r && !R) { if (F3 && this.jzToque) this.jzToque(e); else this.hurtPlayer(0, null, true); }
     }
     // Un orbe de Shenlong: sale de su boca (FINAL_BOSS.mouth), dorado
     // (src: él, para hurtPlayer: contra él tu armadura cuenta menos, SS.BUSQUEDA.armadura). ve: el ataque del que sale, con
@@ -3813,7 +3851,7 @@
       const dm = P.hpMax * (dr[0] + (dr[1] - dr[0]) * df), w = F.warn[0] + (F.warn[1] - F.warn[0]) * f;
       const aim = Math.atan2(P.y - 10 - (e.y - H), P.x - e.x), sx = e.x, sy = e.y, ga = Math.atan2(P.y - sy, P.x - sx);
       switch (pat) {
-        case 'mordisco': if (this.shMordisco) this.shMordisco(e); if (Math.hypot(P.x - e.x, P.y - e.y) < FINAL_BOSS.reach) { this.hurtPlayer(0, null, true); this.cam.shake = Math.max(this.cam.shake, 10); } break;
+        case 'mordisco': if (this.shMordisco) this.shMordisco(e); if (Math.hypot(P.x - e.x, P.y - e.y) < FINAL_BOSS.reach) { if (F3 && this.jzToque) this.jzToque(e); else this.hurtPlayer(0, null, true); this.cam.shake = Math.max(this.cam.shake, 10); } break;
         case 'orbes': { const n = 3 + 2 * Math.min(2, Math.floor(f * 2.5)), sp = 100 + 70 * f; for (let i = 0; i < n; i++) this.finalShot(e, aim + (i - (n - 1) / 2) * 0.2, sp, dm * 0.8, 'orbes'); if (this.shConjuro) this.shConjuro(e, 0.7); break; }
         case 'lluvia': {
           const n = 3 + Math.round(5 * f), r = 26 + 6 * f;
@@ -3872,7 +3910,7 @@
       const x = Math.round((e.x - cx) * rs) / rs, y = Math.round((e.y - cy) * rs) / rs, a = e.alpha === undefined ? 1 : e.alpha;
       ctx.save();
       ctx.globalAlpha = 0.4 * a; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, y, 36, 9, 0, 0, TAU); ctx.fill();
-      const R = 100, by = y - 76, pa = (0.3 + Math.sin(t * 4) * 0.08) * (e.intro ? Math.max(a, 0.5) : 1), g = ctx.createRadialGradient(x, by, 6, x, by, R);
+      const R = 100, by = y - 76, pa = (0.3 + Math.sin(t * 4) * 0.08) * (e.intro ? Math.max(a, 0.5) : a), g = ctx.createRadialGradient(x, by, 6, x, by, R);
       g.addColorStop(0, hexA(AU[0], pa)); g.addColorStop(0.5, hexA(AU[1], pa * 0.55)); g.addColorStop(1, hexA(AU[1], 0));
       ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(x - R, by - R, R * 2, R * 2);
       if (!set) { ctx.globalAlpha = a; ctx.fillStyle = '#2a0820'; ctx.beginPath(); ctx.arc(x, by, 26, 0, TAU); ctx.fill(); ctx.restore(); return; }
@@ -3901,7 +3939,10 @@
       const P = this.P, def = list[Math.floor(Math.random() * list.length)], boss = this.pickRiftBoss();
       let x = 0, y = 0;
       for (let i = 0; i < 10; i++) { const a = Math.random() * TAU, dd = rand(110, 170); x = P.x + Math.cos(a) * dd; y = P.y + Math.sin(a) * dd; if (!this.world.blocked(x, y, 14)) break; }
-      this.portal = { x, y, t: 30, def, boss, at: 0 };
+      // (la arena: la del tipo del jefe, con dos, una de las dos al azar; sus dibujos y sus adornos se preparan ya)
+      const arena = SS.riftArena ? SS.riftArena(boss) : null;
+      this.portal = { x, y, t: 30, def, boss, at: 0, arena };
+      if (arena) this.arenaPre(arena);
       SS.Anim.need('boss:' + boss); // su hoja se descarga mientras el portal está abierto
       if (this.gjPre) this.gjPre(boss); // (y sus ataques se van preparando: js/jefes-grieta.js)
       this.riftsThisRun++;
@@ -3916,9 +3957,28 @@
       if (p.closing !== undefined) { p.closing += dt; if (p.closing >= FX.RIFT.close) this.portal = null; return; }
       p.t -= dt;
       if (p.t <= 0) { p.t = 0; p.closing = 0; return; }
-      if (p.at >= FX.RIFT.open && Math.hypot(this.P.x - p.x, this.P.y - (p.y)) < 16) this.enterRift(p.def, p.boss);
+      if (p.at >= FX.RIFT.open && Math.hypot(this.P.x - p.x, this.P.y - (p.y)) < 16) this.enterRift(p.def, p.boss, p.arena);
     }
-    enterRift(def, boss) {
+    // Que se descarguen los dibujos de la arena de tipo t (son perezosos: js/terrain.js) y se hornee su adorno
+    arenaPre(t) {
+      const A = SS.RIFT_ARENAS && SS.RIFT_ARENAS[t]; if (!A) return;
+      if (SS.Terrain && SS.Terrain.load) SS.Terrain.load([A.biome]);
+      const F = SS.PFX && SS.JEFES_FX && SS.JEFES_FX.aspectos[A.fx];
+      if (F) SS.PFX.pre(F, t);
+    }
+    // Los adornos de la arena de la grieta (ARENA_FX): su efecto, encima de la penumbra (dan luz), si ya está horneado
+    drawArenaFx(ctx, cx, cy, vw, vh) {
+      const W = this.world, t = W.arenaTipo, A = t && SS.RIFT_ARENAS && SS.RIFT_ARENAS[t];
+      const F = A && SS.PFX && SS.JEFES_FX && SS.JEFES_FX.aspectos[A.fx]; if (!F || !W.bound) return;
+      const c = SS.PFX.pre(F, t); if (!SS.PFX.listo(c)) return;
+      const o = W.origin, R = W.bound + ARENA_FX.fuera, now = this.realTime || 0;
+      ARENA_FX.sitios.forEach(([kx, ky], i) => {
+        const x = o.x + kx * R - cx, y = o.y + ky * R - cy;
+        if (x < -90 || x > vw + 90 || y < -40 || y > vh + 110) return;
+        SS.PFX.draw(ctx, c, now + i * ARENA_FX.desfase, x, y, { esc: F.esc || 1, flip: i % 2 === 1, rs: this.rs });
+      });
+    }
+    enterRift(def, boss, arena) {
       const P = this.P;
       // (el jefe del mapa que siguiera vivo se guarda y vuelve al salir, con su barra)
       this.saved = { world: this.world, enemies: this.enemies, picks: this.picks, eproj: this.eproj, tele: this.tele, chests: this.chests, vaults: this.vaults, boss: this.boss && !this.boss.dead ? this.boss : null, px: P.x, py: P.y, portal: null };
@@ -3931,19 +3991,24 @@
       // (17-12-2026, Sergio: «cambia la configuración de la grieta para que aparezcan aleatoriamente los árboles, piedras
       // y demás objetos»: cada grieta, con otra semilla (antes, this.seed + 77 en todas: la misma arena en toda la
       // partida), reparte sus objetos al azar por toda la arena: arena, ver arenaPlan en js/terrain.js)
-      this.world = new SS.World(SS.RIFT_TERRAIN.biome, this.seed + 77 + 7919 * this.stats.riftsEntered, { origin: { x: 0, y: 0 }, bound: RIFT_R, arena: true });
+      // (18-12-2026, Sergio: «Jefes y grietas con 11 arenas legendarias, una por tipo»: la arena del tipo del jefe, elegida
+      // al abrirse el portal, arena; si no, una de las suyas al azar; sin tipo, la de siempre. SS.RIFT_ARENAS)
+      if (!SS.BOSSES[boss]) boss = this.pickRiftBoss();
+      if (arena === undefined) { arena = SS.riftArena ? SS.riftArena(boss) : null; if (arena) this.arenaPre(arena); }
+      const TA = (arena && SS.RIFT_ARENAS[arena]) || SS.RIFT_TERRAIN;
+      this.world = new SS.World(TA.biome, this.seed + 77 + 7919 * this.stats.riftsEntered, { origin: { x: 0, y: 0 }, bound: RIFT_R, arena: true });
+      this.world.arenaTipo = TA.tipo || null;
       // (17-12-2026, Sergio: «cuando estás en la grieta los árboles y la piedra también tienen que parar tus ataques al
       // igual que hacen los pilares»: sus árboles y rocas paran todos los ataques, como los muros; js/jefes-grieta.js)
       if (this.gjTapan) this.world.tapan = this.gjTapan(this.world);
       this.enemies = []; this.picks = []; this.eproj = []; this.tele = []; this.zonas = []; this.chests = []; this.vaults = []; this.openChests = []; this.breakables = [];
       P.x = 0; P.y = 110; P.inv = 2; P.warp = null; // (un teletransporte encadenado a medias se acaba aquí)
       this.cam.x = P.x - this.vw / 2; this.cam.y = P.y - this.vh / 2;
-      if (!SS.BOSSES[boss]) boss = this.pickRiftBoss();
       this.inRift = { def, boss, t: 0, state: 'intro' };
       this.riftBossesSeen.push(boss);
       this.stats.riftsEntered++;
       this.fade = { snap: this.snapshot(), t: 0, dur: RIFT_FADE_T }; // la pantalla de antes se difumina
-      this.cfg.ui.riftIntro(def, SS.BOSSES[boss]); // el nombre del jefe, en grande
+      this.cfg.ui.riftIntro(def, SS.BOSSES[boss], TA.tipo ? TA : null); // el nombre del jefe, en grande (y encima, el de su arena)
       SS.Audio && SS.Audio.music(Array.isArray(def.biome) ? def.biome[Math.floor(Math.random() * def.biome.length)] : def.biome); // (una de sus músicas, al azar)
       SS.Audio && SS.Audio.sfx('boss');
     }
@@ -4477,7 +4542,7 @@
       for (const b of this.breakables) if (!b.dead && b.world === W) keep.set(b.p, b);
       const out = [];
       for (const p of W.propsIn(P.x - N, P.y - N, P.x + N, P.y + N, [])) {
-        if (!p.def.brk || p.ring || Math.abs(p.x - P.x) > N || Math.abs(p.y - P.y) > N) continue;
+        if (!(p.def.brk || (p.def.golpes && !W.tapan)) || p.ring || Math.abs(p.x - P.x) > N || Math.abs(p.y - P.y) > N) continue; // (y las rocas grandes, fuera de la grieta: ROCA)
         // (la hierba de campo, más ancha: su zona de golpe, hr px de radio)
         out.push(keep.get(p) || { prop: true, p, world: W, x: p.x, y: p.y, r: p.def.hr || Math.max(7, p.def.gw * 0.4), hp: 1, hpMax: 1, t: 0, inv: 0, flash: 0, hitCd: new Map(), dead: false });
       }
@@ -4487,6 +4552,19 @@
     // objeto (PROP_BREAK)
     breakProp(b) {
       if (b.dead) return 0;
+      // (las rocas aguantan def.golpes golpes: con los primeros, tiemblan y sueltan polvo; p.dado, los que lleva. ROCA)
+      const q = b.p, n = q.def.golpes || 1;
+      if (n > 1) {
+        if (q.golpeT !== undefined && this.time - q.golpeT < ROCA.cd) return 0;
+        q.golpeT = this.time;
+        if ((q.dado = (q.dado || 0) + 1) < n) {
+          q.tiembla = performance.now();
+          const h = q.def.gh || 20;
+          this.addFx({ type: 'smoke', x: b.x, y: q.y - h / 2 - 2, life: 0.3, size: Math.max(0.45, Math.min(0.8, h / 40)) });
+          this.choque(b.x, q.y - h / 2, '#cfc6b8');
+          return 1;
+        }
+      }
       b.dead = true;
       b.world.breakProp(b.p);
       const hh = b.p.def.gh || 20, y = b.p.y - hh / 2;
@@ -4502,6 +4580,15 @@
         this.drop(pick, b.x, b.p.y - 6);
       }
       return 1;
+    }
+    // El golpe de una técnica tuya que se ha parado en un muro (en solidAt de js/world.js, world.tope: con qué elemento
+    // del mapa ha chocado): si es una roca grande, le cuenta (breakProp, ROCA). set: lo que esa técnica ya ha golpeado
+    // (su hit), para que no cuente dos veces
+    golpeTope(p, set) {
+      const W = this.world;
+      if (!p || !p.def || !p.def.golpes || W.tapan || W.broken.has(p.key)) return 0;
+      if (set) { if (set.has(p)) return 0; set.add(p); }
+      return this.breakProp(this.breakables.find((b) => b.p === p) || { prop: true, p, world: W, x: p.x, y: p.y, dead: false });
     }
     pushFromChests(e) {
       for (const c of this.chests) {
@@ -4564,7 +4651,7 @@
     }
     gainXp(v) {
       const P = this.P;
-      P.xp += v * this.S.xp;
+      P.xp += v * this.S.xp * (this.time < XP_INI.t ? XP_INI.k : 1); // (los primeros 5 minutos, un 20 % menos: XP_INI)
       while (P.xp >= P.xpNext) { P.xp -= P.xpNext; P.lvl++; P.xpNext = this.xpNeed(P.lvl); this.queue++; this.stats.maxLvl = P.lvl; }
     }
     levelUp() {
@@ -4715,7 +4802,7 @@
         // ver solidAt en js/world.js; sin sonido al chocar desde el 28-11-2026; antes, `clank`). Desde el 17-12-2026, en
         // todo lo que recorre en el fotograma, cada 4 px (muro): uno rápido, o con pocos fotogramas, ya no se salta la
         // esquina fina de un muro; se queda donde choca
-        if (!done) { const h = p.h === undefined ? 12 : p.h, k = muro(W, x0, y0 + h, p.x, p.y + h); if (k < 1) { done = true; p.x = x0 + (p.x - x0) * k; p.y = y0 + (p.y - y0) * k; this.choque(p.x, p.y + (p.vy > 0 ? h : 0), p.color); } } // (con su choque; si baja, choca con el borde de arriba del muro: en el suelo)
+        if (!done) { const h = p.h === undefined ? 12 : p.h, k = muro(W, x0, y0 + h, p.x, p.y + h); if (k < 1) { done = true; this.golpeTope(W.tope, p.hit); p.x = x0 + (p.x - x0) * k; p.y = y0 + (p.y - y0) * k; this.choque(p.x, p.y + (p.vy > 0 ? h : 0), p.color); } } // (con su choque; si baja, choca con el borde de arriba del muro: en el suelo)
         if (!done) {
           this.query(p.x, p.y, p.r, (e) => {
             if (p.hit.has(e)) return;
@@ -4866,6 +4953,7 @@
         desafio: this.reto ? { semana: this.reto.semana, meta: this.retoMeta, premio: !!this.stats.retoPremio } : null,
         // (la búsqueda de las bolas de dragón: las conseguidas y las perdidas, en máscaras, y la etapa; null si no llegó)
         bolas: this.bqResult ? this.bqResult() : null,
+        juicio: this.jzResult ? this.jzResult() : null, // (lo que aguantó en el Juicio Final y lo que le hizo a Shenlong: js/juicio.js)
         // (las misiones y los logros, 17-12-2026: el resumen de la partida y si se ha abandonado)
         mis: this.misResumen(), abandono: !!this.abandono,
       };
@@ -4980,6 +5068,7 @@
       // avisos en el suelo de los ataques del jefe
       for (const t of this.tele) this.drawTele(ctx, t, cx, cy);
       if (this.sh && this.sh.length) this.shDrawSuelo(ctx, cx, cy); // (las ondas y los torbellinos de Shenron: js/shenron.js)
+      if (this.jz) this.jzDrawSuelo(ctx, cx, cy); // (su sello dorado y las Escamas Doradas del Juicio Final: js/juicio.js)
       // portal: aquí solo su sombra en el suelo; el desgarro va por profundidad con los personajes (drawPortal: tapa al que
       // está detrás de él)
       if (this.portal) { const p = this.portal; FX.drawRift(ctx, p.x - cx, p.y + 6 - cy, p.at, p.closing, rs, 'sombra'); }
@@ -5062,9 +5151,11 @@
       for (const f of this.fx) if (!f.under && !f.ysort && !mine(f)) this.drawFx(ctx, f, cx, cy);
       if (this.bq) this.bqDrawAire(ctx, cx, cy); // (meteoritos, rayos de luz, la bola que sube al recogerla)
       if (this.sh && this.sh.length) this.shDrawAire(ctx, cx, cy); // (los rayos, las esferas y los relámpagos de Shenron)
+      if (this.jz) this.jzDrawAire(ctx, cx, cy); // (la Presión del Dragón sobre el personaje: js/juicio.js)
       if (this.reunion) this.bqDrawReunion(ctx, cx, cy); // (las siete bolas, juntándose)
       this.world.drawClouds(ctx, cx, cy, vw, vh, this.realTime);
       this.drawPlayerLight(ctx, cx, cy, vw, vh);
+      if (this.world.arenaTipo) this.drawArenaFx(ctx, cx, cy, vw, vh); // (los adornos de las arenas de las grietas por tipo)
       if (this.gjFx) this.gjAire(ctx, cx, cy); // (y lo de encima, también de la penumbra: js/jefes-grieta.js)
       // capas de pantalla completa (la viñeta): no tiemblan
       ctx.setTransform(rs, 0, 0, rs, 0, 0);

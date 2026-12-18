@@ -139,6 +139,41 @@
   const portrait = (id, cls = '') => `<img class="portrait ${cls}" src="assets/portraits/${id}.png" alt="${SS.CHARS[id].short}" draggable="false">`;
   const noArt = (cls = '') => `<span class="emblem ${cls}">${ic('i_user')}</span>`;
   const art = (id, cls = '') => (hasPortrait(id) ? portrait(id, cls) : noArt(cls));
+  // ---------- Fotos y caras quietas, en el móvil: de fondo, no en un lienzo (18-12-2026) ----------
+  // A petición («en la colección cuando bajas va lagueado y tardan en cargar los personajes y parpadea un poco»). Cada
+  // <canvas> dibujado es, para el navegador, una capa aparte que la tarjeta gráfica compone en cada fotograma; y en el
+  // móvil, cada tarjeta de la Colección con su foto sumaba tres: la del lienzo, la de su recorte de Pixel Glass (la
+  // máscara de su clip-path, de unos 200 x 230 px) y la de su botón, que va encima (de 150 x 140 a 500 x 235 px). Con
+  // unas 40 tarjetas a la vista o cerca, cerca de 100 capas: al bajar, el móvil no daba abasto (tirones) y las que no le
+  // daba tiempo a pintar salían vacías un momento. Lo mismo, con menos, las caras de las listas (Perfil, Entrenamiento,
+  // Ranking, pergaminos…).
+  // Ahora, en los móviles y tabletas (TACTIL), las quietas se dibujan igual pero en un lienzo aparte, de la CPU, y se
+  // ponen de fondo del <canvas> de su sitio (que se queda sin contexto, vacío y transparente: no es capa). Así se pintan
+  // con su tarjeta, en su misma capa, como cualquier imagen. Se guardan por personaje y tamaño (fondoUrls), así que al
+  // volver a pintar la rejilla (otro filtro, otra pestaña…) salen al momento. En el ordenador, como antes.
+  const TACTIL = window.matchMedia('(hover: none) and (pointer: coarse)');
+  const FONDO_MAX = 600; // (imágenes guardadas como mucho; al pasar, se sueltan las más antiguas)
+  const fondoUrls = new Map(); // clave → { url, wait: lienzos que la esperan }
+  let fondoAux = null;
+  function pintaFondo(c, key, W, H, draw) {
+    c._bgk = key;
+    // (solo la imagen: el color de fondo que tenga por su CSS, el del retrato de la partida, se queda)
+    const put = (u) => { if (c._bgk === key && c._bgu !== u) { c._bgu = u; Object.assign(c.style, { backgroundImage: `url("${u}")`, backgroundSize: '100% 100%', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' }); } };
+    const e = fondoUrls.get(key);
+    if (e) { fondoUrls.delete(key); fondoUrls.set(key, e); if (e.url) put(e.url); else e.wait.push(put); return; } // (y la más reciente)
+    const aux = fondoAux || (fondoAux = document.createElement('canvas'));
+    aux.width = W; aux.height = H; // (y vacío)
+    const g = aux.getContext('2d', { willReadFrequently: true });
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    draw(g, W, H);
+    const rec = { url: null, wait: [put] }; fondoUrls.set(key, rec);
+    // (toBlob copia ya lo dibujado y lo pasa a PNG fuera del hilo principal: el lienzo aparte se puede volver a usar)
+    aux.toBlob((b) => {
+      if (!b) { if (fondoUrls.get(key) === rec) fondoUrls.delete(key); return; }
+      rec.url = URL.createObjectURL(b); for (const f of rec.wait) f(rec.url); rec.wait = [];
+    });
+    while (fondoUrls.size > FONDO_MAX) { const [k, v] = fondoUrls.entries().next().value; fondoUrls.delete(k); if (v.url) URL.revokeObjectURL(v.url); }
+  }
   // ---------- Su cara (el retrato del HUD de la partida, desde el 20-11-2026; antes, el personaje entero) ----------
   // Un cuadrado con su cara, recortado de su retrato (el personaje entero de pie, 288 × 288) en cuanto se descarga:
   // lo que ocupa el dibujo (alfa > 40) va de y0 a y1 (alto H); la cabeza mide unos H × FACE_K y empieza justo encima de
@@ -201,10 +236,12 @@
     const im = SS.img('assets/portraits/' + id + '.png');
     const go = () => {
       const r = trueRect(cv), dpr = Math.min(3, window.devicePixelRatio || 1), Wc = Math.max(1, Math.round((r.width || 50) * dpr)), Hc = Math.max(1, Math.round((r.height || 50) * dpr));
+      const [fx, fy, s] = faceRect(id, im);
+      const draw = (g) => { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, Wc, Hc); g.drawImage(im, fx, fy, s, s * (Hc / Wc), 0, 0, Wc, Hc); };
+      // (en el móvil, de fondo: ver pintaFondo)
       cv.width = Wc; cv.height = Hc;
-      const [fx, fy, s] = faceRect(id, im), g = cv.getContext('2d');
-      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, Wc, Hc);
-      g.drawImage(im, fx, fy, s, s * (Hc / Wc), 0, 0, Wc, Hc);
+      if (TACTIL.matches && !cv._ctx2d) { pintaFondo(cv, 'cara|' + id + '|' + Wc + 'x' + Hc, Wc, Hc, draw); return; }
+      cv._ctx2d = true; draw(cv.getContext('2d'));
     };
     if (SS.imgOk(im)) go(); else im.addEventListener('load', go, { once: true });
   }
@@ -256,7 +293,7 @@
     const key = id + ':' + n + ':' + f, o = photoUps[key];
     if (o && o.im === im) return o;
     const cv = document.createElement('canvas'); cv.width = cv.height = cell * n;
-    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, f * cell, 0, cell, cell, 0, 0, cv.width, cv.height);
+    const g = cv.getContext('2d', TACTIL.matches ? { willReadFrequently: true } : undefined); g.imageSmoothingEnabled = false; g.drawImage(im, f * cell, 0, cell, cell, 0, 0, cv.width, cv.height);
     return (photoUps[key] = { im, cv, x: 0, s: cell * n });
   }
   // Rapidez (18-11-2026): una foto quieta no cuesta nada. Su tamaño se mide una vez y solo se vuelve a medir cuando
@@ -289,7 +326,10 @@
   function drawPhoto(c, now) {
     const id = c.dataset.photo, P = SS.PHOTOS[id]; if (!P) return;
     let f;
-    if (c.classList.contains('hov')) {
+    // (las de las tarjetas, en el móvil, siempre quietas: allí no hay ratón que pase por encima, y tocar una no la gira)
+    const quieta = c.classList.contains('hov') && TACTIL.matches;
+    if (quieta) f = 0;
+    else if (c.classList.contains('hov')) {
       const card = c._card || (c._card = cardOf(c) || c.parentElement || c), on = card === photoHov || card === photoFoc; // ratón o teclado
       if (!on) c._hovT = undefined; else if (c._hovT === undefined) c._hovT = now;
       f = on ? Math.floor(((now - c._hovT) / 1000) * P.fps * PHOTO_SPEED) % P.n : 0;
@@ -316,8 +356,17 @@
     if (im._dec !== 2 && im.decode) { if (!im._dec) { im._dec = 1; im.decode().then(() => { im._dec = 2; }, () => { im._dec = 2; }); } return; }
     if (c._pf === f) return;
     c._pf = f;
-    const [L, T, R, B] = P.box, bw = R - L + 1, bh = B - T + 1, x = c.getContext('2d');
+    // (en el móvil, las quietas, de fondo: ver pintaFondo)
+    if (quieta && TACTIL.matches && !c._ctx2d) { pintaFondo(c, 'foto|' + id + '|' + W + 'x' + H, W, H, (g) => pintaFoto(g, W, H, id, P, im, f)); return; }
+    c._ctx2d = true;
+    if (c._bgu) { c._bgu = c._bgk = null; c.style.backgroundImage = ''; }
+    const x = c.getContext('2d');
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
+    pintaFoto(x, W, H, id, P, im, f);
+  }
+  // el fotograma f de la foto P del personaje id en el lienzo x (W x H, ya vacío)
+  function pintaFoto(x, W, H, id, P, im, f) {
+    const [L, T, R, B] = P.box, bw = R - L + 1, bh = B - T + 1;
     if (SS.CHAR_SIZE > 0 && P.front) {
       // Mismo tamaño y calidad para todos (03-12-2026): su figura de frente (front, el primer fotograma) llena ART_SAME
       // del alto, sea cual sea su altura en la foto (solo se reduce si la caja de todos sus fotogramas no cabe de ancho),
@@ -641,6 +690,8 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { img: 'assets/bosses/shenron-icono.png', t: 'Shenlong, con gorro navideño', p: 'Por Navidad, Shenlong lleva un gorro de Papá Noel: en su aparición, cuando se mueve, cuando ataca y cuando ruge, en todas las direcciones.' },
+    { img: 'assets/bosses/shenron-icono.png', t: 'Juicio Final: la nueva lucha contra Shenlong', p: 'Al reunir las siete bolas de dragón empieza el Juicio Final, y Shenlong ya no se queda lejos: te persigue cada vez más deprisa y su toque te quita casi media vida. Es invencible y cada minuto recibe menos daño, nada frena el daño que te hace (ni la armadura ni las pasivas de aguante) y de él no se huye: si te alejas, desaparece y cae delante de ti sobre un sello dorado. Además, rompe una de tus reliquias en los minutos 2, 4, 6 y 8 y estrena ataques: la Cruz de Jade, la Senda del Dragón, la Presión del Dragón, el Abanico Celestial y, desde el minuto 5, las Escamas Doradas, que giran por la arena. Si aguantas 10 minutos, ¡Legendario! Lo verás en los resultados y en el Ranking.' },
     { img: 'assets/ui/marca/icono-192.png', t: 'Nuevo icono y nuevo logotipo', p: 'Anime Survivor vuelve a cambiar de imagen. El icono es ahora una bola de dragón de dos estrellas sobre una nube dorada: lo verás en la pestaña del navegador, al añadir el juego a la pantalla de inicio del móvil y en la pantalla de la cuenta. Y el logotipo, «ANIME SURVIVOR» en pixel art, con «ANIME» en blanco y azul hielo y «SURVIVOR» en amarillo y naranja, sale al abrir el juego, mientras se prepara el mundo.' },
     { img: 'assets/bosses/shenron-icono.png', t: 'El Deseo de Shenlong', p: 'Si reúnes las siete bolas de dragón, después de su animación Shenlong te concede un deseo antes de la fase 3. Elige uno de tres: Una reliquia más, para llevar una reliquia más en esa partida y elegir la que quieras de todas, menos las que ya llevas (en Normal, 2; en Difícil, 3, y en Pesadilla, 4); Llaves ×2, el doble de las llaves que consigas en la partida, o ShuriKoins ×2, el doble de los ShuriKoins. Lo verás en los resultados.' },
     { ic: 'i_nexo', t: 'Como mucho 4 en la barra de abajo', p: 'Ahora cuenta lo que llevas en la barra de abajo: cada Nexo cuenta como una habilidad y cada técnica de fuera, otra, y siempre suman 4 como mucho. En cuanto formas tu primer Nexo con 2 técnicas, ya te pueden salir técnicas nuevas: con un Nexo de 3, puedes llevar otras 3 fuera. Y con la tecla R rebarajas las mejoras al subir de nivel.' },
@@ -1794,6 +1845,7 @@
   // (y desde el 09-12-2026, con más de 500 px de alto: un móvil tumbado, ancho pero bajo, va como el móvil, con las
   // pantallas a pantalla completa; su menú, en css/glass.css, MÓVIL EN HORIZONTAL)
   const DESK = window.matchMedia('(min-width: 721px) and (min-height: 501px)');
+  const HM_MQ = window.matchMedia('(orientation: landscape) and (max-height: 500px)'); // (el móvil en horizontal: fitHeroMovil)
   const HERO_H_MIN = 230, HERO_H_MAX = 560; // alto del marco del protagonista, mínimo y máximo
   // y, como mucho, esta parte del alto de la ventana (13-12-2026, a petición: «redimensiona la tarjeta del personaje»,
   // con unas guías, algo más pequeña: en una ventana de 972 px de alto, 515 en vez de 550; hasta entonces, todo lo alto
@@ -1853,7 +1905,9 @@
       hc ? hc.dataset.key : '', nav ? nav._html : '', st ? st._html : '', bar ? bar.textContent : '', legal ? legal.textContent : ''].join('\u0001');
   };
   // tamaño de los recuadros que vigila el observador de boot, tal como quedaron al colocar el menú la última vez
-  const fitSizesNow = () => ['#mainnav', '#hero-stats', '#topbar'].map((q) => { const e = $(q), r = e ? e.getBoundingClientRect() : null; return r ? r.width + 'x' + r.height : '-'; }).join(',');
+  // (y en el móvil en horizontal, la píldora del perfil y la placa del nombre: con su letra ya cargada miden otra cosa, y
+  // la columna puede dejar de caber; ver fitHeroMovil)
+  const fitSizesNow = () => ['#mainnav', '#hero-stats', '#topbar', ...(HM_MQ.matches ? ['#hero-prof', '#hero-card .plate'] : [])].map((q) => { const e = $(q), r = e ? e.getBoundingClientRect() : null; return r ? r.width + 'x' + r.height : '-'; }).join(',');
   UI._fitSizesChanged = () => fitSizesNow() !== fitSizes;
   // Rapidez (04-12-2026, 2): de fitKey, lo que cambia la colocación (la ventana, la densidad, escritorio o móvil y el
   // protagonista); el resto es lo que pone (las ShuriKoins y las llaves de la barra, el contador de la Colección y el aviso
@@ -1960,9 +2014,45 @@
     put('--lb-x', (left - hx).toFixed(2) + 'px');
     put('--lb-y', (top + H * LB_BOT - w * LB_HK + LB_DY).toFixed(2) + 'px');
   }
+  // Móvil en horizontal (18-12-2026, a petición, con una foto de su móvil: «el perfil no se ve porque queda detrás de los
+  // shurikoins; reduce el tamaño del perfil y del personaje para que salga todo»). El marco del protagonista (--hero-h)
+  // sale del alto de la ventana en el CSS (css/pixelglass.css, «MÓVIL EN HORIZONTAL: EL MENÚ PRINCIPAL CABE ENTERO»);
+  // pero si con la letra, el zoom o la zona segura del móvil la columna (#side: la píldora, la tarjeta y los récords) no
+  // cabe entre la barra superior y el dock (con HM_GAP px de aire), centrada como va, se salía por arriba y la píldora
+  // quedaba detrás de la barra. Aquí, si no cabe, el marco encoge lo que sobre, hasta HM_MIN (el mínimo del CSS)
+  const HM_GAP = 4, HM_MIN = 96;
+  function fitHeroMovil(menu, side, bar, stats) {
+    if (!HM_MQ.matches || !side || !bar || !side.offsetHeight || !$('#hero-card')) return;
+    const cs = getComputedStyle(menu);
+    // (lo que se ve de la columna: también lo que sale la píldora con sus márgenes negativos)
+    const over = () => {
+      const top = Math.min(side.getBoundingClientRect().top, ...[...side.querySelectorAll('#hero-prof')].map((e) => e.getBoundingClientRect().top));
+      const bottom = side.getBoundingClientRect().bottom;
+      const t = bar.getBoundingClientRect().bottom + HM_GAP - top, b = bottom - (window.innerHeight - (parseFloat(cs.paddingBottom) || 0) - HM_GAP);
+      return Math.max(t, b, 0);
+    };
+    let h = $('#hero-card').getBoundingClientRect().width;
+    // (y en los móviles estrechos, donde el grupo le quita sitio a los récords, que se quedaban en «P… Ti… N… D…»: el
+    // marco, más pequeño hasta que midan HM_REC px de ancho o el marco llegue a HM_REC_H. Cada px del marco les da algo
+    // más de 2 de ancho: el marco y el grupo, que mide la mitad del marco)
+    const HM_REC = 210, HM_REC_H = 128;
+    for (let i = 0; i < 3 && stats && h > HM_REC_H; i++) {
+      const w = stats.getBoundingClientRect().width; if (w >= HM_REC - 0.5) break;
+      h = Math.max(HM_REC_H, h - (HM_REC - w) / 2.2);
+      menu.style.setProperty('--hero-h', h.toFixed(2) + 'px'); fitStats(stats); placeLobby(side);
+    }
+    for (let i = 0; i < 5; i++) {
+      const o = over(); if (o <= 0.5 || h <= HM_MIN) break;
+      // (centrada: lo que encoge la columna se reparte arriba y abajo; y la tarjeta, con su placa, no encoge siempre
+      // tanto como el marco)
+      h = Math.max(HM_MIN, h - 2 * o - 0.5);
+      menu.style.setProperty('--hero-h', h.toFixed(2) + 'px');
+      if (stats) fitStats(stats); placeLobby(side);
+    }
+  }
   function fitHeroNow() {
     const menu = $('#menu'), side = $('#side'), stats = $('#hero-stats'), fr = $('#hero-card .frame'), plate = $('#hero-card .plate'), bar = $('#topbar');
-    if (!DESK.matches || !fr || !plate || !side) { menu.style.removeProperty('--hero-h'); if (side) { side.style.removeProperty('top'); placeLobby(side); } if (stats) fitStats(stats); fitCol(); return; }
+    if (!DESK.matches || !fr || !plate || !side) { menu.style.removeProperty('--hero-h'); if (side) { side.style.removeProperty('top'); placeLobby(side); } if (stats) fitStats(stats); fitHeroMovil(menu, side, bar, stats); fitCol(); return; }
     const setVar = (p, v, unit, eps) => { if (Math.abs((parseFloat(menu.style.getPropertyValue(p)) || 0) - v) <= eps) return false; menu.style.setProperty(p, v.toFixed(4) + unit); return true; };
     // 1) el hueco de la columna: de la barra superior (y el hueco entre filas) al relleno de abajo de #menu, que deja
     //    sitio al dock (--dock-space, en css/glass.css)
@@ -4013,10 +4103,17 @@
       subPodio: (r) => `Nv. ${r.lvl}<span class="rk-psi">${ic('i_clock')}${clock(r.time)}</span>` },
     // (desde el 13-12-2026, primero las que más bolas de dragón consiguieron y, entre las que tienen las mismas, las de
     // más tiempo: Sergio, «las bolas del dragón prevalecerán». Cada fila, con sus bolas si llegó a la búsqueda)
-    { k: 'time', other: 'kills', bolas: true, title: 'Tiempo aguantado', icon: 'i_clock', val: (r) => clock(r.time), sub: (r) => 'Nv. ' + r.lvl + ' · ' + fmt(r.kills) + ' derrotados', of: 'de tiempo aguantado',
-      subPodio: (r) => `Nv. ${r.lvl}<span class="rk-psi">${ic('i_skull')}${fmt(r.kills)}</span>` },
+    // (y desde el 18-12-2026, con el mismo tiempo, la que más daño le hizo a Shenlong en el Juicio Final, jd; las que
+    // llegaron a legendario en él, con su marca: rkJuicio)
+    { k: 'time', other: 'kills', bolas: true, juicio: true, title: 'Tiempo aguantado', icon: 'i_clock', val: (r) => clock(r.time), sub: (r) => rkJuicio(r) + 'Nv. ' + r.lvl + ' · ' + fmt(r.kills) + ' derrotados', of: 'de tiempo aguantado',
+      subPodio: (r) => `${r.jt >= RK_LEG() ? '<span class="yellow" title="¡Legendario!">★ </span>' : ''}Nv. ${r.lvl}<span class="rk-psi">${ic('i_skull')}${fmt(r.kills)}</span>` },
   ];
   const rkBolas = (r) => (SS.runBolas ? SS.runBolas(r) : 0);
+  // el Juicio Final de una partida: su marca de legendario (llegó a SS.BUSQUEDA.fase3.juicio.legendario minutos en él) y,
+  // en su descripción (tip), cuánto aguantó y el daño que le hizo a Shenlong
+  const RK_LEG = () => ((SS.BUSQUEDA && SS.BUSQUEDA.fase3 && SS.BUSQUEDA.fase3.juicio && SS.BUSQUEDA.fase3.juicio.legendario) || 10) * 60;
+  const rkJuicio = (r) => (r.jt >= RK_LEG() ? '★ Legendario · ' : '');
+  const rkJuicioTip = (r) => (r.jt > 0 ? ' · Juicio Final: ' + clock(r.jt) + ', ' + fmt(r.jd || 0) + ' de daño a Shenlong' + (r.jt >= RK_LEG() ? ' · ¡Legendario!' : '') : '');
   // desde cuándo cuenta el periodo p (hora local)
   function rkSince(p) {
     const t = new Date(); t.setHours(0, 0, 0, 0);
@@ -4062,7 +4159,7 @@
     const fig = (inner) => `<div class="rk-fig">${pos === 1 && SS.Ranking ? `<span class="rk-aro">${SS.Ranking.aro()}</span><span class="rk-cor">${SS.Ranking.corona()}</span>` : ''}${inner}<i class="rk-sp a"></i><i class="rk-sp b"></i></div>`;
     if (!r) return `<div class="rk-spot p${pos} vacio">${fig('')}<b class="rk-pnm">—</b><div class="rk-pil">${rkIns(pos)}<span class="rk-pval">—</span></div></div>`;
     const ch = SS.CHARS[r.char], mine = multi && r.player === me;
-    const tip = `${r.player} · ${ch.name} · ${new Date(r.at).toLocaleDateString('es-ES')}${r.win ? ' · llegó al minuto 30' : ''}`;
+    const tip = `${r.player} · ${ch.name} · ${new Date(r.at).toLocaleDateString('es-ES')}${r.win ? ' · llegó al minuto 30' : ''}${rkJuicioTip(r)}`;
     return `<div class="rk-spot p${pos}${mine ? ' me' : ''}" title="${esc(tip)}">
       ${fig(photo(r.char, 'hov rk-pj', () => art(r.char, 'rk-pj')))}
       <b class="rk-pnm">${esc(r.player)}</b>
@@ -4080,11 +4177,11 @@
     const pool = runs.filter((r) => r.at >= since && reto(r) && (rkF.who === 'all' || r.player === me) && (!q || norm(SS.CHARS[r.char].name).includes(q) || norm(SS.CHARS[r.char].short).includes(q)));
     const multi = new Set(pool.map((r) => r.player)).size > 1; // (resaltar las tuyas solo tiene sentido si hay de otros)
     return RK_COLS.map((C) => {
-      const list = pool.filter((r) => r[C.k] > 0).sort((a, b) => (C.bolas ? rkBolas(b) - rkBolas(a) : 0) || b[C.k] - a[C.k] || b[C.other] - a[C.other] || a.at - b.at);
+      const list = pool.filter((r) => r[C.k] > 0).sort((a, b) => (C.bolas ? rkBolas(b) - rkBolas(a) : 0) || b[C.k] - a[C.k] || (C.juicio ? (b.jd || 0) - (a.jd || 0) : 0) || b[C.other] - a[C.other] || a.at - b.at);
       const podio = [2, 1, 3].map((p) => rkSpot(C, list[p - 1], p, me, multi)).join('');
       const rows = list.slice(3, RK_TOP).map((r, i) => {
         const ch = SS.CHARS[r.char], pos = i + 4, mine = multi && r.player === me;
-        const tip = `${r.player} · ${ch.name} · ${new Date(r.at).toLocaleDateString('es-ES')}${r.win ? ' · llegó al minuto 30' : ''}`;
+        const tip = `${r.player} · ${ch.name} · ${new Date(r.at).toLocaleDateString('es-ES')}${r.win ? ' · llegó al minuto 30' : ''}${rkJuicioTip(r)}`;
         return `<li class="rk-row${mine ? ' me' : ''}" title="${esc(tip)}">
           <span class="rk-pos">${rkIns(pos)}</span>
           <span class="rk-av rar${ch.rarity}">${hasPortrait(r.char) ? `<canvas class="rk-face" data-face="${r.char}"></canvas>` : noArt()}</span>
@@ -4351,7 +4448,10 @@
   // la foto dentro de su círculo (cls: el tamaño)
   const pfPhHtml = (f, cls = '') => `<span class="pf-ph ${cls}${f.gold ? ' gold' : ''}${f.id ? ' on' : ''}">${f.id ? `<canvas class="pf-face" data-face="${f.id}"></canvas>` : ic('i_user')}</span>`;
   // el marco id encima de la foto (desde el 18-12-2026, la imagen del de Sergio: a 1,5 veces la foto, --pf-ph; css/glass.css)
-  const pfMcHtml = (id) => `<img class="pf-mc" src="${SS.Perfil.marco(id)}" alt="">`;
+  // (18-12-2026: los animados, de 1,1 a 1,4 MB, tardaban en salir en el móvil; mientras se descargan, su primer
+  // fotograma, pequeño, de fondo, que se quita en cuanto llega el animado: ver el aviso de 'load' de debajo)
+  const pfMcHtml = (id) => { const mini = SS.Perfil.marcoMini && SS.Perfil.marcoMini(id); return `<img class="pf-mc${mini ? ' mc-mini' : ''}" src="${SS.Perfil.marco(id)}" alt=""${mini ? ` style="background: url('${mini}') center / 100% 100% no-repeat"` : ''}>`; };
+  document.addEventListener('load', (e) => { const t = e.target; if (t && t.classList && t.classList.contains('mc-mini')) { t.style.background = ''; t.classList.remove('mc-mini'); } }, true);
   // horas jugadas: «12 h 05 min» (siempre con las horas: «0 h 36 min»)
   const pfHoras = (s) => { const m = Math.floor((s || 0) / 60); return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; };
   // el banner en una píldora (desde el 18-12-2026, los diseños de Sergio: una placa de 324 × 42 px con sus adornos en
@@ -5149,7 +5249,9 @@
     tm.classList.toggle('near', t >= FT - 60 && t < FT); tm.classList.toggle('final', t >= FT);
     // encima del reloj: el terreno en el que estás (con su color; dentro de una grieta, la grieta) y los enemigos y jefes
     // (del mapa y de las grietas) derrotados en la partida
-    const zone = G.inRift ? G.inRift.def : G.terrainDef || {}, bosses = G.stats.bossKills.length + G.stats.riftWins.length;
+    // (en una grieta, el nombre de su arena legendaria y el color de su tipo, si la tiene: SS.RIFT_ARENAS, 18-12-2026)
+    const RA = G.inRift && G.world && G.world.arenaTipo && SS.RIFT_ARENAS ? SS.RIFT_ARENAS[G.world.arenaTipo] : null;
+    const zone = G.inRift ? RA || G.inRift.def : G.terrainDef || {}, bosses = G.stats.bossKills.length + G.stats.riftWins.length;
     // (se monta solo al cambiar de terreno; después solo cambian los dos números: con muchos derrotados, rehacer sus
     // iconos varias veces por segundo también costaba; 28-11-2026)
     // (y, en Difícil y Pesadilla, su nombre en su color delante: 10-12-2026)
@@ -5288,10 +5390,11 @@
   };
   // Al entrar en una grieta: el nombre de su jefe (B, de SS.BOSSES) en grande, con su color, y encima, la grieta. Sin
   // jefe, el aviso del terreno (el Coliseo Final, SS.RIFT_TERRAIN) con el nombre de la grieta
-  UI.riftIntro = (def, B) => {
+  // (A: la arena legendaria de su tipo, SS.RIFT_ARENAS, desde el 18-12-2026: encima, su nombre en vez de «Grieta Dimensional»)
+  UI.riftIntro = (def, B, A) => {
     const p = $('#boss-pop');
-    if (!p || !B) { if (SS.RIFT_TERRAIN.name) UI.terrainPop(SS.RIFT_TERRAIN.name, def.name, def.color); return; }
-    $('small', p).textContent = def.name; $('b', p).textContent = B.name; // (encima, «Grieta Dimensional»)
+    if (!p || !B) { if (SS.RIFT_TERRAIN.name) UI.terrainPop(A ? A.name : SS.RIFT_TERRAIN.name, def.name, A ? A.color : def.color); return; }
+    $('small', p).textContent = A ? A.name : def.name; $('b', p).textContent = B.name; // (encima, «Grieta Dimensional» o el nombre de su arena)
     // (si aún seguía el del jefe final o el de las siete bolas, sin su línea de abajo ni su estilo: también lo usan los
     // guardianes dimensionales de la búsqueda de las bolas)
     clearTimeout(UI.finalIntro && UI.finalIntro.t); const em = $('em', p); if (em) em.remove();
@@ -5602,7 +5705,7 @@
   function pauseOpen(G, keep) {
     const P = G.P;
     if (!keep) pzTab = 'game';
-    const m = modal(`<div class="panel mbox" id="pause-box"><h2>Pausa</h2><div class="muted">${G.inRift ? G.inRift.def.name : G.terrainDef.name} · ${clock(G.time)} · Nivel ${P.lvl}</div>
+    const m = modal(`<div class="panel mbox" id="pause-box"><h2>Pausa</h2><div class="muted">${G.inRift ? ((G.world.arenaTipo && SS.RIFT_ARENAS && SS.RIFT_ARENAS[G.world.arenaTipo]) || G.inRift.def).name : G.terrainDef.name} · ${clock(G.time)} · Nivel ${P.lvl}</div>
       <div class="set-tabs pz-tabs" id="pz-tabs">${PZ_TABS.map(([k, t, i]) => `<button class="atab ${k === pzTab ? 'on' : ''}" data-tab="${k}">${ic(i)}<span class="an">${t}</span></button>`).join('')}</div>
       <div class="pz-body" id="pz-body"></div>
       <div class="row pz-foot"><button class="btn big" id="p-go">Continuar</button><button class="btn red" id="p-quit">Abandonar</button></div></div>`);
@@ -5707,6 +5810,7 @@
       <div class="res-time ${rec.record ? 'rec' : ''}"><b>${clock(res.time)}</b><span>${rec.record ? '¡Nuevo récord de tiempo!' + (rec.prev ? ' Antes: ' + clock(rec.prev) : '') : 'Récord: ' + clock(rec.best)}</span></div>
       ${res.bolas ? resBolasHtml(res.bolas) : ''}
       ${res.stats.finalDmg !== undefined ? `<div class="res-fin"><b>${fmt(res.stats.finalDmg)}</b>de daño a ${SS.FINAL_BOSS.name} mientras sobrevivías</div>` : ''}
+      ${res.juicio ? `<div class="res-fin${res.juicio.leg ? ' leg' : ''}"><b>${clock(res.juicio.t)}</b><span>en el Juicio Final</span>${res.juicio.leg ? '<span class="yellow"> · ¡Legendario!</span>' : ''}</div>` : ''}
       <div class="res-stats"><div><b>${fmt(res.kills)}</b>Enemigos</div><div><b>${res.lvl}</b>Nivel</div><div><b>${res.stats.bossKills.length}</b>Jefes</div><div><b>${res.stats.riftWins.length}</b>Grietas</div><div><b>${res.stats.ramen}</b>Ramen</div></div>
       ${resPas || resAct ? `<div class="res-mej">${resPas ? `<div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${resPas}</div>` : ''}${resAct ? `<div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${resAct}</div>` : ''}</div>` : ''}
       <div class="row" style="justify-content:center;gap:24px"><div class="pill t24">${ic('ryo')} +${fmt(res.ryo)}</div>${Object.keys(res.keys || {}).filter((k) => res.keys[k] > 0 && SS.KEY[k]).map((k) => `<div class="pill t24 res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${res.keys[k]}</div>`).join('')}</div>
@@ -6157,7 +6261,7 @@
       // verse el menú, con todo igual, no hace falta)
       fitHero(UI._fitSizesChanged());
     }); };
-    if (window.ResizeObserver) { const ro = new ResizeObserver(fitSoon); ro.observe($('#mainnav')); ro.observe($('#hero-stats')); ro.observe($('#topbar')); }
+    if (window.ResizeObserver) { const ro = new ResizeObserver(fitSoon); ro.observe($('#mainnav')); ro.observe($('#hero-stats')); ro.observe($('#topbar')); if ($('#hero-prof')) ro.observe($('#hero-prof')); }
     window.addEventListener('resize', fitSoon); // al crecer la ventana, la escala puede volver a subir
     // tocar el velo de detrás de una ventana emergente la cierra, hasta el inicio (18-12-2026; no donde «Volver» está
     // escondido)

@@ -387,6 +387,7 @@
     const Q = this.bq, e = this.finalBoss;
     if (e) { e.t = 0; e.cd = 1.5; e.act = null; e.hold = false; e.dash = null; }
     Q.debil.next = this.time + B.fase3.debil.cada * Q.k;
+    if (e && this.jzStart) this.jzStart(); // (su Juicio Final: js/juicio.js)
     this.tele.push({ type: 'timer', t: e ? TRAS_NOMBRE : 0.3, tMax: 0, onEnd: () => { if (this.P.hp <= 0 || this.over) return; this.banner('¡Supervivencia infinita!', '#ff3a4a', 2.6, true); SS.Audio && SS.Audio.sfx('warn'); } });
     if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
   };
@@ -938,9 +939,10 @@
     if (Q.fase === 3) {
       // (en una sola línea: debajo va el nombre de Shenron, en su barra; con debilitamientos, cuándo viene el siguiente
       // y los que lleva)
-      const D = Q.debil, nx = D && D.next < Infinity ? mmss(D.next - this.time) : '';
-      if (D && D.n) return [{ t: (nx ? ['Otro debilitamiento en ' + nx] : []).concat(Object.keys(DEBIL).filter((k) => D[k] > 0).map((k) => DEBIL[k](D[k]))).join(' · '), c: '#ff8a8a' }];
-      return [{ t: '¡Supervivencia infinita!' + (nx ? ' · Shenlong te debilitará en ' + nx : ''), c: '#ff8a8a' }];
+      // (y, debajo, la de su Juicio Final: lo que le llega de tu daño y cuándo te rompe una reliquia; js/juicio.js)
+      const D = Q.debil, nx = D && D.next < Infinity ? mmss(D.next - this.time) : '', jz = this.jzHud ? this.jzHud() : null, J = jz ? [{ t: jz, c: '#ffd27a' }] : [];
+      if (D && D.n) return [{ t: (nx ? ['Otro debilitamiento en ' + nx] : []).concat(Object.keys(DEBIL).filter((k) => D[k] > 0).map((k) => DEBIL[k](D[k]))).join(' · '), c: '#ff8a8a' }].concat(J);
+      return [{ t: '¡Supervivencia infinita!' + (nx ? ' · Shenlong te debilitará en ' + nx : ''), c: '#ff8a8a' }].concat(J);
     }
     if (Q.fin) return [{ t: SS.bolasN(Q.ok) === 7 ? '¡Las siete bolas de dragón!' : 'La búsqueda ha terminado', c: B.color }];
     const out = [], SEN = ['', 'Señal débil', 'Señal media', 'Señal fuerte'], T = B.tiempo;

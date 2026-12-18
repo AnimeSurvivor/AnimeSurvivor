@@ -126,7 +126,9 @@
   // (y bo, bl: las bolas de dragón conseguidas y perdidas, en máscaras, si llegó a su búsqueda tras el minuto 30,
   // 13-12-2026: en el ranking de tiempo cuentan antes que el tiempo, ver rkColsHtml en js/ui.js)
   const runOf = (h) => Object.assign({ at: h.at || 0, char: h.char, time: Math.floor(h.time || 0), kills: h.kills || 0, lvl: h.lvl || 1, win: !!h.win }, h.des ? { des: String(h.des) } : null, h.dif && h.dif !== 'normal' && SS.DIFICULTADES && SS.DIFICULTADES[h.dif] ? { dif: h.dif } : null,
-    h.bo !== undefined && h.bo !== null ? { bo: (h.bo | 0) & 127, bl: (h.bl | 0) & 127 } : null);
+    h.bo !== undefined && h.bo !== null ? { bo: (h.bo | 0) & 127, bl: (h.bl | 0) & 127 } : null,
+    // (el Juicio Final, desde el 18-12-2026: jt, los segundos que aguantó en él; jd, el daño que le hizo a Shenlong en él)
+    h.jt > 0 ? { jt: Math.floor(h.jt), jd: Math.max(0, Math.round(h.jd || 0)) } : null);
   // (las bolas de dragón de una partida guardada: cuántas consiguió; 0 si no llegó a su búsqueda)
   const bolasDe = (r) => (r.bo && SS.bolasN ? SS.bolasN(r.bo) : 0);
   SS.runBolas = bolasDe;
@@ -1063,7 +1065,8 @@
       // semana, para su ranking)
       const des = res.desafio && res.desafio.semana;
       if (des && d.desafio && d.desafio.semana === des) d.desafio.res = { time: secs, kills: s.kills, lvl: res.lvl };
-      d.runs.unshift(runOf({ at: Date.now(), char: res.charId, kills: s.kills, lvl: res.lvl, win: res.win, time: secs, des, dif: res.dif, bo: res.bolas && !res.bolas.regalo ? res.bolas.ok : undefined, bl: res.bolas && !res.bolas.regalo ? res.bolas.lost : undefined }));
+      d.runs.unshift(runOf({ at: Date.now(), char: res.charId, kills: s.kills, lvl: res.lvl, win: res.win, time: secs, des, dif: res.dif, bo: res.bolas && !res.bolas.regalo ? res.bolas.ok : undefined, bl: res.bolas && !res.bolas.regalo ? res.bolas.lost : undefined,
+        jt: res.juicio && !(res.bolas && res.bolas.regalo) ? res.juicio.t : 0, jd: res.juicio ? res.juicio.dmg : 0 }));
       d.runs = pruneRuns(d.runs);
       // (el candado de las dificultades, 14-12-2026: llegar al minuto 30 en Normal abre Difícil, y en Difícil, Pesadilla;
       // no en el Desafío semanal ni en las partidas de prueba, res.prueba. difNueva: la que acaba de abrir, para los
