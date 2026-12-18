@@ -1843,7 +1843,9 @@
   // (y ese mismo día, luego, a petición: «las baldosas de grupo tendrán todas la misma separación entre ellas y
   // aumentarán su tamaño un 10 %»: LB_W, de 0,46 a 0,506; y --lb-r, de 0,7 a 0,83, en LB_HK). Y luego: «Baja todas las
   // baldosas del grupo 30px hacia abajo»: LB_DY, en px, después de lo demás (solo en escritorio); y luego, «Baja todas
-  // las baldosas del grupo 15 px hacia abajo»: de 30 a 45
+  // las baldosas del grupo 15 px hacia abajo»: de 30 a 45. Y luego, a petición: «Mueve al hero, la burbuja de perfil y la
+  // tarjeta de récords y alinéalo en el centro del dock de la izquierda»: la columna, centrada con el dock (su centro, a
+  // lo ancho; LB_CX solo si el dock no se ve)
   const LB_CX = 0.27, LB_GX = 0.68, LB_PR = 0.36, LB_GAP = [0.06, 32], LB_BOT = 0.965, LB_W = 0.506, LB_MIN = 48, LB_DY = 45;
   const LB_WK = 1 + 1.5 * 1.3, LB_HK = 1.5 + 0.83;
   function placeLobby(side) {
@@ -1860,7 +1862,8 @@
     const hr = lb.parentElement.getBoundingClientRect(), r = fr.getBoundingClientRect(), W = r.width, H = r.height;
     const top = r.top - dy - hr.top;
     // la columna: su centro, y el de la baldosa, que va en medio de ella
-    const cx = Math.max(vw * LB_CX, 24 + sw / 2), pr = cx + W * LB_PR, gap = W * LB_GAP[0] + LB_GAP[1];
+    const nav = $('#mainnav'), dockC = nav && nav.offsetWidth ? nav.offsetLeft + nav.offsetWidth / 2 : vw * LB_CX;
+    const cx = Math.max(dockC, 24 + sw / 2), pr = cx + W * LB_PR, gap = W * LB_GAP[0] + LB_GAP[1];
     const w = Math.floor(Math.min(H * LB_W, (vw - 24 - pr - gap) / LB_WK));
     put('--lb-shift', (cx - vw / 2).toFixed(2) + 'px');
     lb.classList.toggle('lb-none', w < LB_MIN);

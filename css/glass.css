@@ -2690,7 +2690,9 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
      «En todas ellas también se resalta el botón al pasar el ratón por encima»: más luz, algo más grande y, en Difícil y
      Pesadilla, más partículas.
    ====================================================================================================================== */
-:root { --dock-x: 24px; --play-x: 24px; --play-gap: 24px; --play-w: 340px; --play-h: calc(var(--play-w) / 4.126); --dock-r: 28px; --dock-w: 870px; }
+/* (--play-x: en el escritorio, 44 px del borde derecho; eran 24 hasta que, ese mismo día, a petición: «Mueve el botón
+   jugar 20 px a la izquierda». En el móvil, como antes) */
+:root { --dock-x: 24px; --play-x: 44px; --play-gap: 24px; --play-w: 340px; --play-h: calc(var(--play-w) / 4.126); --dock-r: 28px; --dock-w: 870px; }
 @media (max-height: 860px) and (min-width: 721px) { :root { --play-w: 300px; --dock-r: 24px; --dock-w: 770px; } }
 @media (max-height: 700px) and (min-width: 721px) { :root { --play-w: 250px; --dock-r: 20px; --dock-w: 630px; } }
 /* (en las ventanas de escritorio estrechas, el botón más pequeño, para que al dock le quede sitio para sus iconos) */

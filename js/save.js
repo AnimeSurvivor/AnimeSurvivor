@@ -137,7 +137,11 @@
     if (SS.difAbreCon) for (const r of runs || []) if (r && !r.des) for (const k of SS.difAbreCon(r.dif || 'normal', Math.floor(r.time || 0))) ok[k] = true;
     return ok;
   }
-  const difAbierta = (d, id) => !(SS.DIFICULTADES && SS.DIFICULTADES[id] && SS.DIFICULTADES[id].abre) || !!(d.difOk && d.difOk[id]);
+  // (en las vistas previas de los PR, en GitHub Pages, .../pr/<n>/, todas abiertas, para poder probarlas: 18-12-2026, a
+  // petición, «en esta misma preview PR145 desbloquea la dificultad difícil y pesadilla». Sin guardarlo en la cuenta: en
+  // el juego publicado, en la raíz, siguen con su candado)
+  const VISTA_PREVIA = typeof location !== 'undefined' && /\/pr\/\d+\//.test(location.pathname);
+  const difAbierta = (d, id) => VISTA_PREVIA || !(SS.DIFICULTADES && SS.DIFICULTADES[id] && SS.DIFICULTADES[id].abre) || !!(d.difOk && d.difOk[id]);
   function pruneRuns(runs) {
     if (runs.length <= RUNS_MAX) return runs;
     const keep = new Set();
