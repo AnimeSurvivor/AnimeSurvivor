@@ -1262,3 +1262,44 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
   .dr-info p { font-size: 10.5px; line-height: 1.25; }
   .dr-box .btn.big { padding-top: 4px; padding-bottom: 4px; font-size: 14px; }
 }
+
+/* ---------- Pantalla de carga (18-12-2026, a petición: «Cambia el preparando mundo y dale una estética más pixel
+   glass»): debajo del logotipo, «Preparando Mundo» en Jersey y, bajo el texto, una barra hundida (marco sunk-s) de 16
+   celdas de cristal por la que corre, a saltos de una celda, una luz de tres celdas (la de delante, la más viva).
+   Sueltos, sin placa ni puntos: el mismo día iban en una placa de cristal pixelado (marco m) y el texto llevaba tres
+   puntos de píxel que se encendían por turnos; se quitaron a petición («El preparando mundo no tendrá burbuja. Saldrá
+   solo la barra y el texto»; «Quita los puntos suspensivos. Solo saldrá "Preparando Mundo"») ---------- */
+#boot { gap: 21px; }
+/* (un tramado de píxeles de 3 px, muy suave, sobre el oscuro: el «pixel» del fondo) */
+#boot::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffffff' fill-opacity='.035' d='M0 0h3v3H0zM6 6h3v3H6z'/%3E%3Cpath fill='%23000000' fill-opacity='.18' d='M6 0h3v3H6zM0 6h3v3H0z'/%3E%3C/svg%3E");
+  -webkit-mask-image: radial-gradient(closest-side at 50% 48%, #000 30%, transparent 100%); mask-image: radial-gradient(closest-side at 50% 48%, #000 30%, transparent 100%); }
+#boot > * { position: relative; }
+.boot-load { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+/* (la letra con font-family y font-size sueltos: el atajo font quitaría el font-size-adjust de Pixel Glass) */
+.boot-txt { font-family: var(--glass-font); font-size: 22px; line-height: 1; font-weight: normal; letter-spacing: .03em;
+  color: var(--cream); text-shadow: 0 3px 0 rgba(6,4,20,.7); white-space: nowrap; }
+/* la barra: el hueco hundido con 16 celdas de 12 × 9 px (3 px entre ellas) y, dentro, la luz que corre */
+.boot-bar { display: block; width: 237px; height: 9px; padding: 6px; box-sizing: content-box; background: rgba(8,4,26,.38);
+  clip-path: var(--pg-cut-sunk-s); border-image: var(--pg-bi-sunk-s); }
+.boot-bar i { display: block; position: relative; width: 100%; height: 100%; overflow: hidden;
+  background: repeating-linear-gradient(90deg, rgba(244,241,236,.12) 0 12px, transparent 12px 15px); }
+/* (la luz: tres celdas, de detrás a delante cada vez más vivas, con su fila de brillo arriba y de sombra abajo; sale por
+   la izquierda y avanza de celda en celda, 0,08 s cada una) */
+.boot-bar i::before { content: ''; position: absolute; left: 0; top: 0; width: 42px; height: 9px;
+  background:
+    linear-gradient(90deg, rgba(224,240,255,.45) 0 12px, transparent 12px 15px, rgba(224,240,255,.7) 15px 27px, transparent 27px 30px, #e6f3ff 30px 42px) top / 100% 3px no-repeat,
+    linear-gradient(90deg, rgba(60,110,160,.5) 0 12px, transparent 12px 15px, rgba(60,110,160,.7) 15px 27px, transparent 27px 30px, #4f86b8 30px 42px) bottom / 100% 3px no-repeat,
+    linear-gradient(90deg, rgba(143,192,234,.35) 0 12px, transparent 12px 15px, rgba(143,192,234,.65) 15px 27px, transparent 27px 30px, #8fc0ea 30px 42px);
+  filter: drop-shadow(0 0 5px rgba(143,192,234,.75));
+  animation: bootLuz 1.52s steps(19, end) infinite; }
+@keyframes bootLuz { from { transform: translateX(-45px); } to { transform: translateX(240px); } }
+/* (en pantallas bajas, el móvil en horizontal, algo más pequeña) */
+@media (max-height: 500px) {
+  #boot { gap: 12px; }
+  .boot-load { gap: 9px; }
+  .boot-txt { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-bar i::before { animation: none; transform: translateX(90px); }
+}

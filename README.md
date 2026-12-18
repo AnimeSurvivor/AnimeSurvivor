@@ -3178,15 +3178,27 @@ todo el 02-12-2026). El empujón de la onda de los jefes, que usaba lo mismo, si
       retrato hasta entonces.
     - **Partida:** no empieza hasta tener la hoja del personaje elegido; si aún no está, avisa («Cargando a Piccolo…») y
       entra en cuanto llega.
-  - **Marca: icono, isotipo y logotipo** (17-12-2026, de la imagen de Sergio, `assets/ui/src/marca/marca.png`; las
-    tres piezas las recorta y prepara `tools/pack-marca.py`, en `assets/ui/marca/`). Un sol naranja con un torii
-    delante de una montaña nevada, entre nubes y estelas de fuego. **Logotipo** («ANIME SURVIVOR» con el sol encima,
-    `logotipo.png`, 948×565): pantalla de carga (`.boot-logo`, `min(480px, 78vw, 85vh)` de ancho) y página 404.
-    **Isotipo** (el dibujo sin el cuadrado, `isotipo.png`, 641×583): encima de «Bienvenido a la aldea» en la pantalla
-    de la cuenta (`.lg-iso`). **Icono** (el cuadrado redondeado con marco naranja): `favicon.ico` (16, 32 y 48),
-    `apple-touch-icon.png` (180, opaco, sobre el oscuro del icono) y `manifest.webmanifest` (Android: `icono-192.png`,
-    `icono-512.png` y `icono-maskable-512.png`; pantalla completa y en horizontal). El logo morado de antes (abajo)
-    queda solo como miniatura de sus novedades (`assets/ui/logo-anterior.png`).
+  - **Marca: icono y logotipo** (18-12-2026, de las dos imágenes de Sergio, con fondo transparente:
+    `assets/ui/src/marca/icono.png` y `assets/ui/src/marca/logotipo.png`; las prepara `tools/pack-marca.py`, en
+    `assets/ui/marca/`). **Logotipo** («ANIME SURVIVOR» en pixel art: «ANIME» en blanco y azul hielo, «SURVIVOR» en
+    amarillo y naranja; `logotipo.png`, 1200×410): pantalla de carga (`.boot-logo`, `min(600px, 82vw, 130vh)` de
+    ancho) y página 404. **Icono** (una bola de dragón de dos estrellas sobre una nube dorada, más ancho que alto: se
+    centra a todo lo ancho, sin estirar): `favicon.ico` (16, 32 y 48), `apple-touch-icon.png` (180, opaco: sobre el
+    oscuro con el resplandor naranja que la imagen trae en lo transparente), `manifest.webmanifest` (Android:
+    `icono-192.png`, `icono-512.png` y `icono-maskable-512.png`, este también con el resplandor; pantalla completa y en
+    horizontal) y, a su tamaño (`icono.png`, 347×256), encima de «Bienvenido a la aldea» en la pantalla de la cuenta
+    (`.lg-iso`). **Pantalla de carga en Pixel Glass** (18-12-2026, a petición: «Cambia el preparando mundo y dale una
+    estética más pixel glass»; `css/pixelglass.css`, Pantalla de carga): bajo el logotipo, sueltos, «Preparando Mundo»
+    (sin puntos suspensivos) y una barra hundida (marco sunk-s) de 16 celdas por la que corre a saltos una luz de tres
+    celdas (`.boot-bar`). (Un rato fueron en una placa de cristal pixelado y el texto llevaba tres puntos de píxel
+    animados; Sergio: «El preparando mundo no tendrá burbuja. Saldrá solo la barra y el texto» y «Quita los puntos
+    suspensivos. Solo saldrá "Preparando Mundo"».) El fondo,
+    con un tramado de píxeles de 3 px muy suave. Sin movimiento con «reducir movimiento». Sustituye al texto suelto y
+    a la línea de luz de 3 px de `css/glass.css`. En `index.html` y la 404 los iconos llevan `?v=2`, para que el navegador no siga enseñando el de antes.
+    **Antes** (del 17 al 18-12-2026), la marca era una sola imagen con tres piezas (un sol naranja con un torii delante
+    de una montaña nevada): el icono en su cuadrado de marco naranja, el isotipo (en la pantalla de la cuenta) y el
+    logotipo con el sol encima; su icono queda solo como miniatura de su novedad (`assets/ui/icono-anterior.png`). El
+    logo morado de antes de eso (abajo), igual: `assets/ui/logo-anterior.png`.
   - **Logo** (desde la tarde del 08-12-2026 ya no sale en la pantalla de inicio, solo en la de carga: ver **Pantalla de
     inicio** en el estilo glass; lo que sigue describe cómo era; desde el 17-12-2026, tampoco en la de carga: ver
     **Marca**) (`assets/ui/logo.png`, 1536×1024 px en pixel art, con fondo transparente; es `Iconos menú\LOGOTIPO.png`

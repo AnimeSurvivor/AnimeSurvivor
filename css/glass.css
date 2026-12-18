@@ -515,14 +515,13 @@ body:has(#game-wrap:not(.hidden)) #toast { bottom: 164px; } /* (por encima de la
 #dialog, #modal { background: radial-gradient(circle at 50% 42%, rgba(10,11,13,.42), rgba(6,7,8,.74)); }
 .mbox { padding: 24px; border-radius: var(--r-xl); background: linear-gradient(180deg, rgba(50,48,51,.8), rgba(28,28,31,.88)); border-color: var(--gl-line); }
 .mbox h2 { font-size: 22px; font-weight: 900; text-shadow: none; }
-/* pantalla de carga: el logo y una línea de luz que corre debajo */
+/* pantalla de carga: el fondo (la placa de «Preparando Mundo» y su barra, en css/pixelglass.css desde el 18-12-2026;
+   hasta entonces, aquí, el texto suelto y una línea de luz de 3 px que corría debajo) */
 #boot { background: radial-gradient(circle at 50% 42%, #1c2023, #0b0d0f 72%); font-size: 14px; font-weight: 800; letter-spacing: .04em; color: var(--acc-ink); }
-#boot::after { content: ''; width: 140px; height: 3px; border-radius: 99px; background: linear-gradient(90deg, transparent, var(--acc-ink), transparent) no-repeat; background-size: 40% 100%; background-color: rgba(255,255,255,.08); animation: glLoad 1.3s var(--ease) infinite; }
 /* lo que sale en la pantalla de carga si el juego no llega a arrancar (ver index.html, 09-12-2026): un error, en rojo
    claro y con letra normal (se puede seleccionar para copiarlo), o el aviso de que tarda */
 #boot-err { order: 3; max-width: min(92vw, 560px); margin: 0; padding: 0 16px; font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1.45; text-align: center; white-space: pre-line; color: rgba(255,255,255,.72); user-select: text; -webkit-user-select: text; }
 #boot-err.err { color: #ff9b9b; }
-@keyframes glLoad { from { background-position: -60% 0; } to { background-position: 160% 0; } }
 /* Cuenta (sin sesión): la tarjeta centrada */
 .login { margin: 7vh auto; padding: 26px 28px; border-radius: var(--r-xl); }
 .login h3 { font-size: 20px; margin: 4px 0 8px; }
