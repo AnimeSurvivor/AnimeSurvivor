@@ -339,6 +339,13 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
 #hero-card.pgg-on .frame.mae-marco { box-shadow: var(--gl-drop), 0 0 34px -10px rgba(255,197,49,.75); }
 #hero-card.pgg-on .frame::before { content: none; }
 #hero-card.pgg-on .plate { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* (lo mismo en la vitrina del favorito del Perfil: «Aplícalo también en el heroe favorito del perfil. Y en el perfil incluso
+   más transparente»; con el pedestal de sus pies, que también va en el cristal) */
+.pf-fav { position: relative; }
+.pf-fav > .hc-glass { position: absolute; z-index: 0; overflow: hidden; pointer-events: none; clip-path: var(--pg-cut-m); }
+.pf-fav > .hc-glass canvas { display: block; image-rendering: pixelated; }
+.pf-fav-box.pgg-on { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.pf-fav-box.pgg-on .pf-fav-art::before { content: none; }
 
 /* ---------- Apertura de cajas: la ruleta y su marca, las cartas y el recuento por rareza ---------- */
 /* (13-12-2026, Sergio: «Haz también esos detalles de la apertura de cajas con el estilo Pixel Glass», con capturas del
