@@ -2288,7 +2288,6 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   background: radial-gradient(closest-side, rgba(6,4,20,.75) 35%, rgba(6,4,20,0));
   background: radial-gradient(closest-side, rgba(6,4,20,.75) 30%, color-mix(in srgb, var(--rc) 45%, transparent) 62%, transparent); }
 .pf-fav-art canvas { position: relative; display: block; width: 100%; height: 100%; }
-.pf-fav-nm { font-size: 20px; line-height: 1; text-shadow: var(--pf-ol); }
 .pf-fav-none { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 200px; padding: 34px 12px; color: var(--cream); font: inherit; font-size: 15px; cursor: pointer;
   background: rgba(6,4,20,.32); clip-path: var(--pg-cut-m); border-image: var(--pg-bi-sunk-m); transition: background .2s; }
 .pf-fav-none:hover { background: rgba(255,255,255,.08); }
@@ -2391,7 +2390,6 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   .pf-fav { min-height: 0; padding-top: 6px; }
   .pf-fav-art { width: 100px; height: 100px; }
   .pf-fav-l { font-size: 11px; }
-  .pf-fav-nm { font-size: 16px; }
   .pf-fav-none { width: 150px; padding: 16px 10px; font-size: 13px; }
   .pf-hrs { margin-top: 8px; font-size: 12px; }
   .pf-body { padding: 10px 10px 14px; }
