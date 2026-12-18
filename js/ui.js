@@ -267,7 +267,7 @@
   const PHOTO_SETUP = 6; // lienzos de fotos que se preparan como mucho en un fotograma (ver drawPhoto)
   const bumpPhotos = () => { photoEpoch++; };
   window.addEventListener('resize', bumpPhotos);
-  const cardOf = (el) => (el && el.closest ? el.closest('.ccard') : null);
+  const cardOf = (el) => (el && el.closest ? el.closest('.ccard, .rk-spot, .rk-mode') : null); // (y en el Ranking: sus podios y Solo / Grupo)
   // Rejilla de la Colección (04-12-2026): el navegador solo coloca y pinta las tarjetas que están a la vista o cerca
   // (content-visibility en .cx-list.cv, ver css/style.css; antes, las 120 al abrirla) y avisa cada vez que una empieza o
   // deja de saltarse (contentvisibilityautostatechange, también de todas al ponerlas). La foto de una tarjeta saltada no
@@ -640,6 +640,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { ic: 'i_trophy', t: 'Récords pasa a llamarse Ranking', p: 'Récords pasa a llamarse Ranking y estrena diseño: arriba, Shenlong en su aro dorado, rodeado de las siete bolas de dragón, en un templo de mármol y oro entre las nubes. Debajo eliges Solo o Grupo y filtras por periodo, por cuenta o por personaje. Los tres primeros de cada lista suben al podio, con el personaje con el que jugaron, la foto y el marco de su Perfil y su marca; el primero, con corona. Desde el 4.º, la lista de siempre. Se abre igual: con el trofeo del menú de abajo o tocando tus récords, bajo la tarjeta del personaje.' },
     { ic: 'i_mission', t: 'Reclamar todos los logros a la vez', p: 'En Logros hay un botón «Reclamar todo» cuando tienes logros cumplidos sin reclamar: te dice cuántos son y cuánto ganas, y los cobra todos de una vez, de todas las categorías.' },
     { img: 'assets/ui/marca/icono-192.png', t: 'Nuevo icono, isotipo y logotipo', p: 'Anime Survivor estrena imagen: un sol naranja con un torii delante de una montaña nevada, entre nubes y envuelto en estelas de fuego. El logotipo sale al abrir el juego, mientras se prepara el mundo; el isotipo, en la pantalla de la cuenta, y el icono, en la pestaña del navegador y al añadir el juego a la pantalla de inicio del móvil.' },
     { img: 'assets/passives/aprendizaje/icono.png', t: 'Subir de nivel cuesta más cada 10 niveles', p: 'Los primeros niveles se suben igual de rápido, pero cada 10 niveles subir pide más experiencia, y cada vez más: del nivel 10 al 19, un 15 % más que antes; del 20 al 29, un 32 % más; del 30 al 39, un 52 % más; y así sin fin, cada decena un 15 % más cara que la anterior (en el nivel 50, el doble; en el 100, cuatro veces). Al principio de la partida casi no se nota, pero a la larga se sube bastante más despacio: hacia el minuto 30 vas por el nivel 110, más o menos, en vez de por el 220. Por eso los logros y las misiones de alcanzar un nivel piden ahora niveles más bajos, a los que se llega más o menos al mismo minuto que antes: el logro secreto, por ejemplo, el nivel 120 en vez del 250.' },
@@ -1048,7 +1049,7 @@
       ['shop', 'Tienda', keysTotal === 1 ? '¡1 llave disponible!' : keysTotal ? '¡' + keysTotal + ' llaves disponibles!' : 'Cajas de personajes y llaves'],
       ['play', 'Jugar', ch ? 'Entra en combate' : 'Necesitas un personaje para jugar'],
       ['missions', 'Misiones', 'Mesa de misiones y logros', pm],
-      ['records', 'Récords', 'Rankings de partidas'],
+      ['records', 'Ranking', 'Rankings de partidas'],
       // (el último, Perfil desde el 14-12-2026, a petición: «el último icono que aparece es el de ajustes. Este dejará de
       // aparecer y aparecerá en su lugar este nuevo icono. Este icono abrirá la página de perfil». Ajustes se abre desde
       // su píldora de la barra superior, #tb-set)
@@ -1839,6 +1840,8 @@
     $('#screen').classList.remove('hidden');
     // (en Cuenta, sin sesión, no hay dock: ver css/glass.css)
     $('#screen').classList.toggle('scr-login', name === 'login');
+    // (el Ranking, con su cabecera de dibujo: ver SCREENS.records)
+    $('#screen').classList.toggle('scr-rank', name === 'records');
     applyDock();
     // el dock marca la pantalla abierta (en el panel ya lo hace renderMenu; a pantalla completa, aquí)
     if (D() && name !== 'login') Dock.go(dockKey());
@@ -3725,7 +3728,8 @@
   //  - Columnas (RK_COLS): Enemigos derrotados y Tiempo aguantado en una partida, con sus RK_TOP mejores partidas (en
   //    empate, la de más de lo otro y luego la más antigua). Cada fila: puesto (trofeo de oro, plata y bronce los tres
   //    primeros), la cara del personaje en el color de su rareza, la cuenta y el personaje, debajo su nivel y lo otro
-  //    (los enemigos derrotados o el tiempo) y la cifra. Al pie, tu mejor puesto.
+  //    (los enemigos derrotados o el tiempo) y la cifra. Al pie, tu mejor puesto. (En el podio del Ranking, 18-12-2026,
+  //    lo otro, más corto: con su icono en vez de la palabra, subPodio)
   //  - Debajo, las estadísticas de la cuenta, las de siempre, en una franja.
   const RK_TOP = 50;
   const rkF = { period: 'all', who: 'all', q: '' }; // (se recuerdan mientras no se recargue la página)
@@ -3740,10 +3744,12 @@
     desafio: ['Nadie ha jugado aún el desafío de esta semana.', 'Aún no has jugado el desafío de esta semana.', 'Nadie ha jugado el desafío de esta semana con ese personaje.', 'Aún no has jugado el desafío de esta semana con ese personaje.'],
   };
   const RK_COLS = [
-    { k: 'kills', other: 'time', title: 'Enemigos derrotados', icon: 'i_skull', val: (r) => fmt(r.kills), sub: (r) => 'Nv. ' + r.lvl + ' · ' + clock(r.time), of: 'de enemigos derrotados' },
+    { k: 'kills', other: 'time', title: 'Enemigos derrotados', icon: 'i_skull', val: (r) => fmt(r.kills), sub: (r) => 'Nv. ' + r.lvl + ' · ' + clock(r.time), of: 'de enemigos derrotados',
+      subPodio: (r) => `Nv. ${r.lvl}<span class="rk-psi">${ic('i_clock')}${clock(r.time)}</span>` },
     // (desde el 13-12-2026, primero las que más bolas de dragón consiguieron y, entre las que tienen las mismas, las de
     // más tiempo: Sergio, «las bolas del dragón prevalecerán». Cada fila, con sus bolas si llegó a la búsqueda)
-    { k: 'time', other: 'kills', bolas: true, title: 'Tiempo aguantado', icon: 'i_clock', val: (r) => clock(r.time), sub: (r) => 'Nv. ' + r.lvl + ' · ' + fmt(r.kills) + ' derrotados', of: 'de tiempo aguantado' },
+    { k: 'time', other: 'kills', bolas: true, title: 'Tiempo aguantado', icon: 'i_clock', val: (r) => clock(r.time), sub: (r) => 'Nv. ' + r.lvl + ' · ' + fmt(r.kills) + ' derrotados', of: 'de tiempo aguantado',
+      subPodio: (r) => `Nv. ${r.lvl}<span class="rk-psi">${ic('i_skull')}${fmt(r.kills)}</span>` },
   ];
   const rkBolas = (r) => (SS.runBolas ? SS.runBolas(r) : 0);
   // desde cuándo cuenta el periodo p (hora local)
@@ -3754,7 +3760,53 @@
     else if (p !== 'day') return 0;
     return t.getTime();
   }
-  // las dos columnas con los filtros de ahora (runs: Save.deviceRuns(), leídas una vez al abrir la pantalla)
+  // La foto del perfil de cada cuenta de este dispositivo, con su marco (18-12-2026, Ranking: en el podio, como en la
+  // referencia): la tuya, la de tu Perfil (pfFoto, pfCur); las de las demás cuentas, la que tengan guardada (si ya no
+  // vale, la de su personaje escogido; un marco que no existe, el Sencillo). Se lee una vez al abrir la pantalla
+  let rkAccs = {};
+  function rkAccounts() {
+    const me = D(), out = {};
+    const add = (d) => {
+      if (!d || !d.name) return;
+      const p = d.perfil || {}, f = p.foto || 'auto';
+      let foto;
+      if (d === me) foto = pfFoto();
+      else if (f === 'icono') foto = { id: null, gold: false };
+      else {
+        const gold = typeof f === 'string' && f.startsWith('mae:'), id = gold ? f.slice(4) : f;
+        foto = f !== 'auto' && SS.CHARS[id] && hasPortrait(id) ? { id, gold } : { id: d.selected && SS.CHARS[d.selected] && hasPortrait(d.selected) ? d.selected : null, gold: false };
+      }
+      const marco = d === me ? pfCur(null, true).marco : SS.PF_MARCOS.some((m) => m.id === p.marco) ? p.marco : 'sencillo';
+      out[String(d.name).toLowerCase()] = { foto, marco };
+    };
+    add(me); for (const d of Save.otherAccounts()) add(d);
+    return out;
+  }
+  // la foto (con su marco) de la cuenta name
+  function rkPh(name) {
+    const A = rkAccs[String(name).toLowerCase()] || { foto: { id: null, gold: false }, marco: 'sencillo' };
+    return `<span class="rk-pph">${pfPhHtml(A.foto, 'rk-ph')}<canvas class="pf-mc" data-marco="${A.marco}"></canvas></span>`;
+  }
+  // la insignia del puesto (oro, plata, bronce o piedra) con su número
+  const rkIns = (pos) => `<span class="rk-ins${pos <= 3 ? ' p' + pos : ''}">${SS.Ranking ? SS.Ranking.insignia(pos) : ''}<b>${pos}</b></span>`;
+  // Un puesto del podio: arriba, el personaje con el que jugó (su foto de pie, de frente; al pasar por encima, gira) y,
+  // el primero, dentro de un aro dorado con su corona; debajo, la cuenta; y su pilar de mármol y oro: la insignia del
+  // puesto, la foto del perfil de la cuenta con su marco, la cifra y lo demás (el personaje, su nivel y lo otro). Sin
+  // partida para ese puesto, el pilar vacío
+  function rkSpot(C, r, pos, me, multi) {
+    const fig = (inner) => `<div class="rk-fig">${pos === 1 && SS.Ranking ? `<span class="rk-aro">${SS.Ranking.aro()}</span><span class="rk-cor">${SS.Ranking.corona()}</span>` : ''}${inner}<i class="rk-sp a"></i><i class="rk-sp b"></i></div>`;
+    if (!r) return `<div class="rk-spot p${pos} vacio">${fig('')}<b class="rk-pnm">—</b><div class="rk-pil">${rkIns(pos)}<span class="rk-pval">—</span></div></div>`;
+    const ch = SS.CHARS[r.char], mine = multi && r.player === me;
+    const tip = `${r.player} · ${ch.name} · ${new Date(r.at).toLocaleDateString('es-ES')}${r.win ? ' · llegó al minuto 30' : ''}`;
+    return `<div class="rk-spot p${pos}${mine ? ' me' : ''}" title="${esc(tip)}">
+      ${fig(photo(r.char, 'hov rk-pj', () => art(r.char, 'rk-pj')))}
+      <b class="rk-pnm">${esc(r.player)}</b>
+      <div class="rk-pil">${rkIns(pos)}${rkPh(r.player)}<span class="rk-pval">${C.val(r)}</span>
+        <b class="rk-pch">${ch.short}</b><small class="rk-psub">${C.subPodio(r)}</small>${C.bolas && r.bo !== undefined ? UI.bolasFila({ ok: r.bo, lost: r.bl || 0 }, 'xs') : ''}</div></div>`;
+  }
+  // las dos columnas con los filtros de ahora (runs: Save.deviceRuns(), leídas una vez al abrir la pantalla): su
+  // título entre dos rayas de oro, el podio con los tres primeros (en el orden 2.º, 1.º, 3.º, el primero en medio y más
+  // alto) y, debajo, la lista desde el 4.º
   function rkColsHtml(runs) {
     const me = D().name, since = rkSince(rkF.period), q = norm(rkF.q.trim());
     const E = RK_EMPTY[rkF.period] || RK_EMPTY.all;
@@ -3764,11 +3816,12 @@
     const multi = new Set(pool.map((r) => r.player)).size > 1; // (resaltar las tuyas solo tiene sentido si hay de otros)
     return RK_COLS.map((C) => {
       const list = pool.filter((r) => r[C.k] > 0).sort((a, b) => (C.bolas ? rkBolas(b) - rkBolas(a) : 0) || b[C.k] - a[C.k] || b[C.other] - a[C.other] || a.at - b.at);
-      const rows = list.slice(0, RK_TOP).map((r, i) => {
-        const ch = SS.CHARS[r.char], pos = i + 1, mine = multi && r.player === me;
+      const podio = [2, 1, 3].map((p) => rkSpot(C, list[p - 1], p, me, multi)).join('');
+      const rows = list.slice(3, RK_TOP).map((r, i) => {
+        const ch = SS.CHARS[r.char], pos = i + 4, mine = multi && r.player === me;
         const tip = `${r.player} · ${ch.name} · ${new Date(r.at).toLocaleDateString('es-ES')}${r.win ? ' · llegó al minuto 30' : ''}`;
-        return `<li class="rk-row${pos <= 3 ? ' p' + pos : ''}${mine ? ' me' : ''}" title="${esc(tip)}">
-          <span class="rk-pos">${pos <= 3 ? ic('i_trophy') : ''}<b>${pos}</b></span>
+        return `<li class="rk-row${mine ? ' me' : ''}" title="${esc(tip)}">
+          <span class="rk-pos">${rkIns(pos)}</span>
           <span class="rk-av rar${ch.rarity}">${hasPortrait(r.char) ? `<canvas class="rk-face" data-face="${r.char}"></canvas>` : noArt()}</span>
           <span class="rk-who"><span class="rk-l1"><b class="rk-nm">${esc(r.player)}</b><span class="rk-ch">${ch.short}</span></span><small>${C.sub(r)}</small>${C.bolas && r.bo !== undefined ? UI.bolasFila({ ok: r.bo, lost: r.bl || 0 }, 'xs') : ''}</span>
           <span class="rk-val">${C.val(r)}</span></li>`;
@@ -3777,10 +3830,44 @@
       const foot = at < 0 ? E[q ? 3 : 1]
         : at < RK_TOP ? `Tu mejor puesto: <b class="yellow">${at + 1}.º</b> de ${fmt(list.length)} · ${C.val(list[at])}`
         : `Aún no estás en el top ${RK_TOP} ${C.of}. Tu mejor puesto: ${at + 1}.º`;
-      return `<section class="rk-col panel"><h3>${ic(C.icon)}${C.title}</h3>
-        ${rows ? `<ol class="rk-list">${rows}</ol>` : `<div class="rk-empty">${E[q ? 2 : 0]}</div>`}
+      return `<section class="rk-col"><h3 class="rk-tt"><i></i><span>${ic(C.icon)}<span>${C.title}</span></span><i></i></h3>
+        <div class="rk-podio${list.length ? '' : ' vacio'}">${podio}</div>
+        ${rows ? `<ol class="rk-list">${rows}</ol>` : list.length ? '' : `<div class="rk-empty">${E[q ? 2 : 0]}</div>`}
         <div class="rk-foot">${foot}</div></section>`;
     }).join('');
+  }
+  // Solo y Grupo, en dos tarjetas grandes (como en la referencia): su icono y su nombre y, a la derecha, de pie, tu
+  // personaje (en Grupo, cuatro: el tuyo y los tres con más maestría) y Shenlong. Grupo, apagada: Próximamente
+  function rkModesHtml() {
+    const d = D(), sel = SS.CHARS[d.selected] ? d.selected : null, M = d.maestria || {};
+    const pts = (id) => (M[id] && M[id].pts) || 0;
+    const own = Object.keys(d.chars || {}).filter((id) => SS.CHARS[id] && d.chars[id].owned && id !== sel && hasPhoto(id)).sort((a, b) => pts(b) - pts(a));
+    const grupo = [sel && hasPhoto(sel) ? sel : null, ...own].filter(Boolean).slice(0, 4);
+    const pj = (id, i) => `<canvas class="anim photo hov rk-mpj g${(i || 0) + 1}" data-photo="${id}"></canvas>`;
+    const shl = '<img class="rk-mshl" src="assets/bosses/shenron-icono.png" alt="" width="128" height="128" draggable="false">';
+    return `<button class="rk-mode on" type="button" data-mode="solo" aria-pressed="true"><span class="rkm-t">${ic('i_user')}<span class="an">Solo</span></span><span class="rkm-art">${sel && hasPhoto(sel) ? pj(sel) : ''}${shl}</span></button>
+      <button class="rk-mode" type="button" disabled title="Próximamente"><span class="rkm-t">${ic('i_ninja')}<span class="an">Grupo</span><small class="rkm-soon">Próximamente</small></span><span class="rkm-art">${grupo.map((id, i) => pj(id, i)).join('')}${shl}</span></button>`;
+  }
+  // La cabecera de dibujo (js/ranking.js): va dentro de la cabecera de la pantalla, detrás del título y de «Volver»; se
+  // hace una vez y se queda (escondida en las demás pantallas: #screen.scr-rank, ver openScreen)
+  function rkBanner() {
+    const head = $('#screen .screen-head'); if (!head || !SS.Ranking) return;
+    let b = $('#rk-ban');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'rk-ban'; b.className = 'rk-ban'; b.setAttribute('aria-hidden', 'true');
+      b.innerHTML = `<canvas class="rk-sky"></canvas><span class="rk-sps"></span><canvas class="rk-shl"></canvas>${[1, 2, 3, 4, 5, 6, 7].map((n) => `<img class="rk-bola" src="assets/pickups/bolas/bola-${n}.png" alt="" draggable="false">`).join('')}`;
+      head.prepend(b);
+    }
+    requestAnimationFrame(() => SS.Ranking.banner(b));
+  }
+  // el fondo de cada podio: el cielo de la cabecera, a su tamaño (js/ranking.js), en píxeles de 3 px
+  function rkCielo(root) {
+    if (!SS.Ranking) return;
+    for (const el of $$('.rk-podio', root)) {
+      const w = el.offsetWidth, h = el.offsetHeight; if (w < 20 || h < 20) continue;
+      const U = SS.PG ? SS.PG.U : 3;
+      el.style.setProperty('--rk-cielo', `url("${SS.Ranking.cielo(w, h)}") 0 0 / ${Math.ceil(w / U) * U}px ${Math.ceil(h / U) * U}px no-repeat`);
+    }
   }
   // ===== Maestría (10-12-2026, a petición, con la captura de otro juego; datos en js/data/maestria.js) =====
   // 11-12-2026, a petición («cambia el texto de arriba a tu criterio, pon las recompensas de otra forma y cambia cómo se
@@ -4242,11 +4329,14 @@
     pfCardFill(); pfFill();
   };
 
-  // pone las columnas y dibuja la cara de cada fila (recortada de su retrato, como la del HUD: drawFace)
+  // pone las columnas y dibuja la cara de cada fila (recortada de su retrato, como la del HUD: drawFace), las fotos de
+  // perfil con su marco y el cielo de los podios
   function rkFill(runs) {
     const box = $('#rk-cols'); if (!box) return;
     box.innerHTML = rkColsHtml(runs);
     $$('canvas[data-face]', box).forEach((cv) => drawFace(cv, cv.dataset.face));
+    if (SS.Perfil) $$('canvas[data-marco]', box).forEach((cv) => { const ph = cv.previousElementSibling; SS.Perfil.marco(cv, cv.dataset.marco, ph ? ph.offsetWidth : 40); });
+    rkCielo(box);
     // (con Desafío semanal, el de esta semana encima de las columnas, con su botón)
     const rt = $('#rk-reto');
     if (rt) {
@@ -4264,9 +4354,13 @@
       <button class="btn small${st.jugado ? ' ghost' : ' gold'}" id="rk-reto-go">${st.jugado ? 'Ver el desafío' : 'Jugar el desafío'}</button>`;
   }
   // (arg 'desafio': abre con el ranking del Desafío semanal, desde su ventana o los resultados de su partida)
+  // 18-12-2026: «Récords» pasa a llamarse «Ranking», con el diseño de la referencia de Sergio (ver js/ranking.js): la
+  // cabecera de dibujo con el título y «Volver» encima, Solo y Grupo en dos tarjetas, los filtros en una fila, las dos
+  // columnas con su podio y su lista y, al final, las estadísticas de la cuenta
   SCREENS.records = (arg) => {
     if (arg === 'desafio') rkF.period = 'desafio';
     const s = D().stats, runs = Save.deviceRuns();
+    rkAccs = rkAccounts();
     const chip = (attr, label, on) => `<button class="chip ${on ? 'on' : ''}" ${attr}>${label}</button>`;
     const stats = [
       ['Partidas', fmt(s.runs)], ['Mejor tiempo', s.bestTime ? clock(s.bestTime) : '—'], ['Hasta el minuto 30', fmt(s.cleared || 0)],
@@ -4274,18 +4368,22 @@
       ['Ramen comidos', fmt(s.ramen)], ['Cajas abiertas', fmt(s.pulls)],
       ['Nivel máximo', s.bestLevel || '—'], ['Tiempo de juego', fmt(Math.round(s.playTime / 60)) + ' min'],
     ];
-    setScreen('Récords', `<div class="rkx">
-      <div class="rk-bar panel">
-        <div class="rk-modes"><button class="atab on" data-mode="solo">${ic('i_user')}<span class="an">Solo</span></button><button class="atab" disabled title="Próximamente">${ic('i_ninja')}<span class="at-t"><span class="an">Grupo</span><small>Próximamente</small></span></button></div>
-        <div class="cx-chips">${RK_PERIODS.map(([k, t]) => chip(`data-per="${k}"`, (k === 'desafio' ? ic('i_reto') : '') + t, rkF.period === k)).join('')}</div>
-        <div class="cx-row"><div class="cx-chips">${chip('data-who="all"', 'Todos', rkF.who === 'all')}${chip('data-who="me"', 'Solo yo', rkF.who === 'me')}</div>
-          <label class="cx-search">${SVG_FIND}<input type="text" id="rk-q" placeholder="Filtrar por personaje…" value="${esc(rkF.q)}" autocomplete="off" spellcheck="false" aria-label="Filtrar por personaje"><button class="cx-x" type="button" title="Borrar el filtro" ${rkF.q ? '' : 'hidden'}>✕</button></label></div>
+    setScreen('Ranking', `<div class="rkx rk2">
+      <div class="rk-modes">${rkModesHtml()}</div>
+      <div class="rk-bar">
+        <div class="cx-chips rk-per">${RK_PERIODS.map(([k, t]) => chip(`data-per="${k}"`, (k === 'desafio' ? ic('i_reto') : '') + t, rkF.period === k)).join('')}</div>
+        <div class="cx-chips rk-whos">${chip('data-who="all"', 'Todos', rkF.who === 'all')}${chip('data-who="me"', 'Solo yo', rkF.who === 'me')}</div>
+        <label class="cx-search">${SVG_FIND}<input type="text" id="rk-q" placeholder="Filtrar por personaje…" value="${esc(rkF.q)}" autocomplete="off" spellcheck="false" aria-label="Filtrar por personaje"><button class="cx-x" type="button" title="Borrar el filtro" ${rkF.q ? '' : 'hidden'}>✕</button></label>
       </div>
       <div class="rk-reto panel hidden" id="rk-reto"></div>
       <div class="rk-cols" id="rk-cols"></div>
       <div class="panel box rk-stats"><h3>Estadísticas</h3><div class="rk-sl">${stats.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div></div>
     </div>`);
+    rkBanner();
     rkFill(runs);
+    // (el cielo de los podios, a su tamaño: también al cambiar el de la ventana)
+    const cols = $('#rk-cols');
+    if (cols && typeof ResizeObserver !== 'undefined') { let t = 0; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => rkCielo(cols), 120); }).observe(cols); }
     const set = (sel, key) => $$(sel).forEach((b) => (b.onclick = () => {
       click(); rkF[key] = b.dataset[key === 'period' ? 'per' : 'who'];
       $$(sel).forEach((x) => x.classList.toggle('on', x === b));
