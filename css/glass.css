@@ -2200,17 +2200,22 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
    sobra a la última letra del nombre lo quita js/ui.js (profInk). Y luego, a petición: «desde la última letra del
    nombre, en vez de 4 px, será 8 px; el lado izquierdo se mantiene en 4 px»: a la derecha, 6 + 8 = 14 (13 de relleno) */
 #hero { --prof-dy: -5px; }
-#hero-prof { position: relative; top: var(--prof-dy); align-self: center; width: fit-content; max-width: 100%; padding: 0 13px 0 9px; }
+#hero-prof { position: relative; top: var(--prof-dy); align-self: center; width: fit-content; max-width: calc(100% + 6px); height: 56px; margin: -8px -2px -8px -4px; padding: 0 15px 0 13px; }
+/* (18-12-2026, a petición: «sin tocar en absoluto el contenido de la píldora ni sus acciones al tener diferentes tamaños
+   de nombre», más grande: 4 px más a la izquierda de la foto, 2 px más a la derecha de la última letra y 8 px más arriba
+   y abajo: 13 / 15 px de relleno, 56 de alto (50 en el móvil en horizontal) y los márgenes en negativo (-8, -2, -8, -4)
+   para que crezca hacia fuera: así la foto y el nombre siguen en su sitio y nada más se mueve (js/ui.js, al medir el
+   hueco de la columna, cuenta los dos márgenes); max-width, 6 px más, para que un nombre se corte donde antes) */
 /* escritorio: en la columna, encima de la tarjeta (10 px: el hueco de #hero, 6, y 4 más; y los 5 que sube), centrada y
    subida con ella (--hero-dy); el sello de detrás, otra vez a la altura de la tarjeta */
 @media (min-width: 721px) and (min-height: 501px) {
-  #hero-prof { position: relative; top: calc(var(--hero-dy) + var(--prof-dy)); align-self: center; width: fit-content; max-width: calc(var(--hero-h, 440px) * var(--hero-ar)); margin-bottom: 4px; }
+  #hero-prof { position: relative; top: calc(var(--hero-dy) + var(--prof-dy)); align-self: center; width: fit-content; max-width: calc(var(--hero-h, 440px) * var(--hero-ar) + 6px); margin-bottom: -4px; }
   #hero > .sello { top: calc(var(--hero-h, 440px) / 2 + var(--hero-dy) + 50px); }
 }
 /* móvil en vertical: Ajustes, solo el engranaje; la píldora, del ancho del marco (el de la columna), a 10 px */
 @media (max-width: 720px) {
   #topbar #tb-set { width: 36px; padding: 0; justify-content: center; }
-  #hero-prof { margin-bottom: -4px; }
+  #hero-prof { margin-bottom: -12px; }
   #hero > .sello { top: calc(var(--mfr) / 2 + 50px); }
 }
 /* móvil en horizontal: la tarjeta y los récords siguen en fila, y la píldora, encima de la tarjeta (el marco, 44 px más
@@ -2220,7 +2225,7 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   #menu { --hero-h: clamp(96px, calc(100vh - var(--dock-space) - 128px), 260px); }
   @supports (height: 100dvh) { #menu { --hero-h: clamp(96px, calc(100dvh - var(--dock-space) - 128px), 260px); } }
   #hero { display: grid; grid-template-columns: var(--hero-h) auto; grid-template-rows: auto auto; gap: 10px 16px; align-items: center; justify-content: center; }
-  #hero-prof { grid-column: 1; grid-row: 1; justify-self: center; width: fit-content; max-width: var(--hero-h); height: 34px; margin: 0; padding: 0 13px 0 9px; gap: 8px; font-size: 14px; }
+  #hero-prof { grid-column: 1; grid-row: 1; justify-self: center; width: fit-content; max-width: calc(var(--hero-h) + 6px); height: 50px; margin: -8px -2px -8px -4px; padding: 0 15px 0 13px; gap: 8px; font-size: 14px; }
   #hero-prof .hp-av { width: 26px; height: 26px; }
   #hero-card { grid-column: 1; grid-row: 2; }
   #hero-stats { grid-column: 2; grid-row: 2; }
@@ -2611,7 +2616,7 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   #topbar #tb-set, #topbar #tb-sound, #topbar #tb-bg, #topbar #tb-save, #topbar #tb-full, #topbar #tb-news, #topbar #tb-donate, #topbar #tb-exit, #topbar #tb-reto, #topbar #tb-mae { width: 32px; }
   #hero { grid-template-columns: var(--hero-h) auto; grid-template-rows: auto auto; gap: 8px 16px; align-items: center; }
   #hero-card { grid-column: 1; grid-row: 1 / span 2; }
-  #hero-prof { grid-column: 2; grid-row: 1; align-self: end; justify-self: start; max-width: 100%; }
+  #hero-prof { grid-column: 2; grid-row: 1; align-self: end; justify-self: start; max-width: calc(100% + 6px); }
   #hero-stats { grid-column: 2; grid-row: 2; align-self: start; }
   #hero-card .plate { max-width: none; width: max-content; min-width: 70%; margin-left: -20px; margin-right: -20px; justify-self: center; }
   #hero > .sello { top: calc(var(--hero-h) / 2); }

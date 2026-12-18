@@ -1686,7 +1686,7 @@
     //    (menos el margen de debajo de la columna, --rec-lift en css/glass.css: así suben los récords y no el personaje)
     //    (y sin contar la píldora del perfil, encima de la tarjeta desde el 14-12-2026: va en el hueco que queda entre la
     //    tarjeta y la barra superior, así la tarjeta sigue a su tamaño y en su sitio; solo si no cabe, encoge: ver 2b)
-    const prof = $('#hero-prof'), profSp = prof ? prof.offsetHeight + (parseFloat(getComputedStyle(prof).marginBottom) || 0) + (parseFloat(getComputedStyle($('#hero')).rowGap) || 0) : 0;
+    const prof = $('#hero-prof'), profSp = prof ? prof.offsetHeight + (parseFloat(getComputedStyle(prof).marginTop) || 0) + (parseFloat(getComputedStyle(prof).marginBottom) || 0) + (parseFloat(getComputedStyle($('#hero')).rowGap) || 0) : 0;
     const avail = window.innerHeight - (parseFloat(cs.paddingBottom) || 0) - (bar.getBoundingClientRect().bottom + (parseFloat(cs.rowGap) || 0))
       - (parseFloat(getComputedStyle(side).marginBottom) || 0) + profSp;
     // 2) el alto del marco: la columna crece casi en línea recta con él (el marco y los récords, que casi no cambian),
