@@ -1,6 +1,6 @@
 {
  "Enemigos más resistentes": "敵がよりタフに",
- "Desde el principio de la partida y en todas las dificultades, los enemigos tienen el doble de vida y el doble de defensa: solo les llega la mitad del daño que les haces. La defensa que ganan cada 5 minutos va encima. Los jefes no cambian. Y la pantalla ya no se queda temblando al pausar justo después de un golpe fuerte.": "バトル開始直後から、すべての難易度で敵のHPと防御力が2倍になりました。与えたダメージの半分しか通りません。5分ごとに上がる防御力はさらに上乗せされます。ボスは変わりません。また、強い攻撃を受けた直後にポーズしても、画面が揺れ続けなくなりました。",
+ "Desde el principio de la partida y en todas las dificultades, los enemigos tienen el doble de vida. La defensa que ganan cada 5 minutos sigue igual. Los jefes no cambian. Y la pantalla ya no se queda temblando al pausar justo después de un golpe fuerte.": "バトル開始直後から、すべての難易度で敵のHPが2倍になりました。5分ごとに上がる防御力はそのままです。ボスは変わりません。また、強い攻撃を受けた直後にポーズしても、画面が揺れ続けなくなりました。",
  "Frenesí y Concentración, hasta +40 %": "狂乱と集中、最大+40%",
  "Las técnicas pasivas Frenesí y Concentración dan ahora +8 % por nivel: como mucho, al nivel 5, un 40 % más de daño con tus técnicas Físicas o Mágicas (antes, +13 % por nivel, hasta +65 %).": "パッシブ技の狂乱と集中は、レベルごとに+8%になりました。最大のレベル5で、物理技または魔法技のダメージが40%アップします（以前はレベルごとに+13%、最大+65%）。"
 }

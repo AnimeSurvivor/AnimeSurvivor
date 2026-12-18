@@ -847,15 +847,17 @@
     // al 20, ×10,5 al 25 y ×14,8 al 30.)
     hpCurve: [0.2, 0.009], dmgCurve: [0.042, 0.0008],
     // (vida ×2 desde el 18-12-2026, ver toma: hasta entonces, hp 12, 17, 24, 33 y 45. Un Común, 24 de vida al empezar,
-    // 94 al minuto 10, 206 al 20 y 362 al 30)
+    // 94 al minuto 10, 206 al 20 y 362 al 30. Sigue así)
     hp: [24, 34, 48, 66, 90], dmg: [10, 11, 12, 13, 14], xp: [1, 2, 3, 5, 8],
     // Defensa desde el principio (18-12-2026, Sergio: «los enemigos deben tener más vida y más defensa desde el principio
     // de la partida, auméntalo un ×2 en todos los modos»): con el doble de defensa, a los enemigos normales (también los
     // élites y los de las hordas; no a los jefes) les llega `toma` del daño que les haces, desde el minuto 0 y en todas
     // las dificultades, el Desafío semanal y las grietas (e.def; ver spawnFoe y hitEnemy). La de los tramos de 5 minutos
     // (tramo.def) va encima: del 5 al 10, les llega un 48 %; del 10 al 15, un 46 %… y desde el 30, un 38 %. Con la vida
-    // ×2 (hp), hace falta el cuádruple de daño para tumbar a cada uno. (La dificultad, dif.hp, multiplica encima)
-    toma: 0.5,
+    // ×2 (hp), hacía falta el cuádruple de daño para tumbar a cada uno. (La dificultad, dif.hp, multiplica encima)
+    // Esa noche, Sergio: «quita lo de que solo les llegue la mitad del daño que hago, lo demás déjalo como lo hemos
+    // puesto»: toma 1 (les llega todo; la vida ×2 se queda, y la defensa de los tramos de 5 minutos, también)
+    toma: 1,
     // Golpe mínimo: ningún golpe de un enemigo o de un jefe hace menos de golpeMin, antes de todo lo demás (ver
     // hurtPlayer): la dificultad (×1,5 en Difícil, ×2 en Pesadilla), la tabla de tipos (eficaz ×1,5: 15; poco eficaz
     // ×0,75: 7,5; resistencia extrema ×0,25: 2,5; con dos tipos, la media), el clima del Desafío semanal, tu armadura y lo
@@ -2945,7 +2947,7 @@
       if (!o.noCrit && Math.random() < S.crit) { dmg *= 1.5 + (S.critDmg || 0) + (this.pas && this.pas.critDmg ? this.pasCritDmg(tp) : 0); crit = true; } // (el crítico: ×1,5; más con el Destello Negro y la pasiva)
       // (la defensa: la parte del daño que paran, e.def. La de los jefes de la etapa 2 de la búsqueda de las bolas de
       // dragón, SS.BUSQUEDA.jefes, y desde el 18-12-2026 la de los enemigos normales, por su tramo de 5 minutos,
-      // FOE.tramo, y desde esa tarde, también desde el minuto 0, FOE.toma). El Sello explosivo gigante, que tumba a todos
+      // FOE.tramo, y la de siempre, FOE.toma, que ahora es 1: ninguna). El Sello explosivo gigante, que tumba a todos
       // los enemigos normales de la pantalla, se la salta (o.mata): con ella ya no los tumbaba (ni la tabla de tipos, el
       // clima o un escudo: siempre lo justo para tumbarlo)
       if (e.def) dmg *= 1 - e.def;

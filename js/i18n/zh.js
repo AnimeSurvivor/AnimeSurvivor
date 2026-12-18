@@ -1441,7 +1441,7 @@ SS.I18N.add('zh', {
 "Desbloquéalo para que {} empiece la partida con una de tus reliquias de la Tienda ya puesta.": "解锁后，{}开局时会装备一件你在商店购买的遗物。",
 "Desbloquéalo para sellar habilidades de": "解锁后可封印以下角色的技能：",
 "Desbloquéalo para sellar habilidades de {}: las selladas no te salen en las cartas al subir de nivel.": "解锁后可封印{}的技能：被封印的技能在升级时不会出现在卡牌中。",
-"Desde el principio de la partida y en todas las dificultades, los enemigos tienen el doble de vida y el doble de defensa: solo les llega la mitad del daño que les haces. La defensa que ganan cada 5 minutos va encima. Los jefes no cambian. Y la pantalla ya no se queda temblando al pausar justo después de un golpe fuerte.": "从对局一开始起，在所有难度下，敌人的生命值和防御力都翻倍：你造成的伤害只有一半能打进去。每 5 分钟增加的防御力会再叠加上去。首领不变。另外，在受到重击后立刻暂停时，画面不会再一直抖动。",
+"Desde el principio de la partida y en todas las dificultades, los enemigos tienen el doble de vida. La defensa que ganan cada 5 minutos sigue igual. Los jefes no cambian. Y la pantalla ya no se queda temblando al pausar justo después de un golpe fuerte.": "从对局一开始起，在所有难度下，敌人的生命值都翻倍。每 5 分钟增加的防御力保持不变。首领不变。另外，在受到重击后立刻暂停时，画面不会再一直抖动。",
 "Deseo": "愿望",
 "Deseo de Shenlong": "神龙的愿望",
 "Desert Spada": "沙漠宝刀",

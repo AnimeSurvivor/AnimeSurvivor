@@ -1,6 +1,6 @@
 {
  "Enemigos más resistentes": "더 강해진 적",
- "Desde el principio de la partida y en todas las dificultades, los enemigos tienen el doble de vida y el doble de defensa: solo les llega la mitad del daño que les haces. La defensa que ganan cada 5 minutos va encima. Los jefes no cambian. Y la pantalla ya no se queda temblando al pausar justo después de un golpe fuerte.": "판이 시작될 때부터 모든 난이도에서 적의 체력과 방어력이 두 배가 됩니다. 입힌 피해의 절반만 들어갑니다. 5분마다 오르는 방어력은 그 위에 더해집니다. 보스는 그대로입니다. 그리고 강한 공격을 받은 직후 일시정지해도 화면이 계속 흔들리지 않습니다.",
+ "Desde el principio de la partida y en todas las dificultades, los enemigos tienen el doble de vida. La defensa que ganan cada 5 minutos sigue igual. Los jefes no cambian. Y la pantalla ya no se queda temblando al pausar justo después de un golpe fuerte.": "판이 시작될 때부터 모든 난이도에서 적의 체력이 두 배가 됩니다. 5분마다 오르는 방어력은 그대로입니다. 보스는 그대로입니다. 그리고 강한 공격을 받은 직후 일시정지해도 화면이 계속 흔들리지 않습니다.",
  "Frenesí y Concentración, hasta +40 %": "광란과 집중, 최대 +40%",
  "Las técnicas pasivas Frenesí y Concentración dan ahora +8 % por nivel: como mucho, al nivel 5, un 40 % más de daño con tus técnicas Físicas o Mágicas (antes, +13 % por nivel, hasta +65 %).": "패시브 기술 광란과 집중은 이제 레벨마다 +8%를 줍니다. 최대 레벨 5에서 물리 또는 마법 기술의 피해가 40% 늘어납니다(이전에는 레벨마다 +13%, 최대 +65%)."
 }

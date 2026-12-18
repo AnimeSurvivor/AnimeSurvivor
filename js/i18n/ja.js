@@ -1441,7 +1441,7 @@ SS.I18N.add('ja', {
 "Desbloquéalo para que {} empiece la partida con una de tus reliquias de la Tienda ya puesta.": "解放すると、{}はショップの秘宝を1つ装備した状態でバトルを始めます。",
 "Desbloquéalo para sellar habilidades de": "解放すると能力を封印できます：",
 "Desbloquéalo para sellar habilidades de {}: las selladas no te salen en las cartas al subir de nivel.": "解放すると{}の能力を封印できます：封印した能力はレベルアップのカードに出なくなります。",
-"Desde el principio de la partida y en todas las dificultades, los enemigos tienen el doble de vida y el doble de defensa: solo les llega la mitad del daño que les haces. La defensa que ganan cada 5 minutos va encima. Los jefes no cambian. Y la pantalla ya no se queda temblando al pausar justo después de un golpe fuerte.": "バトル開始直後から、すべての難易度で敵のHPと防御力が2倍になりました。与えたダメージの半分しか通りません。5分ごとに上がる防御力はさらに上乗せされます。ボスは変わりません。また、強い攻撃を受けた直後にポーズしても、画面が揺れ続けなくなりました。",
+"Desde el principio de la partida y en todas las dificultades, los enemigos tienen el doble de vida. La defensa que ganan cada 5 minutos sigue igual. Los jefes no cambian. Y la pantalla ya no se queda temblando al pausar justo después de un golpe fuerte.": "バトル開始直後から、すべての難易度で敵のHPが2倍になりました。5分ごとに上がる防御力はそのままです。ボスは変わりません。また、強い攻撃を受けた直後にポーズしても、画面が揺れ続けなくなりました。",
 "Deseo": "願い",
 "Deseo de Shenlong": "神龍の願い",
 "Desert Spada": "砂漠の宝刀",

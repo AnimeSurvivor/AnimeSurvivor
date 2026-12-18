@@ -1441,7 +1441,7 @@ SS.I18N.add('ko', {
 "Desbloquéalo para que {} empiece la partida con una de tus reliquias de la Tienda ya puesta.": "잠금 해제하면 {}(이)가 상점 유물 하나를 장착한 채로 게임을 시작합니다.",
 "Desbloquéalo para sellar habilidades de": "해금하면 능력을 봉인할 수 있어요:",
 "Desbloquéalo para sellar habilidades de {}: las selladas no te salen en las cartas al subir de nivel.": "해금하면 {}의 능력을 봉인할 수 있어요: 봉인한 능력은 레벨 업 카드에 나오지 않아요.",
-"Desde el principio de la partida y en todas las dificultades, los enemigos tienen el doble de vida y el doble de defensa: solo les llega la mitad del daño que les haces. La defensa que ganan cada 5 minutos va encima. Los jefes no cambian. Y la pantalla ya no se queda temblando al pausar justo después de un golpe fuerte.": "판이 시작될 때부터 모든 난이도에서 적의 체력과 방어력이 두 배가 됩니다. 입힌 피해의 절반만 들어갑니다. 5분마다 오르는 방어력은 그 위에 더해집니다. 보스는 그대로입니다. 그리고 강한 공격을 받은 직후 일시정지해도 화면이 계속 흔들리지 않습니다.",
+"Desde el principio de la partida y en todas las dificultades, los enemigos tienen el doble de vida. La defensa que ganan cada 5 minutos sigue igual. Los jefes no cambian. Y la pantalla ya no se queda temblando al pausar justo después de un golpe fuerte.": "판이 시작될 때부터 모든 난이도에서 적의 체력이 두 배가 됩니다. 5분마다 오르는 방어력은 그대로입니다. 보스는 그대로입니다. 그리고 강한 공격을 받은 직후 일시정지해도 화면이 계속 흔들리지 않습니다.",
 "Deseo": "소원",
 "Deseo de Shenlong": "신룡의 소원",
 "Desert Spada": "데저트 스파다",

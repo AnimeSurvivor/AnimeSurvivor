@@ -1441,7 +1441,7 @@ SS.I18N.add('en', {
 "Desbloquéalo para que {} empiece la partida con una de tus reliquias de la Tienda ya puesta.": "Unlock it so {} starts the run with one of your Shop relics already equipped.",
 "Desbloquéalo para sellar habilidades de": "Unlock it to seal abilities of",
 "Desbloquéalo para sellar habilidades de {}: las selladas no te salen en las cartas al subir de nivel.": "Unlock it to seal {}'s abilities: sealed ones won't show up in your cards when you level up.",
-"Desde el principio de la partida y en todas las dificultades, los enemigos tienen el doble de vida y el doble de defensa: solo les llega la mitad del daño que les haces. La defensa que ganan cada 5 minutos va encima. Los jefes no cambian. Y la pantalla ya no se queda temblando al pausar justo después de un golpe fuerte.": "From the very start of a run and on every difficulty, enemies have double health and double defense: only half the damage you deal gets through. The defense they gain every 5 minutes stacks on top. Bosses are unchanged. And the screen no longer keeps shaking when you pause right after a heavy hit.",
+"Desde el principio de la partida y en todas las dificultades, los enemigos tienen el doble de vida. La defensa que ganan cada 5 minutos sigue igual. Los jefes no cambian. Y la pantalla ya no se queda temblando al pausar justo después de un golpe fuerte.": "From the very start of a run and on every difficulty, enemies have double health. The defense they gain every 5 minutes stays the same. Bosses are unchanged. And the screen no longer keeps shaking when you pause right after a heavy hit.",
 "Deseo": "Wish",
 "Deseo de Shenlong": "Shenlong’s Wish",
 "Desert Spada": "Desert Spada",
