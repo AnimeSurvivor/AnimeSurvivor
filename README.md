@@ -1854,6 +1854,12 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       **ShuriKoins ×2** (el doble de lo ganado en la partida, al acabar: `endRun`, `ryoParts.deseo`; en los resultados,
       «Deseo de Shenlong»). Sin reliquias que elegir (o con la regla Sin reliquias del Desafío), solo los otros dos.
       Luego, la etapa 3.
+      Prueba: **`?siete`** en la dirección (`SS.PRUEBA_SIETE`; 18-12-2026, Sergio: «dame una prueba de justo cuando
+      consigues las siete bolas del dragón»): la partida de prueba de la búsqueda (con su build), pero al minuto 30 sin
+      la cinemática de Shenlong, ya con seis bolas al azar y, a los 1,5 s, la séptima cae del cielo con su rayo de luz a
+      unos pasos del personaje (`bqPruebaSiete` y `bqSieteTick` en `js/bolas.js`, como la última de verdad: 45 s para
+      recogerla; si no, vuelve a esconderse y sale «Protege el artilugio»). Al recogerla, la reunión, el Deseo de
+      Shenlong y la etapa 3. Las bolas regaladas no cuentan para el Ranking (`bqResult` → `regalo`, `applyRun`).
   - **Kurama** (`kurama`, el primero; exportación de PixelLab en `assets/bosses/src/kurama/`, original en
     `PERSONAJES/JEFES DE LAS GRIETAS/KURAMA/`): el Zorro de Nueve Colas, de unos 94 px del juego de alto (algo menos
     del doble que el jugador). Quieto (la exportación no trae reposo animado: la imagen de cada dirección), caminando

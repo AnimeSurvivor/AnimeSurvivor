@@ -229,7 +229,12 @@
   // la búsqueda: al llegar, directamente su etapa 3 (la arena redonda, con su cinemática; js/game.js → summonFinal), con
   // sus debilitamientos a su ritmo de siempre (sin el × k) y sus ataques en orden al azar sin repetir hasta que salen
   // todos (updateFinal), para verlos todos enseguida
+  // Partida de prueba de las siete (?siete o #siete; 18-12-2026, Sergio: «dame una prueba de justo cuando consigues las
+  // siete bolas del dragón»): la de la búsqueda (con su build), pero al minuto 30, sin la cinemática de Shenlong, ya con
+  // seis bolas y la séptima cayendo enseguida cerca del personaje (js/bolas.js → bqPruebaSiete): al recogerla, la reunión,
+  // el Deseo de Shenlong y la etapa 3, como en una partida de verdad. Las bolas regaladas no cuentan para el Ranking
   const dir = (() => { try { return (location.search || '') + (location.hash || ''); } catch (e) { return ''; } })();
   SS.PRUEBA_SHENLONG = /[?#&]shenlong\b/i.test(dir);
-  SS.PRUEBA_BOLAS = SS.PRUEBA_SHENLONG || /[?#&]bolas\b/i.test(dir);
+  SS.PRUEBA_SIETE = !SS.PRUEBA_SHENLONG && /[?#&]siete\b/i.test(dir);
+  SS.PRUEBA_BOLAS = SS.PRUEBA_SHENLONG || SS.PRUEBA_SIETE || /[?#&]bolas\b/i.test(dir);
 })();

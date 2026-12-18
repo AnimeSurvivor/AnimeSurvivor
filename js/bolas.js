@@ -123,7 +123,36 @@
     };
     this.stats.bolas = 0;
     // (y el aviso, al irse el nombre de Shenron)
-    if (!this.pruebaShenlong) this.tele.push({ type: 'timer', t: 4.6, tMax: 0, onEnd: () => { if (this.cfg.ui.terrainPop) this.cfg.ui.terrainPop('Reúne las siete bolas de dragón', 'Una cada 35 s · 45 s para conseguir cada una', B.color); } });
+    if (!this.pruebaShenlong && !this.pruebaSiete) this.tele.push({ type: 'timer', t: 4.6, tMax: 0, onEnd: () => { if (this.cfg.ui.terrainPop) this.cfg.ui.terrainPop('Reúne las siete bolas de dragón', 'Una cada 35 s · 45 s para conseguir cada una', B.color); } });
+    if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
+  };
+  // La partida de prueba de las siete (?siete; 18-12-2026, Sergio: «dame una prueba de justo cuando consigues las siete
+  // bolas del dragón»; SS.PRUEBA_SIETE): al empezar la etapa 2 (summonFinal en js/game.js, sin la cinemática), seis bolas
+  // al azar ya conseguidas y la séptima, la que queda, se juega como la última de verdad (la de «Protege el artilugio»):
+  // en cuanto Shenlong está listo (su hoja preparada, como en su cinemática: sin tirones en la reunión), cae del cielo
+  // con su rayo de luz cerca del personaje (bqWin, con sus 45 s para recogerla; si no, vuelve a esconderse y sale el
+  // artilugio). Al recogerla, la reunión, el Deseo de Shenlong y la etapa 3, como siempre
+  const SIETE = { espera: 1.5, max: 6, dist: [110, 150] };
+  G.bqPruebaSiete = function () {
+    const Q = this.bq; if (!Q) return;
+    const n = 1 + Math.floor(Math.random() * 7);
+    for (let i = 1; i <= 7; i++) if (i !== n) { Q.est[i] = 'ok'; Q.ok |= bit(i); }
+    this.stats.bolas = SS.bolasN(Q.ok);
+    Q.est[n] = 'juego'; Q.regalo = true;
+    Q.siete = { n, at: this.time + SIETE.espera };
+    Q.nextAt = Q.siete.at; // (para el HUD: «La última bola, en 0:02»)
+    if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
+  };
+  G.bqSieteTick = function () {
+    const Q = this.bq, S = Q.siete, J = this.finalJob;
+    if (J && J.state !== 'ready' && J.state !== 'failed') J.step(4);
+    if (S.cae || this.time < S.at) return;
+    if (J && J.state !== 'ready' && J.state !== 'failed' && this.time < S.at + SIETE.max) return;
+    S.cae = true; this.finalJob = null;
+    const op = { k: 'evento', tipo: B.ultimo, i: Q.ops.length, at: this.time, n: S.n, t0: this.time, fin: this.time + B.tiempo };
+    Q.ops.push(op); Q.nextAt = 0;
+    const [x, y] = this.bqSpot(SIETE.dist[0], SIETE.dist[1]);
+    this.bqWin(op, x, y);
     if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
   };
   // la bola que se juega una oportunidad que se abre: una al azar de las que aún están escondidas
@@ -172,11 +201,12 @@
     if (this.P.hp <= 0) return;
     if (Q.fase === 3) { this.bqDebilTick(); return; }
     if (Q.fase !== 2 || Q.fin) return;
+    if (Q.siete) this.bqSieteTick(); // (la partida de prueba de las siete, ?siete)
     // los jefes, uno detrás de otro
     this.bqJefesTick(dt);
     // abrir la siguiente oportunidad cuando le toca, de una en una: la primera a los B.primera s; las demás, B.hueco s
     // después de que acabe la anterior (Q.hueco: al recoger su bola o al perderla)
-    if (this.time >= Q.nextAt && !Q.act && !Q.jefe && !Q.suelo && this.time >= Q.hueco) {
+    if (this.time >= Q.nextAt && !Q.act && !Q.jefe && !Q.suelo && this.time >= Q.hueco && !(Q.siete && !Q.siete.cae)) {
       const op = this.bqNuevaOp();
       Q.nextAt = 0; // (desde el 14-12-2026, solo cuenta el hueco tras la anterior: antes, además, una cada 3 minutos)
       if (op.k === 'jefe') this.bqGuard(op); else this.bqOpen(op);
@@ -936,7 +966,8 @@
     return out;
   };
   // lo que se guarda de la búsqueda al terminar la partida (null si no llegó a empezar)
-  G.bqResult = function () { const Q = this.bq; return Q ? { ok: Q.ok, lost: Q.lost, fase: Q.fase } : null; };
+  // (regalo: las de la partida de prueba de las siete, ?siete, que no cuentan para el Ranking: ver applyRun en js/save.js)
+  G.bqResult = function () { const Q = this.bq; return Q ? Object.assign({ ok: Q.ok, lost: Q.lost, fase: Q.fase }, Q.regalo ? { regalo: true } : null) : null; };
 
   // ================= DIBUJO =================
   // lo del suelo (debajo del botín y de los personajes)

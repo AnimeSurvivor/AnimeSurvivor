@@ -1048,6 +1048,7 @@
       this.bq = null; this.reunion = null; this.deseo = null; this.sh = []; // (sh: los ataques de Shenron en marcha, js/shenron.js)
       this.pruebaBolas = !R && !this.prueba && !!SS.PRUEBA_BOLAS && !!SS.BUSQUEDA;
       this.pruebaShenlong = this.pruebaBolas && !!SS.PRUEBA_SHENLONG; // (?shenlong: directamente su etapa 3, ver summonFinal)
+      this.pruebaSiete = this.pruebaBolas && !this.pruebaShenlong && !!SS.PRUEBA_SIETE; // (?siete: ya con seis bolas, ver summonFinal)
       if (this.prueba || this.pruebaBolas) {
         this.time = FINAL_T; this.finalWarn = true; this.mark = Math.floor(FINAL_T / 300);
         this.waveMark = Math.floor(FINAL_T / WAVES.every); this.mapBossMin = Math.floor(FINAL_T / 60);
@@ -3587,6 +3588,16 @@
       // (la partida de prueba de Shenlong, ?shenlong: sin la búsqueda de las bolas, directamente su etapa 3, con su
       // cinemática en la arena redonda; js/bolas.js → bqFase3)
       if (this.pruebaShenlong && this.bqStart) { this.cine = null; this.bqStart(); this.bqFase3(false); return; }
+      // (la de las siete bolas, ?siete: sin su cinemática ni el cambio de etapa, Shenlong ya rondando, con seis bolas y la
+      // séptima a punto de caer; js/bolas.js → bqPruebaSiete)
+      if (this.pruebaSiete && this.bqStart) {
+        this.cine = null; e.intro = false; e.alpha = 1; e.an = 'idle'; e.at = 0; e.t = 0; e.wake = CINE.wake;
+        if (this.cfg.ui.cine) this.cfg.ui.cine(false);
+        this.cfg.ui.bossBar(e);
+        if (SS.Audio) SS.Audio.music('final');
+        this.bqStart(); this.bqPruebaSiete();
+        return;
+      }
       // empieza la etapa 2 (la búsqueda de las bolas de dragón): fuera los ataques que quedaban, destello y su nombre
       this.cambioFase(2);
     }
