@@ -253,6 +253,61 @@
     fx._pgRO.observe(fx);
   }
 
+  // ---------- Las baldosas vacías del grupo: el sitio del amigo y el + (18-12-2026) ----------
+  // (las del grupo, a la derecha de la tarjeta del protagonista: js/ui.js, renderLobby). En una baldosa sin nadie
+  // (.lb-fx de .lb-tile.off), en un lienzo de una celda por píxel del estilo (U), estirado sin suavizar (de imagen de
+  // fondo):
+  //  - abajo, el sitio donde se pondría el amigo: el óvalo del charco de la tarjeta del protagonista, pero vacío y sin
+  //    color: su canto de cristal (con la luz de arriba a la izquierda), un tramado muy suave dentro y un reflejo;
+  //  - encima, el +: una pieza de cristal con el marco de píxeles de todo lo demás (frame: contorno oscuro, canto de
+  //    luz, canto suave por dentro, algo de brillo tramado y su sombra dura), de una quinta parte de la baldosa.
+  // Apagado lo deja el CSS (la baldosa entera, con menos luz). Se rehace al cambiar de tamaño, como heroFx
+  function lobbyBuild(fx) {
+    const W = fx.clientWidth, H = fx.clientHeight; if (W < 24 || H < 24) return;
+    const cw = Math.ceil(W / U), ch = Math.ceil(H / U), key = cw + 'x' + ch;
+    if (fx._pgKey === key) return; fx._pgKey = key;
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d'), img = g.createImageData(cw, ch), d = img.data;
+    // el sitio: 70 % de ancho y 13 % de alto (como el charco), al 83 % de alto; en las baldosas pequeñas, como poco
+    // de 5 celdas de alto, para que se vea redondo
+    const fcx = cw / 2, fcy = ch * 0.83, A = cw * 0.35, B = Math.max(2.6, ch * 0.065);
+    const inE = (x, y) => ((x + 0.5 - fcx) / A) ** 2 + ((y + 0.5 - fcy) / B) ** 2 <= 1;
+    const rimE = (x, y) => inE(x, y) && (!inE(x - 1, y) || !inE(x + 1, y) || !inE(x, y - 1) || !inE(x, y + 1));
+    const hy = Math.round(fcy - B * 0.4);
+    for (let y = Math.max(0, Math.floor(fcy - B - 1)); y < Math.min(ch, Math.ceil(fcy + B + 1)); y++) {
+      for (let x = Math.max(0, Math.floor(fcx - A - 1)); x < Math.min(cw, Math.ceil(fcx + A + 1)); x++) {
+        if (!inE(x, y)) continue;
+        const u = (x + 0.5 - fcx) / A, v = (y + 0.5 - fcy) / B, l = Math.hypot(u / A, v / B) || 1, dl = (u / A / l) * LX + (v / B / l) * LY;
+        if (rimE(x, y)) cell(d, cw, x, y, WH, 0.12 + 0.4 * Math.pow(Math.max(0, dl), 1.5) + 0.14 * Math.pow(Math.max(0, -dl), 2));
+        else if (rimE(x - 1, y) || rimE(x + 1, y) || rimE(x, y - 1) || rimE(x, y + 1)) cell(d, cw, x, y, WH, 0.04 + 0.08 * Math.max(0, -dl));
+        else if (y === hy && x >= fcx - A * 0.5 && x < fcx - A * 0.2) cell(d, cw, x, y, WH, 0.26);
+        else if (bay(x, y) < 0.22 * (1 - Math.hypot(u, v) * 0.7)) cell(d, cw, x, y, WH, 0.07);
+      }
+    }
+    g.putImageData(img, 0, 0);
+    // el +: n celdas de lado y brazos de un tercio (impares los dos, para que quede centrado), un poco por encima del
+    // centro, sobre el sitio
+    const n = Math.max(7, Math.min(19, Math.round(Math.min(cw, ch) * 0.2) | 1));
+    let t = Math.round(n / 3); if (!(t & 1)) t++;
+    const m = new Uint8Array(n * n), a = (n - t) / 2;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) m[y * n + x] = (x >= a && x < a + t) || (y >= a && y < a + t) ? 1 : 0;
+    const F = frame(m, n, n, { gloss: Math.max(1, Math.floor(n / 5)) });
+    g.save(); g.translate(Math.round(cw / 2 - n / 2), Math.round(ch * 0.45 - n / 2)); g.scale(1 / U, 1 / U);
+    g.fillStyle = 'rgba(255,244,232,.13)'; g.fill(new Path2D(F.fill));
+    for (const [col, path] of F.paths) { g.fillStyle = col; g.fill(new Path2D(path)); }
+    g.restore();
+    // (de fondo, como imagen, no como lienzo: no se mueve, y así no es otra capa de la tarjeta gráfica)
+    fx.style.backgroundImage = `url(${c.toDataURL()})`;
+    fx.style.backgroundSize = `${cw * U}px ${ch * U}px`;
+  }
+  function lobbyFx(fx) {
+    if (!fx || fx._pgRO) return;
+    if (typeof ResizeObserver === 'undefined') { requestAnimationFrame(() => lobbyBuild(fx)); return; }
+    let t = 0;
+    fx._pgRO = new ResizeObserver(() => { clearTimeout(t); if (!fx._pgKey) lobbyBuild(fx); else t = setTimeout(() => lobbyBuild(fx), 150); });
+    fx._pgRO.observe(fx);
+  }
+
   // ---------- Cristal de píxeles: la tarjeta del protagonista y el favorito del Perfil ----------
   // (18-12-2026, Sergio, con una captura: «Si te fijas ahora el fondo de la tarjeta es un difuminado liso. Quiero que el
   // difuminado entero de la tarjeta sea con estilo pixel glass, y que sea un poco más transparente»; y luego: «Aplícalo
@@ -283,8 +338,12 @@
     frame: { k: 0.7, top: [48, 45, 49, 0.5], bot: [22, 22, 26, 0.66], rad: [['rc', 0.2, 0.9, 0.6, 0.5, 0.72, 0.72]], edge: 0.3, gold: 0.6, hi: 0.1, lv: 4, base: '#090c0e', rc: ['--fx', '--rc'] },
     plate: { k: 0.85, top: [60, 56, 60, 0.72], bot: [36, 34, 38, 0.78], lv: 4, base: '#090c0e' },
     fav: { k: 0.35, top: [52, 47, 68, 0.88], bot: [34, 31, 48, 0.92], rad: [['rc', 0.38, 0.6, 0.5, 0.5, 0.55, 0.74, 0.7], [[255, 248, 236], 0.16, 0.5, 0.42, 0.5, 0.52, 0.7, 0.7]], ped: true, lv: 3, base: '#070816', rc: ['--rc'] },
+    // (las baldosas del grupo, 18-12-2026: con un amigo, como el marco del protagonista; vacía, «apagada»: un cristal más
+    // oscuro y casi sin color (sat, en vez del SAT de los demás), con un reflejo arriba muy flojo)
+    tile: { k: 0.7, top: [48, 45, 49, 0.5], bot: [22, 22, 26, 0.66], rad: [['rc', 0.2, 0.9, 0.6, 0.5, 0.72, 0.72]], edge: 0.3, hi: 0.1, lv: 3, base: '#090c0e', rc: ['--fx', '--rc'] },
+    off: { k: 1, top: [30, 29, 36, 0.62], bot: [14, 14, 18, 0.74], hi: 0.05, lv: 3, base: '#090c0e', sat: 0.3 },
   };
-  const SAT = 1.5, GQ = 12, GLUT = (() => {
+  const SAT0 = 1.5, GQ = 12, GLUT = (() => {
     const L = new Uint8ClampedArray(64 * 256);
     for (let c = 0; c < 64; c++) { const o = ((B8[c >> 3][c & 7] + 0.5) / 64 - 0.5) * GQ; for (let v = 0; v < 256; v++) L[(c << 8) | v] = Math.round((v + o) / GQ) * GQ; }
     return L;
@@ -394,7 +453,7 @@
     for (let k = S.length - 2; k >= 0; k--) { S[k].g.drawImage(p.c, 0, 0, p.c.width, p.c.height, 0, 0, S[k].c.width, S[k].c.height); p = S[k]; }
     const v = P.cv.g; v.drawImage(p.c, 0, 0, p.c.width, p.c.height, 0, 0, cw, ch);
     // 3 y 4. más color, el tinte y el tramado
-    const img = v.getImageData(0, 0, cw, ch), d = img.data, mul = P.mul, add = P.add;
+    const img = v.getImageData(0, 0, cw, ch), d = img.data, mul = P.mul, add = P.add, SAT = T.sat != null ? T.sat : SAT0;
     for (let y = 0, i = 0; y < ch; y++) {
       const row = (y & 7) << 3;
       for (let x = 0; x < cw; x++, i++) {
@@ -411,7 +470,10 @@
   const GF = { kind: 'frame' }, GP = { kind: 'plate' }, GV = { kind: 'fav' };
   // (la sombra de arriba y abajo que lleva el fondo del Perfil encima: .pf-bgw::after, css/glass.css)
   const PF_SOMBRA = [[0, 'rgba(6,4,20,.42)'], [0.34, 'rgba(6,4,20,.08)'], [0.62, 'rgba(6,4,20,0)'], [1, 'rgba(6,4,20,.5)']];
-  function glassFail(els) { glOff = true; for (const e of els) if (e) e.classList.remove('pgg-on'); for (const P of [GF, GP, GV]) if (P.wrap) P.wrap.remove(); }
+  function glassFail(els) {
+    glOff = true; for (const e of els) if (e) e.classList.remove('pgg-on'); for (const P of [GF, GP, GV]) if (P.wrap) P.wrap.remove();
+    for (const t of document.querySelectorAll('#lobby .lb-tile')) { t.classList.remove('pgg-on'); if (t._pgP && t._pgP.wrap) t._pgP.wrap.remove(); }
+  }
   // cada fotograma del menú (js/ui.js, uiFrame): srcs, los lienzos del fondo del menú, de atrás adelante
   function heroGlass(srcs, dt, still) {
     if (glOff) return;
@@ -423,6 +485,16 @@
         pane(GP, hc.querySelector(':scope > .plate'), hc, srcs.concat(GF.cv.c), dt, still);
         hc.classList.add('pgg-on');
       }
+      // (las baldosas del grupo, a la derecha de la tarjeta, 18-12-2026: cada una, su cristal; no con el panel de una
+      // pantalla abierto, que las apaga, ni sin sitio para ellas, lb-none)
+      const lb = document.getElementById('lobby');
+      if (lb && lb.offsetParent && !lb.classList.contains('lb-none') && !lb.closest('.with-screen')) {
+        for (const t of lb.querySelectorAll('.lb-tile')) {
+          const kind = t.classList.contains('on') ? 'tile' : 'off';
+          if (!t._pgP || t._pgP.kind !== kind) t._pgP = { kind };
+          if (pane(t._pgP, t, t.parentElement, srcs, dt, still)) t.classList.add('pgg-on');
+        }
+      }
       // (la vitrina del favorito, en el Perfil: detrás, la imagen del fondo de la tarjeta y su sombra; no se mueve)
       if (fv && fv.offsetWidth && pane(GV, fv, fv.parentElement, [pc.querySelector('.pf-bg'), { el: pc.querySelector('.pf-bgw'), grad: PF_SOMBRA }], dt, true)) fv.classList.add('pgg-on');
     } catch (e) {
@@ -431,5 +503,5 @@
     }
   }
 
-  SS.PG = { U, frame, paint, circle, bay, glyph, glyphPath, hasGlyph, heroFx, heroGlass };
+  SS.PG = { U, frame, paint, circle, bay, glyph, glyphPath, hasGlyph, heroFx, heroGlass, lobbyFx };
 })();

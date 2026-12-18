@@ -995,6 +995,41 @@
   // las clases de las recompensas de Maestría del personaje id que se ven en su marco (10-12-2026): mae-marco (el Marco
   // de maestría, dorado) y mae-aura (el Aura de maestro: el fondo animado del inicio, en dorado), con un espacio delante
   const maeCls = (id) => { const p = Save.maestria(id).pts; return (SS.maeHas(p, 'marco') ? ' mae-marco' : '') + (SS.maeHas(p, 'aura') ? ' mae-aura' : ''); };
+  // EL GRUPO (18-12-2026, Sergio, con una imagen de referencia «solo como referencia organizativa y como idea, nunca
+  // como referencia visual»: «Nuestro personaje elegido aparecerá en la baldosa izquierda y tendrá protagonismo. A la
+  // derecha aparecerán 4 baldosas extra con un + para invitar amigos al grupo/lobby. Cuando se unan aparecerán con el
+  // personaje que tengan seleccionado en ese momento para la partida… Las baldosas de amigos aparecerán apagadas, ya que
+  // todavía no está implementada la función de jugar con amigos»). La baldosa del protagonista es su tarjeta, como
+  // siempre; a su derecha, #lobby: cuatro baldosas en 2 × 2 (en escritorio, fuera de la columna, placeLobby; en el móvil
+  // en horizontal, entre la tarjeta y los récords; css/glass.css, «EL GRUPO»).
+  //  - Vacía (.off): apagada, de cristal oscuro y sin color, con el sitio donde se pondría el amigo y un + de cristal
+  //    encima (SS.PG.lobbyFx); al tocarla, el aviso de que jugar con amigos llegará pronto.
+  //  - Con alguien (.on): su personaje con el aura, el charco y las chispas del color de su rareza, como en la tarjeta del
+  //    protagonista, y debajo su nombre y el de su personaje.
+  // Quién hay en cada baldosa: lobbyMembers ([{ name, char }], null si está libre). Hasta que se pueda jugar con amigos,
+  // nadie, salvo con el enlace de prueba ?grupo, que pone dos para ver cómo quedan (no se guarda nada)
+  const LOBBY_N = 4;
+  const LOBBY_TIP = 'Invitar a un amigo (próximamente)';
+  let lobbyMembers = /[?#&]grupo\b/i.test((location.search || '') + (location.hash || ''))
+    ? [{ name: 'Shinobi_77', char: 'kakashi' }, null, { name: 'Mugiwara', char: 'luffy' }, null] : [];
+  UI.lobby = (list) => { lobbyMembers = Array.isArray(list) ? list.slice(0, LOBBY_N) : []; renderLobby(); };
+  function renderLobby() {
+    const lb = $('#lobby'); if (!lb) return;
+    const list = Array.from({ length: LOBBY_N }, (_, i) => { const m = lobbyMembers[i]; return m && SS.CHARS[m.char] ? m : null; });
+    const key = JSON.stringify(list);
+    if (lb.dataset.key === key) return;
+    lb.dataset.key = key;
+    lb.innerHTML = list.map((m, i) => {
+      if (!m) return `<div class="lb-slot"><button class="lb-tile off" type="button" data-slot="${i}" aria-disabled="true" title="${LOBBY_TIP}" aria-label="${LOBBY_TIP}"><span class="lb-fx" aria-hidden="true"></span></button></div>`;
+      const ch = SS.CHARS[m.char];
+      return `<div class="lb-slot"><div class="lb-tile on rar${ch.rarity}" data-slot="${i}">${heroFx(ch.rarity)}${showArt(m.char, 'lb-art', 'idle')}`
+        + `<div class="lb-tag"><span class="lb-nm">${escN(m.name)}</span><span class="rtext rar${ch.rarity}">${ch.short}</span></div></div></div>`;
+    }).join('');
+    if (SS.PG) {
+      for (const f of $$('#lobby .lb-fx')) if (SS.PG.lobbyFx) SS.PG.lobbyFx(f);
+      for (const f of $$('#lobby .hc-fx')) if (SS.PG.heroFx) SS.PG.heroFx(f);
+    }
+  }
   function renderMenu() {
     const d = D(), ch = SS.CHARS[d.selected];
     topbar();
@@ -1014,6 +1049,7 @@
       if (ch && SS.PG && SS.PG.heroFx) SS.PG.heroFx(hc.querySelector('.hc-fx'));
     }
     hc.onclick = () => goScreen('collection');
+    renderLobby(); // (las baldosas del grupo, a su derecha: 18-12-2026)
     // récords de la cuenta, bajo el protagonista: las partidas jugadas, el mayor tiempo aguantado en una partida, el
     // nivel más alto alcanzado en una y los enemigos derrotados desde que empezó a jugar (los normales, los jefes y los
     // jefes de las grietas). Salen de d.stats, que suma cada partida al terminar (también al abandonarla). Al tocarlo,
@@ -1676,9 +1712,41 @@
     const top = (parseFloat(getComputedStyle(side).top) || 0) + (Math.round(playTop) - REC_PLAY - u - bottom);
     if (Math.abs((parseFloat(side.style.top) || 0) - top) > 0.05 || !side.style.top) side.style.top = top.toFixed(2) + 'px';
   }
+  // el grupo en escritorio (18-12-2026; ver renderLobby): a la derecha de la tarjeta del personaje, a LB_GAP px, y del
+  // alto de la tarjeta (de arriba del marco a abajo de la placa); sus cuatro baldosas, cuadradas, en 2 × 2, a LB_GAP2 px
+  // entre ellas. La columna se desplaza (--lb-shift, en el transform de #side, css/glass.css) para que el conjunto, la
+  // tarjeta y el grupo, quede centrado en la ventana, encima del dock. Si a lo ancho no cabe, baldosas más pequeñas (y el
+  // grupo, centrado a lo alto junto a la tarjeta); por debajo de LB_MIN, sin grupo. Va fuera de la columna (posición
+  // absoluta): no cambia lo que mide (fitHeroNow, fitDock). Con el panel de una pantalla abierto, se apaga (CSS)
+  const LB_GAP = 40, LB_GAP2 = 16, LB_MIN = 56;
+  const LB_PLATE = 34; // (lo que la placa del nombre baja por debajo del marco de la tarjeta, más o menos: ver fitHeroNow)
+  function placeLobby(side) {
+    const lb = $('#lobby'), card = $('#hero-card');
+    if (!lb || !side) return;
+    const put = (p, v) => { if (side.style.getPropertyValue(p) !== v) side.style.setProperty(p, v); };
+    if (!DESK.matches || !card || !card.offsetWidth) {
+      for (const p of ['--lb-x', '--lb-y', '--lb-t', '--lb-shift']) side.style.removeProperty(p);
+      lb.classList.remove('lb-none'); return;
+    }
+    // (sin lo que sube la tarjeta al pasar el ratón; la columna y la tarjeta llevan el mismo desplazamiento a lo ancho)
+    const tf = getComputedStyle(card).transform, dy = tf && tf !== 'none' ? new DOMMatrixReadOnly(tf).m42 : 0;
+    // (su sitio, desde #hero, que lo contiene: position: relative)
+    const sr = lb.parentElement.getBoundingClientRect(), cr = card.getBoundingClientRect();
+    const top = cr.top - dy - sr.top, h = cr.height, vw = document.documentElement.clientWidth;
+    // (lo que cabe: el conjunto, con la columna entera a la vista, a 24 px de cada lado, el relleno de #menu)
+    const room = vw - 48 - side.offsetWidth - LB_GAP;
+    const t = Math.floor(Math.min((h - LB_GAP2) / 2, (room - LB_GAP2) / 2));
+    lb.classList.toggle('lb-none', t < LB_MIN);
+    if (t < LB_MIN) { put('--lb-shift', '0px'); return; }
+    const w = 2 * t + LB_GAP2;
+    put('--lb-t', t + 'px');
+    put('--lb-x', (cr.right - sr.left + LB_GAP).toFixed(2) + 'px');
+    put('--lb-y', (top + (h - w) / 2).toFixed(2) + 'px');
+    put('--lb-shift', (-(LB_GAP + w) / 2).toFixed(2) + 'px');
+  }
   function fitHeroNow() {
     const menu = $('#menu'), side = $('#side'), stats = $('#hero-stats'), fr = $('#hero-card .frame'), plate = $('#hero-card .plate'), bar = $('#topbar');
-    if (!DESK.matches || !fr || !plate || !side) { menu.style.removeProperty('--hero-h'); if (side) side.style.removeProperty('top'); if (stats) fitStats(stats); fitCol(); return; }
+    if (!DESK.matches || !fr || !plate || !side) { menu.style.removeProperty('--hero-h'); if (side) { side.style.removeProperty('top'); placeLobby(side); } if (stats) fitStats(stats); fitCol(); return; }
     const setVar = (p, v, unit, eps) => { if (Math.abs((parseFloat(menu.style.getPropertyValue(p)) || 0) - v) <= eps) return false; menu.style.setProperty(p, v.toFixed(4) + unit); return true; };
     // 1) el hueco de la columna: de la barra superior (y el hueco entre filas) al relleno de abajo de #menu, que deja
     //    sitio al dock (--dock-space, en css/glass.css)
@@ -1698,7 +1766,10 @@
       put(HERO_H_MAX); const c1 = colH();
       put(HERO_H_MIN); const c0 = colH();
       const a = Math.max(0.5, (c1 - c0) / (HERO_H_MAX - HERO_H_MIN));
-      const top = Math.max(HERO_H_MIN, Math.min(HERO_H_MAX, window.innerHeight * HERO_VH));
+      // (y, desde el 18-12-2026, que a su derecha quepa el grupo: en las ventanas estrechas y altas, la tarjeta, como
+      // mucho, la mitad de lo que queda a lo ancho; el grupo mide de ancho lo que la tarjeta de alto, con su placa)
+      const wcap = (document.documentElement.clientWidth - 48 - LB_GAP - LB_GAP2 - LB_PLATE) / 2;
+      const top = Math.max(HERO_H_MIN, Math.min(HERO_H_MAX, window.innerHeight * HERO_VH, wcap));
       let h = Math.max(HERO_H_MIN, Math.min(top, HERO_H_MIN + (avail - c0) / a));
       put(h);
       for (let i = 0; i < 4; i++) { const over = colH() - avail; if (over <= 0.5 || h <= HERO_H_MIN) break; h = Math.max(HERO_H_MIN, h - over / a - 0.5); put(h); }
@@ -1728,6 +1799,7 @@
     put(Math.max(Math.min(HERO_H_MIN, h), Math.ceil(H1 - 0.001) / dpr + 2 * bw));
     fitStats(stats); // (con el ancho definitivo, los nombres de los récords, a lo que quepa)
     placeSide(side, stats); // (y la columna, abajo, junto al botón Jugar)
+    placeLobby(side); // (y el grupo, a la derecha de la tarjeta, con el conjunto centrado: 18-12-2026)
     if (prof) profInk(prof); // (la píldora del perfil: si el nombre ahora cabe o no, su última letra)
     // 4) el panel de las pantallas, junto a la columna (fitDock)
     const left = fitDock();
@@ -5985,6 +6057,12 @@
     // del perfil, que abre el Perfil del jugador (desde el 14-12-2026; hasta entonces, un aviso: «llegará muy pronto»)
     $('#tb-set').onclick = (e) => { click(); if (e.detail) $('#tb-set').blur(); goScreen('settings'); };
     $('#hero-prof').onclick = () => { click(); goScreen('perfil'); };
+    // (las baldosas vacías del grupo, apagadas: al tocarlas, que llegará pronto; 18-12-2026)
+    $('#lobby').onclick = (e) => {
+      const t = e.target.closest && e.target.closest('.lb-tile.off'); if (!t) return;
+      click(); if (e.detail) t.blur();
+      toast('Jugar con amigos llegará muy pronto.');
+    };
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => UI._profInk()); // (con su letra ya cargada)
     $('#tb-keys').onclick = () => { click(); goScreen('shop', 'cajas'); }; // (las llaves: a las cajas)
     $('#tb-reto').onclick = () => { click(); retoDialog(); }; // (el Desafío semanal, 10-12-2026)

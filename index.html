@@ -97,6 +97,11 @@
              topbar). Abrirá la ventana del perfil del jugador, que aún no existe -->
         <button class="pill btn" id="hero-prof" type="button" title="Perfil"></button>
         <div id="hero-card"></div>
+        <!-- el grupo (18-12-2026, a petición: «nuestro personaje elegido aparecerá en la baldosa izquierda y tendrá
+             protagonismo. A la derecha aparecerán 4 baldosas extra con un + para invitar amigos al grupo»): las cuatro
+             baldosas de los amigos, a la derecha de la tarjeta del personaje. Apagadas mientras no se pueda jugar con
+             amigos; el que se una, con el personaje que tenga escogido (js/ui.js, renderLobby) -->
+        <div id="lobby" role="group" aria-label="Grupo"></div>
         <div id="hero-stats" class="glass" title="Ver el Ranking"></div>
       </section>
     </div>
