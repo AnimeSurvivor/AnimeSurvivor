@@ -445,7 +445,7 @@
   // elementos pequeños que se rompen, la hierba y demás, no le gastan perforación: el Proyectil recto los rompe y sigue)
   function sweepOut(G, p, x0, y0) {
     const h = p.h === undefined ? 12 : p.h, clip = G.world.rayClip(x0, y0 + h, p.x, p.y + h);
-    if (clip < 1) { p.x = x0 + (p.x - x0) * clip; p.y = y0 + (p.y - y0) * clip; p.life = 0; G.choque(p.x, p.y + (p.vy > 0 ? h : 0), p.color); }
+    if (clip < 1) { if (G.golpeTope) G.golpeTope(G.world.tope, p.hit); p.x = x0 + (p.x - x0) * clip; p.y = y0 + (p.y - y0) * clip; p.life = 0; G.choque(p.x, p.y + (p.vy > 0 ? h : 0), p.color); }
     const L = Math.hypot(p.x - x0, p.y - y0); if (L < 0.5) return;
     const list = [];
     G.query((x0 + p.x) / 2, (y0 + p.y) / 2, L / 2 + p.r, (e) => {
@@ -563,6 +563,7 @@
       // un tramo del rayo: desde (x, y) (suelo) en la dirección a, de largo L; daña a todos los que atraviesa
       const shoot = (x, y, a, L0) => {
         const cl = G.world.rayClip(x, y, x + Math.cos(a) * L0, y + Math.sin(a) * L0), L = Math.max(8, L0 * cl), x2 = x + Math.cos(a) * L, y2 = y + Math.sin(a) * L;
+        if (cl < 1 && G.golpeTope) G.golpeTope(G.world.tope, hit); // (una roca grande que lo para: le cuenta un golpe)
         let last = null, far = -1;
         G.query((x + x2) / 2, (y + y2) / 2, L / 2 + s.w, (e) => {
           if (hit.has(e) || segDist(e.x, e.y, x, y, x2, y2) > s.w / 2 + e.r) return;
@@ -1546,7 +1547,8 @@
     const s = f.s, P = f.owner;
     if (P !== G.P && !(G.clones && G.clones.includes(P))) { f.life = Math.min(f.life, f.t); return; } // (su clon se fue)
     // (12-12-2026: un muro lo para; ahí choca con él: Lw, hasta dónde llega sin atravesarlo)
-    const x0 = P.x, y0 = P.y, Lw = s.len * G.world.rayClip(x0, y0, x0 + f.ux * s.len, y0 + f.uy * s.len), L = (f.L = Math.min(s.len, Lw, f.h0 + s.spd * f.t));
+    const x0 = P.x, y0 = P.y, Lw = s.len * G.world.rayClip(x0, y0, x0 + f.ux * s.len, y0 + f.uy * s.len), tope = G.world.tope, L = (f.L = Math.min(s.len, Lw, f.h0 + s.spd * f.t));
+    if (tope && Lw < s.len && f.h0 + s.spd * f.t >= Lw && G.golpeTope && !f.done) G.golpeTope(tope, f.hit); // (llega a una roca grande: le cuenta un golpe)
     f.x = x0 + f.ux * L; f.y = y0 + f.uy * L;
     if (f.done || G.over) return;
     // su área de impacto: lo que ha barrido (de quien lo lanza hasta donde llega, w px de ancho), una vez a cada uno
@@ -1702,7 +1704,7 @@
     if (f.muro) return; // (ya ha chocado con un muro: se deshace ahí)
     f.x += f.ux * step; f.y += f.uy * step;
     // (12-12-2026: un muro lo para; ahí choca con él y se deshace)
-    if (G.world.solidAt(f.x, f.y)) { f.muro = true; f.x -= f.ux * step; f.y -= f.uy * step; G.choque(f.x, f.y - (f.uy > 0 ? 0 : 10), f.color); f.life = Math.min(f.life, f.t + 0.12); return; }
+    if (G.world.solidAt(f.x, f.y)) { f.muro = true; if (G.golpeTope) G.golpeTope(G.world.tope, f.hit); f.x -= f.ux * step; f.y -= f.uy * step; G.choque(f.x, f.y - (f.uy > 0 ? 0 : 10), f.color); f.life = Math.min(f.life, f.t + 0.12); return; }
     if (G.over) return;
     // su franja: hw a cada lado de su línea y ht por delante y por detrás (más lo que ha avanzado ahora, para no saltarse
     // a nadie); una vez a cada uno

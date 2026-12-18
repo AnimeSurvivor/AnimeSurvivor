@@ -88,8 +88,11 @@
     // Fūinjutsu (09-12-2026, idea del «Veto»): cada nivel sella una habilidad del personaje, que ya no sale en las
     // cartas al subir de nivel (js/game.js → choices). Va aparte (seal), con los iconos de
     // sus habilidades para elegir cuáles: se guardan en su ficha (d.chars[id].veto, js/save.js → Save.sealed). Desde el
-    // 16-12-2026 (a petición), entre el Segundo movimiento inicial y el Objeto inicial
-    { id: 'veto', name: 'Fūinjutsu', desc: 'Sella 1 habilidad por nivel: no te sale en las cartas', max: TRAIN_MAX, base: 800, seal: true, icon: 'i_fuin' },
+    // 16-12-2026 (a petición), entre el Segundo movimiento inicial y el Objeto inicial. Desde el 18-12-2026 (a petición:
+    // «fuinjutsu que sean solo 3 sellos»), 3 niveles en vez de 5: los niveles 4 y 5 ya comprados se quitan y se
+    // devuelven sus ShuriKoins al cargar la cuenta (js/save.js, «cada mejora del Entrenamiento llega a menos niveles»), y
+    // de las selladas se quedan las 3 primeras (SS.sealedOf)
+    { id: 'veto', name: 'Fūinjutsu', desc: 'Sella 1 habilidad por nivel: no te sale en las cartas', max: 3, base: 800, seal: true, icon: 'i_fuin' },
     // Objeto inicial (10-12-2026, a petición): empieza la partida con uno de los objetos comprados en la Tienda (las
     // habilidades especiales de los jefes de las grietas: SS.OBJ_* en js/data/shop.js) ya puesto, como si se lo hubiera
     // ganado a un jefe. Cada partida que empieza con él gasta uno (Save.useStartObj, al empezarla). Va aparte (obj), con

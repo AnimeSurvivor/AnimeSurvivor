@@ -218,6 +218,12 @@
   // tienen en cuenta los que hay a menos de near px del personaje (se miran cada scan s); los del borde de la arena del
   // Coliseo (p.ring), no
   const PROP_BREAK = { chance: 0.2, drops: [['ramen', 50], ['magnet', 25], ['bomb', 25]], near: 420, scan: 0.25 };
+  // Las rocas (18-12-2026, Sergio: «las rocas se podrán romper con dos golpes»): las que tienen def.golpes (js/terrain.js)
+  // aguantan ese número de golpes de tus técnicas antes de romperse (breakProp); las grandes, que paran los ataques como
+  // un muro, también cuentan el que se para en ellas (golpeTope). Dos golpes que llegan casi a la vez (en menos de cd s:
+  // el mismo proyectil que da en su caja y en su zona de golpe) cuentan como uno. En la grieta no se rompen las grandes
+  // (world.tapan): son la cobertura de los especiales del jefe
+  const ROCA = { cd: 0.1 };
   // Cofre maldito (21-11-2026): un cofre de madera roja con herrajes de hierro oscuro agrietados de luz roja, remaches de
   // rubí y una cerradura con un emblema demoníaco (original en assets/pickups/src/cofre-maldito.webp, 1254x1254;
   // assets/pickups/cofre-maldito.png: 160x133 en una celda de 164, con tools/pack-pixel.ps1 -Per 7, una cuadrícula más
@@ -582,7 +588,10 @@
   // los 2 últimos minutos.)
   // Desde el 18-12-2026, a petición de Sergio («las grietas aparecerán cada 3 min y 45 segundos»), siempre cada 3:45
   // (225 s): la primera al 3:45 del reloj y las siguientes 3:45 después de la anterior, sin contar el tiempo dentro.
-  const RIFT_GAPS = [225];
+  // Y desde esa tarde (Sergio: «la primera grieta aparecerá a los 3 min 45 segundos y a partir de ese minuto habrá una
+  // grieta cada 2 min y 30 segundos»), la primera al 3:45 (RIFT_PRIMERA) y las siguientes cada 2:30 (RIFT_GAPS), también
+  // sin contar el tiempo dentro de una grieta
+  const RIFT_PRIMERA = 225, RIFT_GAPS = [150];
   const riftGap = () => RIFT_GAPS[Math.floor(Math.random() * RIFT_GAPS.length)];
   // Jefe del mapa o grieta, nunca los dos a la vez (16-12-2026, Sergio: «no pueden aparecer bosses en el mapa y una
   // grieta al mismo tiempo: o uno u otra; si hay un boss, en cuanto muera aparecerá una grieta»). Si a la grieta le toca
@@ -691,6 +700,11 @@
   // (cuántos y de qué tamaño, dropXp); solo vale más cada uno (gainXp, al cogerlo). Vale para todos: los de los
   // enemigos, los jefes y los cofres. (×3 desde esa noche, Sergio: «cambia el ×5 de experiencia por un ×3»)
   const XP_ORBE = 3;
+  // Los primeros 5 minutos de la partida, un 20 % menos de experiencia (18-12-2026, Sergio: «hacer que durante los
+  // primeros 5 min sea un poco mas difícil subir de nivel bajale un 20% la cantidad de experiencia que consigues al
+  // pasar los 5 min vuelve a su estado normal»): hasta XP_INI.t segundos del reloj de la partida (this.time, que sigue
+  // en las grietas), cada orbe da XP_INI.k de lo que daría (gainXp); desde el minuto 5, lo de siempre
+  const XP_INI = { t: 300, k: 0.8 };
   // Cambio de terreno: el terreno anterior se desvanece y se difumina durante FADE_T segundos mientras aparece el nuevo
   // (al entrar o salir de una grieta, la imagen de antes durante RIFT_FADE_T)
   const FADE_T = 1.6, RIFT_FADE_T = 0.9;
@@ -1023,7 +1037,7 @@
       // reloj (this.time, segundos sobrevividos): aparición de enemigos, grietas, avisos cada 5 minutos (mark) y el
       // jefe final
       // (riftT: lo que falta para la siguiente grieta; la cuenta empieza a los 2 s de respiro del principio, ver updateTime)
-      this.spawnAcc = 0; this.mark = 0; this.riftT = riftGap() - 2; this.riftEspera = false;
+      this.spawnAcc = 0; this.mark = 0; this.riftT = RIFT_PRIMERA - 2; this.riftEspera = false;
       this.waveMark = 0; this.mapBossMin = 0; // hordas (WAVES) y jefes del mapa (MAP_BOSS: el último minuto mirado) ya salidos
       this.mapBossVa = null; // (el jefe del mapa que toca y aún no ha salido: 'fijo', el de cada 3 minutos, o 'mas', uno de más)
       this.iniHecho = false; // (la emboscada del principio, FOE.ini, ya salió)
@@ -2017,8 +2031,8 @@
       // cinemática; desde entonces, a petición, «durante la segunda fase no deben aparecer enemigos normales»: solo
       // Shenron y los jefes de la búsqueda, js/bolas.js; y en su etapa 3, solo Shenron)
       if (!this.prueba && t < FINAL_T) this.spawnTick(dt);
-      // grietas dimensionales: una cada 3:45 (RIFT_GAPS; la cuenta se para dentro de una grieta), hasta el minuto 30 (la
-      // primera, justo al 3:45 del reloj de la partida)
+      // grietas dimensionales: la primera al 3:45 del reloj de la partida (RIFT_PRIMERA) y después una cada 2:30
+      // (RIFT_GAPS; la cuenta se para dentro de una grieta), hasta el minuto 30
       // (si hay un jefe del mapa, la grieta espera a que caiga: riftEspera; ver RIFT_TRAS_JEFE)
       if (t < FINAL_T) {
         const jefe = this.jefeMapa();
@@ -4477,7 +4491,7 @@
       for (const b of this.breakables) if (!b.dead && b.world === W) keep.set(b.p, b);
       const out = [];
       for (const p of W.propsIn(P.x - N, P.y - N, P.x + N, P.y + N, [])) {
-        if (!p.def.brk || p.ring || Math.abs(p.x - P.x) > N || Math.abs(p.y - P.y) > N) continue;
+        if (!(p.def.brk || (p.def.golpes && !W.tapan)) || p.ring || Math.abs(p.x - P.x) > N || Math.abs(p.y - P.y) > N) continue; // (y las rocas grandes, fuera de la grieta: ROCA)
         // (la hierba de campo, más ancha: su zona de golpe, hr px de radio)
         out.push(keep.get(p) || { prop: true, p, world: W, x: p.x, y: p.y, r: p.def.hr || Math.max(7, p.def.gw * 0.4), hp: 1, hpMax: 1, t: 0, inv: 0, flash: 0, hitCd: new Map(), dead: false });
       }
@@ -4487,6 +4501,19 @@
     // objeto (PROP_BREAK)
     breakProp(b) {
       if (b.dead) return 0;
+      // (las rocas aguantan def.golpes golpes: con los primeros, tiemblan y sueltan polvo; p.dado, los que lleva. ROCA)
+      const q = b.p, n = q.def.golpes || 1;
+      if (n > 1) {
+        if (q.golpeT !== undefined && this.time - q.golpeT < ROCA.cd) return 0;
+        q.golpeT = this.time;
+        if ((q.dado = (q.dado || 0) + 1) < n) {
+          q.tiembla = performance.now();
+          const h = q.def.gh || 20;
+          this.addFx({ type: 'smoke', x: b.x, y: q.y - h / 2 - 2, life: 0.3, size: Math.max(0.45, Math.min(0.8, h / 40)) });
+          this.choque(b.x, q.y - h / 2, '#cfc6b8');
+          return 1;
+        }
+      }
       b.dead = true;
       b.world.breakProp(b.p);
       const hh = b.p.def.gh || 20, y = b.p.y - hh / 2;
@@ -4502,6 +4529,15 @@
         this.drop(pick, b.x, b.p.y - 6);
       }
       return 1;
+    }
+    // El golpe de una técnica tuya que se ha parado en un muro (en solidAt de js/world.js, world.tope: con qué elemento
+    // del mapa ha chocado): si es una roca grande, le cuenta (breakProp, ROCA). set: lo que esa técnica ya ha golpeado
+    // (su hit), para que no cuente dos veces
+    golpeTope(p, set) {
+      const W = this.world;
+      if (!p || !p.def || !p.def.golpes || W.tapan || W.broken.has(p.key)) return 0;
+      if (set) { if (set.has(p)) return 0; set.add(p); }
+      return this.breakProp(this.breakables.find((b) => b.p === p) || { prop: true, p, world: W, x: p.x, y: p.y, dead: false });
     }
     pushFromChests(e) {
       for (const c of this.chests) {
@@ -4564,7 +4600,7 @@
     }
     gainXp(v) {
       const P = this.P;
-      P.xp += v * this.S.xp;
+      P.xp += v * this.S.xp * (this.time < XP_INI.t ? XP_INI.k : 1); // (los primeros 5 minutos, un 20 % menos: XP_INI)
       while (P.xp >= P.xpNext) { P.xp -= P.xpNext; P.lvl++; P.xpNext = this.xpNeed(P.lvl); this.queue++; this.stats.maxLvl = P.lvl; }
     }
     levelUp() {
@@ -4715,7 +4751,7 @@
         // ver solidAt en js/world.js; sin sonido al chocar desde el 28-11-2026; antes, `clank`). Desde el 17-12-2026, en
         // todo lo que recorre en el fotograma, cada 4 px (muro): uno rápido, o con pocos fotogramas, ya no se salta la
         // esquina fina de un muro; se queda donde choca
-        if (!done) { const h = p.h === undefined ? 12 : p.h, k = muro(W, x0, y0 + h, p.x, p.y + h); if (k < 1) { done = true; p.x = x0 + (p.x - x0) * k; p.y = y0 + (p.y - y0) * k; this.choque(p.x, p.y + (p.vy > 0 ? h : 0), p.color); } } // (con su choque; si baja, choca con el borde de arriba del muro: en el suelo)
+        if (!done) { const h = p.h === undefined ? 12 : p.h, k = muro(W, x0, y0 + h, p.x, p.y + h); if (k < 1) { done = true; this.golpeTope(W.tope, p.hit); p.x = x0 + (p.x - x0) * k; p.y = y0 + (p.y - y0) * k; this.choque(p.x, p.y + (p.vy > 0 ? h : 0), p.color); } } // (con su choque; si baja, choca con el borde de arriba del muro: en el suelo)
         if (!done) {
           this.query(p.x, p.y, p.r, (e) => {
             if (p.hit.has(e)) return;

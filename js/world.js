@@ -101,6 +101,7 @@
       // (17-12-2026) en la grieta, las cajas de sus árboles y rocas ([x0, y0, x1, y1]: Game.enterRift, con gjTapan de
       // js/jefes-grieta.js), que también paran los ataques: ver solidAt. null en los demás mundos
       this.tapan = null;
+      this.tope = null; // (el elemento del mapa con el que chocó lo último que dio sólido: ver solidAt)
       this.chunks = new Map();
       this.order = [];
       this.cells = new Map();
@@ -283,7 +284,9 @@
       if (!s.width) return; // aún cargando
       const k = s.k, snap = this.subRs ? (v) => this.px(v) : (v) => Math.round(v / k) * k, sm = ctx.imageSmoothingEnabled;
       ctx.imageSmoothingEnabled = !!s.smooth; // (los de cristal, dibujados a más resolución, con suavizado)
-      const x = snap(p.x - s.ax * k - cx), y = snap(p.y - s.ay * k - cy), A = p.def && p.def.sway;
+      // (una roca a la que le acaban de dar un golpe sin romperse tiembla un momento: p.tiembla, en ms; js/game.js → breakProp)
+      const tb = p.tiembla ? performance.now() - p.tiembla : 1e9, dx0 = tb < 240 ? Math.round(Math.sin(tb / 22) * 2 * (1 - tb / 240)) : 0;
+      const x = snap(p.x - s.ax * k - cx) + dx0 * k, y = snap(p.y - s.ay * k - cy), A = p.def && p.def.sway;
       if (A) {
         const t = performance.now() / 1000, w = Math.sin(t * SWAY_W - p.x * 0.011 - p.y * 0.004) * (0.7 + 0.3 * Math.sin(t * 0.37 + p.x * 0.002));
         const H = s.height, P = p.def.swayP || H;
@@ -313,10 +316,13 @@
     // que tienen caja y no son planos ni rompibles), con su caja para los ataques (w, de index: la estrecha de un tronco,
     // al menos TAPA_ANCHO px de ancho). Los pequeños y medianos (arbustos, setas, rocas medianas, hierba) siguen
     // rompiéndose con las técnicas, que se gastan en ellos
+    // (tope: el elemento del mapa con el que ha chocado la última vez que dio true, o null: lo usa la partida para que
+    // el golpe de una técnica cuente en las rocas grandes, que se rompen a golpes: Game.golpeTope)
     solidAt(x, y) {
+      this.tope = null;
       if (this.highCell(Math.floor(x / TC), Math.floor(y / TC))) return true;
       const A = this.cells.get(ckey(Math.floor(x / CELL), Math.floor(y / CELL)));
-      if (A) for (const it of A) { const w = it.w; if (w && x >= w[0] && x < w[2] && y >= w[1] && y < w[3]) return true; }
+      if (A) for (const it of A) { const w = it.w; if (w && x >= w[0] && x < w[2] && y >= w[1] && y < w[3]) { this.tope = it.p; return true; } }
       const L = this.pilares;
       if (L.length) for (const p of L) if (p.baja === undefined && (x - p.x) * (x - p.x) + (y - p.y) * (y - p.y) < p.r * p.r) return true;
       const T = this.tapan;

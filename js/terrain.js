@@ -161,7 +161,7 @@
     // (ax / ay se calculan al dibujar, con la imagen ya cargada: hasta entonces mide 0 y no se dibuja)
     if (M.arbol) prop('arbol', 'arbol-' + M.arbol, { box: [[-5, -5, 5, 2]], sw: 34 }, (im) => Math.round(im.width / 2), (im) => im.height - 2);
     // (gw / gh: su tamaño en px del juego; los usa la partida para el radio con el que se golpea y el humo al romperse)
-    if (M.rocks) prop('roca', 'roca', { box: [[-13, -9, 13, 2]], sw: 30, brk: true, gw: 31, gh: 24 }, (im) => Math.round(im.width / 2), (im) => im.height - 3);
+    if (M.rocks) prop('roca', 'roca', { box: [[-13, -9, 13, 2]], sw: 30, brk: true, golpes: 2, gw: 31, gh: 24 }, (im) => Math.round(im.width / 2), (im) => im.height - 3);
     // la hierba se pisa y también se rompe con las técnicas (y a veces suelta un objeto, como las rocas)
     if (M.hierba) prop('hierba', 'hierba-' + M.hierba, { box: null, flat: true, brk: true, gw: 32, gh: 20 }, (im) => Math.round(im.width / 2), (im) => im.height - 2);
 
@@ -405,13 +405,16 @@
     // (sway: px que se mueven sus puntas; swayP, si un dibujo tuviera varias matas una encima de otra: cada cuántos px
     // de alto, desde abajo, empieza otra; ver drawProp en js/world.js), se rompe (brk) sin gastar lo que atraviesa un proyectil (blanda), con su zona
     // de golpe (radio hr, más que lo que da su ancho) y lo que suelta (drop: probabilidad y objetos con su peso, en vez
-    // de PROP_BREAK de js/game.js: un ramen de cada 20), y al romperse sale con un anillo verde (anillo)
+    // de PROP_BREAK de js/game.js: un ramen de cada 20), y al romperse sale con un anillo verde (anillo).
+    // Las rocas (18-12-2026, Sergio: «las rocas se podrán romper con dos golpes»): golpes, los que aguantan antes de
+    // romperse (js/game.js → breakProp). Las grandes (sin brk) siguen parando los ataques hasta que se rompen (solidAt en
+    // js/world.js) y en la grieta no se rompen: son la cobertura de los especiales del jefe (gjTapan)
     def: {
       arbol: { sw: 46 }, pino: { sw: 28 },
-      'roca-musgo': { sw: 56 },
+      'roca-musgo': { sw: 56, golpes: 2, hr: 20 },
       'hierba-campo': { brk: true, blanda: true, sway: 2, hr: 24, drop: { chance: 0.05, drops: [['ramen', 1]] }, anillo: '#b6e05a' },
       arbusto: { sw: 24, brk: true }, 'hierba-alta': { sw: 20, brk: true }, 'hierba-pequena': { flat: true, brk: true },
-      seta: { sw: 18, brk: true }, 'roca-mediana': { sw: 26, brk: true }, 'roca-grande': { sw: 56 }, tronco: { sw: 52 },
+      seta: { sw: 18, brk: true }, 'roca-mediana': { sw: 26, brk: true, golpes: 2 }, 'roca-grande': { sw: 56, golpes: 2, hr: 20 }, tronco: { sw: 52 },
     },
   };
   const kGroup = (k) => k.replace(/-\d+$/, ''); // 'arbusto-3' -> 'arbusto'
@@ -504,7 +507,7 @@
         const t = id + '_' + k + (A.p.length > 1 ? '.' + i : ''), cv = canvas(P.r[2], P.r[3]);
         cv.ax = P.a[0]; cv.ay = P.a[1]; cv.k = 1; cv.r = P.r; partCv.push(cv);
         // (gw / gh: su tamaño en px del juego, para el radio con el que se golpea y el humo al romperse)
-        SS.PROPS[t] = { spr: () => cv, box: P.b ? [P.b] : null, sw: D.sw || 0, noShadow: !D.sw, flat: !!D.flat, brk: !!D.brk, gw: Math.min(P.r[2], 30), gh: Math.min(P.r[3], 28),
+        SS.PROPS[t] = { spr: () => cv, box: P.b ? [P.b] : null, sw: D.sw || 0, noShadow: !D.sw, flat: !!D.flat, brk: !!D.brk, golpes: D.golpes || 0, gw: Math.min(P.r[2], 30), gh: Math.min(P.r[3], 28),
           blanda: !!D.blanda, sway: D.sway || 0, swayP: D.swayP || 0, hr: D.hr || 0, drop: D.drop || null, anillo: D.anillo || null };
         return { t, o: P.o, a: P.a };
       });

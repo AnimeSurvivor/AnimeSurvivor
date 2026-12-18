@@ -901,7 +901,7 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     | Ultra Instinto | +2 % de esquivar un golpe | 5 | 900, 1.310, 1.890, 2.740, 3.980 | 10.820 | — |
     | Codicia de Nami | +8 % de ShuriKoins por partida | 5 | 600, 870, 1.260, 1.830, 2.650 | 7.210 | — |
     | Mil Técnicas | empezar con 2 habilidades | 1 | 3.000 | 3.000 | — |
-    | Fūinjutsu | sellar 1 habilidad | 5 | 800, 1.160, 1.680, 2.440, 3.540 | 9.620 | — |
+    | Fūinjutsu | sellar 1 habilidad | 3 (5 hasta el 18-12-2026) | 800, 1.160, 1.680 | 3.640 | — |
 
     **Cinco mejoras más (09-12-2026, a petición, con ideas de las mejoras de otro juego y nombres de anime)**, que
     tampoco son pasivas de la partida: **Destello Negro** (el Kokusen de Jujutsu Kaisen; idea del «Crítico Potente»:
@@ -1475,6 +1475,10 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     llega hacia el segundo 11 (antes, el 28), el 10 hacia el 24 (antes, el 84) y el 20 hacia el minuto 1,5 (antes, el
     4,4); al minuto 5, nivel ~43 (antes, ~22), y 10 de 12 siguen vivos al minuto 12 (antes, 1 de 12). Sin morir
     nunca, al minuto 30 se llega al nivel ~190-290 (antes, ~110-130): hay una carta de mejora cada pocos segundos.
+  - **Los primeros 5 minutos, un 20 % menos de experiencia** (`XP_INI`, en `gainXp`; 18-12-2026, Sergio: «hacer que
+    durante los primeros 5 min sea un poco mas difícil subir de nivel bajale un 20% la cantidad de experiencia que
+    consigues al pasar los 5 min vuelve a su estado normal»): hasta el 5:00 del reloj de la partida (también dentro de
+    una grieta) cada orbe da el 80 % de lo que daría; desde ahí, lo de siempre.
   - **Cada 10 niveles, más difícil** (`XP_DECENA`, en `xpNeed`; 17-12-2026, Sergio: «cada 10 niveles sea más
     complicado subir de experiencia y que aumente proceduralmente la cantidad de experiencia que necesitas», y después
     «endurecelo un 15 % en vez de un 30»): la experiencia de `XP_CURVE` se multiplica por **1,15 por cada decena** de
@@ -1593,9 +1597,10 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     vida baja al 55-75 % en algunos momentos entre los minutos 7 y 25, y el daño que recibe crece hasta el 24; el torpe
     puede morir hacia la mitad (una vez, al minuto 12); el **quieto muere una y otra vez hasta el minuto ~20-25**; y
     desde el minuto 25 los que se mueven ya no bajan del 94 % de vida. (El jefe final no se simuló: su contacto mata.)
-- **Grietas dimensionales** (desde el 21-11-2026): se abre una **cada 3:45 minutos** (18-12-2026, Sergio: «las grietas
-  aparecerán cada 3 min y 45 segundos»; hasta entonces, cada 1:30, 2:00 o 2:30 al azar; `RIFT_GAPS` y `riftGap`, al
-  principio de `js/game.js`), también la primera; la cuenta se para mientras estás dentro de una grieta. **Jefe del mapa o
+- **Grietas dimensionales** (desde el 21-11-2026): **la primera al 3:45 y después una cada 2:30** (18-12-2026 por la
+  tarde, Sergio: «la primera grieta aparecerá a los 3 min 45 segundos y a partir de ese minuto habrá una grieta cada 2
+  min y 30 segundos»; esa mañana, todas cada 3:45; hasta entonces, cada 1:30, 2:00 o 2:30 al azar; `RIFT_PRIMERA`,
+  `RIFT_GAPS` y `riftGap`, al principio de `js/game.js`); la cuenta se para mientras estás dentro de una grieta. **Jefe del mapa o
   grieta, nunca a la vez** (16-12-2026, Sergio: «no pueden aparecer bosses en el mapa y una grieta al mismo tiempo: o
   uno u otra; si hay un boss, en cuanto muera aparecerá una grieta»; `jefeMapa`, `riftEspera`, `RIFT_TRAS_JEFE`): si
   a la grieta le toca abrirse con un jefe en el mapa (vivo o con su aviso de llegada), espera y se abre 1,5 s después
@@ -4356,6 +4361,12 @@ puerta, los braseros, las estatuas y los estandartes, `ring`) tampoco se rompen.
   grandes, troncos… (los que tienen caja y no son planos ni rompibles) paran los tuyos y los de los enemigos y jefes,
   con su caja para los ataques (`tapaBox` en `js/world.js`: la del tronco, al menos `TAPA_ANCHO` 18 px de ancho; en
   `index`, `it.w`, y `solidAt` la mira). Moverse no cambia.
+- **Las rocas se rompen con dos golpes** (18-12-2026, Sergio: «las rocas se podrán romper con dos golpes»; `golpes` en
+  su tipo, `js/terrain.js`; `ROCA`, `breakProp` y `golpeTope` en `js/game.js`): las rocas con musgo, las grandes y las
+  medianas aguantan un golpe de tus técnicas (tiemblan y sueltan polvo) y se rompen con el segundo. Las grandes siguen
+  parando todos los ataques hasta que se rompen: el golpe que se para en ellas también cuenta (`world.tope`, el elemento
+  con el que ha chocado `solidAt`). Dos golpes en menos de 0,1 s cuentan como uno. En la grieta no se rompen: son la
+  cobertura de los especiales del jefe (`world.tapan`).
 
 **Cantidad de elementos** (desde el 02-12-2026, **la mitad que antes**): `DENSITY` = 0,52 en `js/terrain.js` (antes,
 0,775) multiplica la probabilidad de que cada celda de 64 px tenga un obstáculo; las mesetas y los charcos, que también
