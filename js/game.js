@@ -846,7 +846,16 @@
     // y 15 con dmgCurve [0,12, 0,004] (5, 13, 25 y 33); y antes del 15-12, hpCurve [0,1, 0,012]: ×3,2 al minuto 10, ×7,8
     // al 20, ×10,5 al 25 y ×14,8 al 30.)
     hpCurve: [0.2, 0.009], dmgCurve: [0.042, 0.0008],
-    hp: [12, 17, 24, 33, 45], dmg: [10, 11, 12, 13, 14], xp: [1, 2, 3, 5, 8],
+    // (vida ×2 desde el 18-12-2026, ver toma: hasta entonces, hp 12, 17, 24, 33 y 45. Un Común, 24 de vida al empezar,
+    // 94 al minuto 10, 206 al 20 y 362 al 30)
+    hp: [24, 34, 48, 66, 90], dmg: [10, 11, 12, 13, 14], xp: [1, 2, 3, 5, 8],
+    // Defensa desde el principio (18-12-2026, Sergio: «los enemigos deben tener más vida y más defensa desde el principio
+    // de la partida, auméntalo un ×2 en todos los modos»): con el doble de defensa, a los enemigos normales (también los
+    // élites y los de las hordas; no a los jefes) les llega `toma` del daño que les haces, desde el minuto 0 y en todas
+    // las dificultades, el Desafío semanal y las grietas (e.def; ver spawnFoe y hitEnemy). La de los tramos de 5 minutos
+    // (tramo.def) va encima: del 5 al 10, les llega un 48 %; del 10 al 15, un 46 %… y desde el 30, un 38 %. Con la vida
+    // ×2 (hp), hace falta el cuádruple de daño para tumbar a cada uno. (La dificultad, dif.hp, multiplica encima)
+    toma: 0.5,
     // Golpe mínimo: ningún golpe de un enemigo o de un jefe hace menos de golpeMin, antes de todo lo demás (ver
     // hurtPlayer): la dificultad (×1,5 en Difícil, ×2 en Pesadilla), la tabla de tipos (eficaz ×1,5: 15; poco eficaz
     // ×0,75: 7,5; resistencia extrema ×0,25: 2,5; con dos tipos, la media), el clima del Desafío semanal, tu armadura y lo
@@ -2440,7 +2449,9 @@
         hitCd: new Map(), wallT: 0, side: 0, rodea: false, libreT: 0, wnx: 0, wny: 0, // (rodeando un muro: ver updateEnemies)
         rol, rcd2: rol ? rand(1.5, 3) : 0, // (su papel y cuándo puede usarlo por primera vez: ver rolAI)
       };
-      if (tr) e.def = FOE.tramo.def * tr; // (la defensa de su tramo de 5 minutos: FOE.tramo)
+      // (su defensa: la de siempre, FOE.toma, y encima la de su tramo de 5 minutos, FOE.tramo)
+      const toma = (FOE.toma === undefined ? 1 : FOE.toma) * (1 - FOE.tramo.def * tr);
+      if (toma < 1) e.def = 1 - toma;
       if (this.dif.hp !== 1) e.hp = e.hpMax = e.hp * this.dif.hp; // (la dificultad: más vida)
       this.enemies.push(e);
       return e;
@@ -2934,8 +2945,11 @@
       if (!o.noCrit && Math.random() < S.crit) { dmg *= 1.5 + (S.critDmg || 0) + (this.pas && this.pas.critDmg ? this.pasCritDmg(tp) : 0); crit = true; } // (el crítico: ×1,5; más con el Destello Negro y la pasiva)
       // (la defensa: la parte del daño que paran, e.def. La de los jefes de la etapa 2 de la búsqueda de las bolas de
       // dragón, SS.BUSQUEDA.jefes, y desde el 18-12-2026 la de los enemigos normales, por su tramo de 5 minutos,
-      // FOE.tramo)
+      // FOE.tramo, y desde esa tarde, también desde el minuto 0, FOE.toma). El Sello explosivo gigante, que tumba a todos
+      // los enemigos normales de la pantalla, se la salta (o.mata): con ella ya no los tumbaba (ni la tabla de tipos, el
+      // clima o un escudo: siempre lo justo para tumbarlo)
       if (e.def) dmg *= 1 - e.def;
+      if (o.mata) dmg = Math.max(dmg, e.hp + (e.shield > 0 ? e.shield : 0) + 1);
       dmg = Math.max(1, dmg);
       // el escudo que le ha puesto un enemigo de escudo (FOE_ROL.escudo) se lleva el golpe antes que su vida; si se acaba,
       // se rompe. (Lo que se lleva el escudo cuenta como daño hecho, en los resultados y en las Pruebas de Dominio)
@@ -4375,7 +4389,7 @@
         // una bola de dragón (la búsqueda: js/bolas.js)
         case 'bola': this.bqGot(p.n); break;
         case 'magnet': for (const q of this.picks) if (q.type === 'xp' || q.type === 'ryo') q.mag = true; this.banner('¡Imán: todo viene hacia ti!', '#ff6a5a', 1.2); break;
-        case 'bomb': { const vis = this.visibleEnemies(); this.flashT = 0.3; for (const e of vis) if (!e.boss) this.hitEnemy(e, e.hp + 1, { noCrit: true, noNum: true, src: 'bomba' }); else if (!e.final) this.hitEnemy(e, e.hpMax * 0.05, { src: 'bomba' }); /* (al jefe final no: su vida es infinita) */ this.cam.shake = 10; this.banner('¡Sello explosivo gigante!', '#ff8a2a', 1.2); SS.Audio && SS.Audio.sfx('boom'); break; }
+        case 'bomb': { const vis = this.visibleEnemies(); this.flashT = 0.3; for (const e of vis) if (!e.boss) this.hitEnemy(e, e.hp + 1, { noCrit: true, noNum: true, src: 'bomba', mata: true }); else if (!e.final) this.hitEnemy(e, e.hpMax * 0.05, { src: 'bomba' }); /* (al jefe final no: su vida es infinita) */ this.cam.shake = 10; this.banner('¡Sello explosivo gigante!', '#ff8a2a', 1.2); SS.Audio && SS.Audio.sfx('boom'); break; }
       }
     }
 
@@ -5040,7 +5054,10 @@
       // no había nada. Desde que está dibujado por código, su cielo no se acaba y la cámara va libre)
       // temblor: el mundo entero se desplaza unos píxeles de pantalla (como mucho 1 px del juego)
       const lowFx = !!this.save.settings.lowFx; // (Menos sacudidas y destellos: sin temblor ni fogonazos)
-      const sh = lowFx ? 0 : this.cam.shake * SHAKE, jit = () => (sh ? clamp(Math.round(rand(-sh, sh) * rs), -rs, rs) : 0), jx = jit(), jy = jit();
+      // (con la partida en pausa, quieto: el temblor no se apaga mientras no avanza la partida, y la pantalla se quedaba
+      // temblando todo el rato si se pausaba justo tras un golpe fuerte. 18-12-2026, Sergio: «a veces cuando le das pausa
+      // al juego en medio de una partida la pantalla se queda temblando». Al volver, sigue y se apaga como siempre)
+      const sh = lowFx || (this.paused && !this.over) ? 0 : this.cam.shake * SHAKE, jit = () => (sh ? clamp(Math.round(rand(-sh, sh) * rs), -rs, rs) : 0), jx = jit(), jy = jit();
       // cámara: la parte entera (cx, cy, px del juego) la usa todo el dibujo y el resto se aplica moviendo el lienzo en
       // píxeles reales (ox, oy). Así el mundo se desplaza tan suave como el personaje, sin saltos de un píxel del juego
       // ni el temblor del personaje respecto al suelo (se veía doble, como desenfocado, al moverse)
