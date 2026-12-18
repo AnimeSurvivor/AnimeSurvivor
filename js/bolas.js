@@ -105,6 +105,10 @@
     P.owned = t.concat(P.owned.filter((a) => !t.includes(a)));
     return t.slice(0, SS.MAX_SLOTS);
   };
+  // Lo que dura el nombre de Shenlong en grande al acabar cada una de sus cinemáticas (UI.finalIntro: finalPop, 5 s, en
+  // css/style.css): lo que esperan los avisos que salen después, para no salir encima de él (el de la etapa 2, «Reúne las
+  // siete bolas de dragón», y el de la 3, «¡Supervivencia infinita!»)
+  const TRAS_NOMBRE = 5;
   G.bqStart = function () {
     if (this.bq) return;
     const k = this.pruebaBolas && !this.pruebaShenlong ? B.prueba.k : 1, t0 = this.time;
@@ -122,8 +126,8 @@
       objs: [], aire: [], fin: false, t3: 0, debil: null,
     };
     this.stats.bolas = 0;
-    // (y el aviso, al irse el nombre de Shenron)
-    if (!this.pruebaShenlong && !this.pruebaSiete) this.tele.push({ type: 'timer', t: 4.6, tMax: 0, onEnd: () => { if (this.cfg.ui.terrainPop) this.cfg.ui.terrainPop('Reúne las siete bolas de dragón', 'Una cada 35 s · 45 s para conseguir cada una', B.color); } });
+    // (y el aviso, al irse el nombre de Shenron: TRAS_NOMBRE; hasta el 18-12-2026, a los 4,6 s, aún encima de él)
+    if (!this.pruebaShenlong && !this.pruebaSiete) this.tele.push({ type: 'timer', t: TRAS_NOMBRE, tMax: 0, onEnd: () => { if (this.cfg.ui.terrainPop) this.cfg.ui.terrainPop('Reúne las siete bolas de dragón', 'Una cada 35 s · 45 s para conseguir cada una', B.color); } });
     if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
   };
   // La partida de prueba de las siete (?siete; 18-12-2026, Sergio: «dame una prueba de justo cuando consigues las siete
@@ -377,12 +381,13 @@
     if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
   };
   // Al acabar la cinemática de la etapa 3 (endCine): empieza la lucha (Shenron desde el principio de su batalla, e.t = 0,
-  // pero con todo al máximo: ver updateFinal) y la cuenta de los debilitamientos
+  // pero con todo al máximo: ver updateFinal) y la cuenta de los debilitamientos. El aviso «¡Supervivencia infinita!», al
+  // irse su nombre en grande (TRAS_NOMBRE; hasta el 18-12-2026 salía a los 0,3 s, encima de él. Sergio: «si, solucionalo»)
   G.bqFase3Lucha = function () {
     const Q = this.bq, e = this.finalBoss;
     if (e) { e.t = 0; e.cd = 1.5; e.act = null; e.hold = false; e.dash = null; }
     Q.debil.next = this.time + B.fase3.debil.cada * Q.k;
-    this.tele.push({ type: 'timer', t: 0.3, tMax: 0, onEnd: () => { this.banner('¡Supervivencia infinita!', '#ff3a4a', 2.6, true); SS.Audio && SS.Audio.sfx('warn'); } });
+    this.tele.push({ type: 'timer', t: e ? TRAS_NOMBRE : 0.3, tMax: 0, onEnd: () => { if (this.P.hp <= 0 || this.over) return; this.banner('¡Supervivencia infinita!', '#ff3a4a', 2.6, true); SS.Audio && SS.Audio.sfx('warn'); } });
     if (this.cfg.ui.bolas) this.cfg.ui.bolas(this);
   };
   // Los debilitamientos de la etapa 3 (fase3.debil): cada `cada` s, uno más, en su orden. Se aplican en recalc (js/game.js:
