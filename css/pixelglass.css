@@ -1222,8 +1222,13 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
 @media (hover: none) and (pointer: coarse), (max-width: 720px), (max-height: 500px) {
   body.scr-llena { --dock-space: calc(8px + var(--sa-b, 0px)); }
   body.scr-llena #mainnav { display: none; }
-  body.dlg-abierto :is(#menu, #screen, #mainnav, #play-go) { visibility: hidden; }
 }
+/* (Hasta el 18-12-2026 por la tarde, además, lo de detrás se ocultaba mientras la ventana estaba abierta
+   (body.dlg-abierto :is(#menu, #screen, #mainnav, #play-go) { visibility: hidden }). Se quitó a petición, con los vídeos
+   de Sergio de su móvil: detrás de la ventana se veía el fondo verde del menú en vez de la Colección y, al cerrarla, la
+   Colección salía vacía un momento mientras el móvil la volvía a pintar entera. Ya no hace falta: las tarjetas de la
+   Colección ya no son capas aparte (js/ui.js, pintaFondo; de unas 110 capas a menos de 40) y la ventana se sigue
+   abriendo quieta. Lo de detrás se ve oscurecido por el fondo de la ventana, como en el ordenador) */
 
 /* ======================================================================================================================
    EL DESEO DE SHENLONG (18-12-2026, a petición; js/ui.js → UI.deseo y UI.deseoReliquia; js/bolas.js → bqDeseo). Al
@@ -1302,4 +1307,48 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
 }
 @media (prefers-reduced-motion: reduce) {
   .boot-bar i::before { animation: none; transform: translateX(90px); }
+}
+
+/* ======================================================================================================================
+   MÓVIL EN HORIZONTAL: EL MENÚ PRINCIPAL CABE ENTERO (18-12-2026, a petición, con una foto de su móvil: «el perfil no se
+   ve porque queda detrás de los shurikoins; reduce el tamaño del perfil y del personaje para que salga todo»). La
+   columna del protagonista (la píldora del perfil, la tarjeta y los récords) va centrada entre la barra superior y el
+   dock; si era más alta que ese hueco (con la letra o el zoom del móvil, o con las barras del navegador a la vista),
+   se salía por arriba y la píldora quedaba detrás de la barra.
+   - La píldora, más pequeña: 40 px de alto (eran 50), la letra a 13 px y la foto a 24; en su sitio, sin subir (sin
+     --prof-dy) y sin márgenes que la saquen de su hueco más que 4 px.
+   - La tarjeta, algo más pequeña: el marco (--hero-h), 12 px menos que la ventana y como mucho 236 px (eran 260); en las
+     ventanas muy bajas (360 px o menos), 6 px menos y como mucho 212 (eran 230).
+   - En las ventanas muy bajas, los récords en una fila de cuatro mientras midan 280 px o más (antes, de dos en dos ya
+     por debajo de 360, más altos que la tarjeta: la píldora, encima de ellos, se salía por arriba); el nombre que no
+     quepa, el corto o cortado con «…», como en el ordenador.
+   - Y si aun así no cabe, js/ui.js (fitHeroMovil) encoge el marco lo que sobre.
+   ====================================================================================================================== */
+@media (orientation: landscape) and (max-height: 500px) {
+  #hero { --prof-dy: 0px; }
+  #menu { --hero-h: clamp(96px, calc(100vh - var(--dock-space) - 140px), 236px); }
+  @supports (height: 100dvh) { #menu { --hero-h: clamp(96px, calc(100dvh - var(--dock-space) - 140px), 236px); } }
+  #hero-prof { height: 40px; margin: -4px -2px -4px -4px; padding: 0 13px 0 11px; gap: 7px; font-size: 13px; }
+  #hero-prof .hp-av { width: 24px; height: 24px; }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  #menu { --hero-h: clamp(96px, calc(100vh - var(--dock-space) - 80px), 212px); }
+  @supports (height: 100dvh) { #menu { --hero-h: clamp(96px, calc(100dvh - var(--dock-space) - 80px), 212px); } }
+  @container (min-width: 280px) and (max-width: 359px) { #hero-stats .st-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  #hero-stats .st { padding: 5px 2px 6px; }
+  #hero-stats .st b { font-size: 17px; }
+}
+
+/* ======================================================================================================================
+   TÉCNICAS DE PERGAMINO EN UNA FICHA ESTRECHA (18-12-2026, con los vídeos del móvil de Sergio: en la ficha de la
+   Colección del móvil, el botón «Tienda» o «Usar» de cada técnica quedaba encima de sus tipos). En la ficha estrecha
+   (300 px o menos: el móvil en horizontal, con la ficha a un lado), el botón va debajo del nombre y los tipos, en su
+   propia línea, alineado con ellos; el icono, a la izquierda, centrado con todo
+   ====================================================================================================================== */
+.cd-perg { container-type: inline-size; container-name: cdperg; }
+@container cdperg (max-width: 300px) {
+  .cp-row { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 10px; row-gap: 6px; align-items: center; }
+  .cp-row > .sk-ic { grid-row: 1 / span 2; }
+  .cp-row > .cp-b { grid-column: 2; }
+  .cp-row > .cp-btn { grid-column: 2; justify-self: start; }
 }

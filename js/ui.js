@@ -139,6 +139,41 @@
   const portrait = (id, cls = '') => `<img class="portrait ${cls}" src="assets/portraits/${id}.png" alt="${SS.CHARS[id].short}" draggable="false">`;
   const noArt = (cls = '') => `<span class="emblem ${cls}">${ic('i_user')}</span>`;
   const art = (id, cls = '') => (hasPortrait(id) ? portrait(id, cls) : noArt(cls));
+  // ---------- Fotos y caras quietas, en el móvil: de fondo, no en un lienzo (18-12-2026) ----------
+  // A petición («en la colección cuando bajas va lagueado y tardan en cargar los personajes y parpadea un poco»). Cada
+  // <canvas> dibujado es, para el navegador, una capa aparte que la tarjeta gráfica compone en cada fotograma; y en el
+  // móvil, cada tarjeta de la Colección con su foto sumaba tres: la del lienzo, la de su recorte de Pixel Glass (la
+  // máscara de su clip-path, de unos 200 x 230 px) y la de su botón, que va encima (de 150 x 140 a 500 x 235 px). Con
+  // unas 40 tarjetas a la vista o cerca, cerca de 100 capas: al bajar, el móvil no daba abasto (tirones) y las que no le
+  // daba tiempo a pintar salían vacías un momento. Lo mismo, con menos, las caras de las listas (Perfil, Entrenamiento,
+  // Ranking, pergaminos…).
+  // Ahora, en los móviles y tabletas (TACTIL), las quietas se dibujan igual pero en un lienzo aparte, de la CPU, y se
+  // ponen de fondo del <canvas> de su sitio (que se queda sin contexto, vacío y transparente: no es capa). Así se pintan
+  // con su tarjeta, en su misma capa, como cualquier imagen. Se guardan por personaje y tamaño (fondoUrls), así que al
+  // volver a pintar la rejilla (otro filtro, otra pestaña…) salen al momento. En el ordenador, como antes.
+  const TACTIL = window.matchMedia('(hover: none) and (pointer: coarse)');
+  const FONDO_MAX = 600; // (imágenes guardadas como mucho; al pasar, se sueltan las más antiguas)
+  const fondoUrls = new Map(); // clave → { url, wait: lienzos que la esperan }
+  let fondoAux = null;
+  function pintaFondo(c, key, W, H, draw) {
+    c._bgk = key;
+    // (solo la imagen: el color de fondo que tenga por su CSS, el del retrato de la partida, se queda)
+    const put = (u) => { if (c._bgk === key && c._bgu !== u) { c._bgu = u; Object.assign(c.style, { backgroundImage: `url("${u}")`, backgroundSize: '100% 100%', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' }); } };
+    const e = fondoUrls.get(key);
+    if (e) { fondoUrls.delete(key); fondoUrls.set(key, e); if (e.url) put(e.url); else e.wait.push(put); return; } // (y la más reciente)
+    const aux = fondoAux || (fondoAux = document.createElement('canvas'));
+    aux.width = W; aux.height = H; // (y vacío)
+    const g = aux.getContext('2d', { willReadFrequently: true });
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    draw(g, W, H);
+    const rec = { url: null, wait: [put] }; fondoUrls.set(key, rec);
+    // (toBlob copia ya lo dibujado y lo pasa a PNG fuera del hilo principal: el lienzo aparte se puede volver a usar)
+    aux.toBlob((b) => {
+      if (!b) { if (fondoUrls.get(key) === rec) fondoUrls.delete(key); return; }
+      rec.url = URL.createObjectURL(b); for (const f of rec.wait) f(rec.url); rec.wait = [];
+    });
+    while (fondoUrls.size > FONDO_MAX) { const [k, v] = fondoUrls.entries().next().value; fondoUrls.delete(k); if (v.url) URL.revokeObjectURL(v.url); }
+  }
   // ---------- Su cara (el retrato del HUD de la partida, desde el 20-11-2026; antes, el personaje entero) ----------
   // Un cuadrado con su cara, recortado de su retrato (el personaje entero de pie, 288 × 288) en cuanto se descarga:
   // lo que ocupa el dibujo (alfa > 40) va de y0 a y1 (alto H); la cabeza mide unos H × FACE_K y empieza justo encima de
@@ -201,10 +236,12 @@
     const im = SS.img('assets/portraits/' + id + '.png');
     const go = () => {
       const r = trueRect(cv), dpr = Math.min(3, window.devicePixelRatio || 1), Wc = Math.max(1, Math.round((r.width || 50) * dpr)), Hc = Math.max(1, Math.round((r.height || 50) * dpr));
+      const [fx, fy, s] = faceRect(id, im);
+      const draw = (g) => { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, Wc, Hc); g.drawImage(im, fx, fy, s, s * (Hc / Wc), 0, 0, Wc, Hc); };
+      // (en el móvil, de fondo: ver pintaFondo)
       cv.width = Wc; cv.height = Hc;
-      const [fx, fy, s] = faceRect(id, im), g = cv.getContext('2d');
-      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, Wc, Hc);
-      g.drawImage(im, fx, fy, s, s * (Hc / Wc), 0, 0, Wc, Hc);
+      if (TACTIL.matches && !cv._ctx2d) { pintaFondo(cv, 'cara|' + id + '|' + Wc + 'x' + Hc, Wc, Hc, draw); return; }
+      cv._ctx2d = true; draw(cv.getContext('2d'));
     };
     if (SS.imgOk(im)) go(); else im.addEventListener('load', go, { once: true });
   }
@@ -256,7 +293,7 @@
     const key = id + ':' + n + ':' + f, o = photoUps[key];
     if (o && o.im === im) return o;
     const cv = document.createElement('canvas'); cv.width = cv.height = cell * n;
-    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, f * cell, 0, cell, cell, 0, 0, cv.width, cv.height);
+    const g = cv.getContext('2d', TACTIL.matches ? { willReadFrequently: true } : undefined); g.imageSmoothingEnabled = false; g.drawImage(im, f * cell, 0, cell, cell, 0, 0, cv.width, cv.height);
     return (photoUps[key] = { im, cv, x: 0, s: cell * n });
   }
   // Rapidez (18-11-2026): una foto quieta no cuesta nada. Su tamaño se mide una vez y solo se vuelve a medir cuando
@@ -289,7 +326,10 @@
   function drawPhoto(c, now) {
     const id = c.dataset.photo, P = SS.PHOTOS[id]; if (!P) return;
     let f;
-    if (c.classList.contains('hov')) {
+    // (las de las tarjetas, en el móvil, siempre quietas: allí no hay ratón que pase por encima, y tocar una no la gira)
+    const quieta = c.classList.contains('hov') && TACTIL.matches;
+    if (quieta) f = 0;
+    else if (c.classList.contains('hov')) {
       const card = c._card || (c._card = cardOf(c) || c.parentElement || c), on = card === photoHov || card === photoFoc; // ratón o teclado
       if (!on) c._hovT = undefined; else if (c._hovT === undefined) c._hovT = now;
       f = on ? Math.floor(((now - c._hovT) / 1000) * P.fps * PHOTO_SPEED) % P.n : 0;
@@ -316,8 +356,17 @@
     if (im._dec !== 2 && im.decode) { if (!im._dec) { im._dec = 1; im.decode().then(() => { im._dec = 2; }, () => { im._dec = 2; }); } return; }
     if (c._pf === f) return;
     c._pf = f;
-    const [L, T, R, B] = P.box, bw = R - L + 1, bh = B - T + 1, x = c.getContext('2d');
+    // (en el móvil, las quietas, de fondo: ver pintaFondo)
+    if (quieta && TACTIL.matches && !c._ctx2d) { pintaFondo(c, 'foto|' + id + '|' + W + 'x' + H, W, H, (g) => pintaFoto(g, W, H, id, P, im, f)); return; }
+    c._ctx2d = true;
+    if (c._bgu) { c._bgu = c._bgk = null; c.style.backgroundImage = ''; }
+    const x = c.getContext('2d');
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
+    pintaFoto(x, W, H, id, P, im, f);
+  }
+  // el fotograma f de la foto P del personaje id en el lienzo x (W x H, ya vacío)
+  function pintaFoto(x, W, H, id, P, im, f) {
+    const [L, T, R, B] = P.box, bw = R - L + 1, bh = B - T + 1;
     if (SS.CHAR_SIZE > 0 && P.front) {
       // Mismo tamaño y calidad para todos (03-12-2026): su figura de frente (front, el primer fotograma) llena ART_SAME
       // del alto, sea cual sea su altura en la foto (solo se reduce si la caja de todos sus fotogramas no cabe de ancho),
@@ -1794,6 +1843,7 @@
   // (y desde el 09-12-2026, con más de 500 px de alto: un móvil tumbado, ancho pero bajo, va como el móvil, con las
   // pantallas a pantalla completa; su menú, en css/glass.css, MÓVIL EN HORIZONTAL)
   const DESK = window.matchMedia('(min-width: 721px) and (min-height: 501px)');
+  const HM_MQ = window.matchMedia('(orientation: landscape) and (max-height: 500px)'); // (el móvil en horizontal: fitHeroMovil)
   const HERO_H_MIN = 230, HERO_H_MAX = 560; // alto del marco del protagonista, mínimo y máximo
   // y, como mucho, esta parte del alto de la ventana (13-12-2026, a petición: «redimensiona la tarjeta del personaje»,
   // con unas guías, algo más pequeña: en una ventana de 972 px de alto, 515 en vez de 550; hasta entonces, todo lo alto
@@ -1853,7 +1903,9 @@
       hc ? hc.dataset.key : '', nav ? nav._html : '', st ? st._html : '', bar ? bar.textContent : '', legal ? legal.textContent : ''].join('\u0001');
   };
   // tamaño de los recuadros que vigila el observador de boot, tal como quedaron al colocar el menú la última vez
-  const fitSizesNow = () => ['#mainnav', '#hero-stats', '#topbar'].map((q) => { const e = $(q), r = e ? e.getBoundingClientRect() : null; return r ? r.width + 'x' + r.height : '-'; }).join(',');
+  // (y en el móvil en horizontal, la píldora del perfil y la placa del nombre: con su letra ya cargada miden otra cosa, y
+  // la columna puede dejar de caber; ver fitHeroMovil)
+  const fitSizesNow = () => ['#mainnav', '#hero-stats', '#topbar', ...(HM_MQ.matches ? ['#hero-prof', '#hero-card .plate'] : [])].map((q) => { const e = $(q), r = e ? e.getBoundingClientRect() : null; return r ? r.width + 'x' + r.height : '-'; }).join(',');
   UI._fitSizesChanged = () => fitSizesNow() !== fitSizes;
   // Rapidez (04-12-2026, 2): de fitKey, lo que cambia la colocación (la ventana, la densidad, escritorio o móvil y el
   // protagonista); el resto es lo que pone (las ShuriKoins y las llaves de la barra, el contador de la Colección y el aviso
@@ -1960,9 +2012,45 @@
     put('--lb-x', (left - hx).toFixed(2) + 'px');
     put('--lb-y', (top + H * LB_BOT - w * LB_HK + LB_DY).toFixed(2) + 'px');
   }
+  // Móvil en horizontal (18-12-2026, a petición, con una foto de su móvil: «el perfil no se ve porque queda detrás de los
+  // shurikoins; reduce el tamaño del perfil y del personaje para que salga todo»). El marco del protagonista (--hero-h)
+  // sale del alto de la ventana en el CSS (css/pixelglass.css, «MÓVIL EN HORIZONTAL: EL MENÚ PRINCIPAL CABE ENTERO»);
+  // pero si con la letra, el zoom o la zona segura del móvil la columna (#side: la píldora, la tarjeta y los récords) no
+  // cabe entre la barra superior y el dock (con HM_GAP px de aire), centrada como va, se salía por arriba y la píldora
+  // quedaba detrás de la barra. Aquí, si no cabe, el marco encoge lo que sobre, hasta HM_MIN (el mínimo del CSS)
+  const HM_GAP = 4, HM_MIN = 96;
+  function fitHeroMovil(menu, side, bar, stats) {
+    if (!HM_MQ.matches || !side || !bar || !side.offsetHeight || !$('#hero-card')) return;
+    const cs = getComputedStyle(menu);
+    // (lo que se ve de la columna: también lo que sale la píldora con sus márgenes negativos)
+    const over = () => {
+      const top = Math.min(side.getBoundingClientRect().top, ...[...side.querySelectorAll('#hero-prof')].map((e) => e.getBoundingClientRect().top));
+      const bottom = side.getBoundingClientRect().bottom;
+      const t = bar.getBoundingClientRect().bottom + HM_GAP - top, b = bottom - (window.innerHeight - (parseFloat(cs.paddingBottom) || 0) - HM_GAP);
+      return Math.max(t, b, 0);
+    };
+    let h = $('#hero-card').getBoundingClientRect().width;
+    // (y en los móviles estrechos, donde el grupo le quita sitio a los récords, que se quedaban en «P… Ti… N… D…»: el
+    // marco, más pequeño hasta que midan HM_REC px de ancho o el marco llegue a HM_REC_H. Cada px del marco les da algo
+    // más de 2 de ancho: el marco y el grupo, que mide la mitad del marco)
+    const HM_REC = 210, HM_REC_H = 128;
+    for (let i = 0; i < 3 && stats && h > HM_REC_H; i++) {
+      const w = stats.getBoundingClientRect().width; if (w >= HM_REC - 0.5) break;
+      h = Math.max(HM_REC_H, h - (HM_REC - w) / 2.2);
+      menu.style.setProperty('--hero-h', h.toFixed(2) + 'px'); fitStats(stats); placeLobby(side);
+    }
+    for (let i = 0; i < 5; i++) {
+      const o = over(); if (o <= 0.5 || h <= HM_MIN) break;
+      // (centrada: lo que encoge la columna se reparte arriba y abajo; y la tarjeta, con su placa, no encoge siempre
+      // tanto como el marco)
+      h = Math.max(HM_MIN, h - 2 * o - 0.5);
+      menu.style.setProperty('--hero-h', h.toFixed(2) + 'px');
+      if (stats) fitStats(stats); placeLobby(side);
+    }
+  }
   function fitHeroNow() {
     const menu = $('#menu'), side = $('#side'), stats = $('#hero-stats'), fr = $('#hero-card .frame'), plate = $('#hero-card .plate'), bar = $('#topbar');
-    if (!DESK.matches || !fr || !plate || !side) { menu.style.removeProperty('--hero-h'); if (side) { side.style.removeProperty('top'); placeLobby(side); } if (stats) fitStats(stats); fitCol(); return; }
+    if (!DESK.matches || !fr || !plate || !side) { menu.style.removeProperty('--hero-h'); if (side) { side.style.removeProperty('top'); placeLobby(side); } if (stats) fitStats(stats); fitHeroMovil(menu, side, bar, stats); fitCol(); return; }
     const setVar = (p, v, unit, eps) => { if (Math.abs((parseFloat(menu.style.getPropertyValue(p)) || 0) - v) <= eps) return false; menu.style.setProperty(p, v.toFixed(4) + unit); return true; };
     // 1) el hueco de la columna: de la barra superior (y el hueco entre filas) al relleno de abajo de #menu, que deja
     //    sitio al dock (--dock-space, en css/glass.css)
@@ -4351,7 +4439,10 @@
   // la foto dentro de su círculo (cls: el tamaño)
   const pfPhHtml = (f, cls = '') => `<span class="pf-ph ${cls}${f.gold ? ' gold' : ''}${f.id ? ' on' : ''}">${f.id ? `<canvas class="pf-face" data-face="${f.id}"></canvas>` : ic('i_user')}</span>`;
   // el marco id encima de la foto (desde el 18-12-2026, la imagen del de Sergio: a 1,5 veces la foto, --pf-ph; css/glass.css)
-  const pfMcHtml = (id) => `<img class="pf-mc" src="${SS.Perfil.marco(id)}" alt="">`;
+  // (18-12-2026: los animados, de 1,1 a 1,4 MB, tardaban en salir en el móvil; mientras se descargan, su primer
+  // fotograma, pequeño, de fondo, que se quita en cuanto llega el animado: ver el aviso de 'load' de debajo)
+  const pfMcHtml = (id) => { const mini = SS.Perfil.marcoMini && SS.Perfil.marcoMini(id); return `<img class="pf-mc${mini ? ' mc-mini' : ''}" src="${SS.Perfil.marco(id)}" alt=""${mini ? ` style="background: url('${mini}') center / 100% 100% no-repeat"` : ''}>`; };
+  document.addEventListener('load', (e) => { const t = e.target; if (t && t.classList && t.classList.contains('mc-mini')) { t.style.background = ''; t.classList.remove('mc-mini'); } }, true);
   // horas jugadas: «12 h 05 min» (siempre con las horas: «0 h 36 min»)
   const pfHoras = (s) => { const m = Math.floor((s || 0) / 60); return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; };
   // el banner en una píldora (desde el 18-12-2026, los diseños de Sergio: una placa de 324 × 42 px con sus adornos en
@@ -6157,7 +6248,7 @@
       // verse el menú, con todo igual, no hace falta)
       fitHero(UI._fitSizesChanged());
     }); };
-    if (window.ResizeObserver) { const ro = new ResizeObserver(fitSoon); ro.observe($('#mainnav')); ro.observe($('#hero-stats')); ro.observe($('#topbar')); }
+    if (window.ResizeObserver) { const ro = new ResizeObserver(fitSoon); ro.observe($('#mainnav')); ro.observe($('#hero-stats')); ro.observe($('#topbar')); if ($('#hero-prof')) ro.observe($('#hero-prof')); }
     window.addEventListener('resize', fitSoon); // al crecer la ventana, la escala puede volver a subir
     // tocar el velo de detrás de una ventana emergente la cierra, hasta el inicio (18-12-2026; no donde «Volver» está
     // escondido)
