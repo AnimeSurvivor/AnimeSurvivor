@@ -1774,8 +1774,9 @@
   // columna (posición absoluta): no cambia lo que mide (fitHeroNow)
   // (y ese mismo día, luego, a petición: «las baldosas de grupo tendrán todas la misma separación entre ellas y
   // aumentarán su tamaño un 10 %»: LB_W, de 0,46 a 0,506; y --lb-r, de 0,7 a 0,83, en LB_HK). Y luego: «Baja todas las
-  // baldosas del grupo 30px hacia abajo»: LB_DY, en px, después de lo demás (solo en escritorio)
-  const LB_CX = 0.27, LB_GX = 0.68, LB_PR = 0.36, LB_GAP = [0.06, 32], LB_BOT = 0.965, LB_W = 0.506, LB_MIN = 48, LB_DY = 30;
+  // baldosas del grupo 30px hacia abajo»: LB_DY, en px, después de lo demás (solo en escritorio); y luego, «Baja todas
+  // las baldosas del grupo 15 px hacia abajo»: de 30 a 45
+  const LB_CX = 0.27, LB_GX = 0.68, LB_PR = 0.36, LB_GAP = [0.06, 32], LB_BOT = 0.965, LB_W = 0.506, LB_MIN = 48, LB_DY = 45;
   const LB_WK = 1 + 1.5 * 1.3, LB_HK = 1.5 + 0.83;
   function placeLobby(side) {
     const lb = $('#lobby'), card = $('#hero-card'), fr = card && card.querySelector('.frame');
