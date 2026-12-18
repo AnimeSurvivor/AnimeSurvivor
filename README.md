@@ -1865,6 +1865,36 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       unos pasos del personaje (`bqPruebaSiete` y `bqSieteTick` en `js/bolas.js`, como la última de verdad: 45 s para
       recogerla; si no, vuelve a esconderse y sale «Protege el artilugio»). Al recogerla, la reunión, el Deseo de
       Shenlong y la etapa 3. Las bolas regaladas no cuentan para el Ranking (`bqResult` → `regalo`, `applyRun`).
+    - **El Juicio Final** (18-12-2026, a petición: Sergio pasó la idea de un jefe final de otro juego, «tómalo como
+      referencia, que en mi juego sigue siendo Shenlong con sus ataques»; todo adaptado a Shenlong; `js/juicio.js`,
+      `SS.BUSQUEDA.fase3.juicio` en `js/data/bolas.js`, sus ataques nuevos en `js/shenron.js`): la lucha de la etapa 3.
+      - **Invencible y cada vez más duro**: al empezar, un tipo al azar (su chip en la barra; tus ventajas de tipo
+        cuentan) y recibe el 50 % del daño; cada minuto, un 15 % menos (`toma`: hasta el 5 %). Sale en el HUD:
+        «Shenlong recibe X %».
+      - **Te persigue**: ×0,85 tu velocidad al empezar, ×1 al minuto 1, ×1,12 al 3 y ×1,4 al 10 (`vel`). Su toque quita
+        el 45 % de tu vida (y te aparta, con 0,9 s sin daño); desde el minuto 10, KO (`jzToque`).
+      - **Daño puro**: lo que te hace Shenlong no lo frenan la armadura, la defensa, las pasivas de aguante, los bloqueos,
+        Rouge ni las vueltas a la vida (`hurtPlayer`, `jzPuro`); solo Fragilidad lo sube.
+      - **No se huye**: si te alejas más de 300 px, o cada 20 s, desaparece y sale un sello dorado delante de ti, por
+        donde vas; a los 0,9 s cae ahí. Tres saltos así en 45 s te sellan el dash del Super Saiyan (y, sin dash, otra
+        Lentitud).
+      - **Rompe tus reliquias**: a los minutos 2, 4, 6 y 8, una al azar (en el HUD, cuánto falta).
+      - **Ataques nuevos** (además de los suyos de siempre): **Cruz de Jade** (4 rayos en cruz desde él hasta el borde,
+        uno hacia ti; 8 desde los 30 s), **Senda del Dragón** (estallidos dorados por el camino que acabas de pisar),
+        **Presión del Dragón** (4 s al 60 % de tu velocidad y sin dash) y **Abanico Celestial** (16 rayos finos que
+        barren un cuarto de vuelta uno tras otro). **Escamas Doradas**: desde el minuto 5, un carril de escamas que
+        giran alrededor de la arena; desde el 7, otro más dentro, al revés. Una escama quita el 35 % y te saca del carril.
+      - **Legendario**: aguantar 10 minutos (sale «Juicio Final · ¡Legendario!»; después, su toque ya es KO). En los
+        resultados, «m:ss en el Juicio Final»; en el Ranking de tiempo, «★ Legendario» y, a igual tiempo, gana quien
+        más daño le hizo en él (`jt` y `jd` en la partida guardada).
+      - Lo de «en grupo» de la referencia no está: aún no hay partidas en grupo de verdad. Prueba: **`?shenlong`**, y
+        **`?shenlong&juicio=5`** para empezar la lucha en el minuto 5 (`SS.PRUEBA_JUICIO`).
+    - **El gorro navideño de Shenlong** (18-12-2026, Sergio, con tres gorros de Papá Noel en pixel art de referencia:
+      «quiero que se vea bien con todas las animaciones que hace, así que anímalo todo bien»): está dibujado en su hoja
+      (`assets/bosses/shenron-gorro.png`) y en su icono (`shenron-icono.png`), con `tools/gorro-shenlong.py`: en cada
+      fotograma de cada dirección busca sus cuernos (la forma de los del reposo, girada) y pone ahí el gorro (de lado o
+      de frente, según la dirección), girado con la cabeza. La hoja sin gorro queda en `assets/bosses/src/shenron/`. Si
+      se vuelve a generar la de Shenlong con `tools/pack-characters.ps1`, hay que volver a pasar `tools/gorro-shenlong.py`.
   - **Kurama** (`kurama`, el primero; exportación de PixelLab en `assets/bosses/src/kurama/`, original en
     `PERSONAJES/JEFES DE LAS GRIETAS/KURAMA/`): el Zorro de Nueve Colas, de unos 94 px del juego de alto (algo menos
     del doble que el jugador). Quieto (la exportación no trae reposo animado: la imagen de cada dirección), caminando

@@ -690,6 +690,8 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { img: 'assets/bosses/shenron-icono.png', t: 'Shenlong, con gorro navideño', p: 'Por Navidad, Shenlong lleva un gorro de Papá Noel: en su aparición, cuando se mueve, cuando ataca y cuando ruge, en todas las direcciones.' },
+    { img: 'assets/bosses/shenron-icono.png', t: 'Juicio Final: la nueva lucha contra Shenlong', p: 'Al reunir las siete bolas de dragón empieza el Juicio Final, y Shenlong ya no se queda lejos: te persigue cada vez más deprisa y su toque te quita casi media vida. Es invencible y cada minuto recibe menos daño, nada frena el daño que te hace (ni la armadura ni las pasivas de aguante) y de él no se huye: si te alejas, desaparece y cae delante de ti sobre un sello dorado. Además, rompe una de tus reliquias en los minutos 2, 4, 6 y 8 y estrena ataques: la Cruz de Jade, la Senda del Dragón, la Presión del Dragón, el Abanico Celestial y, desde el minuto 5, las Escamas Doradas, que giran por la arena. Si aguantas 10 minutos, ¡Legendario! Lo verás en los resultados y en el Ranking.' },
     { img: 'assets/ui/marca/icono-192.png', t: 'Nuevo icono y nuevo logotipo', p: 'Anime Survivor vuelve a cambiar de imagen. El icono es ahora una bola de dragón de dos estrellas sobre una nube dorada: lo verás en la pestaña del navegador, al añadir el juego a la pantalla de inicio del móvil y en la pantalla de la cuenta. Y el logotipo, «ANIME SURVIVOR» en pixel art, con «ANIME» en blanco y azul hielo y «SURVIVOR» en amarillo y naranja, sale al abrir el juego, mientras se prepara el mundo.' },
     { img: 'assets/bosses/shenron-icono.png', t: 'El Deseo de Shenlong', p: 'Si reúnes las siete bolas de dragón, después de su animación Shenlong te concede un deseo antes de la fase 3. Elige uno de tres: Una reliquia más, para llevar una reliquia más en esa partida y elegir la que quieras de todas, menos las que ya llevas (en Normal, 2; en Difícil, 3, y en Pesadilla, 4); Llaves ×2, el doble de las llaves que consigas en la partida, o ShuriKoins ×2, el doble de los ShuriKoins. Lo verás en los resultados.' },
     { ic: 'i_nexo', t: 'Como mucho 4 en la barra de abajo', p: 'Ahora cuenta lo que llevas en la barra de abajo: cada Nexo cuenta como una habilidad y cada técnica de fuera, otra, y siempre suman 4 como mucho. En cuanto formas tu primer Nexo con 2 técnicas, ya te pueden salir técnicas nuevas: con un Nexo de 3, puedes llevar otras 3 fuera. Y con la tecla R rebarajas las mejoras al subir de nivel.' },
@@ -4101,10 +4103,17 @@
       subPodio: (r) => `Nv. ${r.lvl}<span class="rk-psi">${ic('i_clock')}${clock(r.time)}</span>` },
     // (desde el 13-12-2026, primero las que más bolas de dragón consiguieron y, entre las que tienen las mismas, las de
     // más tiempo: Sergio, «las bolas del dragón prevalecerán». Cada fila, con sus bolas si llegó a la búsqueda)
-    { k: 'time', other: 'kills', bolas: true, title: 'Tiempo aguantado', icon: 'i_clock', val: (r) => clock(r.time), sub: (r) => 'Nv. ' + r.lvl + ' · ' + fmt(r.kills) + ' derrotados', of: 'de tiempo aguantado',
-      subPodio: (r) => `Nv. ${r.lvl}<span class="rk-psi">${ic('i_skull')}${fmt(r.kills)}</span>` },
+    // (y desde el 18-12-2026, con el mismo tiempo, la que más daño le hizo a Shenlong en el Juicio Final, jd; las que
+    // llegaron a legendario en él, con su marca: rkJuicio)
+    { k: 'time', other: 'kills', bolas: true, juicio: true, title: 'Tiempo aguantado', icon: 'i_clock', val: (r) => clock(r.time), sub: (r) => rkJuicio(r) + 'Nv. ' + r.lvl + ' · ' + fmt(r.kills) + ' derrotados', of: 'de tiempo aguantado',
+      subPodio: (r) => `${r.jt >= RK_LEG() ? '<span class="yellow" title="¡Legendario!">★ </span>' : ''}Nv. ${r.lvl}<span class="rk-psi">${ic('i_skull')}${fmt(r.kills)}</span>` },
   ];
   const rkBolas = (r) => (SS.runBolas ? SS.runBolas(r) : 0);
+  // el Juicio Final de una partida: su marca de legendario (llegó a SS.BUSQUEDA.fase3.juicio.legendario minutos en él) y,
+  // en su descripción (tip), cuánto aguantó y el daño que le hizo a Shenlong
+  const RK_LEG = () => ((SS.BUSQUEDA && SS.BUSQUEDA.fase3 && SS.BUSQUEDA.fase3.juicio && SS.BUSQUEDA.fase3.juicio.legendario) || 10) * 60;
+  const rkJuicio = (r) => (r.jt >= RK_LEG() ? '★ Legendario · ' : '');
+  const rkJuicioTip = (r) => (r.jt > 0 ? ' · Juicio Final: ' + clock(r.jt) + ', ' + fmt(r.jd || 0) + ' de daño a Shenlong' + (r.jt >= RK_LEG() ? ' · ¡Legendario!' : '') : '');
   // desde cuándo cuenta el periodo p (hora local)
   function rkSince(p) {
     const t = new Date(); t.setHours(0, 0, 0, 0);
@@ -4150,7 +4159,7 @@
     const fig = (inner) => `<div class="rk-fig">${pos === 1 && SS.Ranking ? `<span class="rk-aro">${SS.Ranking.aro()}</span><span class="rk-cor">${SS.Ranking.corona()}</span>` : ''}${inner}<i class="rk-sp a"></i><i class="rk-sp b"></i></div>`;
     if (!r) return `<div class="rk-spot p${pos} vacio">${fig('')}<b class="rk-pnm">—</b><div class="rk-pil">${rkIns(pos)}<span class="rk-pval">—</span></div></div>`;
     const ch = SS.CHARS[r.char], mine = multi && r.player === me;
-    const tip = `${r.player} · ${ch.name} · ${new Date(r.at).toLocaleDateString('es-ES')}${r.win ? ' · llegó al minuto 30' : ''}`;
+    const tip = `${r.player} · ${ch.name} · ${new Date(r.at).toLocaleDateString('es-ES')}${r.win ? ' · llegó al minuto 30' : ''}${rkJuicioTip(r)}`;
     return `<div class="rk-spot p${pos}${mine ? ' me' : ''}" title="${esc(tip)}">
       ${fig(photo(r.char, 'hov rk-pj', () => art(r.char, 'rk-pj')))}
       <b class="rk-pnm">${esc(r.player)}</b>
@@ -4168,11 +4177,11 @@
     const pool = runs.filter((r) => r.at >= since && reto(r) && (rkF.who === 'all' || r.player === me) && (!q || norm(SS.CHARS[r.char].name).includes(q) || norm(SS.CHARS[r.char].short).includes(q)));
     const multi = new Set(pool.map((r) => r.player)).size > 1; // (resaltar las tuyas solo tiene sentido si hay de otros)
     return RK_COLS.map((C) => {
-      const list = pool.filter((r) => r[C.k] > 0).sort((a, b) => (C.bolas ? rkBolas(b) - rkBolas(a) : 0) || b[C.k] - a[C.k] || b[C.other] - a[C.other] || a.at - b.at);
+      const list = pool.filter((r) => r[C.k] > 0).sort((a, b) => (C.bolas ? rkBolas(b) - rkBolas(a) : 0) || b[C.k] - a[C.k] || (C.juicio ? (b.jd || 0) - (a.jd || 0) : 0) || b[C.other] - a[C.other] || a.at - b.at);
       const podio = [2, 1, 3].map((p) => rkSpot(C, list[p - 1], p, me, multi)).join('');
       const rows = list.slice(3, RK_TOP).map((r, i) => {
         const ch = SS.CHARS[r.char], pos = i + 4, mine = multi && r.player === me;
-        const tip = `${r.player} · ${ch.name} · ${new Date(r.at).toLocaleDateString('es-ES')}${r.win ? ' · llegó al minuto 30' : ''}`;
+        const tip = `${r.player} · ${ch.name} · ${new Date(r.at).toLocaleDateString('es-ES')}${r.win ? ' · llegó al minuto 30' : ''}${rkJuicioTip(r)}`;
         return `<li class="rk-row${mine ? ' me' : ''}" title="${esc(tip)}">
           <span class="rk-pos">${rkIns(pos)}</span>
           <span class="rk-av rar${ch.rarity}">${hasPortrait(r.char) ? `<canvas class="rk-face" data-face="${r.char}"></canvas>` : noArt()}</span>
@@ -5801,6 +5810,7 @@
       <div class="res-time ${rec.record ? 'rec' : ''}"><b>${clock(res.time)}</b><span>${rec.record ? '¡Nuevo récord de tiempo!' + (rec.prev ? ' Antes: ' + clock(rec.prev) : '') : 'Récord: ' + clock(rec.best)}</span></div>
       ${res.bolas ? resBolasHtml(res.bolas) : ''}
       ${res.stats.finalDmg !== undefined ? `<div class="res-fin"><b>${fmt(res.stats.finalDmg)}</b>de daño a ${SS.FINAL_BOSS.name} mientras sobrevivías</div>` : ''}
+      ${res.juicio ? `<div class="res-fin${res.juicio.leg ? ' leg' : ''}"><b>${clock(res.juicio.t)}</b><span>en el Juicio Final</span>${res.juicio.leg ? '<span class="yellow"> · ¡Legendario!</span>' : ''}</div>` : ''}
       <div class="res-stats"><div><b>${fmt(res.kills)}</b>Enemigos</div><div><b>${res.lvl}</b>Nivel</div><div><b>${res.stats.bossKills.length}</b>Jefes</div><div><b>${res.stats.riftWins.length}</b>Grietas</div><div><b>${res.stats.ramen}</b>Ramen</div></div>
       ${resPas || resAct ? `<div class="res-mej">${resPas ? `<div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${resPas}</div>` : ''}${resAct ? `<div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${resAct}</div>` : ''}</div>` : ''}
       <div class="row" style="justify-content:center;gap:24px"><div class="pill t24">${ic('ryo')} +${fmt(res.ryo)}</div>${Object.keys(res.keys || {}).filter((k) => res.keys[k] > 0 && SS.KEY[k]).map((k) => `<div class="pill t24 res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${res.keys[k]}</div>`).join('')}</div>

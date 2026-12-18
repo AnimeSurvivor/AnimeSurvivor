@@ -55,8 +55,23 @@
     esferas: { n: 7, r: 48, giro: [1.6, 1.25], v: [165, 245], cada: [0.16, 0.1], rb: 8, dmg: 0.55, sale: 0.4, ap: 0.08, estrella: 0.5, k: 1.35 },
     relampago: { n: [4, 9], r: [30, 36], dist: [40, 150], dmg: 0.9 },
     torbellino: { r: [150, 215], crece: 0.7, dura: [2.2, 3.2], tick: 0.5, tira: [25, 50], aviso: 0.6, dmg: 0.45, tornados: 5 },
+    // Los cuatro del Juicio Final (18-12-2026; solo en su lucha de la etapa 3, desde el segundo f3 de ella; ver
+    // js/juicio.js). Su daño, puro (sin tipos ni defensas):
+    //  - cruz: la Cruz de Jade. Rayos en cruz desde él hasta el borde de la arena (n; desde el segundo ocho, ocho), uno
+    //    de ellos hacia ti; w su ancho;
+    //  - senda: la Senda del Dragón. Estalla por donde acabas de pasar (n puntos de tu camino, de hace edad s, a paso px
+    //    uno de otro y lejos de donde estás; r el radio de cada uno, aviso lo que tardan): no vuelvas sobre tus pasos;
+    //  - presion: la Presión del Dragón. Ruge y te aplasta: dura s a k × tu velocidad y sin dash;
+    //  - abanico: el Abanico Celestial. n rayos finos (w) que barren un cuarto de la arena (arco rad), uno cada cada s,
+    //    desde un lado de ti hasta el otro, tras su aviso.
+    f3: { cruz: 0, senda: 60, presion: 90, abanico: 120 },
+    cruz: { n: 4, ocho: 30, w: [20, 26], dmg: 1 },
+    senda: { n: 9, r: 24, paso: 28, edad: [0.3, 2.4], lejos: 26, aviso: 0.8, dmg: 0.9 },
+    presion: { dura: 4, k: 0.6 },
+    abanico: { n: 16, arco: Math.PI / 2, cada: 0.06, w: 12, aviso: 0.9, dmg: 0.7 },
   };
   Object.assign(K.FINAL_FIGHT.from, SH.from);
+  K.FINAL_FIGHT.f3 = SH.f3; // (los del Juicio Final: solo en la etapa 3, ver updateFinal en js/game.js)
   const L = (r, f) => r[0] + (r[1] - r[0]) * f;
   const segDist = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1, u = clamp(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1); return Math.hypot(px - ax - dx * u, py - ay - dy * u); };
   const angDist = (a, b) => { let d = (a - b) % TAU; if (d < 0) d += TAU; return Math.min(d, TAU - d); };
@@ -208,6 +223,62 @@
         const O = SH.torbellino;
         sh.push({ k: 'torb', e, x: e.x, y: e.y, R: L(O.r, f), dura: L(O.dura, f), tira: L(O.tira, f), dm: dm * O.dmg, t: 0, tk: 0, r: 0, a0: Math.random() * TAU });
         SS.Audio && SS.Audio.sfx('rumble');
+        break;
+      }
+      // ---- los del Juicio Final (js/juicio.js) ----
+      case 'cruz': {
+        // rayos en cruz hasta el borde de la arena, uno hacia ti (con el aviso de cada uno en el suelo); se queda quieto
+        const O = SH.cruz, n = e.t >= O.ocho ? 8 : O.n, a0 = Math.atan2(P.y - e.y, P.x - e.x), bw = L(O.w, f), sx = e.x, sy = e.y;
+        e.hold = true;
+        this.shVe('carga', sx, sy, { z: MOUTH * 0.55, dura: w + 0.1, esc: 1.1, entra: 0.15, funde: 0.12 });
+        for (let i = 0; i < n; i++) {
+          const a = a0 + (i * TAU) / n, Lb = this.jzBorde ? this.jzBorde(sx, sy, a) : SH.rayo.len;
+          const k = this.libre(sx, sy, sx + Math.cos(a) * Lb, sy + Math.sin(a) * Lb), x2 = sx + Math.cos(a) * Lb * k, y2 = sy + Math.sin(a) * Lb * k;
+          this.tele.push({ type: 'line', x: sx, y: sy, x2, y2, w: bw, t: w, tMax: w, col: C.verde, onEnd: () => {
+            if (!i) { e.hold = false; this.cam.shake = Math.max(this.cam.shake, 6); SS.Audio && SS.Audio.sfx('boom'); }
+            sh.push({ k: 'rayo', e, x: sx, y: sy, x2, y2, w: bw, dm: dm * O.dmg, t: 0, hit: false, muro: k < 1 });
+          } });
+        }
+        break;
+      }
+      case 'senda': {
+        // estalla por donde acabas de pasar (tu rastro, que guarda js/juicio.js); quieto, donde estás
+        const O = SH.senda, pts = this.jzRastro ? this.jzRastro(O) : [];
+        if (!pts.length) pts.push([P.x, P.y]);
+        pts.forEach(([x, y], i) => {
+          const tt = O.aviso + i * 0.05;
+          this.tele.push({ type: 'circle', x, y, r: O.r, t: tt, tMax: tt, col: C.oro, onEnd: () => {
+            this.explodeAt(x, y, O.r, dm * O.dmg, true, this.finalBoss, 0.3);
+            if (!this.shVe('lluviaCae', x, y, { z: -6, esc: O.r / 30 })) this.addFx({ type: 'ring', x, y: y - 4, r0: 4, r1: O.r + 10, c: C.oro, w: 3, life: 0.35 });
+          } });
+        });
+        this.shConjuro(e, 0.9);
+        SS.Audio && SS.Audio.sfx('cast');
+        break;
+      }
+      case 'presion': {
+        // ruge y te aplasta: un rato más lento y sin dash (lo lleva js/juicio.js: jzPresion)
+        if (this.jzPresion) this.jzPresion(SH.presion);
+        this.shVe('conjuro', e.x, e.y, { z: MOUTH - 26, esc: 1.4 });
+        for (let i = 0; i < 3; i++) this.addFx({ type: 'ring', x: P.x, y: P.y - 12, r0: 90 - i * 22, r1: 8, c: i % 2 ? C.oro : C.verde, w: 3 - i * 0.6, life: 0.45 + i * 0.12 });
+        this.cam.shake = Math.max(this.cam.shake, 7);
+        SS.Audio && SS.Audio.sfx('roar');
+        break;
+      }
+      case 'abanico': {
+        // n rayos finos que barren un cuarto de la arena, de un lado de ti al otro; se queda quieto mientras
+        const O = SH.abanico, a0 = Math.atan2(P.y - e.y, P.x - e.x), s0 = Math.random() < 0.5 ? -1 : 1, sx = e.x, sy = e.y, av = Math.max(w, O.aviso);
+        e.hold = true;
+        this.shVe('carga', sx, sy, { z: MOUTH * 0.55, dura: av + O.n * O.cada, esc: 1, entra: 0.15, funde: 0.2 });
+        for (let i = 0; i < O.n; i++) {
+          const a = a0 + s0 * (i / (O.n - 1) - 0.5) * O.arco, Lb = this.jzBorde ? this.jzBorde(sx, sy, a) : SH.rayo.len;
+          const k = this.libre(sx, sy, sx + Math.cos(a) * Lb, sy + Math.sin(a) * Lb), x2 = sx + Math.cos(a) * Lb * k, y2 = sy + Math.sin(a) * Lb * k, tt = av + i * O.cada;
+          this.tele.push({ type: 'line', x: sx, y: sy, x2, y2, w: O.w, t: tt, tMax: tt, col: C.verde, onEnd: () => {
+            if (i === O.n - 1) e.hold = false;
+            sh.push({ k: 'rayo', e, x: sx, y: sy, x2, y2, w: O.w, dm: dm * O.dmg, t: 0, hit: false, muro: k < 1 });
+            if (!(i % 4)) { this.cam.shake = Math.max(this.cam.shake, 3); SS.Audio && SS.Audio.sfx('swoosh'); }
+          } });
+        }
         break;
       }
     }

@@ -188,6 +188,32 @@
     fase3: {
       radio: 380, f: 1, spd: [0.85, 1.15], pace: [1.3, 0.8], dmg: [0.14, 0.22], ramp: 300,
       debil: { cada: 30, orden: ['lento', 'fragil', 'debil', 'herida'], lento: 0.07, minVel: 0.5, fragil: 0.15, debil: 0.1, minDano: 0.3, herida: 0.2 },
+      // El Juicio Final (18-12-2026, Sergio, con la pelea de otro juego como referencia: «todo esto aplícalo para la
+      // pelea de la fase 3, tómalo como referencia que en mi juego sigue siendo Shenlong con sus ataques»; lo hace
+      // js/juicio.js; sus ataques nuevos, en js/shenron.js). Los minutos y los segundos, desde que empieza su lucha:
+      //  - vel: lo deprisa que te persigue, [minuto, × tu velocidad sin debilitar], en línea recta entre uno y otro
+      //    (iguala tu velocidad al minuto 1, te supera al 3 y va al 140 % al 10). Sustituye a spd;
+      //  - toque: tocarle o su mordisco te quitan ese tanto de tu vida máxima (y te apartan empuje px); desde el minuto
+      //    ko, te dejan KO. Tras el toque, se queda quieto quieto s;
+      //  - toma: la parte de tu daño que le llega, ini × baja ^ minutos (nunca menos de min). Golpearle no cura;
+      //  - tipo: lleva un tipo al azar (la tabla de tipos, para tu daño); su daño es puro (sin tipos ni defensas);
+      //  - huida: si te alejas más de lejos px, aparece delante de ti (delante px por donde vas), con su sello dorado en
+      //    el suelo (sello s; tocar su sello al llegar es como tocarle, r px); y también cada cada s. Si te alcanza así,
+      //    por alejarte, veces veces en ventana s, te sella la huida (sin dash el resto de la lucha; sin dash, Lentitud);
+      //  - rompe: a esos minutos te rompe una de tus reliquias (al azar);
+      //  - legendario: llegar a esos minutos en el Juicio Final es legendario (el Ranking lo marca).
+      juicio: {
+        vel: [[0, 0.85], [1, 1], [3, 1.12], [10, 1.4]],
+        toque: 0.45, ko: 10, empuje: 70, quieto: 0.7,
+        toma: { ini: 0.5, baja: 0.85, min: 0.05 },
+        huida: { lejos: 300, cada: 20, sello: 0.9, r: 40, delante: 120, veces: 3, ventana: 45 },
+        rompe: [2, 4, 6, 8],
+        legendario: 10,
+        // Escamas Doradas: desde el minuto min de cada carril, escamas doradas que giran para siempre por un carril
+        // redondo (a r × el radio de la arena), en grupos (grupos de por, sep rad entre una y otra) a v rad/s (la
+        // segunda, al revés y más dentro). Cada una, de radio er; si te da, golpe × tu vida máxima y te saca del carril
+        escamas: { golpe: 0.35, er: 11, empuje: 36, entra: 1.5, carriles: [{ min: 5, r: 0.82, grupos: 5, por: 3, sep: 0.085, v: 0.5 }, { min: 7, r: 0.5, grupos: 3, por: 3, sep: 0.13, v: -0.6 }] },
+      },
     },
     // La reunión de las siete (al conseguir la séptima): la partida se para; las bolas salen del personaje, giran a su
     // alrededor y se juntan en un destello mientras Shenron ruge. dur s; r: el radio del corro (px); despeja: los
@@ -238,4 +264,7 @@
   SS.PRUEBA_SHENLONG = /[?#&]shenlong\b/i.test(dir);
   SS.PRUEBA_SIETE = !SS.PRUEBA_SHENLONG && /[?#&]siete\b/i.test(dir);
   SS.PRUEBA_BOLAS = SS.PRUEBA_SHENLONG || SS.PRUEBA_SIETE || /[?#&]bolas\b/i.test(dir);
+  // (y ?shenlong&juicio=5: su Juicio Final empieza ya en el minuto 5, para ver lo que llega tarde, como las Escamas
+  // Doradas; 18-12-2026)
+  { const m = SS.PRUEBA_SHENLONG && /[?#&]juicio=(\d+(?:\.\d+)?)/i.exec(dir); SS.PRUEBA_JUICIO = m ? Math.min(30, +m[1]) : 0; }
 })();

@@ -1516,7 +1516,7 @@
     // fantasmas (DASH_GHOST); los edificios y objetos le paran. Con Espacio / Mayús o el botón «Dash» (#btn-dash)
     dash() {
       const P = this.P, sp = this.spWith('dash'), D = sp && sp.dash;
-      if (!D || this.paused || this.over || P.hp <= 0 || P.dashCd > 0 || P.dashT > 0 || P.warp) return; // (ni en mitad de un teletransporte encadenado)
+      if (!D || this.paused || this.over || P.hp <= 0 || P.dashCd > 0 || P.dashT > 0 || P.warp || P.sinDash) return; // (ni en mitad de un teletransporte encadenado; sinDash: el Juicio Final, js/juicio.js)
       let dx = this.moveX || 0, dy = this.moveY || 0;
       const L = Math.hypot(dx, dy);
       if (L > 0.1) { dx /= L; dy /= L; }
@@ -1768,7 +1768,7 @@
       // salto, y nada le empuja. Su seguro (left): si la secuencia se perdiera, se acaba igual
       if (P.warp) { P.dashT = 0; P.warp.hide = Math.max(0, P.warp.hide - dt); if ((P.warp.left -= dt) <= 0) P.warp = null; }
       else if (P.dashT > 0) { P.dashT -= dt; this.world.move(P, P.dvx * dt, P.dvy * dt); }
-      else { const sp = S.spd * this.world.slowAt(P.x, P.y) * (zone === 'elec' ? ZONES.spd : 1); this.world.move(P, mx * sp * dt, my * sp * dt); }
+      else { const sp = S.spd * this.world.slowAt(P.x, P.y) * (zone === 'elec' ? ZONES.spd : 1) * (P.pesoK || 1); this.world.move(P, mx * sp * dt, my * sp * dt); } // (pesoK: la Presión del Dragón, js/juicio.js)
       if (zone === 'lava' && P.hp > 0) { if (!(P.burnT > 0)) P.burnTick = 0; P.burnT = ZONES.burn.dur * (1 - Math.min(0.9, this.pasSum('debuffIn'))); } // (menos con Sello Mágico, la pasiva de Nero)
       if (P.burnT > 0) { P.burnT -= dt; P.burnTick -= dt; if (P.burnTick <= 0) { P.burnTick += ZONES.burn.every; this.burnPlayer(); } }
       if (zone === 'heal' && P.hp > 0) { P.healTick = (P.healTick || 0) - dt; if (P.healTick <= 0) { P.healTick = ZONES.heal.every; this.heal(ZONES.heal.v); } }
@@ -1896,10 +1896,14 @@
       // Ultra Instinto (Entrenamiento, 09-12-2026): a veces lo esquiva. No hace daño, salta «¡Esquiva!» y queda el mismo
       // instante de invulnerable que tras un golpe (así el que sigue tocándole no vuelve a probar en cada fotograma). Los
       // golpes mortales (el jefe final) no se esquivan
+      // El daño puro (el de Shenlong en su Juicio Final, desde el 18-12-2026; jzPuro en js/juicio.js): sin tabla de tipos,
+      // sin esquiva, sin el golpe mínimo, sin armadura ni nada que reduzca el daño, y sin la Arena Protectora, el Gato del
+      // Destino ni volver a la vida. Solo cuentan la dificultad y la Fragilidad de sus debilitamientos
+      const puro = !!(src && src.final && this.jzPuro && this.jzPuro());
       // tabla de tipos: el tipo del golpe contra los del personaje (con dos, la media; js/data/tipos.js)
-      const tp = typeof src === 'string' ? src : src && src.tipoGolpe ? src.tipoGolpe : src && src.tipos ? src.tipos[0] : null, tm = lethal || !tp ? 1 : SS.tipoMulVs(tp, P.tipos);
+      const tp = puro ? null : typeof src === 'string' ? src : src && src.tipoGolpe ? src.tipoGolpe : src && src.tipos ? src.tipos[0] : null, tm = lethal || !tp ? 1 : SS.tipoMulVs(tp, P.tipos);
       // (y la esquiva de su habilidad pasiva: la de cualquier golpe ya va en S.dodge; la de solo unos tipos, aquí)
-      const dodge = Math.min(0.5, S.dodge + (this.pas && this.pas.dodge && tp ? this.pasSum('dodge', (f) => !!f.from && f.from.includes(tp)) : 0));
+      const dodge = puro ? 0 : Math.min(0.5, S.dodge + (this.pas && this.pas.dodge && tp ? this.pasSum('dodge', (f) => !!f.from && f.from.includes(tp)) : 0));
       if (!lethal && dodge > 0 && Math.random() < dodge) {
         P.inv = 0.45;
         this.num(P.x, P.y - 38, '¡Esquiva!', '#9fe8ff', true);
@@ -1907,17 +1911,18 @@
         return;
       }
       // (el golpe mínimo, FOE.golpeMin: 10, antes de la dificultad, los tipos y la armadura)
-      if (!lethal && dmg > 0) dmg = Math.max(FOE.golpeMin || 0, dmg);
+      if (!lethal && !puro && dmg > 0) dmg = Math.max(FOE.golpeMin || 0, dmg);
       if (!lethal && this.dif.dmg !== 1) dmg *= this.dif.dmg; // (la dificultad: ×1,5 en Difícil y ×2 en Pesadilla)
       // (contra Shenron, src.final, tu armadura cuenta menos: SS.BUSQUEDA.armadura; 13-12-2026, a petición: «que sus
       // ataques te puedan matar»)
       // (con la Armadura de la partida, S.red, desde el 17-12-2026: lo que deja pasar la una por lo que deja pasar la otra)
-      const red = (1 - (1 - S.armor / (S.armor + 15)) * (1 - (S.red || 0))) * (src && src.final && SS.BUSQUEDA ? SS.BUSQUEDA.armadura : 1);
-      let d = lethal ? P.hp : Math.max(1, dmg * tm * (this.clima ? SS.climaMul(this.clima, tp) : 1) * (1 - red)); // (y el clima del Desafío semanal)
-      if (!lethal && S.dmgIn) d = Math.max(1, d * (1 - S.dmgIn)); // (−10 % de la Arena Protectora de Gaara; +8 % del Dedo de Sukuna)
+      const red = puro ? 0 : (1 - (1 - S.armor / (S.armor + 15)) * (1 - (S.red || 0))) * (src && src.final && SS.BUSQUEDA ? SS.BUSQUEDA.armadura : 1);
+      let d = lethal ? P.hp : Math.max(1, dmg * tm * (this.clima && !puro ? SS.climaMul(this.clima, tp) : 1) * (1 - red)); // (y el clima del Desafío semanal)
+      if (!lethal && puro) { const DB = this.bqDebilK ? this.bqDebilK() : null; if (DB) d *= 1 + DB.dmgIn; } // (puro: solo la Fragilidad)
+      else if (!lethal && S.dmgIn) d = Math.max(1, d * (1 - S.dmgIn)); // (−10 % de la Arena Protectora de Gaara; +8 % del Dedo de Sukuna)
       // menos daño por su habilidad pasiva (dmgIn: según el tipo del golpe, su vida, si viene de cerca o si es eficaz
       // contra él; hasta un 60 % entre todo)
-      if (!lethal && this.pas && this.pas.dmgIn) {
+      if (!lethal && !puro && this.pas && this.pas.dmgIn) {
         const near = !!src && typeof src === 'object' && src.x !== undefined && Math.hypot(src.x - P.x, src.y - P.y) - (src.r || 0) < SS.PAS_NEAR;
         const k = Math.min(0.6, this.pasSum('dmgIn', (f) => (!f.from || f.from.includes(tp)) && (!f.near || near) && (!f.eff || tm > 1) && this.pasHp(f)));
         d = Math.max(1, d * (1 - k));
@@ -1926,10 +1931,10 @@
       // no hace nada (blockHit). También el mordisco y el contacto del jefe final (lethal), y antes que volver a la vida
       // con su pasiva (10-12-2026, a petición: solo ante un ataque mortal; unos minutos antes, cualquier golpe)
       const spB = this.spWith('block'), spR = this.spWith('rouge');
-      if (d >= P.hp && spB && !(P.cds.block > 0)) { this.blockHit(spB.block, src); return; }
+      if (d >= P.hp && spB && !puro && !(P.cds.block > 0)) { this.blockHit(spB.block, src); return; }
       // Rouge, el Gato del Destino: con el gato listo, el golpe importante (el que le quitaría sp.rouge.big de su vida
       // máxima o más, o le mataría; también el del jefe final) no le llega (rougeHit)
-      if (spR && !(P.cds.rouge > 0) && (d >= P.hp || d >= P.hpMax * spR.rouge.big)) { this.rougeHit(spR.rouge, src); return; }
+      if (spR && !puro && !(P.cds.rouge > 0) && (d >= P.hp || d >= P.hpMax * spR.rouge.big)) { this.rougeHit(spR.rouge, src); return; }
       if (this.pot) { this.pot.fill = 0; this.pot.debt = 0; } // (Potclean: le han pegado, la deuda vuelve a 0)
       P.hp -= d; P.inv = 0.45; P.hitT = 0.18; P.hurtT = P.set && P.set.anims.hurt ? P.set.anims.hurt.dur : 0.25; P.lastHurt = this.time;
       this.stats.dmgTaken = (this.stats.dmgTaken || 0) + d;
@@ -1941,7 +1946,7 @@
       if (this.pad && SS.Input) SS.Input.vibrate(this.save.settings, Math.min(1, 0.35 + (d / P.hpMax) * 3), 0.3, lethal ? 400 : 140);
       SS.Audio && SS.Audio.sfx('hurt');
       if (P.hp <= 0) {
-        if (!lethal && this.pas && this.pasRevive()) return; // (Inmortalidad, Milagro de Nanika: una vez por partida)
+        if (!lethal && !puro && this.pas && this.pasRevive()) return; // (Inmortalidad, Milagro de Nanika: una vez por partida; no ante el daño puro)
         if (this.inRift) this.riftLost(); // en una grieta, solo te expulsa
         else { P.hp = 0; this.endRun(); }
       }
@@ -2657,7 +2662,7 @@
     }
     // El jefe final como objetivo de las técnicas (desde la noche del 05-12-2026): en cuanto acaba su cinemática. No cae
     // nunca (vida infinita); lo que se le hace se suma en stats.finalDmg (hitEnemy) y se ve en su barra y en el resultado
-    finalTarget() { const e = this.finalBoss; return e && !e.intro && !this.cine && !this.inRift && !this.over ? e : null; }
+    finalTarget() { const e = this.finalBoss; return e && !e.intro && !e.oculto && !this.cine && !this.inRift && !this.over ? e : null; } // (oculto: saltando delante de ti, js/juicio.js)
     enemiesIn(x, y, r) { const out = []; this.query(x, y, r, (e) => { const rr = r + e.r; if ((e.x - x) ** 2 + (e.y - y - (e.boss ? 0 : 0)) ** 2 < rr * rr) out.push(e); }); return out; }
     // (desde el 12-12-2026, solo los que se ven desde (x, y), sin un muro en medio: ver vista. Si el más cercano está
     // detrás de uno, el más cercano de los que se ven, de los 12 más cercanos; si no se ve ninguno, null)
@@ -2951,6 +2956,7 @@
       // (cada golpe al marcado sube la deuda de Nen de Potclean; no los de daño continuo ni su propia explosión)
       if (pot && !o.dot && !o.pot) this.potHit(e, dealt, pot);
       if (e.final) this.stats.finalDmg = (this.stats.finalDmg || 0) + dmg; // (el jefe final: lo que se le hace, ver finalTarget)
+      if (e.final && this.bq && this.bq.fase === 3) this.stats.juicioDmg = (this.stats.juicioDmg || 0) + dmg; // (y en su Juicio Final, para el Ranking)
       // (los empujones, kb y pull, y el aturdimiento, la ralentización y las quemaduras de los enemigos se quitaron el
       // 02-12-2026: ya no los daba nada. Desde el 05-12-2026, las quemaduras las da el Ataque frontal, por su cuenta, al
       // golpear (burnOn; ver js/attacks.js). El empujón, el aturdimiento y la congelación que dio el Barrido horizontal
@@ -3762,14 +3768,17 @@
       const f = R ? R.fMax * Math.min(1, qm / R.fDur) : F3 ? F3.f : Math.min(1, e.t / F.ramp), lerp = (r) => r[0] + (r[1] - r[0]) * f;
       const m3 = F3 ? Math.min(1, e.t / F3.ramp) : 0, L3 = (r) => r[0] + (r[1] - r[0]) * m3;
       const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
-      const sp = (this.S.spdBase || this.S.spd) * (R ? R.spd : F3 ? L3(F3.spd) : F.spd[0] + ((F.spd[1] - F.spd[0]) * e.t) / F.ramp), D = R ? R.dist : lerp(F.dist);
+      // (en su Juicio Final, desde el 18-12-2026, cada vez más deprisa: fase3.juicio.vel, jzVel en js/juicio.js)
+      const sp = (this.S.spdBase || this.S.spd) * (R ? R.spd : F3 ? (this.jzVel ? this.jzVel(e.t) : L3(F3.spd)) : F.spd[0] + ((F.spd[1] - F.spd[0]) * e.t) / F.ramp), D = R ? R.dist : lerp(F.dist);
       const dk = Math.hypot(dx, dy * F.distY[dy > 0 ? 0 : 1]); // (su distancia «de pantalla»: ver distY; dy > 0, está encima)
       if (e.orb === undefined) { e.orb = Math.random() < 0.5 ? 1 : -1; e.orbT = rand(3, 6); e.cd = 1.2; e.last = null; }
+      // (su Juicio Final, js/juicio.js: lo de cada paso; mientras salta delante de ti, ya no está aquí)
+      if (F3 && this.jzTick && this.jzTick(dt, e, d)) return;
       let moving = false;
       if (e.dash) { // la embestida: en línea recta, muy deprisa
         const st = Math.min(e.dash.left, e.dash.sp * dt); e.x += e.dash.ux * st; e.y += e.dash.uy * st; e.dash.left -= st; moving = true;
         if (e.dash.left <= 0) { e.dash = null; e.cd = Math.max(e.cd, 0.5); if (this.shFinEmbestida) this.shFinEmbestida(e); }
-      } else if (!e.hold) {
+      } else if (!e.hold && !(e.quieto > 0)) { // (quieto: un momento, tras tocarte en el Juicio Final)
         // se acerca si está más lejos que su distancia y se aparta si estás mucho más cerca (al principio); y te rodea
         let mx = 0, my = 0;
         if (dk > D + 12 || D < 40) { mx = ux; my = uy; } else if (dk < D - 40) { const b = R ? 1 : 0.6; mx = -ux * b; my = -uy * b; }
@@ -3792,7 +3801,9 @@
         const a = e.set && e.set.anims.punch;
         e.act = { t: 0, pat: 'mordisco', ht: a ? (a.hit || 0) / a.fps : 0.3, dur: a ? a.dur : 0.6, fired: false };
       } else if (!e.dash && !e.hold && (e.cd -= dt) <= 0) {
-        const all = R ? R.pats.filter((p) => p !== 'aliento' || qm >= R.aliento) : F3 ? Object.keys(F.from) : Object.keys(F.from).filter((p) => e.t >= F.from[p]), pool = all.length > 1 ? all.filter((p) => p !== e.last) : all;
+        // (en la etapa 3, también los del Juicio Final, F.f3, cada uno desde su segundo de la lucha; en la prueba, todos)
+        const f3 = F3 && F.f3 ? Object.keys(F.f3).filter((p) => this.pruebaShenlong || e.t >= F.f3[p]) : [];
+        const all = R ? R.pats.filter((p) => p !== 'aliento' || qm >= R.aliento) : F3 ? Object.keys(F.from).concat(f3) : Object.keys(F.from).filter((p) => e.t >= F.from[p]), pool = all.length > 1 ? all.filter((p) => p !== e.last) : all;
         // (en la partida de prueba de Shenlong, todos en orden al azar, sin repetir hasta que han salido todos)
         if (this.pruebaShenlong && F3 && (!e.bolsa || !e.bolsa.length)) { e.bolsa = all.slice().sort(() => Math.random() - 0.5); if (e.bolsa[0] === e.last) e.bolsa.push(e.bolsa.shift()); }
         const pat = (e.last = this.pruebaShenlong && F3 ? e.bolsa.shift() : pool[Math.floor(Math.random() * pool.length)]), a = e.set && e.set.anims.punch;
@@ -3808,7 +3819,9 @@
       // su pulso (solo visual)
       e.ringT -= dt;
       if (e.ringT <= 0) { e.ringT = 1.6; this.addFx({ type: 'ring', x: e.x, y: e.y - 70, r0: 8, r1: 80, c: FINAL_BOSS.pulse, w: 2, life: 0.7 }); }
-      if (d < e.r + P.r && !R) this.hurtPlayer(0, null, true); // (en la búsqueda, solo ataca de lejos: tocarle no hace nada)
+      // (en la búsqueda, solo ataca de lejos: tocarle no hace nada. En su Juicio Final, un trozo de tu vida y, desde su
+      // minuto ko, mortal: jzToque)
+      if (d < e.r + P.r && !R) { if (F3 && this.jzToque) this.jzToque(e); else this.hurtPlayer(0, null, true); }
     }
     // Un orbe de Shenlong: sale de su boca (FINAL_BOSS.mouth), dorado
     // (src: él, para hurtPlayer: contra él tu armadura cuenta menos, SS.BUSQUEDA.armadura). ve: el ataque del que sale, con
@@ -3834,7 +3847,7 @@
       const dm = P.hpMax * (dr[0] + (dr[1] - dr[0]) * df), w = F.warn[0] + (F.warn[1] - F.warn[0]) * f;
       const aim = Math.atan2(P.y - 10 - (e.y - H), P.x - e.x), sx = e.x, sy = e.y, ga = Math.atan2(P.y - sy, P.x - sx);
       switch (pat) {
-        case 'mordisco': if (this.shMordisco) this.shMordisco(e); if (Math.hypot(P.x - e.x, P.y - e.y) < FINAL_BOSS.reach) { this.hurtPlayer(0, null, true); this.cam.shake = Math.max(this.cam.shake, 10); } break;
+        case 'mordisco': if (this.shMordisco) this.shMordisco(e); if (Math.hypot(P.x - e.x, P.y - e.y) < FINAL_BOSS.reach) { if (F3 && this.jzToque) this.jzToque(e); else this.hurtPlayer(0, null, true); this.cam.shake = Math.max(this.cam.shake, 10); } break;
         case 'orbes': { const n = 3 + 2 * Math.min(2, Math.floor(f * 2.5)), sp = 100 + 70 * f; for (let i = 0; i < n; i++) this.finalShot(e, aim + (i - (n - 1) / 2) * 0.2, sp, dm * 0.8, 'orbes'); if (this.shConjuro) this.shConjuro(e, 0.7); break; }
         case 'lluvia': {
           const n = 3 + Math.round(5 * f), r = 26 + 6 * f;
@@ -3893,7 +3906,7 @@
       const x = Math.round((e.x - cx) * rs) / rs, y = Math.round((e.y - cy) * rs) / rs, a = e.alpha === undefined ? 1 : e.alpha;
       ctx.save();
       ctx.globalAlpha = 0.4 * a; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, y, 36, 9, 0, 0, TAU); ctx.fill();
-      const R = 100, by = y - 76, pa = (0.3 + Math.sin(t * 4) * 0.08) * (e.intro ? Math.max(a, 0.5) : 1), g = ctx.createRadialGradient(x, by, 6, x, by, R);
+      const R = 100, by = y - 76, pa = (0.3 + Math.sin(t * 4) * 0.08) * (e.intro ? Math.max(a, 0.5) : a), g = ctx.createRadialGradient(x, by, 6, x, by, R);
       g.addColorStop(0, hexA(AU[0], pa)); g.addColorStop(0.5, hexA(AU[1], pa * 0.55)); g.addColorStop(1, hexA(AU[1], 0));
       ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(x - R, by - R, R * 2, R * 2);
       if (!set) { ctx.globalAlpha = a; ctx.fillStyle = '#2a0820'; ctx.beginPath(); ctx.arc(x, by, 26, 0, TAU); ctx.fill(); ctx.restore(); return; }
@@ -4936,6 +4949,7 @@
         desafio: this.reto ? { semana: this.reto.semana, meta: this.retoMeta, premio: !!this.stats.retoPremio } : null,
         // (la búsqueda de las bolas de dragón: las conseguidas y las perdidas, en máscaras, y la etapa; null si no llegó)
         bolas: this.bqResult ? this.bqResult() : null,
+        juicio: this.jzResult ? this.jzResult() : null, // (lo que aguantó en el Juicio Final y lo que le hizo a Shenlong: js/juicio.js)
         // (las misiones y los logros, 17-12-2026: el resumen de la partida y si se ha abandonado)
         mis: this.misResumen(), abandono: !!this.abandono,
       };
@@ -5050,6 +5064,7 @@
       // avisos en el suelo de los ataques del jefe
       for (const t of this.tele) this.drawTele(ctx, t, cx, cy);
       if (this.sh && this.sh.length) this.shDrawSuelo(ctx, cx, cy); // (las ondas y los torbellinos de Shenron: js/shenron.js)
+      if (this.jz) this.jzDrawSuelo(ctx, cx, cy); // (su sello dorado y las Escamas Doradas del Juicio Final: js/juicio.js)
       // portal: aquí solo su sombra en el suelo; el desgarro va por profundidad con los personajes (drawPortal: tapa al que
       // está detrás de él)
       if (this.portal) { const p = this.portal; FX.drawRift(ctx, p.x - cx, p.y + 6 - cy, p.at, p.closing, rs, 'sombra'); }
@@ -5132,6 +5147,7 @@
       for (const f of this.fx) if (!f.under && !f.ysort && !mine(f)) this.drawFx(ctx, f, cx, cy);
       if (this.bq) this.bqDrawAire(ctx, cx, cy); // (meteoritos, rayos de luz, la bola que sube al recogerla)
       if (this.sh && this.sh.length) this.shDrawAire(ctx, cx, cy); // (los rayos, las esferas y los relámpagos de Shenron)
+      if (this.jz) this.jzDrawAire(ctx, cx, cy); // (la Presión del Dragón sobre el personaje: js/juicio.js)
       if (this.reunion) this.bqDrawReunion(ctx, cx, cy); // (las siete bolas, juntándose)
       this.world.drawClouds(ctx, cx, cy, vw, vh, this.realTime);
       this.drawPlayerLight(ctx, cx, cy, vw, vh);
