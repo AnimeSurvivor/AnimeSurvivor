@@ -46,7 +46,10 @@
   //    su tamaño (× los 14 px de su imagen);
   //  - relampago: n cuántos, r el radio de cada impacto, dist a cuánto de ti caen (el primero, donde estás);
   //  - torbellino: r su radio, crece lo que tarda en abrirse, dura lo que gira, tick cada cuánto hace daño dentro y tira
-  //    lo que te arrastra (px/s) hasta a 1,5 × r; tornados, cuántos tornados de hojas lo recorren.
+  //    lo que te arrastra (px/s) hasta a hasta × r; tornados, cuántos tornados de hojas lo recorren. Mientras gira,
+  //    Shenlong se queda quieto en su centro. (18-12-2026, Sergio: «el ataque de torbellino de Shenlong haz que tenga
+  //    menos rango, que ahora mismo es prácticamente imposible de esquivar»: antes, r [150, 215], tira [25, 50] hasta a
+  //    1,5 × r, y el torbellino iba con él mientras te perseguía: en el Juicio Final, más rápido que tú, no se podía salir)
   const SH = {
     from: { onda: 0, esferas: 10, rayo: 25, relampago: 40, torbellino: 70 },
     col: { verde: '#22d06a', fuerte: '#0e9a4c', borde: '#06381f', claro: '#dcffe6', oro: '#ffcc33', rgb: '34,208,106' },
@@ -54,7 +57,7 @@
     rayo: { len: 640, w: [20, 30], crece: 0.14, dura: 0.38, dmg: 1.2 },
     esferas: { n: 7, r: 48, giro: [1.6, 1.25], v: [165, 245], cada: [0.16, 0.1], rb: 8, dmg: 0.55, sale: 0.4, ap: 0.08, estrella: 0.5, k: 1.35 },
     relampago: { n: [4, 9], r: [30, 36], dist: [40, 150], dmg: 0.9 },
-    torbellino: { r: [150, 215], crece: 0.7, dura: [2.2, 3.2], tick: 0.5, tira: [25, 50], aviso: 0.6, dmg: 0.45, tornados: 5 },
+    torbellino: { r: [95, 125], crece: 0.7, dura: [2.2, 3.2], tick: 0.5, tira: [15, 30], hasta: 1.25, aviso: 0.6, dmg: 0.45, tornados: 5 },
     // Los cuatro del Juicio Final (18-12-2026; solo en su lucha de la etapa 3, desde el segundo f3 de ella; ver
     // js/juicio.js). Su daño, puro (sin tipos ni defensas):
     //  - cruz: la Cruz de Jade. Rayos en cruz desde él hasta el borde de la arena (n; desde el segundo ocho, ocho), uno
@@ -222,6 +225,7 @@
       case 'torbellino': {
         const O = SH.torbellino;
         sh.push({ k: 'torb', e, x: e.x, y: e.y, R: L(O.r, f), dura: L(O.dura, f), tira: L(O.tira, f), dm: dm * O.dmg, t: 0, tk: 0, r: 0, a0: Math.random() * TAU });
+        e.hold = true; // (quieto en su centro mientras gira: ver el update de 'torb')
         SS.Audio && SS.Audio.sfx('rumble');
         break;
       }
@@ -365,9 +369,10 @@
         if (alive && on && s.t <= end && this.libre(s.x, s.y, P.x, P.y) >= 1) { // (no a través de un muro)
           const dx = s.x - P.x, dy = s.y - P.y, dp = Math.hypot(dx, dy) || 1;
           if (dp < s.r && (s.tk -= dt) <= 0) { s.tk = O.tick; this.hurtPlayer(s.dm, this.finalBoss); }
-          if (dp < s.R * 1.5 && dp > 12) this.world.move(P, (dx / dp) * s.tira * dt, (dy / dp) * s.tira * dt);
+          if (dp < s.R * O.hasta && dp > 12) this.world.move(P, (dx / dp) * s.tira * dt, (dy / dp) * s.tira * dt);
         }
         fin = s.t >= end + 0.4;
+        if ((s.t > end || fin) && !s.suelta) { s.suelta = true; e.hold = false; } // (y vuelve a moverse al deshacerse)
       }
       if (fin) sh.splice(i, 1);
     }

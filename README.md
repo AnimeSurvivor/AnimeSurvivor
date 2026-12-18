@@ -1835,8 +1835,15 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       unen en una estrella de siete puntas y salen disparadas, girando, con su estela. Los avisos del suelo de todos sus
       ataques son verdes (`FINAL_BOSS.aviso`). Sin su aspecto horneado, cada ataque se ve como antes.
       Prueba: **`?shenlong`** en la dirección (`SS.PRUEBA_SHENLONG`): la partida de prueba de la búsqueda (con su
-      build), pero al minuto 30 va directamente a la etapa 3 (la arena redonda, con su cinemática), con los
-      debilitamientos a su ritmo de siempre y sus ataques en orden al azar sin repetir hasta que han salido todos.
+      build), pero al minuto 30 va directamente a la etapa 3 (la arena redonda), con los debilitamientos a su ritmo de
+      siempre y sus ataques en orden al azar sin repetir hasta que han salido todos. Desde el 18-12-2026 (Sergio: «haz
+      que en la prueba esté directamente en la fase 3»), sin su cinemática: al darle a Jugar, ya luchando, con el
+      destello y «Fase 3 · ¡Juicio Final!».
+    - **Torbellino del Dragón, con menos alcance** (18-12-2026, Sergio: «haz que tenga menos rango, que ahora mismo es
+      prácticamente imposible de esquivar»): radio de 95 a 125 px (antes, de 150 a 215), te arrastra menos (15-30 px/s,
+      antes 25-50) y solo hasta 1,25 × su radio (antes, 1,5), y mientras gira Shenlong se queda quieto en su centro
+      (antes el torbellino iba con él mientras te perseguía, y en el Juicio Final, más rápido que tú, no se podía salir).
+      Corriendo en cuanto sale su aviso, se sale sin que dé ni una vez.
     - **Cambios de fase** (17-12-2026, Sergio: «soluciona que cuando se cambia de fase aparezcan por ahí los ataques;
       cuando se cambia de fase 1 a la 2 o de fase 2 a la 3 haya un destello blanco y salga … Fase 2: Búsqueda de las
       bolas de dragón … Los deseos de Shenlong»). Al llegar Shenlong (minuto 30) y al empezar la etapa 3 (tras reunir

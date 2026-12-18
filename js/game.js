@@ -3612,9 +3612,10 @@
       if (this.cfg.ui.cine) this.cfg.ui.cine(true);
       if (SS.Audio) { if (SS.Audio.stopMusic) SS.Audio.stopMusic(1.6); SS.Audio.sfx('rumble'); }
       this.cam.shake = 3;
-      // (la partida de prueba de Shenlong, ?shenlong: sin la búsqueda de las bolas, directamente su etapa 3, con su
-      // cinemática en la arena redonda; js/bolas.js → bqFase3)
-      if (this.pruebaShenlong && this.bqStart) { this.cine = null; this.bqStart(); this.bqFase3(false); return; }
+      // (la partida de prueba de Shenlong, ?shenlong: sin la búsqueda de las bolas, directamente su etapa 3 en la arena
+      // redonda, js/bolas.js → bqFase3; desde el 18-12-2026, sin su cinemática: ya luchando, con el destello y «Fase 3 ·
+      // ¡Juicio Final!». Sergio: «haz que en la prueba esté directamente en la fase 3»)
+      if (this.pruebaShenlong && this.bqStart) { const J = this.finalJob; this.cine = null; this.bqStart(); this.bqFase3(false); if (this.cine) { this.cine.prueba = true; this.endCine(); this.finalJob = J; } return; }
       // (la de las siete bolas, ?siete: sin su cinemática ni el cambio de etapa, Shenlong ya rondando, con seis bolas y la
       // séptima a punto de caer; js/bolas.js → bqPruebaSiete)
       if (this.pruebaSiete && this.bqStart) {
@@ -3723,13 +3724,14 @@
     // empieza la persecución (con CINE.grace s de invulnerabilidad para el personaje). El premio por llegar al minuto 30,
     // una llave única de la Tienda, se ve ahora (se guarda al terminar la partida, en endRun)
     endCine() {
-      const e = this.finalBoss, P = this.P, f3 = this.cine && this.cine.f3;
+      const e = this.finalBoss, P = this.P, f3 = this.cine && this.cine.f3, prueba = this.cine && this.cine.prueba;
       this.cine = null; this.finalJob = null;
       e.intro = false; e.alpha = 1; e.an = 'idle'; e.at = 0; e.t = 0; e.wake = CINE.wake;
       if (this.cfg.ui.cine) this.cfg.ui.cine(false);
       // (la de la etapa 3 de la búsqueda de las bolas de dragón: vuelve a llegar, ahora a por todas; js/bolas.js)
       if (f3) {
-        if (this.cfg.ui.finalIntro) this.cfg.ui.finalIntro(FINAL_BOSS, 'Ahora va a por todas: aguanta todo lo que puedas');
+        // (en la prueba, ?shenlong, sin su nombre en grande: ya sale «Fase 3 · ¡Juicio Final!»)
+        if (this.cfg.ui.finalIntro && !prueba) this.cfg.ui.finalIntro(FINAL_BOSS, 'Ahora va a por todas: aguanta todo lo que puedas');
         this.cfg.ui.bossBar(e);
         P.inv = Math.max(P.inv, CINE.grace);
         if (SS.Audio) SS.Audio.music('final');
@@ -3752,6 +3754,8 @@
     // plataforma del Santuario Celestial (world.fly)
     updateFinal(dt) {
       const e = this.finalBoss, P = this.P, F = FINAL_FIGHT;
+      // (su hoja, aún preparándose: en la prueba ?shenlong, que empieza sin cinemática, y en la de las siete, ?siete)
+      if (this.finalJob && this.finalJob.state !== 'ready' && this.finalJob.state !== 'failed') this.finalJob.step(4);
       e.flash = Math.max(0, e.flash - dt); // (el destello de cada golpe que recibe)
       if (this.sh && this.sh.length) this.shTick(dt); // (sus ataques de js/shenron.js que están en marcha)
       // (al acabar la cinemática se queda quieto CINE.wake s, mientras sale su nombre, antes de empezar)
