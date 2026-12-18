@@ -1140,8 +1140,8 @@
   // desaparecerá del dock. Con lo cual el dock se cierra en una burbuja perfecta. Las esquinas del dock son un poco menos
   // redondeadas»): el dock, abajo a la izquierda, sin Jugar y sin círculo ni muesca: una burbuja cerrada (target, siempre
   // null; lo de arriba, el círculo y su muelle, se queda por si vuelve, pero no sale). La opción abierta se marca con su
-  // icono encendido (.on, en css/glass.css). Jugar pasa a su botón, «Comenzar partida», abajo a la derecha (#play-go:
-  // playBuild, aquí debajo), con el dibujo y el color de la dificultad y, en Pesadilla, sus rayos (storm).
+  // icono encendido (.on, en css/glass.css). Jugar pasa a su botón, abajo a la derecha (#play-go: playBuild, aquí
+  // debajo), con el dibujo y el color de la dificultad y sus animaciones (playFx).
   // Las medidas (alto, círculo) las pone css/glass.css (--dock-h, --dock-orb); aquí se leen al cambiar de tamaño.
   const Dock = (() => {
     let el = null, pb = null, items = [], built = false;
@@ -1165,8 +1165,7 @@
     // lo lleva, su brillo y la luz al pasar el ratón, del mismo color (#mainnav[data-dif], en css/glass.css)
     let dif = 'normal';
     const playSrc = (id) => `assets/ui/dock/play${id === 'dificil' ? '' : '-' + id}.png`;
-    const dkIc = (k) => `<img class="dk-pic dk-pic-${k}" src="${k === 'play' ? playSrc(dif) : `assets/ui/dock/${k}.png`}" alt="" draggable="false" decoding="async">`
-      + (k === 'play' ? '<canvas class="dk-storm" aria-hidden="true"></canvas>' : '');
+    const dkIc = (k) => `<img class="dk-pic dk-pic-${k}" src="${k === 'play' ? playSrc(dif) : `assets/ui/dock/${k}.png`}" alt="" draggable="false" decoding="async">`;
     // la dificultad elegida (al arrancar y al cambiarla; topbar): el dibujo de Jugar, en la barra y en el círculo
     function setDif(id) {
       if (!(SS.DIFICULTADES && SS.DIFICULTADES[id])) id = 'normal';
@@ -1177,111 +1176,165 @@
       if (pb) pb.dataset.dif = id;
       for (const im of document.querySelectorAll('#mainnav img.dk-pic-play')) im.src = playSrc(id);
       playArt();
-      storm.kick();
+      playFx.fit(); playFx.kick();
     }
-    // En Pesadilla, rayos y chispas de rojo ennegrecido alrededor del botón Jugar (14-12-2026, a petición: «añade al
-    // botón de jugar de la dificultad pesadilla rayos y chispas animados de color rojo ennegrecido»): un lienzo junto a
-    // cada dibujo de Jugar (canvas.dk-storm, de dkIc; en el círculo y en la barra), de píxeles como los de Pixel Glass
-    // (P px de pantalla cada uno), que css/glass.css solo enseña con #mainnav[data-dif="pesadilla"]. Cada poco salta un
-    // rayo desde el borde del botón hacia fuera u otro que lo rodea pegado a él (ninguno lo cruza: el triángulo de Jugar
-    // siempre se ve); parpadea, tiembla y se apaga del rojo al casi negro, y suelta chispas, que también salen solas del
-    // borde y caen un poco. Luego, ese mismo día, a petición: «que no se dispersen tanto los rayos y chispas; también
-    // haz que el botón tiemble acorde a los rayos»: rayos más cortos y chispas más lentas y breves, todo cerca del borde;
-    // y el botón (el círculo entero, o el icono de la barra) tiembla mientras se ve un rayo, más al saltar y menos al
-    // apagarse, quieto mientras el rayo parpadea (con translate, que se suma al transform con el que lo mueve el dock).
-    // A 30 imágenes por segundo, y solo mientras se ve (no en la partida ni con la pestaña escondida)
-    const storm = (() => {
-      const P = 3, K = 2.4, FPS = 30; // (P: el píxel de Pixel Glass, SS.PG.U; K: el lienzo, tantas veces el botón)
-      // (los colores, los del botón de Pesadilla, de tools/pack-dock.py: del rojo vivo al casi negro)
-      const C = ['#ffb0a0', '#e0484a', '#b23835', '#8a1520', '#690c17', '#48070f', '#1d0306', '#0b0102'];
-      let raf = 0, last = 0, acc = 0, chk = 0, t = 0;
+    // Las brasas, chispas y rayos del botón Jugar (#play-go; 18-12-2026, a petición, con su nuevo diseño: «Dificultad
+    // Difícil * Animación: Iluminación pulso/respiración, y salen partículas naranjas del botón […] Dificultad Pesadilla
+    // * Animación: Iluminación pulso/respiración, botón tiembla, salen chispas, rayos y partículas de color rojo
+    // ennegrecido […] Nota: En todas ellas también se resalta el botón al pasar el ratón por encima»). La luz y el pulso,
+    // en css/glass.css; aquí, un lienzo de píxeles como los de Pixel Glass (P px de pantalla cada uno), detrás del botón y
+    // más grande que él (canvas.pgo-fx; css/glass.css solo lo enseña en Difícil y Pesadilla):
+    //  - Difícil: brasas naranjas que salen de su canto (de arriba, de las puntas y de los lados; las de abajo no se
+    //    verían, detrás del botón) y suben meciéndose y se apagan, del amarillo al pardo;
+    //  - Pesadilla: brasas de rojo ennegrecido, y algo de ceniza casi negra; cada poco, un rayo que salta del canto hacia
+    //    fuera, o uno que lo recorre pegado a él, y suelta chispas, que caen; y el botón tiembla siempre un poco, y más con
+    //    cada rayo (con translate en .pgo-in, que se suma a su pulso).
+    // Al pasar el ratón por encima (o con el foco del teclado), el doble. A 30 imágenes por segundo, y solo mientras se ve
+    // (no en la partida ni con la pestaña escondida) y sin «reducir movimiento». (Los rayos y las chispas vienen de los
+    // del botón Jugar del dock, en Pesadilla, del 14-12-2026, que se fue del dock el 18-12-2026)
+    const playFx = (() => {
+      const P = 3, FPS = 30;
+      // (los colores: las brasas, de la más viva a la que se apaga; C, los rayos y las chispas de Pesadilla, rojo vivo
+      // al saltar, como los de su diseño rojo de «Comenzar partida», que se ennegrece al apagarse)
+      const BRASA = { dificil: ['#fff2b0', '#ffd24a', '#ff9a1a', '#d65a00', '#7a2a00'], pesadilla: ['#ffb4a6', '#ff4a3a', '#d0182a', '#8a0c18', '#48070f'] };
+      const CENIZA = ['#4a0910', '#2a0408', '#1d0306', '#0b0102'];
+      const C = ['#ffd0c4', '#ff4a3a', '#e0182a', '#a80c1a', '#700812', '#48070f', '#1d0306', '#0b0102'];
+      let raf = 0, last = 0, acc = 0, t = 0, S = null, vis = false, io = null, hov = false, fr = 0;
       const rnd = (a, b) => a + Math.random() * (b - a);
-      // (hacia dónde: sobre todo hacia arriba y a los lados, donde no está la barra)
-      const upAng = () => -Math.PI / 2 + Math.max(-2.1, Math.min(2.1, (Math.random() + Math.random() + Math.random() - 1.5) * 2.3));
-      // (desde el 18-12-2026, Jugar ya no está en el dock, así que no sale ninguno: el botón «Comenzar partida», #play-go,
-      // trae sus propios rayos en su diseño de Pesadilla)
-      const cvs = () => (el ? document.querySelectorAll('#mainnav canvas.dk-storm') : []);
-      // el tamaño del lienzo, en píxeles enteros, centrado en su botón; R, el radio del botón (en píxeles del lienzo)
-      function fit(cv) {
-        const box = cv.parentNode, img = box && box.querySelector('img.dk-pic-play');
-        const bw = box ? box.clientWidth : 0, bh = box ? box.clientHeight : 0;
-        if (!bw || !img) { cv._s = null; return null; }
-        const iw = img.clientWidth || bw, inOrb = !!box.closest('.dk-orb'), n = Math.max(20, Math.round((iw * K) / P));
-        if (cv.width !== n) { cv.width = cv.height = n; cv.style.width = cv.style.height = n * P + 'px'; }
-        cv.style.left = Math.round(bw / 2 - (n * P) / 2) + 'px'; cv.style.top = Math.round(bh / 2 - (n * P) / 2) + 'px';
-        const old = cv._s;
-        // (el dibujo de Jugar: su moneda, el 94,5 % de la imagen; en el círculo, más el contorno de su marco, 3 px)
-        cv._s = { n, c: n / 2, R: (iw * 0.4725 + (inOrb ? 3 : 1)) / P, big: inOrb, bolts: old ? old.bolts : [], sp: old ? old.sp : [], nb: old ? old.nb : t + rnd(0.15, 0.5), ns: 0 };
-        return cv._s;
+      const quieto = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+      const activo = () => pb && pb._fx && (dif === 'dificil' || dif === 'pesadilla') && vis && !document.hidden && !quieto();
+      // el lienzo, a la medida del botón (W x H px; en píxeles del lienzo, w x h, desde x0, y0): mucho sitio por arriba,
+      // por donde suben las brasas, algo a los lados y poco por abajo. Su canto: el del diseño, con las puntas cortadas
+      // en diagonal (c, el 26 % del alto), en tramos con su normal hacia fuera y lo que pesa cada uno
+      function fit() {
+        const cv = pb && pb._fx, W = pb ? pb.offsetWidth : 0, H = pb ? pb.offsetHeight : 0;
+        if (!cv || !W || !H) { S = null; return null; }
+        const mx = Math.ceil((H * 0.9) / P), mt = Math.ceil((H * 1.4) / P), mb = Math.ceil((H * 0.45) / P);
+        const w = W / P, h = H / P, nw = Math.ceil(w) + 2 * mx, nh = Math.ceil(h) + mt + mb;
+        if (cv.width !== nw || cv.height !== nh) { cv.width = nw; cv.height = nh; }
+        cv.style.width = nw * P + 'px'; cv.style.height = nh * P + 'px'; cv.style.left = -mx * P + 'px'; cv.style.top = -mt * P + 'px';
+        const x0 = mx, y0 = mt, c = h * 0.26, d = Math.SQRT1_2;
+        // [x1, y1, x2, y2, nx, ny, peso de las brasas, peso de los rayos]
+        const seg = [
+          [x0 + c, y0, x0 + w - c, y0, 0, -1, 3, 3],
+          [x0, y0 + c, x0 + c, y0, -d, -d, 1.6, 1.4], [x0 + w - c, y0, x0 + w, y0 + c, d, -d, 1.6, 1.4],
+          [x0, y0 + c, x0, y0 + h - c, -1, 0, 1, 1.2], [x0 + w, y0 + c, x0 + w, y0 + h - c, 1, 0, 1, 1.2],
+          [x0, y0 + h - c, x0 + c, y0 + h, -d, d, 0, 0.5], [x0 + w, y0 + h - c, x0 + w - c, y0 + h, d, d, 0, 0.5],
+          [x0 + c, y0 + h, x0 + w - c, y0 + h, 0, 1, 0, 0.4],
+        ].map((s) => { const L = Math.hypot(s[2] - s[0], s[3] - s[1]); return { s, wb: L * s[6], wr: L * s[7] }; });
+        S = { nw, nh, x0, y0, w, h, k: H / 82, seg, tb: seg.reduce((a, q) => a + q.wb, 0), tr: seg.reduce((a, q) => a + q.wr, 0),
+          br: [], bolts: [], sp: [], nb: t + rnd(0.3, 0.8), nbr: 0, nsp: 0, sx: 0, sy: 0 };
+        return S;
       }
-      // los puntos de un rayo (en píxeles del lienzo), nuevos cada vez que tiembla
-      function path(S, b) {
-        const { c, R } = S, pts = [];
-        const at = (a, r) => [c + Math.cos(a) * r, c + Math.sin(a) * r];
+      // un sitio del canto, al azar según lo que pesa cada tramo (para las brasas, b; para los rayos, r)
+      function borde(q) {
+        let r = Math.random() * (q === 'b' ? S.tb : S.tr);
+        for (const g of S.seg) { r -= q === 'b' ? g.wb : g.wr; if (r <= 0) { const u = Math.random(), s = g.s; return { x: s[0] + (s[2] - s[0]) * u, y: s[1] + (s[3] - s[1]) * u, nx: s[4], ny: s[5], tx: s[2] - s[0], ty: s[3] - s[1] }; } }
+        const s = S.seg[0].s; return { x: (s[0] + s[2]) / 2, y: s[1], nx: 0, ny: -1, tx: 1, ty: 0 };
+      }
+      // una brasa (las velocidades, en px de pantalla por segundo; aquí, en píxeles del lienzo)
+      function brasa(cen) {
+        if (S.br.length > 160) return;
+        const b = borde('b'), out = rnd(3, 12), sube = cen ? rnd(10, 22) : rnd(18, 44);
+        S.br.push({ x: b.x + b.nx * 0.6, y: b.y + b.ny * 0.6, vx: (b.nx * out + rnd(-5, 5)) / P, vy: (b.ny * out - sube) / P, t: 0,
+          life: cen ? rnd(1.2, 2.2) : rnd(0.8, 1.8), ph: rnd(0, 6.3), fq: rnd(2, 4.5), am: rnd(2, 7) / P, big: !cen && Math.random() < 0.22, cen });
+      }
+      function chispa(x, y, a, v) {
+        if (S.sp.length > 120) return;
+        S.sp.push({ x, y, vx: (Math.cos(a) * v) / P, vy: (Math.sin(a) * v - rnd(4, 12)) / P, t: 0, life: rnd(0.25, 0.6), hot: Math.random() < 0.35 });
+      }
+      // los puntos de un rayo (en píxeles del lienzo), nuevos cada vez que tiembla: hacia fuera desde el canto, en zigzag,
+      // o pegado a él, a lo largo
+      function path(b) {
+        const pts = [];
         if (b.kind === 'out') {
           const st = Math.max(3, Math.round(b.len / 2.2));
           let a = b.a;
           for (let i = 0; i <= st; i++) {
-            const r = R + 0.6 + (b.len * i) / st; if (i) a += rnd(-0.16, 0.16);
-            const [x, y] = at(a, r), j = i && i < st ? rnd(-1.1, 1.1) : 0;
-            pts.push([x - Math.sin(a) * j, y + Math.cos(a) * j]);
+            if (i) a += rnd(-0.22, 0.22);
+            const r = 0.6 + (b.len * i) / st, j = i && i < st ? rnd(-1.2, 1.2) : 0;
+            pts.push([b.x + Math.cos(a) * r - Math.sin(a) * j, b.y + Math.sin(a) * r + Math.cos(a) * j]);
           }
         } else {
-          const st = Math.max(4, Math.round((Math.abs(b.sw) * R) / 2));
-          for (let i = 0; i <= st; i++) pts.push(at(b.a + (b.sw * i) / st, R + 1.2 + (i && i < st ? rnd(-0.9, 1.4) : 0.2)));
+          const st = Math.max(4, Math.round(b.len / 2));
+          for (let i = 0; i <= st; i++) { const s = (b.len * i) / st, o = 1 + (i && i < st ? rnd(-0.6, 1.4) : 0.2); pts.push([b.x + b.tx * s + b.nx * o, b.y + b.ty * s + b.ny * o]); }
         }
-        // (y a veces una rama, desde la mitad)
         const br = [];
         if (b.br && pts.length > 3) {
-          const m = pts[Math.floor(pts.length / 2)], a = b.a + b.br, l = b.len ? b.len * 0.45 : R * 0.4, st = Math.max(2, Math.round(l / 2.2));
+          const m = pts[Math.floor(pts.length / 2)], a = b.a + b.br, l = b.len * 0.45, st = Math.max(2, Math.round(l / 2.2));
           br.push(m); for (let i = 1; i <= st; i++) br.push([m[0] + Math.cos(a) * ((l * i) / st) + rnd(-0.8, 0.8), m[1] + Math.sin(a) * ((l * i) / st) + rnd(-0.8, 0.8)]);
         }
         b.pts = pts; b.brp = br;
       }
-      function spawn(S) {
-        const k = Math.random(), big = S.big, max = S.c - S.R - 1.5;
-        const b = { t: 0, life: rnd(0.2, 0.34), a: upAng(), j: 0, br: 0, len: 0, sw: 0 };
-        if (k < 0.62) { b.kind = 'out'; b.len = Math.min(max, S.R * rnd(0.32, big ? 0.62 : 0.55)); b.br = Math.random() < 0.55 ? rnd(0.45, 0.85) * (Math.random() < 0.5 ? -1 : 1) : 0; }
-        else { b.kind = 'arc'; b.sw = rnd(0.6, 1.2) * (Math.random() < 0.5 ? -1 : 1); }
-        path(S, b); S.bolts.push(b);
+      function rayo() {
+        const e = borde('r'), b = { t: 0, life: rnd(0.28, 0.45), j: 0, br: 0, x: e.x, y: e.y, nx: e.nx, ny: e.ny };
+        if (Math.random() < 0.7) {
+          b.kind = 'out'; b.a = Math.atan2(e.ny, e.nx) + rnd(-0.55, 0.55); b.len = S.h * rnd(0.6, 1.15);
+          b.br = Math.random() < 0.55 ? rnd(0.45, 0.9) * (Math.random() < 0.5 ? -1 : 1) : 0;
+        } else {
+          const L = Math.hypot(e.tx, e.ty) || 1, sg = Math.random() < 0.5 ? -1 : 1;
+          b.kind = 'arc'; b.tx = (e.tx / L) * sg; b.ty = (e.ty / L) * sg; b.a = Math.atan2(e.ny, e.nx); b.len = S.h * rnd(0.35, 0.8);
+        }
+        path(b); S.bolts.push(b);
         // (chispas, donde acaba)
-        const e = b.pts[b.pts.length - 1], n = b.kind === 'out' ? 4 + Math.floor(Math.random() * 5) : 2 + Math.floor(Math.random() * 3);
-        for (let i = 0; i < n; i++) spark(S, e[0], e[1], b.a + rnd(-1, 1), rnd(12, 30));
+        const f = b.pts[b.pts.length - 1], n = b.kind === 'out' ? 4 + Math.floor(Math.random() * 5) : 2 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < n; i++) chispa(f[0], f[1], b.a + rnd(-1, 1), rnd(14, 34));
       }
-      function spark(S, x, y, a, v) {
-        if (S.sp.length > 90) return;
-        // (v, en px de pantalla por segundo; aquí, en píxeles del lienzo)
-        S.sp.push({ x, y, vx: (Math.cos(a) * v) / P, vy: (Math.sin(a) * v - rnd(3, 9)) / P, t: 0, life: rnd(0.25, 0.55), hot: Math.random() < 0.35 });
-      }
-      function step(S, dt) {
-        // los rayos: el siguiente, cada 0,2 a 0,7 s (a veces dos casi a la vez)
-        if (t >= S.nb) { spawn(S); if (Math.random() < 0.3) S.nb = t + 0.07; else S.nb = t + rnd(0.18, 0.7); }
-        for (const b of S.bolts) { b.t += dt; b.j += dt; if (b.j > 0.066) { b.j = 0; path(S, b); } }
-        S.bolts = S.bolts.filter((b) => b.t < b.life);
-        // las chispas sueltas, del borde (unas 16 por segundo en el círculo, 8 en la barra)
-        S.ns -= dt;
-        while (S.ns <= 0) { S.ns += (1 / (S.big ? 16 : 8)) * rnd(0.5, 1.5); const a = upAng(); spark(S, S.c + Math.cos(a) * (S.R + 0.5), S.c + Math.sin(a) * (S.R + 0.5), a + rnd(-0.5, 0.5), rnd(8, 22)); }
-        // (frenan pronto y caen: 45 px/s² de pantalla)
-        for (const p of S.sp) { p.t += dt; p.vy += (45 / P) * dt; p.vx *= 1 - 2.5 * dt; p.vy *= 1 - 2.5 * dt; p.px = p.x; p.py = p.y; p.x += p.vx * dt; p.y += p.vy * dt; }
-        S.sp = S.sp.filter((p) => p.t < p.life && p.x > 0 && p.y > 0 && p.x < S.n && p.y < S.n);
+      function step(dt) {
+        const pes = dif === 'pesadilla', m = (hov ? 2 : 1) * Math.max(0.55, S.k);
+        // las brasas: unas 30 por segundo en Difícil y 24 en Pesadilla (con un 30 % de ceniza), en el botón grande
+        S.nbr -= dt;
+        while (S.nbr <= 0) { S.nbr += (1 / ((pes ? 24 : 30) * m)) * rnd(0.5, 1.5); brasa(pes && Math.random() < 0.3); }
+        for (const p of S.br) {
+          p.t += dt; p.vy -= (6 / P) * dt; p.vx *= 1 - 0.9 * dt;
+          p.x += (p.vx + Math.cos(p.t * p.fq + p.ph) * p.am) * dt; p.y += p.vy * dt;
+        }
+        S.br = S.br.filter((p) => p.t < p.life && p.y > -2 && p.x > -2 && p.x < S.nw + 2);
+        if (pes) {
+          // los rayos: el siguiente, cada 0,2 a 0,75 s (con el ratón encima, la mitad; a veces dos casi a la vez)
+          if (t >= S.nb) { rayo(); S.nb = t + (Math.random() < 0.25 ? 0.08 : rnd(0.2, 0.75) / (hov ? 2 : 1)); }
+          for (const b of S.bolts) { b.t += dt; b.j += dt; if (b.j > 0.066) { b.j = 0; path(b); } }
+          S.bolts = S.bolts.filter((b) => b.t < b.life);
+          // las chispas sueltas, del canto (unas 7 por segundo)
+          S.nsp -= dt;
+          while (S.nsp <= 0) { S.nsp += (1 / (7 * m)) * rnd(0.5, 1.5); const e = borde('r'); chispa(e.x, e.y, Math.atan2(e.ny, e.nx) + rnd(-0.6, 0.6), rnd(10, 26)); }
+          // (frenan pronto y caen: 60 px/s² de pantalla)
+          for (const p of S.sp) { p.t += dt; p.vy += (60 / P) * dt; p.vx *= 1 - 2.2 * dt; p.vy *= 1 - 2.2 * dt; p.px = p.x; p.py = p.y; p.x += p.vx * dt; p.y += p.vy * dt; }
+          S.sp = S.sp.filter((p) => p.t < p.life && p.x > 0 && p.y > 0 && p.x < S.nw && p.y < S.nh);
+        }
       }
       // una línea de píxeles (Bresenham) en el conjunto
-      function line(set, n, x0, y0, x1, y1) {
+      function line(set, x0, y0, x1, y1) {
+        const n = S.nw, nh = S.nh;
         x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
         const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
         let e = dx + dy;
         for (;;) {
-          if (x0 >= 0 && y0 >= 0 && x0 < n && y0 < n) set.add(y0 * n + x0);
+          if (x0 >= 0 && y0 >= 0 && x0 < n && y0 < nh) set.add(y0 * n + x0);
           if (x0 === x1 && y0 === y1) break;
           const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; }
         }
       }
-      function draw(cv, S) {
-        const g = cv.getContext('2d'), n = S.n, px = (set) => { for (const q of set) { const x = q % n; g.fillRect(x, (q - x) / n, 1, 1); } };
-        g.clearRect(0, 0, n, n);
-        // el borde del botón, chisporroteando: unos pocos píxeles sueltos a su alrededor, distintos en cada imagen
-        g.globalAlpha = 0.5;
-        for (let i = 0, m = S.big ? 5 : 3; i < m; i++) { const a = rnd(0, Math.PI * 2), r = S.R + rnd(0.2, 1.6); g.fillStyle = C[Math.random() < 0.3 ? 2 : 4]; g.fillRect(Math.round(S.c + Math.cos(a) * r), Math.round(S.c + Math.sin(a) * r), 1, 1); }
+      function draw() {
+        const g = pb._fx.getContext('2d'), n = S.nw, nh = S.nh, px = (set) => { for (const q of set) { const x = q % n; g.fillRect(x, (q - x) / n, 1, 1); } };
+        g.clearRect(0, 0, n, nh);
+        // las brasas: del color vivo al apagado según se gastan, y se desvanecen al final; las grandes, 2 x 2 al salir, y
+        // las vivas con un poco de brillo alrededor. La ceniza, oscura
+        const pal = BRASA[dif] || BRASA.dificil;
+        for (const p of S.br) {
+          const k = p.t / p.life, x = Math.round(p.x), y = Math.round(p.y);
+          g.globalAlpha = k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1;
+          if (p.cen) { g.fillStyle = CENIZA[Math.min(3, Math.floor(k * 4))]; g.fillRect(x, y, 1, 1); continue; }
+          const ci = Math.min(4, Math.floor(k * 5));
+          if (ci < 2) { const a = g.globalAlpha; g.globalAlpha = a * 0.35; g.fillStyle = pal[2]; g.fillRect(x - 1, y, p.big ? 4 : 3, p.big ? 2 : 1); g.fillRect(x, y - 1, p.big ? 2 : 1, p.big ? 4 : 3); g.globalAlpha = a; }
+          g.fillStyle = pal[ci];
+          if (p.big && k < 0.45) g.fillRect(x, y, 2, 2); else g.fillRect(x, y, 1, 1);
+        }
+        g.globalAlpha = 1;
+        if (dif !== 'pesadilla') return;
+        // el canto, chisporroteando: unos pocos píxeles sueltos, distintos en cada imagen
+        g.globalAlpha = 0.55;
+        for (let i = 0; i < 4; i++) { const e = borde('r'), o = rnd(0.3, 1.8); g.fillStyle = C[Math.random() < 0.3 ? 2 : 4]; g.fillRect(Math.round(e.x + e.nx * o), Math.round(e.y + e.ny * o), 1, 1); }
         g.globalAlpha = 1;
         // chispas: un punto con su estela (las que nacen calientes, una crucecita), del rojo vivo al casi negro
         for (const p of S.sp) {
@@ -1291,57 +1344,65 @@
           if (p.hot && k < 0.3) { g.fillStyle = C[3]; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); }
           g.fillStyle = C[ci]; g.fillRect(x, y, 1, 1);
         }
-        // rayos: al saltar, rojo vivo, con su brillo alrededor; luego el cuerpo se ennegrece y le queda el canto rojo, que
-        // se va apagando. Parpadean: se apagan un momento a un tercio de su vida
+        // rayos: al saltar, casi blancos por dentro y rojo vivo alrededor, con su brillo; luego rojos, y se van
+        // ennegreciendo hasta apagarse. Parpadean: se apagan un momento a un tercio de su vida
         for (const b of S.bolts) {
           const k = b.t / b.life; if (k > 0.3 && k < 0.4) continue;
           const core = new Set(), edge = new Set(), halo = new Set();
-          for (const ps of [b.pts, b.brp]) for (let i = 1; i < ps.length; i++) line(core, n, ps[i - 1][0], ps[i - 1][1], ps[i][0], ps[i][1]);
-          const ring = (from, not, to) => { for (const q of from) { const x = q % n, y = (q - x) / n; for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + ox, yy = y + oy, v = yy * n + xx; if (xx >= 0 && yy >= 0 && xx < n && yy < n && !core.has(v) && !not.has(v)) to.add(v); } } };
+          for (const ps of [b.pts, b.brp]) for (let i = 1; i < ps.length; i++) line(core, ps[i - 1][0], ps[i - 1][1], ps[i][0], ps[i][1]);
+          const ring = (from, not, to) => { for (const q of from) { const x = q % n, y = (q - x) / n; for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + ox, yy = y + oy, v = yy * n + xx; if (xx >= 0 && yy >= 0 && xx < n && yy < nh && !core.has(v) && !not.has(v)) to.add(v); } } };
           ring(core, core, edge); if (k < 0.75) ring(edge, edge, halo);
-          const [hc, ha, ec, ea, cc, ca] = k < 0.14 ? [C[3], 0.5, C[1], 1, C[0], 1] : k < 0.45 ? [C[4], 0.42, C[2], 1, C[6], 1] : k < 0.75 ? [C[5], 0.32, C[3], 0.9, C[7], 1] : [C[5], 0, C[4], 0.6, C[7], 0.7];
+          const [hc, ha, ec, ea, cc, ca] = k < 0.2 ? [C[2], 0.55, C[1], 1, C[0], 1] : k < 0.45 ? [C[3], 0.45, C[2], 1, C[1], 1] : k < 0.75 ? [C[4], 0.35, C[4], 0.9, C[3], 1] : [C[5], 0, C[6], 0.6, C[5], 0.8];
           if (ha) { g.globalAlpha = ha; g.fillStyle = hc; px(halo); }
           g.globalAlpha = ea; g.fillStyle = ec; px(edge);
           g.globalAlpha = ca; g.fillStyle = cc; px(core);
           g.globalAlpha = 1;
         }
       }
+      // el temblor de Pesadilla: siempre un poco (1 px, cambia 15 veces por segundo) y más mientras se ve un rayo (hasta
+      // 3 px, los que saltan hacia fuera; menos los que lo rodean), en píxeles enteros; más pequeño en el botón pequeño
+      function shake() {
+        const tg = pb._in; let f = 0, v = '';
+        if (dif === 'pesadilla' && S) {
+          for (const b of S.bolts) { const k = b.t / b.life; if (k > 0.3 && k < 0.4) continue; f = Math.max(f, (b.kind === 'out' ? 1 : 0.6) * (1 - k)); }
+          if (f > 0 || fr % 2 === 0) {
+            const A = (0.9 + 2.2 * f) * Math.min(1, Math.max(0.6, S.k));
+            S.sx = Math.round(rnd(-A, A)); S.sy = Math.round(rnd(-A, A));
+          }
+          v = S.sx || S.sy ? `${S.sx}px ${S.sy}px` : '';
+        }
+        if (tg._tr !== v) { tg._tr = v; tg.style.translate = v; }
+      }
       function frame(now) {
         raf = 0;
-        if (!el || dif !== 'pesadilla' || document.hidden) { last = 0; calm(); return; }
-        const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; acc += dt; chk += dt;
-        const list = cvs();
-        // (cada medio segundo, si se ve: en la partida el dock no está y el lienzo no tiene dónde estar)
-        if (chk > 0.5) { chk = 0; let any = false; for (const cv of list) if (cv.offsetParent) any = true; if (!any) { last = 0; calm(); return; } }
+        if (!activo()) { last = 0; calm(); return; }
+        const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; acc += dt;
         if (acc >= 1 / FPS) {
-          const d = Math.min(acc, 0.1); acc = 0; t += d;
-          for (const cv of list) {
-            const S = cv._s || fit(cv); if (!S) continue;
-            // (el de la barra, mientras el círculo está encima de él, escondido: nada)
-            const o = cv.parentNode.style.opacity; if (o !== '' && +o < 0.05) { if (S.bolts.length || S.sp.length) { S.bolts = []; S.sp = []; cv.getContext('2d').clearRect(0, 0, S.n, S.n); shake(cv, S); } continue; }
-            step(S, d); draw(cv, S); shake(cv, S);
-          }
+          const d = Math.min(acc, 0.1); acc = 0; t += d; fr++;
+          if (S || fit()) { step(d); draw(); shake(); }
         }
         raf = requestAnimationFrame(frame);
       }
-      // el temblor: tanto como el rayo más fuerte que se ve (los que saltan hacia fuera, más; los que rodean, menos), en
-      // píxeles enteros, de 2 px en el círculo y 1 en la barra; y quieto en cuanto no hay rayo
-      function shake(cv, S) {
-        const tg = cv.closest('.dk-orb') || cv.parentNode; let f = 0;
-        for (const b of S.bolts) { const k = b.t / b.life; if (k > 0.3 && k < 0.4) continue; f = Math.max(f, (b.kind === 'out' ? 1 : 0.7) * (1 - k)); }
-        const A = (S.big ? 2 : 1) * f, dx = Math.round(rnd(-A, A)), dy = Math.round(rnd(-A, A));
-        const v = dx || dy ? `${dx}px ${dy}px` : '';
-        if (tg._tr !== v) { tg._tr = v; tg.style.translate = v; }
+      // (al parar, o al dejar Difícil o Pesadilla: el lienzo vacío y el botón quieto)
+      function calm() {
+        if (!pb || !pb._in) return;
+        if (S) { S.br = []; S.bolts = []; S.sp = []; pb._fx.getContext('2d').clearRect(0, 0, S.nw, S.nh); }
+        if (pb._in._tr) { pb._in._tr = ''; pb._in.style.translate = ''; }
       }
-      // (y al parar, o al dejar Pesadilla, todo quieto)
-      function calm() { if (el) for (const tg of document.querySelectorAll('#mainnav .dk-orb, #mainnav .dk-ic')) if (tg._tr) { tg._tr = ''; tg.style.translate = ''; } }
       return {
-        kick() { if (!raf && el && dif === 'pesadilla' && !document.hidden) { chk = 1; raf = requestAnimationFrame(frame); } },
-        calm,
-        fit() { if (el) for (const cv of cvs()) if (dif === 'pesadilla') fit(cv); else cv._s = null; },
+        kick() { if (!raf && activo()) raf = requestAnimationFrame(frame); else if (!activo()) calm(); },
+        fit() { if (pb && pb._fx) { S = null; if (activo()) fit(); } },
+        // (se mira si se ve con un IntersectionObserver: con display: none, en la partida o en otras pantallas, no)
+        watch() {
+          if (!pb || io) return;
+          if (!window.IntersectionObserver) { vis = true; return; }
+          io = new IntersectionObserver((es) => { vis = es[es.length - 1].isIntersecting; playFx.kick(); });
+          io.observe(pb);
+        },
+        hover(on) { hov = on; },
       };
     })();
-    document.addEventListener('visibilitychange', () => storm.kick());
+    document.addEventListener('visibilitychange', () => playFx.kick());
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
     const shape = (x, k, dk) => {
       const { W, H, R, r, gap, s, depth } = G;
@@ -1451,9 +1512,7 @@
     // a medio camino, cuando el icono de antes ya se ha apagado
     function orbSet(k) {
       orbIcon = k; el._orbIc.innerHTML = k ? dkIc(k) : '';
-      if (k !== 'play' && el._orb._tr) { el._orb._tr = ''; el._orb.style.translate = ''; } // (el temblor de Pesadilla, fuera)
       el._orb.classList.toggle('k-play', k === 'play'); el._orb.classList.toggle('k-menu', k !== 'play');
-      if (k === 'play') storm.kick();
     }
     // en su sitio, sin animar (al aparecer el dock o cambiar de tamaño, si no se está moviendo)
     function place() {
@@ -1480,7 +1539,7 @@
       if (!raf) place();
       for (const b of its) b._vis = null; // (los iconos, otra vez)
       paint();
-      storm.fit(); storm.kick(); // (los rayos de Pesadilla, a su tamaño; y otra vez en marcha al volver al menú)
+      playFx.kick(); // (las animaciones del botón Jugar, otra vez en marcha al volver al menú)
     }
     // la opción marcada (la del círculo)
     function mark(k) {
@@ -1536,27 +1595,26 @@
       built = true;
       return true;
     }
-    // «Comenzar partida» (18-12-2026, a petición: «el botón de jugar aparecerá abajo a la derecha y será un botón similar
-    // al de la imagen adjuntada en el que pondrá "Comenzar partida", el cual brillará y tendrá una pequeña animación de
-    // pulso. Al pasar el ratón por encima se iluminará un poco más incluso»). Ese mismo día, con los diseños de Sergio
-    // («Dificultad normal - verde / Dificultad dificil - naranja / dificultad pesadilla - rojo ennegrecido. Los diseños
-    // del botón tienen su tipografía propia. Puedes sustituir la que traen por la que estamos usando nosotros en la
-    // web»): el de la dificultad elegida, animado (.pgo-art: assets/ui/comenzar/<dif>.webp y, en pantallas de más
-    // densidad, <dif>@2x.webp; de tools/pack-comenzar.py, sin su letra), y encima nuestra letra (.pgo-t). Mientras llega,
-    // su primer fotograma (<dif>-quieto.webp, de fondo, hasta .art-ok), que es también lo que sale con «reducir
-    // movimiento». El pulso, el temblor de Pesadilla y la luz al pasar el ratón, en css/glass.css («DOCK A LA IZQUIERDA Y
-    // COMENZAR PARTIDA»). Se ve solo con el menú a la vista (en el escritorio, con una ventana abierta, queda detrás del
-    // velo). (Hasta esa tarde, el botón se dibujaba en píxeles, SS.PG.frame, con la moneda de Jugar a la izquierda)
-    const artSrc = (id, s) => `assets/ui/comenzar/${id}${s}.webp`;
+    // El botón de jugar, abajo a la derecha (18-12-2026, a petición: «el botón de jugar aparecerá abajo a la derecha y
+    // será un botón similar al de la imagen adjuntada […], el cual brillará y tendrá una pequeña animación de pulso. Al
+    // pasar el ratón por encima se iluminará un poco más incluso»). Hasta las 7 de la mañana de ese día, «Comenzar
+    // partida», con los tres diseños animados de Sergio (tools/pack-comenzar.py); desde entonces, a petición («Te voy a
+    // pasar el nuevo diseño del botón de jugar. Una vez lo tengas crea las siguientes versiones»), «Jugar», su botón de
+    // cristal de píxeles, del color de la dificultad elegida (.pgo-art: assets/ui/jugar/<dif>.webp y, en pantallas de
+    // más densidad, <dif>@2x.webp; de tools/pack-jugar.py, sin su letra), y encima la letra (.pgo-t), con la de la web,
+    // traducida. Su luz, su pulso y lo que hace al pasar el ratón, en css/glass.css («DOCK A LA IZQUIERDA Y COMENZAR
+    // PARTIDA»); las brasas, chispas, rayos y el temblor de Difícil y Pesadilla, en su lienzo (.pgo-fx: playFx, arriba).
+    // Se ve solo con el menú a la vista (en el escritorio, con una ventana abierta, queda detrás del velo)
+    const artSrc = (id, s) => `assets/ui/jugar/${id}${s}.webp`;
+    const artSet = (id) => `${artSrc(id, '')} 1x, ${artSrc(id, '@2x')} 2x`;
     function playArt() {
       const im = pb && pb._art;
       if (!im) return;
-      const quieto = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-      const src = artSrc(dif, quieto ? '-quieto' : ''), set = quieto ? '' : `${src} 1x, ${artSrc(dif, '@2x')} 2x`;
+      const src = artSrc(dif, ''), set = artSet(dif);
       if (im.getAttribute('srcset') === set && im.getAttribute('src') === src) return;
       im.srcset = set; im.src = src;
     }
-    // la letra: si no cabe entre el triángulo y la punta (en otros idiomas, o con poco sitio), más pequeña
+    // la letra: si no cabe (en otros idiomas, o con poco sitio), más pequeña
     function playFit() {
       const t = pb && pb._t, w = t && t.firstChild;
       if (!w || !t.clientWidth) return;
@@ -1567,16 +1625,15 @@
     function playBuild() {
       pb = $('#play-go'); if (!pb) return;
       pb.innerHTML = '<span class="pgo-in"><span class="pgo-glow" aria-hidden="true"></span>'
+        + '<canvas class="pgo-fx" aria-hidden="true"></canvas>'
         + '<img class="pgo-art" alt="" draggable="false" decoding="async">'
-        + '<span class="pgo-t"><span>Comenzar partida</span></span></span>';
-      pb._in = pb.querySelector('.pgo-in'); pb._art = pb.querySelector('.pgo-art'); pb._t = pb.querySelector('.pgo-t');
+        + '<span class="pgo-luz" aria-hidden="true"></span>'
+        + '<span class="pgo-t"><span>Jugar</span></span></span>';
+      pb._in = pb.querySelector('.pgo-in'); pb._art = pb.querySelector('.pgo-art'); pb._t = pb.querySelector('.pgo-t'); pb._fx = pb.querySelector('.pgo-fx');
       pb.dataset.dif = dif;
-      // (al llegar la imagen, el pulso y el temblor empiezan otra vez, para ir a la vez que el latido del diseño)
-      pb._art.addEventListener('load', () => {
-        pb.classList.add('art-ok');
-        pb._in.style.animation = 'none'; void pb._in.offsetWidth; pb._in.style.animation = '';
-      });
       playArt();
+      // (los de las otras dificultades, ya cargados: al cambiarla, el botón cambia de color enseguida)
+      for (const d of SS.DIF_ORDER || []) if (d !== dif) { const im = new Image(); im.decoding = 'async'; im.srcset = artSet(d); im.src = artSrc(d, ''); }
       // (al pulsarlo, un destello, y la partida empieza enseguida; sin personaje, el aviso de siempre: playNow)
       pb.onclick = (e) => {
         if (e.detail) pb.blur();
@@ -1585,10 +1642,19 @@
         pb.classList.remove('go'); void pb.offsetWidth; pb.classList.add('go');
         pb._go = setTimeout(() => { pb._go = 0; playNow(); setTimeout(() => pb.classList.remove('go'), 200); }, 160);
       };
-      // (la letra se mide con el tamaño del botón, al llegar la de la web y cuando cambia el texto: otro idioma)
-      if (window.ResizeObserver) { const ro = new ResizeObserver(() => playFit()); ro.observe(pb); ro.observe(pb._t.firstChild); }
+      // (con el ratón encima, o el foco del teclado, más brasas y más rayos)
+      pb.onpointerenter = (e) => { if (e.pointerType === 'mouse') playFx.hover(true); };
+      pb.onpointerleave = () => playFx.hover(false);
+      pb.onfocus = () => { if (pb.matches(':focus-visible')) playFx.hover(true); };
+      pb.onblur = () => playFx.hover(false);
+      // (la letra se mide con el tamaño del botón, al llegar la de la web y cuando cambia el texto: otro idioma; y el
+      // lienzo, a su medida)
+      if (window.ResizeObserver) { const ro = new ResizeObserver(() => { playFit(); playFx.fit(); }); ro.observe(pb); ro.observe(pb._t.firstChild); }
       window.addEventListener('resize', () => playFit());
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => playFit());
+      playFx.watch();
+      // (y con «reducir movimiento», al cambiarlo, quieto o en marcha)
+      if (window.matchMedia) { const mq = matchMedia('(prefers-reduced-motion: reduce)'); if (mq.addEventListener) mq.addEventListener('change', () => playFx.kick()); }
     }
     function set(list, k) {
       if (!built && !build()) return;
@@ -1777,7 +1843,9 @@
   // (y ese mismo día, luego, a petición: «las baldosas de grupo tendrán todas la misma separación entre ellas y
   // aumentarán su tamaño un 10 %»: LB_W, de 0,46 a 0,506; y --lb-r, de 0,7 a 0,83, en LB_HK). Y luego: «Baja todas las
   // baldosas del grupo 30px hacia abajo»: LB_DY, en px, después de lo demás (solo en escritorio); y luego, «Baja todas
-  // las baldosas del grupo 15 px hacia abajo»: de 30 a 45
+  // las baldosas del grupo 15 px hacia abajo»: de 30 a 45. Y luego, a petición: «Mueve al hero, la burbuja de perfil y la
+  // tarjeta de récords y alinéalo en el centro del dock de la izquierda»: la columna, centrada con el dock (su centro, a
+  // lo ancho; LB_CX solo si el dock no se ve)
   const LB_CX = 0.27, LB_GX = 0.68, LB_PR = 0.36, LB_GAP = [0.06, 32], LB_BOT = 0.965, LB_W = 0.506, LB_MIN = 48, LB_DY = 45;
   const LB_WK = 1 + 1.5 * 1.3, LB_HK = 1.5 + 0.83;
   function placeLobby(side) {
@@ -1794,7 +1862,8 @@
     const hr = lb.parentElement.getBoundingClientRect(), r = fr.getBoundingClientRect(), W = r.width, H = r.height;
     const top = r.top - dy - hr.top;
     // la columna: su centro, y el de la baldosa, que va en medio de ella
-    const cx = Math.max(vw * LB_CX, 24 + sw / 2), pr = cx + W * LB_PR, gap = W * LB_GAP[0] + LB_GAP[1];
+    const nav = $('#mainnav'), dockC = nav && nav.offsetWidth ? nav.offsetLeft + nav.offsetWidth / 2 : vw * LB_CX;
+    const cx = Math.max(dockC, 24 + sw / 2), pr = cx + W * LB_PR, gap = W * LB_GAP[0] + LB_GAP[1];
     const w = Math.floor(Math.min(H * LB_W, (vw - 24 - pr - gap) / LB_WK));
     put('--lb-shift', (cx - vw / 2).toFixed(2) + 'px');
     lb.classList.toggle('lb-none', w < LB_MIN);

@@ -2140,10 +2140,8 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 #mainnav[data-dif="pesadilla"] { --play-ink: #cf3a40; --play-glow: rgba(176,30,42,.85); }
 #mainnav[data-dif="normal"] .dk-orb.k-play { --orb-hi: #b2f38c; --orb-c: #2fbf55; --orb-lo: #178a3a; --orb-line: rgba(150,240,160,.35); --orb-glow: rgba(47,191,85,.38); --orb-ring: rgba(170,240,170,.85); }
 #mainnav[data-dif="pesadilla"] .dk-orb.k-play { --orb-hi: #b23835; --orb-c: #8a1520; --orb-lo: #48070f; --orb-line: rgba(210,90,90,.3); --orb-glow: rgba(150,20,32,.5); --orb-ring: rgba(220,90,90,.8); }
-/* (y en Pesadilla, rayos y chispas de rojo ennegrecido alrededor de Jugar, en el círculo y en la barra: un lienzo de
-   píxeles encima del dibujo, que no se toca, centrado en él; lo dibuja js/ui.js, Dock: storm) */
-.dk-storm { display: none; position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; image-rendering: pixelated; }
-#mainnav[data-dif="pesadilla"] .dk-storm { display: block; }
+/* (en Pesadilla, hasta el 18-12-2026, rayos y chispas de rojo ennegrecido alrededor de Jugar, en el círculo y en la
+   barra, .dk-storm: desde que Jugar no está en el dock, los lleva su botón, #play-go, abajo a la derecha) */
 /* (el punto del rojo ennegrecido, con un canto algo más claro: si no, sobre el cristal oscuro casi no se ve) */
 .dif-dot[style*="#8a1520"] { box-shadow: 0 0 0 2px rgba(207,58,64,.45), 0 0 8px rgba(176,30,42,.8); }
 #hero-prof { flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: 40px; min-width: 0; margin: 0; padding: 0 16px 0 6px; box-sizing: border-box;
@@ -2678,28 +2676,35 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
    - El dock: abajo a la izquierda (--dock-x del borde), sin Jugar y sin círculo (una burbuja cerrada), con las esquinas
      algo menos redondas (--dock-r: 28 px; eran 40) y de seis opciones (--dock-w, seis séptimos de lo de antes), y como
      mucho lo que deje el botón de la derecha. La opción abierta, con su icono encendido.
-   - «Comenzar partida» (#play-go; js/ui.js, Dock: playBuild): abajo a la derecha (--play-x), centrado a lo alto con el
-     dock; --play-w x --play-h (el botón que se ve; el alto sale del ancho, como en sus diseños). Desde ese mismo día, a
-     petición («aquí tienes los diseños del botón de comenzar partida. Dificultad normal - verde / Dificultad dificil -
-     naranja / dificultad pesadilla - rojo ennegrecido. Los diseños del botón tienen su tipografía propia. Puedes
-     sustituir la que traen por la que estamos usando nosotros en la web»), sus tres diseños animados, el de la
-     dificultad elegida (.pgo-art: assets/ui/comenzar/, de tools/pack-comenzar.py, sin su letra), y encima nuestra letra
-     (.pgo-t, la de la web, crema con contorno oscuro como la suya; js la encoge si no cabe). Su brillo y su latido ya
-     vienen en el diseño (2 s; el rojo, dos latidos); aquí, el pulso del botón, a la vez (del 100 al 104 %), en
-     Pesadilla su temblor (pgoTiembla, el del diseño rojo: el botón y su letra tiemblan juntos) y, al pasar el ratón,
-     más luz (brillo y un halo, .pgo-glow).
+   - Jugar (#play-go; js/ui.js, Dock: playBuild): abajo a la derecha (--play-x), centrado a lo alto con el dock;
+     --play-w x --play-h (el botón; el alto sale del ancho, como en su diseño). Hasta las 7 de la mañana del mismo día,
+     «Comenzar partida», con los tres diseños animados de Sergio; desde entonces, a petición («Te voy a pasar el nuevo
+     diseño del botón de jugar. Una vez lo tengas crea las siguientes versiones»), su botón de cristal de píxeles
+     (.pgo-art: assets/ui/jugar/<dif>.webp, de tools/pack-jugar.py, sin su letra, del color de cada dificultad: Normal
+     verde, Difícil naranja, Pesadilla rojo ennegrecido) y encima la letra, «Jugar», como la suya (blanca, con la sombra
+     hacia abajo a la derecha) pero con la de la web y traducida (.pgo-t; js la encoge si no cabe). Las animaciones,
+     también a petición: en las tres, «Iluminación, pulso/respiración» (el botón crece y mengua un poco, .pgo-in, y a la
+     vez se ilumina, .pgo-luz, con su halo detrás, .pgo-glow; y cada poco le pasa un reflejo, .pgo-luz::after); en
+     Difícil, además, «salen partículas naranjas del botón», y en Pesadilla «botón tiembla, salen chispas, rayos y
+     partículas de color rojo ennegrecido» (las dos, en js/ui.js: playFx, en su lienzo, .pgo-fx, detrás del botón).
+     «En todas ellas también se resalta el botón al pasar el ratón por encima»: más luz, algo más grande y, en Difícil y
+     Pesadilla, más partículas.
    ====================================================================================================================== */
-:root { --dock-x: 24px; --play-x: 24px; --play-gap: 24px; --play-w: 370px; --play-h: calc(var(--play-w) * .196); --dock-r: 28px; --dock-w: 870px; }
-@media (max-height: 860px) and (min-width: 721px) { :root { --play-w: 330px; --dock-r: 24px; --dock-w: 770px; } }
-@media (max-height: 700px) and (min-width: 721px) { :root { --play-w: 276px; --dock-r: 20px; --dock-w: 630px; } }
+/* (--play-x: en el escritorio, 44 px del borde derecho; eran 24 hasta que, ese mismo día, a petición: «Mueve el botón
+   jugar 20 px a la izquierda». En el móvil, como antes) */
+:root { --dock-x: 24px; --play-x: 44px; --play-gap: 24px; --play-w: 340px; --play-h: calc(var(--play-w) / 4.126); --dock-r: 28px; --dock-w: 870px; }
+@media (max-height: 860px) and (min-width: 721px) { :root { --play-w: 300px; --dock-r: 24px; --dock-w: 770px; } }
+@media (max-height: 700px) and (min-width: 721px) { :root { --play-w: 250px; --dock-r: 20px; --dock-w: 630px; } }
 /* (en las ventanas de escritorio estrechas, el botón más pequeño, para que al dock le quede sitio para sus iconos) */
-@media (max-width: 1100px) and (min-width: 721px) and (min-height: 501px) { :root { --play-w: 284px; } }
-@media (max-width: 900px) and (min-width: 721px) and (min-height: 501px) { :root { --play-w: 240px; --play-gap: 16px; --dock-px: 28px; } }
-@media (max-width: 720px) { :root { --dock-x: 8px; --play-x: 8px; --play-gap: 10px; --play-w: 206px; --dock-r: 18px; --dock-w: 460px; } }
+@media (max-width: 1100px) and (min-width: 721px) and (min-height: 501px) { :root { --play-w: 270px; } }
+@media (max-width: 900px) and (min-width: 721px) and (min-height: 501px) { :root { --play-w: 230px; --play-gap: 16px; --dock-px: 28px; } }
+@media (max-width: 720px) { :root { --dock-x: 8px; --play-x: 8px; --play-gap: 10px; --play-w: 190px; --dock-r: 18px; --dock-w: 460px; } }
 @media (orientation: landscape) and (max-height: 500px) {
-  :root { --dock-x: max(8px, var(--sa-l)); --play-x: max(8px, var(--sa-r)); --play-gap: 12px; --play-w: 230px; --dock-r: 16px; --dock-w: 600px; }
+  :root { --dock-x: max(8px, var(--sa-l)); --play-x: max(8px, var(--sa-r)); --play-gap: 12px; --play-w: 210px; --dock-r: 16px; --dock-w: 600px; }
 }
-@media (orientation: landscape) and (max-height: 500px) and (max-width: 700px) { :root { --play-w: 196px; --play-gap: 8px; } }
+/* (en el móvil en horizontal más bajo, el dock mide 46 px de alto: el botón, como mucho eso) */
+@media (orientation: landscape) and (max-height: 360px) { :root { --play-w: 186px; } }
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 700px) { :root { --play-w: 180px; --play-gap: 8px; } }
 @media (orientation: landscape) and (max-height: 360px) { :root { --dock-r: 14px; } }
 #mainnav.dock { left: var(--dock-x); transform: none; transform-origin: 0 100%; animation-name: dkInL;
   width: min(var(--dock-w), calc(100vw - var(--dock-x) - var(--play-x) - var(--play-w) - var(--play-gap))); }
@@ -2712,102 +2717,64 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 #play-go { position: fixed; right: var(--play-x); bottom: calc(var(--dock-y) + env(safe-area-inset-bottom, 0px) + (var(--dock-h) - var(--play-h)) / 2); z-index: 8;
   display: block; width: var(--play-w); height: var(--play-h); margin: 0; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-shadow: none;
   cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
-  --pgo-glow: rgba(255,174,0,.6); --pgo-ink: #1a0e02; --pgo-u: calc(var(--play-w) / 796);
+  --pgo-ink: #022a0a; --pgo-glow: rgba(52,226,112,.5); --pgo-luz: #d4ffe0; --pgo-luz-a: .16; --pgo-ritmo: 2.6s;
   animation: pgoIn .8s var(--ease) .08s both; }
-#play-go[data-dif="normal"] { --pgo-glow: rgba(47,191,85,.6); --pgo-ink: #03140a; }
-#play-go[data-dif="pesadilla"] { --pgo-glow: rgba(190,30,44,.7); --pgo-ink: #140204; }
+#play-go[data-dif="dificil"] { --pgo-ink: #3d1600; --pgo-glow: rgba(255,146,18,.55); --pgo-luz: #ffe6a6; --pgo-ritmo: 2.2s; }
+#play-go[data-dif="pesadilla"] { --pgo-ink: #170204; --pgo-glow: rgba(210,16,32,.6); --pgo-luz: #ff4a3a; --pgo-luz-a: .12; --pgo-ritmo: 1.6s; }
 @keyframes pgoIn { from { opacity: 0; transform: translateY(26px) scale(.96); } }
 #menu.hidden ~ #play-go, #screen.scr-login:not(.hidden) ~ #play-go, #game-wrap:not(.hidden) ~ #play-go { display: none; }
-/* (el pulso, a la vez que el latido del diseño: js vuelve a empezarlo cuando llega la imagen) */
-.pgo-in { position: absolute; inset: 0; display: block; transform-origin: 55% 50%; animation: pgoPulse 2s ease-in-out infinite; transition: filter .25s; }
-#play-go[data-dif="pesadilla"] .pgo-in { animation: pgoPulse 1s ease-in-out infinite, pgoTiembla 2s step-end infinite; }
-@keyframes pgoPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
-/* (el diseño: 880 x 308 px con el botón, de 796 x 156, en 42, 76; lo demás, su brillo, sus chispas y sus rayos. Mientras
-   llega el animado, su primer fotograma) */
-.pgo-art { position: absolute; z-index: 1; left: calc(var(--play-w) * -.05276); top: calc(var(--play-h) * -.48718); width: calc(var(--play-w) * 1.10553); height: calc(var(--play-h) * 1.97436);
-  max-width: none; pointer-events: none; background: 0 0 / 100% 100% no-repeat; }
-#play-go:not(.art-ok) .pgo-art { background-image: url('../assets/ui/comenzar/dificil-quieto.webp'); }
-#play-go[data-dif="normal"]:not(.art-ok) .pgo-art { background-image: url('../assets/ui/comenzar/normal-quieto.webp'); }
-#play-go[data-dif="pesadilla"]:not(.art-ok) .pgo-art { background-image: url('../assets/ui/comenzar/pesadilla-quieto.webp'); }
-.pgo-glow { position: absolute; left: 4%; right: 3%; top: 10%; bottom: 10%; z-index: 0; pointer-events: none;
-  box-shadow: 0 0 calc(var(--play-h) * .5) calc(var(--play-h) * .16) var(--pgo-glow); opacity: 0; transition: opacity .25s; }
-/* (la letra: entre el triángulo del diseño y su punta, centrada; js la encoge si no cabe, --pgo-fs) */
-.pgo-t { position: absolute; z-index: 3; left: calc(var(--play-w) * .165); right: calc(var(--play-w) * .095); top: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
-  font-size: var(--pgo-fs, calc(var(--play-h) * .4)); font-weight: 900; line-height: 1; letter-spacing: .01em; white-space: nowrap; color: #fdf3d3; pointer-events: none;
-  text-shadow: 0 2px 0 var(--pgo-ink), 2px 0 0 var(--pgo-ink), -2px 0 0 var(--pgo-ink), 0 -2px 0 var(--pgo-ink),
-    2px 2px 0 var(--pgo-ink), -2px 2px 0 var(--pgo-ink), 2px -2px 0 var(--pgo-ink), -2px -2px 0 var(--pgo-ink), 2px 4px 0 var(--pgo-ink); }
-.pgo-t > span { display: block; }
-#play-go:hover .pgo-in, #play-go:focus-visible .pgo-in { filter: brightness(1.16) saturate(1.08); }
-#play-go:hover .pgo-glow, #play-go:focus-visible .pgo-glow { opacity: 1; }
-#play-go:active .pgo-in { animation: none; transform: scale(.97); }
-#play-go.go .pgo-in { animation: pgoGo .32s ease-out; filter: brightness(1.35); }
-@keyframes pgoGo { 0% { transform: scale(.95); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
-/* (el temblor del diseño rojo, fotograma a fotograma: lo que se movía cada uno, en px del original; tools/pack-comenzar.py) */
-@keyframes pgoTiembla {
-  0% { translate: calc(var(--pgo-u) * 1) calc(var(--pgo-u) * 2); }
-  1.67% { translate: calc(var(--pgo-u) * 2) calc(var(--pgo-u) * -1); }
-  3.33% { translate: calc(var(--pgo-u) * -4) calc(var(--pgo-u) * -1); }
-  5% { translate: calc(var(--pgo-u) * 3) calc(var(--pgo-u) * 2); }
-  6.67% { translate: calc(var(--pgo-u) * 1) calc(var(--pgo-u) * 0); }
-  8.33% { translate: calc(var(--pgo-u) * -2) calc(var(--pgo-u) * -1); }
-  10% { translate: calc(var(--pgo-u) * 1) calc(var(--pgo-u) * 1); }
-  11.67% { translate: calc(var(--pgo-u) * -1) calc(var(--pgo-u) * 0); }
-  13.33% { translate: calc(var(--pgo-u) * 2) calc(var(--pgo-u) * -2); }
-  15% { translate: calc(var(--pgo-u) * 0) calc(var(--pgo-u) * 1); }
-  16.67% { translate: calc(var(--pgo-u) * -3) calc(var(--pgo-u) * 1); }
-  18.33% { translate: calc(var(--pgo-u) * 4) calc(var(--pgo-u) * -2); }
-  20% { translate: calc(var(--pgo-u) * -1) calc(var(--pgo-u) * 1); }
-  21.67% { translate: calc(var(--pgo-u) * -2) calc(var(--pgo-u) * 1); }
-  23.33% { translate: calc(var(--pgo-u) * 2) calc(var(--pgo-u) * -2); }
-  25% { translate: calc(var(--pgo-u) * -1) calc(var(--pgo-u) * 0); }
-  26.67% { translate: calc(var(--pgo-u) * 2) calc(var(--pgo-u) * 2); }
-  28.33% { translate: calc(var(--pgo-u) * -2) calc(var(--pgo-u) * -1); }
-  30% { translate: calc(var(--pgo-u) * -1) calc(var(--pgo-u) * -1); }
-  31.67% { translate: calc(var(--pgo-u) * 4) calc(var(--pgo-u) * 2); }
-  33.33% { translate: calc(var(--pgo-u) * -3) calc(var(--pgo-u) * -1); }
-  35% { translate: calc(var(--pgo-u) * 0) calc(var(--pgo-u) * -1); }
-  36.67% { translate: calc(var(--pgo-u) * 2) calc(var(--pgo-u) * 2); }
-  38.33% { translate: calc(var(--pgo-u) * -1) calc(var(--pgo-u) * 0); }
-  40% { translate: calc(var(--pgo-u) * 1) calc(var(--pgo-u) * -1); }
-  41.67% { translate: calc(var(--pgo-u) * -2) calc(var(--pgo-u) * 1); }
-  43.33% { translate: calc(var(--pgo-u) * 1) calc(var(--pgo-u) * 0); }
-  45% { translate: calc(var(--pgo-u) * 3) calc(var(--pgo-u) * -2); }
-  46.67% { translate: calc(var(--pgo-u) * -4) calc(var(--pgo-u) * 1); }
-  48.33% { translate: calc(var(--pgo-u) * 2) calc(var(--pgo-u) * 1); }
-  50% { translate: calc(var(--pgo-u) * 1) calc(var(--pgo-u) * -2); }
-  51.67% { translate: calc(var(--pgo-u) * -2) calc(var(--pgo-u) * 1); }
-  53.33% { translate: calc(var(--pgo-u) * 1) calc(var(--pgo-u) * 1); }
-  55% { translate: calc(var(--pgo-u) * -2) calc(var(--pgo-u) * -2); }
-  56.67% { translate: calc(var(--pgo-u) * 2) calc(var(--pgo-u) * 0); }
-  58.33% { translate: calc(var(--pgo-u) * 1) calc(var(--pgo-u) * 1); }
-  60% { translate: calc(var(--pgo-u) * -4) calc(var(--pgo-u) * -1); }
-  61.67% { translate: calc(var(--pgo-u) * 3) calc(var(--pgo-u) * 0); }
-  63.33% { translate: calc(var(--pgo-u) * 0) calc(var(--pgo-u) * 2); }
-  65% { translate: calc(var(--pgo-u) * -2) calc(var(--pgo-u) * -1); }
-  66.67% { translate: calc(var(--pgo-u) * 2) calc(var(--pgo-u) * -1); }
-  68.33% { translate: calc(var(--pgo-u) * -1) calc(var(--pgo-u) * 2); }
-  70% { translate: calc(var(--pgo-u) * 2) calc(var(--pgo-u) * -1); }
-  71.67% { translate: calc(var(--pgo-u) * -1) calc(var(--pgo-u) * -1); }
-  73.33% { translate: calc(var(--pgo-u) * -2) calc(var(--pgo-u) * 2); }
-  75% { translate: calc(var(--pgo-u) * 4) calc(var(--pgo-u) * 0); }
-  76.67% { translate: calc(var(--pgo-u) * -2) calc(var(--pgo-u) * -2); }
-  78.33% { translate: calc(var(--pgo-u) * -1) calc(var(--pgo-u) * 1); }
-  80% { translate: calc(var(--pgo-u) * 2) calc(var(--pgo-u) * 1); }
-  81.67% { translate: calc(var(--pgo-u) * -1) calc(var(--pgo-u) * -2); }
-  83.33% { translate: calc(var(--pgo-u) * 2) calc(var(--pgo-u) * 1); }
-  85% { translate: calc(var(--pgo-u) * -2) calc(var(--pgo-u) * 1); }
-  86.67% { translate: calc(var(--pgo-u) * 0) calc(var(--pgo-u) * -2); }
-  88.33% { translate: calc(var(--pgo-u) * 3) calc(var(--pgo-u) * 0); }
-  90% { translate: calc(var(--pgo-u) * -4) calc(var(--pgo-u) * 1); }
-  91.67% { translate: calc(var(--pgo-u) * 1) calc(var(--pgo-u) * -1); }
-  93.33% { translate: calc(var(--pgo-u) * 2) calc(var(--pgo-u) * 0); }
-  95% { translate: calc(var(--pgo-u) * -2) calc(var(--pgo-u) * 2); }
-  96.67% { translate: calc(var(--pgo-u) * 1) calc(var(--pgo-u) * -1); }
-  98.33% { translate: calc(var(--pgo-u) * -2) calc(var(--pgo-u) * -1); }
+/* (el pulso, «respiración»: el botón entero, con su letra, crece un 3 % y vuelve; a la vez, se ilumina y su halo brilla
+   más. En Pesadilla, más deprisa. El temblor de Pesadilla lo pone js, con translate, que se suma a esto) */
+.pgo-in { position: absolute; inset: 0; display: block; transform-origin: 50% 50%; animation: pgoPulso var(--pgo-ritmo) ease-in-out infinite; transition: scale .25s var(--ease); }
+@keyframes pgoPulso { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+.pgo-glow { position: absolute; left: -10%; right: -10%; top: -45%; bottom: -45%; z-index: 0; pointer-events: none;
+  background: radial-gradient(closest-side, var(--pgo-glow), transparent); opacity: .5; animation: pgoHalo var(--pgo-ritmo) ease-in-out infinite; transition: scale .25s; }
+@keyframes pgoHalo { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+/* (las partículas, las chispas y los rayos de Difícil y Pesadilla: un lienzo de píxeles, detrás del botón, más grande
+   que él; js lo coloca y lo dibuja, playFx) */
+.pgo-fx { position: absolute; z-index: 1; display: none; pointer-events: none; image-rendering: pixelated; }
+#play-go[data-dif="dificil"] .pgo-fx, #play-go[data-dif="pesadilla"] .pgo-fx { display: block; }
+.pgo-art { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; transition: filter .25s; }
+/* (la luz: con la forma del botón, la de su imagen, de máscara. Encima, del color claro de la dificultad, sube y baja con
+   el pulso; y un reflejo, dos franjas en diagonal, que lo cruza cada 4,5 s) */
+.pgo-luz { position: absolute; z-index: 3; inset: 0; overflow: hidden; pointer-events: none;
+  -webkit-mask: url('../assets/ui/jugar/normal@2x.webp') 0 0 / 100% 100% no-repeat; mask: url('../assets/ui/jugar/normal@2x.webp') 0 0 / 100% 100% no-repeat; }
+.pgo-luz::before { content: ''; position: absolute; inset: 0; background: var(--pgo-luz); opacity: 0; animation: pgoLuz var(--pgo-ritmo) ease-in-out infinite; }
+@keyframes pgoLuz { 0%, 100% { opacity: 0; } 50% { opacity: var(--pgo-luz-a); } }
+.pgo-luz::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 38%; transform: translateX(-110%);
+  background: linear-gradient(110deg, transparent 0 22%, rgba(255,255,255,.34) 22% 44%, transparent 44% 56%, rgba(255,255,255,.2) 56% 66%, transparent 66%);
+  animation: pgoReflejo 4.5s ease-in-out 1.2s infinite; }
+@keyframes pgoReflejo { 0% { transform: translateX(-110%); } 22%, 100% { transform: translateX(290%); } }
+/* (la letra: blanca y con su sombra hacia abajo a la derecha, como la del diseño, y un poco de oscuro alrededor, del
+   color de la dificultad; centrada. js la encoge si no cabe, --pgo-fs) */
+.pgo-t { position: absolute; z-index: 4; left: calc(var(--play-w) * .1); right: calc(var(--play-w) * .1); top: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
+  --pgo-s: calc(var(--play-h) * .045);
+  font-size: var(--pgo-fs, calc(var(--play-h) * .62)); font-weight: 900; line-height: 1; letter-spacing: .02em; white-space: nowrap; color: #fff; pointer-events: none;
+  text-shadow: calc(var(--pgo-s) * .5) calc(var(--pgo-s) * .5) 0 var(--pgo-ink), var(--pgo-s) var(--pgo-s) 0 var(--pgo-ink), calc(var(--pgo-s) * 1.5) calc(var(--pgo-s) * 1.5) 0 var(--pgo-ink),
+    0 0 calc(var(--play-h) * .08) var(--pgo-ink), 0 0 calc(var(--play-h) * .16) var(--pgo-ink); }
+.pgo-t > span { display: block; transform: translateY(var(--pgo-ty, -4%)); }
+/* al pasar el ratón (o con el foco del teclado): más luz, algo más grande, su halo más fuerte y el reflejo, ya */
+@media (hover: hover) {
+  #play-go:hover .pgo-in { scale: 1.04; }
+  #play-go:hover .pgo-art { filter: brightness(1.2) saturate(1.12); }
+  #play-go:hover .pgo-glow { scale: 1.12; animation-name: pgoHaloMas; }
+  #play-go:hover .pgo-luz::after { animation: pgoReflejo 1.6s ease-in-out infinite; }
 }
+#play-go:focus-visible .pgo-in { scale: 1.04; }
+#play-go:focus-visible .pgo-art { filter: brightness(1.2) saturate(1.12); }
+#play-go:focus-visible .pgo-glow { scale: 1.12; animation-name: pgoHaloMas; }
+@keyframes pgoHaloMas { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }
+#play-go:active .pgo-in { animation: none; transform: scale(.96); }
+#play-go.go .pgo-in { animation: pgoGo .32s ease-out; }
+#play-go.go .pgo-luz::before { animation: pgoGoLuz .32s ease-out; }
+@keyframes pgoGo { 0% { transform: scale(.95); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes pgoGoLuz { 0% { opacity: .5; } 100% { opacity: 0; } }
 @media (max-width: 720px), (orientation: landscape) and (max-height: 500px) {
-  .pgo-t { text-shadow: 0 1px 0 var(--pgo-ink), 1px 0 0 var(--pgo-ink), -1px 0 0 var(--pgo-ink), 0 -1px 0 var(--pgo-ink),
-    1px 1px 0 var(--pgo-ink), -1px 1px 0 var(--pgo-ink), 1px -1px 0 var(--pgo-ink), -1px -1px 0 var(--pgo-ink), 1px 2px 0 var(--pgo-ink); }
   .dk-it.on::after { bottom: 3px; }
 }
-@media (prefers-reduced-motion: reduce) { .pgo-in, #play-go[data-dif="pesadilla"] .pgo-in { animation: none; } }
+/* (con «reducir movimiento», quieto: sin pulso, sin reflejo, sin partículas ni temblor; el halo, a medias) */
+@media (prefers-reduced-motion: reduce) {
+  .pgo-in, .pgo-glow, .pgo-luz::before, .pgo-luz::after, #play-go:hover .pgo-luz::after { animation: none; }
+  .pgo-glow { opacity: .7; }
+  .pgo-fx { visibility: hidden; }
+}

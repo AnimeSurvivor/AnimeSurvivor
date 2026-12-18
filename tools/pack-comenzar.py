@@ -1,4 +1,8 @@
-"""El botón «Comenzar partida» del menú principal, de los diseños de Sergio (18-12-2026: «aquí tienes los diseños del
+"""(Retirado el mismo 18-12-2026 por la mañana: el botón pasó a ser «Jugar», con el nuevo diseño de Sergio, de
+tools/pack-jugar.py, y sus imágenes, assets/ui/comenzar/, se quitaron. Se queda por si vuelve; sus originales siguen en
+assets/ui/src/comenzar/.)
+
+El botón «Comenzar partida» del menú principal, de los diseños de Sergio (18-12-2026: «aquí tienes los diseños del
 botón de comenzar partida. Dificultad normal - verde / Dificultad dificil - naranja / dificultad pesadilla - rojo
 ennegrecido. Los diseños del botón tienen su tipografía propia. Puedes sustituir la que traen por la que estamos usando
 nosotros en la web»). Los originales, en assets/ui/src/comenzar/ (verde, naranja y rojo-ennegrecido.webp): WebP
