@@ -609,9 +609,10 @@
     const pf = $('#hero-prof');
     if (pf) {
       const F = pfFoto(), mk = pfCur(null, true).marco;
-      setHTML(pf, `<span class="hp-av${F.id ? ' on' : ''}${F.gold ? ' gold' : ''}${mk !== 'sencillo' ? ' mk' : ''}">${F.id ? `<canvas class="hp-face" data-face="${F.id}"></canvas>` : ic('i_user')}${mk !== 'sencillo' ? `<canvas class="hp-mc" data-marco="${mk}"></canvas>` : ''}</span><span class="hp-nm">${escN(d.name)}</span>`);
+      // (el marco, desde el 18-12-2026, la imagen del de Sergio: a 1,5 veces la foto, como en el Perfil; con el de
+      // siempre también. Hasta entonces, un aro dibujado por dentro del círculo, y nada con el Sencillo)
+      setHTML(pf, `<span class="hp-av mk${F.id ? ' on' : ''}${F.gold ? ' gold' : ''}">${F.id ? `<canvas class="hp-face" data-face="${F.id}"></canvas>` : ic('i_user')}<img class="hp-mc" src="${SS.Perfil.marco(mk)}" alt=""></span><span class="hp-nm">${escN(d.name)}</span>`);
       const pfc = F.id && $('canvas.hp-face', pf); if (pfc && !pfc._drawn) { pfc._drawn = true; drawFace(pfc, F.id); }
-      const mc = $('canvas.hp-mc', pf); if (mc && SS.Perfil) SS.Perfil.marco(mc, mk, mc.parentElement.offsetWidth, true, 2);
       profInk(pf);
     }
     // la dificultad elegida (10-12-2026; ver toggleDif): su punto de color, su nombre y la flecha del desplegable
@@ -640,7 +641,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
-    { img: 'assets/ui/dock/perfil.png', t: 'Nuevos banners para tu perfil', p: 'Llegan 20 banners nuevos para la píldora del perfil: 10 fijos, como Shuriken, Sombrero de paja, Sakura o Kitsune, y 10 animados, como Incendio, Marea, Relámpago, Galaxia o Dragón. Elígelos en Perfil → Banner: se ven en la tarjeta del perfil y en la píldora con tu nombre, encima del personaje. Los banners provisionales de antes ya no están.' },
+    { img: 'assets/ui/dock/perfil.png', t: 'Nuevos banners, fondos y marcos para tu perfil', p: 'El Perfil estrena 60 diseños: 20 banners para la píldora con tu nombre, 20 fondos para la tarjeta del perfil y 20 marcos para tu foto, 10 fijos y 10 animados de cada. Elígelos en Perfil → Banner, Fondo y Marco. Los banners y la mayoría de fondos y marcos son para todos; los que se ganaban con algo se siguen ganando igual, ahora con un diseño nuevo: por ejemplo, el marco Oro, con el Marco de maestría, o el fondo Dunas de oro, con el Aura de maestro. Los diseños provisionales de antes ya no están: si tenías uno puesto, pasas al nuevo que se consigue igual o al de siempre.' },
     { ic: 'i_trophy', t: 'Récords pasa a llamarse Ranking', p: 'Récords pasa a llamarse Ranking y estrena diseño: arriba, Shenlong en su aro dorado, rodeado de las siete bolas de dragón, en un templo de mármol y oro entre las nubes. Debajo eliges Solo o Grupo y filtras por periodo, por cuenta o por personaje. Los tres primeros de cada lista suben al podio, con el personaje con el que jugaron, la foto y el marco de su Perfil y su marca; el primero, con corona. Desde el 4.º, la lista de siempre. Se abre igual: con el trofeo del menú de abajo o tocando tus récords, bajo la tarjeta del personaje.' },
     { ic: 'i_mission', t: 'Reclamar todos los logros a la vez', p: 'En Logros hay un botón «Reclamar todo» cuando tienes logros cumplidos sin reclamar: te dice cuántos son y cuánto ganas, y los cobra todos de una vez, de todas las categorías.' },
     { img: 'assets/ui/marca/icono-192.png', t: 'Nuevo icono, isotipo y logotipo', p: 'Anime Survivor estrena imagen: un sol naranja con un torii delante de una montaña nevada, entre nubes y envuelto en estelas de fuego. El logotipo sale al abrir el juego, mientras se prepara el mundo; el isotipo, en la pantalla de la cuenta, y el icono, en la pestaña del navegador y al añadir el juego a la pantalla de inicio del móvil.' },
@@ -3638,7 +3639,7 @@
     // (los conseguidos sin cobrar de todas las categorías y la suma de sus premios: el botón «Reclamar todo», 17-12-2026)
     const porC = all.filter((a) => c.done(a) && !d.ach[a.id]), pend = porC.length, todo = { ryo: 0, llaves: {} };
     for (const a of porC) { const P = SS.MIS_RANGO[a.r].logro; todo.ryo += P.ryo || 0; for (const k in P.llaves || {}) todo.llaves[k] = (todo.llaves[k] || 0) + P.llaves[k]; }
-    const premioCat = C.titulo ? `Título «${C.titulo}»` : C.marco ? 'Marco de perfil «Enigma»' : C.fondo ? 'Fondo de perfil «Renacimiento»' : '';
+    const premioCat = C.titulo ? `Título «${C.titulo}»` : C.marco ? `Marco de perfil «${(SS.PF_MARCOS.find((m) => m.id === C.marco) || {}).name}»` : C.fondo ? `Fondo de perfil «${(SS.PF_FONDOS.find((f) => f.id === C.fondo) || {}).name}»` : '';
     const fila = (a) => {
       const done = c.done(a), cl = d.ach[a.id], meta = SS.logroMeta(a), v = Math.min(c.val(a), meta), oculto = a.sec && !done;
       return `<div class="panel mission lg-it${done ? ' lista' : ''}${cl ? ' hecha' : ''}${oculto ? ' oculto' : ''}">${rkHtml(a.r)}<div class="txt">
@@ -3777,7 +3778,7 @@
         const gold = typeof f === 'string' && f.startsWith('mae:'), id = gold ? f.slice(4) : f;
         foto = f !== 'auto' && SS.CHARS[id] && hasPortrait(id) ? { id, gold } : { id: d.selected && SS.CHARS[d.selected] && hasPortrait(d.selected) ? d.selected : null, gold: false };
       }
-      const marco = d === me ? pfCur(null, true).marco : SS.PF_MARCOS.some((m) => m.id === p.marco) ? p.marco : 'sencillo';
+      const marco = d === me ? pfCur(null, true).marco : SS.pfId('marco', p.marco);
       out[String(d.name).toLowerCase()] = { foto, marco };
     };
     add(me); for (const d of Save.otherAccounts()) add(d);
@@ -3785,8 +3786,8 @@
   }
   // la foto (con su marco) de la cuenta name
   function rkPh(name) {
-    const A = rkAccs[String(name).toLowerCase()] || { foto: { id: null, gold: false }, marco: 'sencillo' };
-    return `<span class="rk-pph">${pfPhHtml(A.foto, 'rk-ph')}<canvas class="pf-mc" data-marco="${A.marco}"></canvas></span>`;
+    const A = rkAccs[String(name).toLowerCase()] || { foto: { id: null, gold: false }, marco: SS.PF_MARCO0 };
+    return `<span class="rk-pph">${pfPhHtml(A.foto, 'rk-ph')}${pfMcHtml(A.marco)}</span>`;
   }
   // la insignia del puesto (oro, plata, bronce o piedra) con su número
   const rkIns = (pos) => `<span class="rk-ins${pos <= 3 ? ' p' + pos : ''}">${SS.Ranking ? SS.Ranking.insignia(pos) : ''}<b>${pos}</b></span>`;
@@ -4083,10 +4084,12 @@
     const ok = (it) => !!it && (!it.ok || it.ok(ctx()));
     const m = pfItem(SS.PF_MARCOS, p.marco), b = pfItem(SS.PF_BANNERS, p.banner), f = pfItem(SS.PF_FONDOS, p.fondo);
     const t = p.titulo && !pill ? pfItem(SS.pfTitulos(ctx()), p.titulo) : null;
-    return { marco: ok(m) ? m.id : 'sencillo', banner: ok(b) ? b.id : 'cristal', fondo: ok(f) ? f.id : 'aurora', titulo: t && ok(t) ? t : null, fav: p.fav && pfOwned(p.fav) ? p.fav : null };
+    return { marco: ok(m) ? m.id : SS.PF_MARCO0, banner: ok(b) ? b.id : 'cristal', fondo: ok(f) ? f.id : SS.PF_FONDO0, titulo: t && ok(t) ? t : null, fav: p.fav && pfOwned(p.fav) ? p.fav : null };
   }
   // la foto dentro de su círculo (cls: el tamaño)
   const pfPhHtml = (f, cls = '') => `<span class="pf-ph ${cls}${f.gold ? ' gold' : ''}${f.id ? ' on' : ''}">${f.id ? `<canvas class="pf-face" data-face="${f.id}"></canvas>` : ic('i_user')}</span>`;
+  // el marco id encima de la foto (desde el 18-12-2026, la imagen del de Sergio: a 1,5 veces la foto, --pf-ph; css/glass.css)
+  const pfMcHtml = (id) => `<img class="pf-mc" src="${SS.Perfil.marco(id)}" alt="">`;
   // horas jugadas: «12 h 05 min» (siempre con las horas: «0 h 36 min»)
   const pfHoras = (s) => { const m = Math.floor((s || 0) / 60); return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; };
   // el banner en una píldora (desde el 18-12-2026, los diseños de Sergio: una placa de 324 × 42 px con sus adornos en
@@ -4105,19 +4108,17 @@
     el.style.setProperty('--bn-e', (I.e * k).toFixed(2) + 'px');
     el.style.setProperty('--bn-w', (I.w * k).toFixed(2) + 'px');
   }
-  // dibuja lo que haya en root: caras, marcos y fondos
+  // dibuja lo que haya en root: las caras (los marcos y los fondos, desde el 18-12-2026, son imágenes)
   function pfDraw(root) {
     $$('canvas[data-face]', root).forEach((cv) => { if (!cv._drawn) { cv._drawn = true; drawFace(cv, cv.dataset.face); } });
-    $$('canvas[data-marco]', root).forEach((cv) => { const ph = cv.previousElementSibling; SS.Perfil.marco(cv, cv.dataset.marco, ph ? ph.offsetWidth : 66); });
-    $$('canvas[data-fondo]', root).forEach((cv) => SS.Perfil.fondo(cv, cv.dataset.fondo));
   }
   // la tarjeta del perfil
   function pfCardFill() {
     const box = $('#pf-card'); if (!box) return;
     const d = D(), cur = pfCur(), f = pfFoto(), c = cur.fav && SS.CHARS[cur.fav];
-    box.innerHTML = `<div class="pf-bgw"><canvas class="pf-bg" data-fondo="${cur.fondo}"></canvas></div>
+    box.innerHTML = `<div class="pf-bgw"><img class="pf-bg" src="${SS.Perfil.fondo(cur.fondo)}" alt=""></div>
       <div class="pf-top">
-        <div class="pf-av">${pfPhHtml(f, 'big')}<canvas class="pf-mc" data-marco="${cur.marco}"></canvas></div>
+        <div class="pf-av">${pfPhHtml(f, 'big')}${pfMcHtml(cur.marco)}</div>
         <div class="pf-name"><span>${escN(d.name)}</span></div>
         ${cur.titulo ? `<div class="pf-tit${cur.titulo.g === 'maestro' ? ' mae' : ''}">${cur.titulo.name}</div>` : ''}
       </div>
@@ -4307,8 +4308,11 @@
     const lockOf = (it) => (it.ok && !it.ok(x) ? it.how : '');
     let h = '';
     if (pfTab === 'marco') {
+      // (18-12-2026, con los diseños de Sergio: los fijos y, aparte, los animados)
       const L = SS.PF_MARCOS, n = L.filter((m) => !lockOf(m)).length;
-      h += pfHead('Marcos', n, L.length) + `<div class="pf-grid g-marco">${L.map((m) => pfOpt('marco', m.id, cur.marco === m.id, lockOf(m), `<span class="pf-av sm">${pfPhHtml(me, 'sm')}<canvas class="pf-mc" data-marco="${m.id}"></canvas></span>`, m.name)).join('')}</div>`;
+      const mOpt = (m) => pfOpt('marco', m.id, cur.marco === m.id, lockOf(m), `<span class="pf-av sm">${pfPhHtml(me, 'sm')}${pfMcHtml(m.id)}</span>`, m.name);
+      h += pfHead('Marcos', n, L.length) + `<div class="pf-grid g-marco">${L.filter((m) => !m.anim).map(mOpt).join('')}</div>`;
+      h += pfHead('Animados') + `<div class="pf-grid g-marco">${L.filter((m) => m.anim).map(mOpt).join('')}</div>`;
     } else if (pfTab === 'banner') {
       // (18-12-2026, con los diseños de Sergio: los fijos, con Cristal delante, y los animados, aparte)
       const bOpt = (b) => pfOpt('banner', b.id, cur.banner === b.id, lockOf(b), `<span class="pf-name sm" data-bn="${b.id}"><span>${escN(d.name)}</span></span>`, b.name);
@@ -4324,8 +4328,12 @@
         h += pfHead(SS.PF_TIT_GROUPS[g]) + `<div class="pf-grid g-tit">${L.map((t) => pfOpt('titulo', t.id, cur.titulo && cur.titulo.id === t.id, lockOf(t), '', t.name, t.g === 'maestro' ? 'mae' : '')).join('')}</div>`;
       }
     } else if (pfTab === 'fondo') {
+      // (18-12-2026, con los diseños de Sergio: los fijos y, aparte, los animados; en miniatura fija, para no cargar
+      // los 20 enteros: el elegido se ve entero, y animado, en la tarjeta)
       const L = SS.PF_FONDOS, n = L.filter((f) => !lockOf(f)).length;
-      h += pfHead('Fondos', n, L.length) + `<div class="pf-grid g-fondo">${L.map((f) => pfOpt('fondo', f.id, cur.fondo === f.id, lockOf(f), `<span class="pf-fthumb"><canvas data-fondo="${f.id}"></canvas></span>`, f.name)).join('')}</div>`;
+      const fOpt = (f) => pfOpt('fondo', f.id, cur.fondo === f.id, lockOf(f), `<span class="pf-fthumb"><img src="${SS.Perfil.fondo(f.id, true)}" alt="" loading="lazy"></span>`, f.name);
+      h += pfHead('Fondos', n, L.length) + `<div class="pf-grid g-fondo">${L.filter((f) => !f.anim).map(fOpt).join('')}</div>`;
+      h += pfHead('Animados') + `<div class="pf-grid g-fondo">${L.filter((f) => f.anim).map(fOpt).join('')}</div>`;
     }
     box.innerHTML = h;
     pfDraw(box);
@@ -4346,7 +4354,6 @@
     const box = $('#rk-cols'); if (!box) return;
     box.innerHTML = rkColsHtml(runs);
     $$('canvas[data-face]', box).forEach((cv) => drawFace(cv, cv.dataset.face));
-    if (SS.Perfil) $$('canvas[data-marco]', box).forEach((cv) => { const ph = cv.previousElementSibling; SS.Perfil.marco(cv, cv.dataset.marco, ph ? ph.offsetWidth : 40); });
     rkCielo(box);
     // (con Desafío semanal, el de esta semana encima de las columnas, con su botón)
     const rt = $('#rk-reto');

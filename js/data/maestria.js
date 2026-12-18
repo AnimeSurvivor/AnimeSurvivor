@@ -12,7 +12,8 @@
    - Aura de maestro: un aura dorada a su alrededor en la partida (js/game.js, drawMaeAura) y en el inicio.
    (Los umbrales y los nombres, los de la captura; lo que hace cada recompensa, elección de Claude)
    Desde el 14-12-2026, con el Perfil del jugador (js/data/perfil.js), cada una da también algo para el perfil: la foto
-   dorada del personaje, el título «Maestro de …», el marco Maestría y el fondo Aura de maestro.
+   dorada del personaje, el título «Maestro de …», el marco Oro y el fondo Dunas de oro (hasta el 18-12-2026, el
+   marco Maestría y el fondo Aura de maestro).
    La pantalla está en js/ui.js (SCREENS.maestria), con su botón en la barra superior. */
 (function () {
   'use strict';
@@ -26,8 +27,8 @@
   SS.MAE_TIERS = [
     { id: 'foto', pts: 10000, name: 'Foto de maestría', icon: 'm_foto', desc: 'Su foto dorada para tu perfil: elígela en el Perfil o toca este icono en su tarjeta.' },
     { id: 'titulo', pts: 25000, name: 'Título de maestro', icon: 'm_titulo', desc: 'El título «Maestro» bajo su nombre, en el inicio y en su ficha de la Colección, y «Maestro de…» para tu perfil.' },
-    { id: 'marco', pts: 50000, name: 'Marco de maestría', icon: 'm_marco', desc: 'Un marco dorado en su tarjeta de la Colección, en su ficha y en el inicio, y el marco Maestría para tu foto de perfil.' },
-    { id: 'aura', pts: 100000, name: 'Aura de maestro', icon: 'm_aura', desc: 'Un aura dorada a su alrededor en la partida y en el inicio, y el fondo Aura de maestro para tu perfil.' },
+    { id: 'marco', pts: 50000, name: 'Marco de maestría', icon: 'm_marco', desc: 'Un marco dorado en su tarjeta de la Colección, en su ficha y en el inicio, y el marco Oro para tu foto de perfil.' },
+    { id: 'aura', pts: 100000, name: 'Aura de maestro', icon: 'm_aura', desc: 'Un aura dorada a su alrededor en la partida y en el inicio, y el fondo Dunas de oro para tu perfil.' },
   ];
   // cuántas recompensas tiene con p puntos (0 a 4) y si tiene la de id
   SS.maeTier = (p) => SS.MAE_TIERS.filter((T) => (p || 0) >= T.pts).length;
