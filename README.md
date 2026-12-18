@@ -3189,9 +3189,10 @@ todo el 02-12-2026). El empujón de la onda de los jefes, que usaba lo mismo, si
     horizontal) y, a su tamaño (`icono.png`, 347×256), encima de «Bienvenido a la aldea» en la pantalla de la cuenta
     (`.lg-iso`). **Pantalla de carga en Pixel Glass** (18-12-2026, a petición: «Cambia el preparando mundo y dale una
     estética más pixel glass»; `css/pixelglass.css`, Pantalla de carga): bajo el logotipo, sueltos, «Preparando Mundo»
-    con tres puntos de píxel que se encienden por turnos (`.boot-dots`) y una barra hundida (marco sunk-s) de 16
-    celdas por la que corre a saltos una luz de tres celdas (`.boot-bar`). (Un rato fueron en una placa de cristal
-    pixelado; Sergio: «El preparando mundo no tendrá burbuja. Saldrá solo la barra y el texto».) El fondo,
+    (sin puntos suspensivos) y una barra hundida (marco sunk-s) de 16 celdas por la que corre a saltos una luz de tres
+    celdas (`.boot-bar`). (Un rato fueron en una placa de cristal pixelado y el texto llevaba tres puntos de píxel
+    animados; Sergio: «El preparando mundo no tendrá burbuja. Saldrá solo la barra y el texto» y «Quita los puntos
+    suspensivos. Solo saldrá "Preparando Mundo"».) El fondo,
     con un tramado de píxeles de 3 px muy suave. Sin movimiento con «reducir movimiento». Sustituye al texto suelto y
     a la línea de luz de 3 px de `css/glass.css`. En `index.html` y la 404 los iconos llevan `?v=2`, para que el navegador no siga enseñando el de antes.
     **Antes** (del 17 al 18-12-2026), la marca era una sola imagen con tres piezas (un sol naranja con un torii delante
