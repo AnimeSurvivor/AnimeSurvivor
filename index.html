@@ -45,11 +45,9 @@
   <link rel="preload" href="assets/ui/marca/logotipo.png" as="image" fetchpriority="high">
 </head>
 <body>
-  <!-- Fondo animado del menú -->
+  <!-- Fondo animado del menú: los mapas de la partida, vacíos (el único desde el 18-12-2026: el fondo «Aurora», #menu-fondo
+       y js/fondo.js, se quitó a petición) -->
   <canvas id="menu-bg"></canvas>
-  <!-- fondo «Aurora» del inicio (08-12-2026; js/fondo.js): luces, cortinas de aurora, chispas y grano. El de antes,
-       #menu-bg, se elige en Ajustes → Gráficos -->
-  <div id="menu-fondo" aria-hidden="true"><canvas class="mf-aura"></canvas><canvas class="mf-sparks"></canvas><i class="mf-grain"></i></div>
 
   <!-- ===== MENÚ PRINCIPAL ===== -->
   <!-- (08-12-2026, estilo glass: la barra superior en dos grupos, a la izquierda lo tuyo y a la derecha los botones de
@@ -91,12 +89,16 @@
            _retirado/logo-en-el-inicio/) -->
       <h1 class="sr-only">Anime Survivor</h1>
       <section id="hero">
-        <div class="sello" aria-hidden="true"></div>
         <!-- la píldora del perfil (14-12-2026, a petición: la de la cuenta, que estaba en la barra superior): 10 px encima
              de la tarjeta del personaje y de su mismo ancho, con la foto de perfil y el nombre de la cuenta (js/ui.js,
              topbar). Abrirá la ventana del perfil del jugador, que aún no existe -->
         <button class="pill btn" id="hero-prof" type="button" title="Perfil"></button>
         <div id="hero-card"></div>
+        <!-- el grupo (18-12-2026, a petición: «nuestro personaje elegido aparecerá en la baldosa izquierda y tendrá
+             protagonismo. A la derecha aparecerán 4 baldosas extra con un + para invitar amigos al grupo»): las cuatro
+             baldosas de los amigos, a la derecha de la tarjeta del personaje. Apagadas mientras no se pueda jugar con
+             amigos; el que se una, con el personaje que tenga escogido (js/ui.js, renderLobby) -->
+        <div id="lobby" role="group" aria-label="Grupo"></div>
         <div id="hero-stats" class="glass" title="Ver el Ranking"></div>
       </section>
     </div>
@@ -104,6 +106,9 @@
   </div>
 
   <!-- ===== PANTALLAS ===== -->
+  <!-- detrás de las pantallas en el escritorio, que son ventanas emergentes en medio (18-12-2026): oscurece el menú, y
+       tocarlo cierra la ventana (js/ui.js, applyDock) -->
+  <div id="scr-veil" class="hidden" aria-hidden="true"></div>
   <div id="screen" class="hidden">
     <div class="screen-head"><button class="btn back" id="scr-back" title="Volver"><svg class="gi gi-px" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 1h1v1h-1zM5 2h2v1h-2zM4 3h2v1h-2zM3 4h2v1h-2zM4 5h2v1h-2zM5 6h2v1h-2zM6 7h1v1h-1z"/></svg><span class="lbl">Volver</span></button><h2 id="scr-title"></h2><div class="screen-cur"></div></div>
     <div id="scr-body"></div>
@@ -147,6 +152,8 @@
   <!-- ===== DOCK: el menú principal, una barra de cristal con iconos (08-12-2026; lo monta js/ui.js, Dock). Después de
        la partida y de las pantallas: se esconde en la partida, en Cuenta y sin menú ni pantalla (ver css/glass.css) -->
   <nav id="mainnav" class="dock" aria-label="Menú principal"></nav>
+  <!-- «Comenzar partida» (18-12-2026: Jugar sale del dock y pasa aquí, abajo a la derecha; js/ui.js, Dock: playBuild) -->
+  <button id="play-go" type="button" aria-label="Comenzar partida"></button>
 
   <!-- ===== TIENDA: apertura de una caja (la monta js/tienda.js) ===== -->
   <div id="case-anim" class="hidden"></div>
@@ -260,7 +267,6 @@
   <!-- tres fases, transiciones con su ataque especial y los ataques de los jefes de las grietas (13-12-2026) -->
   <script src="js/jefes-grieta.js"></script>
   <script src="js/perf.js"></script>
-  <script src="js/fondo.js"></script>
   <script src="js/input.js"></script>
   <script src="js/ui.js"></script>
 </body>

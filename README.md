@@ -2912,15 +2912,13 @@ todo el 02-12-2026). El empujón de la onda de los jefes, que usaba lo mismo, si
       las llaves siguen en su burbuja y en la barra superior). El dock sigue a la vista con las pantallas abiertas (también en móvil, a pantalla completa) y se esconde en
       la partida y en Cuenta. Su forma (la muesca) es un trazado SVG que se calcula en cada fotograma (`Dock` en
       `js/ui.js`); su alto, círculo y distancias, en las variables `--dock-*` de `css/glass.css`.
-    - **Fondo «Aurora» del inicio** (08-12-2026, de prueba; `js/fondo.js`): una noche oscura con manchas de luz de
-      colores que derivan despacio (verde azulado, azul, violeta, rosa y ámbar), dos cortinas de aurora que ondulan y,
-      detrás del protagonista, un resplandor del color de su rareza; delante, chispas que suben y luces desenfocadas, con
-      un poco de paralaje al mover el ratón, y un grano muy suave. Detrás del marco del protagonista, un **sello** de
-      líneas finas (anillos, marcas, un triángulo y un cuadrado; geométrico, sin símbolos de ningún anime ni religión) en tres capas que
-      giran a distinto ritmo y se ven desenfocadas a través del cristal. Quieto con el botón de pausa del fondo, con la
-      Colección abierta y mientras se abre una caja. El de antes (el mapa pixel art con personajes de la Colección
-      paseando) sigue disponible: **Ajustes → Gráficos → Fondo del inicio** (`settings.menuBg`: 'aurora', de serie, o
-      'mundo'). Sus textos nuevos aún no están en los diccionarios de los otros idiomas.
+    - **Fondo del inicio**: desde el 18-12-2026, solo los mapas de la partida recorridos por la cámara, **vacíos** (sin
+      personajes paseando), en `#menu-bg` (`drawBg` en `js/ui.js`). El fondo «Aurora» (08-12-2026, `js/fondo.js`: luces de
+      colores, cortinas de aurora, chispas y un sello que giraba detrás del protagonista), que era el de serie, y el
+      ajuste **Ajustes → Gráficos → Fondo del inicio** (`settings.menuBg`) se quitaron a petición.
+    - **Pantallas en ventanas emergentes** (escritorio, 18-12-2026): se abren en medio, encima del menú, que se queda
+      detrás, quieto y oscurecido (`#scr-veil`; tocarlo cierra la ventana, como Esc o «Volver»). Hasta entonces eran un
+      panel a la derecha de la columna del protagonista, que se apartaba a la izquierda.
     - **Mundos de cristal** (08-12-2026, `js/cristal.js`): los mapas de la partida (y del fondo «Mundo» del inicio)
       rediseñados con la misma estética: los siete escenarios de noche, con su luz de aurora, en vez del pixel art. El
       terreno (mesetas, charcos, sendas) y sus colisiones son los de siempre (`js/terrain.js` lo genera igual y llama a
