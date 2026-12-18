@@ -3788,7 +3788,7 @@
         if (dk > D + 12 || D < 40) { mx = ux; my = uy; } else if (dk < D - 40) { const b = R ? 1 : 0.6; mx = -ux * b; my = -uy * b; }
         if (D > 40) { const w = dk < D + 60 ? 0.6 : 0.25; mx += -uy * e.orb * w; my += ux * e.orb * w; }
         if ((e.orbT -= dt) <= 0) { e.orbT = rand(3, 6); e.orb = -e.orb; }
-        const L = Math.hypot(mx, my), k = e.act ? 0.25 : 1; // (mientras hace su gesto, casi quieto)
+        const L = Math.hypot(mx, my), k = e.act ? 0.25 : this.shTorbK ? this.shTorbK(e) : 1; // (mientras hace su gesto, casi quieto; con su torbellino, más despacio: js/shenron.js)
         if (L > 0.05) { const st = sp * k * dt * Math.min(1, L); e.x += (mx / L) * st; e.y += (my / L) * st; moving = true; }
       }
       const V = this.world.fly;

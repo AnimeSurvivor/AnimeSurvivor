@@ -99,7 +99,9 @@
       return false;
     }
     Z.cada -= dt;
-    if (P.hp > 0 && !e.act && !e.dash && !e.hold && !e.spiral && !(e.quieto > 0) && (d > H.lejos || Z.cada <= 0)) this.jzSalta(e, d > H.lejos);
+    // (no mientras ataca, embiste, gira su espiral o su torbellino: el torbellino iría con él, ver shTorbK en js/shenron.js)
+    const torb = this.shTorbK && this.shTorbK(e) < 1;
+    if (P.hp > 0 && !e.act && !e.dash && !e.hold && !e.spiral && !torb && !(e.quieto > 0) && (d > H.lejos || Z.cada <= 0)) this.jzSalta(e, d > H.lejos);
     return !!Z.sello;
   };
 
