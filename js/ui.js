@@ -2226,8 +2226,13 @@
     SCREENS[name](arg);
     topbar();
     // al abrirse, el panel entero crece desde su centro (winPopIn); si ya estaba abierto, el título y el contenido nuevos
-    // aparecen (winAnim)
-    if (!was) winPopIn($('#screen'));
+    // aparecen (winAnim). En el móvil, a pantalla completa (bgTapado), sin animación: la pantalla sale ya entera, como
+    // las ventanas (ver dialog). 18-12-2026, Sergio: «soluciona un problema que hay en el móvil al abrir rankings que hace
+    // un parpadeo». El menú se quitaba de golpe y la pantalla empezaba transparente: un fotograma con solo el fondo y,
+    // mientras crecía, la tarjeta gráfica del móvil tenía que pintarla entera con todas sus capas (en el Ranking, la
+    // cabecera con Shenlong y las bolas, los podios con sus chispas…) y se quedaba sin memoria, como con las ventanas
+    if (bgTapado()) { winStop($('#screen')); winStop($('#scr-title')); winStop($('#scr-body')); }
+    else if (!was) winPopIn($('#screen'));
     else { winAnim($('#scr-title'), { opacity: 0, transform: 'translateY(8px)' }, 320); winAnim($('#scr-body'), { opacity: 0, transform: 'none' }, 280); }
   }
   // pantalla del panel que marca el menú: la abierta o, si desde ella se abrió otra, la primera
