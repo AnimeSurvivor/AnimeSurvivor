@@ -970,14 +970,22 @@ table { border-collapse: collapse; }
 #toast.show { transform: translateX(-50%) translateY(0); }
 #boot { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding-bottom: 4vh; background: var(--bg); font-size: 24px; font-family: var(--galmuri11); color: var(--yellow); }
 /* pantalla de carga: el logotipo (assets/ui/marca/logotipo.png, 1200×410 con 4 px de aire; desde el 18-12-2026, el
-   nuevo de Sergio, «ANIME SURVIVOR» en pixel art: tools/pack-marca.py) encima del texto, a --bw de ancho; en pantallas
-   bajas (el móvil en horizontal), como mucho un 44 % del alto de alto. (Del 17 al 18-12-2026, el del sol con el torii,
+   nuevo de Sergio, «ANIME SURVIVOR» en pixel art: tools/pack-marca.py) encima del texto, a --bw de ancho. Detrás, en
+   grande (18-12-2026, a petición: «Añade también el icono del juego por detrás del título en grande»), el icono, la
+   bola de dragón sobre la nube (assets/ui/marca/icono-grande.webp, 960×704): los dos en la misma casilla de .boot-marca,
+   el icono a un --bi del ancho, arriba, y el logotipo bajado --by, así la bola asoma por encima del título y la nube
+   por debajo; con un resplandor naranja suave. Todo cabe en un 66 % de --bw de alto: en pantallas bajas (el móvil en
+   horizontal), --bw como mucho el alto de la pantalla. (Del 17 al 18-12-2026, el logotipo del sol con el torii,
    948×565, a min(480px, 78vw, 85vh); hasta entonces, el morado, assets/ui/logo.png, con márgenes negativos que le
-   quitaban su borde transparente.) Aparece con un fundido en cuanto termina de cargar (.on), para que no se vea
-   cargando a trozos */
-.boot-logo { --bw: min(600px, 82vw, 130vh); width: var(--bw); height: auto;
-  opacity: 0; transition: opacity .35s; pointer-events: none; -webkit-user-drag: none; }
-.boot-logo.on { opacity: 1; }
+   quitaban su borde transparente.) Cada imagen aparece con un fundido en cuanto termina de cargar (.on), para que no
+   se vea cargando a trozos */
+.boot-marca { --bw: min(600px, 82vw, 90vh); --bi: 1; --by: .32; display: grid; width: var(--bw); pointer-events: none; }
+/* (el logotipo, delante: el resplandor del icono, un filtro, lo pintaría encima si no) */
+.boot-marca > img { grid-area: 1 / 1; position: relative; height: auto; opacity: 0; transition: opacity .35s; -webkit-user-drag: none; }
+.boot-marca > img.on { opacity: 1; }
+.boot-icono { width: calc(var(--bw) * var(--bi)); justify-self: center; align-self: start;
+  filter: drop-shadow(0 0 calc(var(--bw) * .05) rgba(255,150,40,.32)); }
+.boot-logo { z-index: 1; width: var(--bw); align-self: start; margin-top: calc(var(--bw) * var(--by)); }
 .login { max-width: 460px; margin: 6vh auto; padding: 22px; text-align: center; }
 /* el icono del juego encima de «Bienvenido a la aldea» (18-12-2026, la bola de dragón sobre la nube; del 17 al 18-12, el
    isotipo del sol con el torii): 112 px de alto, menos en pantallas bajas */
