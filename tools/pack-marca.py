@@ -16,6 +16,8 @@ la bola y la nube brillan sobre el negro, como Sergio la ve en su visor.
 Salen:
   assets/ui/marca/logotipo.png   el logotipo (pantalla de carga, 404)
   assets/ui/marca/icono.png      el icono a su tamaño, sin cuadrado, transparente (pantalla de la cuenta)
+  assets/ui/marca/icono-grande.webp   igual, en grande (detrás del logotipo en la pantalla de carga); en WebP con
+                                 pérdida (calidad 90): 54 KB en vez de 384 en PNG, porque sale lo primero al abrir
   assets/ui/marca/icono-192.png, icono-512.png   el icono en un cuadrado transparente (manifest.webmanifest: Android;
                                  y el de 192, la imagen de su novedad)
   assets/ui/marca/icono-maskable-512.png   el icono más pequeño sobre su fondo oscuro, para los Android que recortan los
@@ -44,6 +46,7 @@ OUT = os.path.join(RAIZ, 'assets', 'ui', 'marca')
 MARGEN = 4  # px de aire alrededor de cada pieza a su tamaño
 LOGO_W = 1200  # ancho del logotipo: el doble de lo más que se ve (600 px en la pantalla de carga)
 ICONO_H = 256  # alto del icono de la cuenta: el doble de lo más que se ve (128 px)
+ICONO_GRANDE_W = 960  # ancho del de la pantalla de carga: el doble de lo más que se ve (480 px)
 
 try:
     import oxipng
@@ -137,6 +140,11 @@ def main():
     ic, entera, caja = pieza('icono.png')
     w = round(ic.width * (ICONO_H - 2 * MARGEN) / ic.height)
     guarda(con_margen(reduce(ic, w, ICONO_H - 2 * MARGEN)), os.path.join(OUT, 'icono.png'))
+    h = round(ic.height * (ICONO_GRANDE_W - 2 * MARGEN) / ic.width)
+    grande = con_margen(reduce(ic, ICONO_GRANDE_W - 2 * MARGEN, h))
+    ruta = os.path.join(OUT, 'icono-grande.webp')
+    grande.save(ruta, 'WEBP', quality=90, alpha_quality=100, method=6)
+    print(os.path.relpath(ruta, RAIZ), grande.size, os.path.getsize(ruta) // 1024, 'KB')
     for lado in (192, 512):
         guarda(cuadrado(ic, lado, lado), os.path.join(OUT, 'icono-%d.png' % lado))
     # (el círculo seguro mide el 80 % del lado: el recuadro del icono, 1,37 veces más ancho que alto, cabe en él con un

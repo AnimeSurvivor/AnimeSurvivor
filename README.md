@@ -3181,8 +3181,12 @@ todo el 02-12-2026). El empujón de la onda de los jefes, que usaba lo mismo, si
   - **Marca: icono y logotipo** (18-12-2026, de las dos imágenes de Sergio, con fondo transparente:
     `assets/ui/src/marca/icono.png` y `assets/ui/src/marca/logotipo.png`; las prepara `tools/pack-marca.py`, en
     `assets/ui/marca/`). **Logotipo** («ANIME SURVIVOR» en pixel art: «ANIME» en blanco y azul hielo, «SURVIVOR» en
-    amarillo y naranja; `logotipo.png`, 1200×410): pantalla de carga (`.boot-logo`, `min(600px, 82vw, 130vh)` de
-    ancho) y página 404. **Icono** (una bola de dragón de dos estrellas sobre una nube dorada, más ancho que alto: se
+    amarillo y naranja; `logotipo.png`, 1200×410): pantalla de carga (`.boot-logo`, a `--bw` = `min(600px, 82vw,
+    90vh)` de ancho) y página 404. En la pantalla de carga, **detrás del logotipo, el icono en grande** (18-12-2026, a
+    petición: «Añade también el icono del juego por detrás del título en grande»; `icono-grande.webp`, 960×704, WebP
+    calidad 90, 52 KB): los dos en la misma casilla de `.boot-marca`, el icono a todo el ancho y arriba, y el
+    logotipo bajado un 32 % de `--bw`: la bola y sus estrellas asoman por encima del título y la nube a los lados y
+    por debajo; con un resplandor naranja suave. **Icono** (una bola de dragón de dos estrellas sobre una nube dorada, más ancho que alto: se
     centra a todo lo ancho, sin estirar): `favicon.ico` (16, 32 y 48), `apple-touch-icon.png` (180, opaco: sobre el
     oscuro con el resplandor naranja que la imagen trae en lo transparente), `manifest.webmanifest` (Android:
     `icono-192.png`, `icono-512.png` y `icono-maskable-512.png`, este también con el resplandor; pantalla completa y en

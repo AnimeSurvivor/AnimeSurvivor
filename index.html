@@ -45,6 +45,7 @@
   <link rel="stylesheet" href="css/ranking.css">
   <!-- el logotipo sale ya en la pantalla de carga: se pide lo primero -->
   <link rel="preload" href="assets/ui/marca/logotipo.png" as="image" fetchpriority="high">
+  <link rel="preload" href="assets/ui/marca/icono-grande.webp" as="image" fetchpriority="high">
 </head>
 <body>
   <!-- Fondo animado del menú: los mapas de la partida, vacíos (el único desde el 18-12-2026: el fondo «Aurora», #menu-fondo
@@ -161,11 +162,12 @@
   <div id="case-anim" class="hidden"></div>
 
   <div id="toast"></div>
-  <!-- pantalla de carga: el logotipo y, debajo (18-12-2026, a petición: «Cambia el preparando mundo y dale una estética más
+  <!-- pantalla de carga: el logotipo, con el icono del juego en grande detrás (18-12-2026, a petición; css/style.css,
+       .boot-marca) y, debajo (18-12-2026, a petición: «Cambia el preparando mundo y dale una estética más
        pixel glass»), «Preparando Mundo», sin puntos suspensivos, y una barra hundida de 16 celdas por la que corre una luz,
        sueltos (sin la placa de cristal que llevaron un rato: «no tendrá burbuja»; css/pixelglass.css, Pantalla de
        carga). Hasta entonces, «Preparando Mundo...» y una línea de luz de 3 px -->
-  <div id="boot"><img class="boot-logo" src="assets/ui/marca/logotipo.png" alt="Anime Survivor" width="1200" height="410" draggable="false" onload="this.classList.add('on')"><div class="boot-load" role="status"><span class="boot-txt">Preparando Mundo</span><span class="boot-bar" aria-hidden="true"><i></i></span></div></div>
+  <div id="boot"><div class="boot-marca"><img class="boot-icono" src="assets/ui/marca/icono-grande.webp" alt="" width="960" height="704" draggable="false" onload="this.classList.add('on')"><img class="boot-logo" src="assets/ui/marca/logotipo.png" alt="Anime Survivor" width="1200" height="410" draggable="false" onload="this.classList.add('on')"></div><div class="boot-load" role="status"><span class="boot-txt">Preparando Mundo</span><span class="boot-bar" aria-hidden="true"><i></i></span></div></div>
   <!-- si el juego no llega a arrancar (09-12-2026, por el iPhone): la pantalla de carga dice qué ha fallado (el error y su
        archivo) en vez de quedarse en «Preparando Mundo...» sin más, y avisa si tarda demasiado. Al arrancar, js/ui.js
        quita #boot y con él el aviso. Escrito a la antigua (var, function), para que funcione hasta en un Safari viejo que
