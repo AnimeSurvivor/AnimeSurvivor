@@ -2208,8 +2208,11 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
    hueco de la columna, cuenta los dos márgenes); max-width, 6 px más, para que un nombre se corte donde antes) */
 /* escritorio: en la columna, encima de la tarjeta (10 px: el hueco de #hero, 6, y 4 más; y los 5 que sube), centrada y
    subida con ella (--hero-dy); el sello de detrás, otra vez a la altura de la tarjeta */
+/* (18-12-2026, a petición: «mueve la tarjeta de héroe y la de récords 2 px hacia abajo» (js/ui.js, REC_PLAY: la columna
+   entera baja 2 px, también la píldora) y «la burbuja de perfil 2 px hacia arriba»: la píldora, 4 px más arriba que la
+   columna, - 4px; así queda 2 px más arriba que antes y a 4 px más de la tarjeta) */
 @media (min-width: 721px) and (min-height: 501px) {
-  #hero-prof { position: relative; top: calc(var(--hero-dy) + var(--prof-dy)); align-self: center; width: fit-content; max-width: calc(var(--hero-h, 440px) * var(--hero-ar) + 6px); margin-bottom: -4px; }
+  #hero-prof { position: relative; top: calc(var(--hero-dy) + var(--prof-dy) - 4px); align-self: center; width: fit-content; max-width: calc(var(--hero-h, 440px) * var(--hero-ar) + 6px); margin-bottom: -4px; }
   #hero > .sello { top: calc(var(--hero-h, 440px) / 2 + var(--hero-dy) + 50px); }
 }
 /* móvil en vertical: Ajustes, solo el engranaje; la píldora, del ancho del marco (el de la columna), a 10 px */

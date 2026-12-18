@@ -1556,9 +1556,9 @@
   // que cupiera)
   const HERO_VH = 0.53;
   // los px que quedan entre los récords y el botón Jugar del dock (14-12-2026, a petición: «baja la tarjeta de héroe y
-  // la tarjeta de récords hasta que queden a 8 px de distancia del botón jugar» y, luego, «súbelas 20 px»: 28; ver
-  // placeSide)
-  const REC_PLAY = 28;
+  // la tarjeta de récords hasta que queden a 8 px de distancia del botón jugar» y, luego, «súbelas 20 px»: 28; y el
+  // 18-12-2026, «mueve la tarjeta de héroe y la tarjeta de récords 2 px hacia abajo»: 26; ver placeSide)
+  const REC_PLAY = 26;
   // lo menos que queda entre la barra superior y la píldora del perfil, encima de la tarjeta (14-12-2026; ver fitHeroNow)
   const PROF_GAP = 16, PROF_H_MIN = 160;
   const DOCK_GAP = 20, DOCK_Y = 50; // panel de las pantallas: hueco con los recuadros y distancia a los bordes de arriba y abajo
