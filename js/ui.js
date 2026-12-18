@@ -4123,7 +4123,7 @@
         ${cur.titulo ? `<div class="pf-tit${cur.titulo.g === 'maestro' ? ' mae' : ''}">${cur.titulo.name}</div>` : ''}
       </div>
       <div class="pf-fav">${c
-        ? `<small class="pf-fav-l">${gi('star')}<span>Personaje favorito</span></small><div class="pf-fav-art">${showArt(cur.fav, '', 'idle')}</div><b class="pf-fav-nm" style="color:${SS.rarityText(c.rarity)}">${c.short}</b>`
+        ? `<div class="pf-fav-box" style="--rc:${(SS.RARITY[c.rarity] || SS.RARITY[0]).color}"><small class="pf-fav-l">${gi('star')}<span>Personaje favorito</span></small><div class="pf-fav-art">${showArt(cur.fav, '', 'idle')}</div><b class="pf-fav-nm" style="color:${SS.rarityText(c.rarity)}">${c.short}</b></div>`
         : `<button class="pf-fav-none" type="button" id="pf-fav-go">${gi('star')}<span>Elige tu personaje favorito</span></button>`}</div>
       <div class="pf-hrs">${gi('clock')}<span>Horas jugadas</span><b>${pfHoras(d.stats.playTime)}</b></div>`;
     pfDraw(box);

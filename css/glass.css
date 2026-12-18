@@ -2275,8 +2275,18 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .pf-fav { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; width: 100%; min-height: 200px; padding-top: 10px; }
 .pf-fav-l { display: flex; align-items: center; gap: 6px; color: rgba(244,241,236,.86); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; text-shadow: var(--pf-ol); }
 .pf-fav-l .gi { width: 13px; height: 13px; color: var(--gold); }
+/* el favorito, en una vitrina (18-12-2026, Sergio: con algunos fondos no se veía bien): un cristal de tono medio, casi
+   opaco, que tapa y difumina el fondo de detrás (ni claro ni oscuro: así resaltan igual los personajes oscuros y los
+   claros), con una luz a su espalda, del color de su rareza (--rc, js/ui.js pfCardFill), y un pedestal a sus pies */
+.pf-fav-box { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: 100%; padding: 10px 14px 11px; box-sizing: border-box;
+  background: radial-gradient(ellipse 50% 42% at 50% 52%, rgba(255,248,236,.16), transparent 70%), linear-gradient(180deg, rgba(52,47,68,.88), rgba(34,31,48,.92));
+  background: radial-gradient(ellipse 50% 42% at 50% 52%, rgba(255,248,236,.16), transparent 70%), radial-gradient(ellipse 60% 50% at 50% 55%, color-mix(in srgb, var(--rc) 38%, transparent), transparent 74%),
+    linear-gradient(180deg, rgba(52,47,68,.88), rgba(34,31,48,.92));
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); clip-path: var(--pg-cut-m); border-image: var(--pg-bi-m); }
 .pf-fav-art { position: relative; width: 216px; height: 216px; }
-.pf-fav-art::before { content: ''; position: absolute; left: 22%; right: 22%; bottom: 2%; height: 7%; background: radial-gradient(closest-side, rgba(6,4,20,.6), rgba(6,4,20,0)); }
+.pf-fav-art::before { content: ''; position: absolute; left: 20%; right: 20%; bottom: 1%; height: 9%;
+  background: radial-gradient(closest-side, rgba(6,4,20,.75) 35%, rgba(6,4,20,0));
+  background: radial-gradient(closest-side, rgba(6,4,20,.75) 30%, color-mix(in srgb, var(--rc) 45%, transparent) 62%, transparent); }
 .pf-fav-art canvas { position: relative; display: block; width: 100%; height: 100%; }
 .pf-fav-nm { font-size: 20px; line-height: 1; text-shadow: var(--pf-ol); }
 .pf-fav-none { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 200px; padding: 34px 12px; color: var(--cream); font: inherit; font-size: 15px; cursor: pointer;
@@ -2362,7 +2372,8 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   .pf-top { gap: 10px; }
   .pf-name { height: 36px; font-size: 17px; }
   .pf-fav { min-height: 0; }
-  .pf-fav-art { width: 150px; height: 150px; }
+  .pf-fav-box { padding: 8px 12px 8px; }
+  .pf-fav-art { width: 132px; height: 132px; } /* (algo menor que antes de la vitrina, 150: así la tarjeta mide lo mismo) */
   .pf-hrs { margin-top: 10px; }
 }
 @media (max-width: 760px) {
