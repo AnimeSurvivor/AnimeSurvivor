@@ -4112,7 +4112,8 @@
   function pfDraw(root) {
     $$('canvas[data-face]', root).forEach((cv) => { if (!cv._drawn) { cv._drawn = true; drawFace(cv, cv.dataset.face); } });
   }
-  // la tarjeta del perfil
+  // la tarjeta del perfil (el favorito, solo su dibujo, sin su nombre debajo: 18-12-2026, Sergio: «Que no aparezca el
+  // nombre del personaje. Solo el personaje»)
   function pfCardFill() {
     const box = $('#pf-card'); if (!box) return;
     const d = D(), cur = pfCur(), f = pfFoto(), c = cur.fav && SS.CHARS[cur.fav];
@@ -4123,7 +4124,7 @@
         ${cur.titulo ? `<div class="pf-tit${cur.titulo.g === 'maestro' ? ' mae' : ''}">${cur.titulo.name}</div>` : ''}
       </div>
       <div class="pf-fav">${c
-        ? `<div class="pf-fav-box" style="--rc:${(SS.RARITY[c.rarity] || SS.RARITY[0]).color}"><small class="pf-fav-l">${gi('star')}<span>Personaje favorito</span></small><div class="pf-fav-art">${showArt(cur.fav, '', 'idle')}</div><b class="pf-fav-nm" style="color:${SS.rarityText(c.rarity)}">${c.short}</b></div>`
+        ? `<div class="pf-fav-box" style="--rc:${(SS.RARITY[c.rarity] || SS.RARITY[0]).color}"><small class="pf-fav-l">${gi('star')}<span>Personaje favorito</span></small><div class="pf-fav-art">${showArt(cur.fav, '', 'idle')}</div></div>`
         : `<button class="pf-fav-none" type="button" id="pf-fav-go">${gi('star')}<span>Elige tu personaje favorito</span></button>`}</div>
       <div class="pf-hrs">${gi('clock')}<span>Horas jugadas</span><b>${pfHoras(d.stats.playTime)}</b></div>`;
     pfDraw(box);
@@ -5888,7 +5889,7 @@
   // según Ajustes → Gráficos (settings.menuBg; sin cuenta, Aurora). body.bg-mundo enseña uno u otro (css/glass.css);
   // al cambiar, el elegido se pinta entero
   const menuBg = () => { const d = D(); return d && d.settings.menuBg === 'mundo' ? 'mundo' : 'aurora'; };
-  let bgMode = '';
+  let bgMode = '', glassSrc = null;
   function applyMenuBg() {
     const m = menuBg(); if (m === bgMode) return;
     bgMode = m; document.body.classList.toggle('bg-mundo', m === 'mundo'); bgDirty = true; bg.drawn = false;
@@ -5915,6 +5916,12 @@
         bgStill -= dt;
         if (bgDirty || bgStill <= 0) { bg.drawn = false; drawBg(0); bgDirty = false; bgStill = 0.5; }
       } else drawBg(dt);
+      // (Pixel Glass, 18-12-2026: el cristal de la tarjeta del protagonista, de píxeles, con lo que tiene detrás: los
+      // lienzos del fondo, el que se vea; js/pixelglass.js)
+      if (SS.PG && SS.PG.heroGlass) {
+        if (!glassSrc) glassSrc = [$('#menu-bg'), $('#menu-fondo .mf-aura'), $('#menu-fondo .mf-sparks')];
+        SS.PG.heroGlass(glassSrc, dt, hold || !!(d && d.settings.bgPaused));
+      }
       // (mientras se abre una caja, solo los dibujos de la apertura: los de debajo, tapados, no se ven)
       if (SS.Anim) drawAnims(now, caseHold ? '#case-anim canvas.anim' : 'canvas.anim');
     }

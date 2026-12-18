@@ -253,5 +253,183 @@
     fx._pgRO.observe(fx);
   }
 
-  SS.PG = { U, frame, paint, circle, bay, glyph, glyphPath, hasGlyph, heroFx };
+  // ---------- Cristal de píxeles: la tarjeta del protagonista y el favorito del Perfil ----------
+  // (18-12-2026, Sergio, con una captura: «Si te fijas ahora el fondo de la tarjeta es un difuminado liso. Quiero que el
+  // difuminado entero de la tarjeta sea con estilo pixel glass, y que sea un poco más transparente»; y luego: «Aplícalo
+  // también en el heroe favorito del perfil. Y en el perfil incluso más transparente»). Hasta entonces era el cristal de
+  // css/glass.css: lo de detrás desenfocado por el navegador (backdrop-filter), liso, con un tinte en degradado y luces
+  // lisas encima. Ahora lo pinta esto, como el fondo aurora de js/fondo.js (en píxeles de 3 px, U, con tramado), en un
+  // lienzo de una celda por píxel (.hc-glass, justo debajo del recuadro, con su forma: su marco de píxeles y todo lo de
+  // dentro van encima, como antes). Tres cristales (PANES): el marco de la tarjeta del protagonista, la placa con su
+  // nombre y la vitrina del favorito en la tarjeta del Perfil (.pf-fav-box). En cada uno:
+  //  1. lo que hay detrás, copiado a un tercio: en el menú, los lienzos del fondo (la aurora y sus chispas o, con el
+  //     fondo Mundo, el mapa; detrás de la placa, también el cristal del marco); en el Perfil, la imagen de su fondo
+  //     (object-fit: cover) y la sombra que lleva encima;
+  //  2. desenfocado: encogido a la mitad lv veces y vuelto a estirar con suavizado (el navegador lo hace en la tarjeta
+  //     gráfica y vale igual en todos, también en Safari, que no tiene filter en el lienzo); y con más color, como el
+  //     saturate(1.5) del cristal;
+  //  3. el tinte de antes, encima, pero más transparente (k: el marco, al 70 %; la placa, al 85 %, que lleva letra; la
+  //     vitrina, más aún: al 35 %, con sus luces al 70 %);
+  //  4. tramado (Bayer, 8 x 8) a escalones de GQ, como la aurora: así se ven los píxeles de 3 px y no un degradado liso.
+  // En el menú se pinta a 30 fotogramas por segundo mientras el fondo se mueve; con el fondo quieto (y en el Perfil,
+  // cuyo fondo es una imagen), solo si el recuadro se mueve o cambia. Si no puede leer lo de detrás (una imagen de otro
+  // sitio), lo deja y vuelve el de antes (sin la clase pgg-on).
+  // Los tintes, los de antes (css/glass.css), por capas, de abajo arriba: el degradado de arriba a abajo ([color,
+  // transparencia] de arriba y de abajo); luces redondas (rad: color, transparencia en el centro, radios y centro en
+  // fracciones del recuadro, dónde se acaba y su k; 'rc', el color de su rareza); por dentro del borde (el inset de
+  // antes) o el dorado del Marco de maestría; el reflejo de arriba (blanco, del 10 % a nada en el 45 % de arriba); y,
+  // en la vitrina, el pedestal a los pies del favorito (el ::before de .pf-fav-art, que se esconde).
+  const PANES = {
+    frame: { k: 0.7, top: [48, 45, 49, 0.5], bot: [22, 22, 26, 0.66], rad: [['rc', 0.2, 0.9, 0.6, 0.5, 0.72, 0.72]], edge: 0.3, gold: 0.6, hi: 0.1, lv: 4, base: '#090c0e', rc: ['--fx', '--rc'] },
+    plate: { k: 0.85, top: [60, 56, 60, 0.72], bot: [36, 34, 38, 0.78], lv: 4, base: '#090c0e' },
+    fav: { k: 0.35, top: [52, 47, 68, 0.88], bot: [34, 31, 48, 0.92], rad: [['rc', 0.38, 0.6, 0.5, 0.5, 0.55, 0.74, 0.7], [[255, 248, 236], 0.16, 0.5, 0.42, 0.5, 0.52, 0.7, 0.7]], ped: true, lv: 3, base: '#070816', rc: ['--rc'] },
+  };
+  const SAT = 1.5, GQ = 12, GLUT = (() => {
+    const L = new Uint8ClampedArray(64 * 256);
+    for (let c = 0; c < 64; c++) { const o = ((B8[c >> 3][c & 7] + 0.5) / 64 - 0.5) * GQ; for (let v = 0; v < 256; v++) L[(c << 8) | v] = Math.round((v + o) / GQ) * GQ; }
+    return L;
+  })();
+  let glOff = false;
+  // (los lienzos de en medio, en la tarjeta gráfica; el que se ve, en memoria (willReadFrequently): se lee cada vez que
+  // se pinta y así solo baja a memoria su última copia, la más pequeña)
+  const mkc = (w, h, rd) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', rd ? { willReadFrequently: true } : undefined); g.imageSmoothingEnabled = true; return { c, g }; };
+  // lo que queda de una campana de Gauss más allá de z desviaciones (para las sombras desenfocadas)
+  const tail = (z) => { const t = 1 / (1 + 0.2316419 * z), p = t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429)))); return 0.3989423 * Math.exp(-z * z / 2) * p; };
+  // el tinte de cada celda, ya junto: color = detrás · mul + add (cada capa, encima de la de antes, como source-over).
+  // ped: el pedestal, en celdas (centro, radios)
+  function glassTint(P, cw, ch, col, gold, ped) {
+    const T = PANES[P.kind], n = cw * ch, mul = new Float32Array(n), add = new Float32Array(n * 3), K = T.k;
+    // (lo de por dentro del borde, como el inset de antes: «inset 0 0 60px -20px», una sombra desenfocada (σ 30 px) que
+    // empieza 20 px por fuera del borde; o el dorado, «50px -24px»)
+    const ein = gold ? 24 : 20, esd = gold ? 25 : 30, ex = 3 * esd;
+    const rads = (T.rad || []).map(([c, a, rx, ry, cx, cy, end, k]) => [c === 'rc' ? col : c, a * (k || K), rx, ry, cx, cy, end]);
+    const pedIn = ped && mix(col, 0);
+    for (let y = 0; y < ch; y++) {
+      const v = (y + 0.5) / ch;
+      for (let x = 0; x < cw; x++) {
+        const i = y * cw + x, u = (x + 0.5) / cw; let m = 1, r = 0, g = 0, b = 0;
+        const over = (c, a) => { if (a <= 0) return; m *= 1 - a; r = r * (1 - a) + c[0] * a; g = g * (1 - a) + c[1] * a; b = b * (1 - a) + c[2] * a; };
+        over([T.top[0] + (T.bot[0] - T.top[0]) * v, T.top[1] + (T.bot[1] - T.top[1]) * v, T.top[2] + (T.bot[2] - T.top[2]) * v], (T.top[3] + (T.bot[3] - T.top[3]) * v) * K);
+        for (const [c, a, rx, ry, cx, cy, end] of rads) { const t = Math.hypot((u - cx) / rx, (v - cy) / ry); if (t < end) over(c, a * (1 - t / end)); }
+        if (T.edge) { const d = Math.min(x + 0.5, cw - x - 0.5, y + 0.5, ch - y - 0.5) * U; if (d < ex) over(gold ? [255, 197, 49] : col, (gold ? T.gold : T.edge) * tail((d + ein) / esd) * K); }
+        if (T.hi && v < 0.45) over([255, 255, 255], T.hi * (1 - v / 0.45));
+        // (el pedestal: «radial-gradient(closest-side, oscuro .75 al 30 %, su rareza al 45 % en el 62 %, nada)»)
+        if (ped) {
+          const t = Math.hypot((x + 0.5 - ped[0]) / ped[2], (y + 0.5 - ped[1]) / ped[3]);
+          if (t < 1) {
+            if (t <= 0.3) over([6, 4, 20], 0.75);
+            else if (t < 0.62) { const f = (t - 0.3) / 0.32; over([6 + (pedIn[0] - 6) * f, 4 + (pedIn[1] - 4) * f, 20 + (pedIn[2] - 20) * f], 0.75 + (0.45 - 0.75) * f); }
+            else over(pedIn, 0.45 * (1 - (t - 0.62) / 0.38));
+          }
+        }
+        mul[i] = m; add[i * 3] = r; add[i * 3 + 1] = g; add[i * 3 + 2] = b;
+      }
+    }
+    P.mul = mul; P.add = add;
+  }
+  // pinta en g (cw x ch celdas, que en la pantalla empiezan en r) lo que hay detrás: s, un lienzo, una imagen (con su
+  // object-fit: cover, si lo lleva) o { el, grad: [[dónde, color]…] } (un degradado de arriba a abajo en la caja de el)
+  function behind(g, s, r, cw, ch) {
+    if (s && s.grad) {
+      if (!s.el || !s.el.offsetWidth) return;
+      const sr = s.el.getBoundingClientRect(), gr = g.createLinearGradient(0, (sr.top - r.top) / U, 0, (sr.bottom - r.top) / U);
+      for (const [o, c] of s.grad) gr.addColorStop(o, c);
+      g.fillStyle = gr; g.fillRect(0, 0, cw, ch); return;
+    }
+    if (!s || !s.offsetWidth) return;
+    const img = s.tagName === 'IMG', nw = img ? s.naturalWidth : s.width, nh = img ? s.naturalHeight : s.height;
+    if (!nw || !nh || (img && !s.complete)) return;
+    const sr = s.getBoundingClientRect();
+    // (dónde queda el dibujo: en un lienzo, su caja; en una imagen con object-fit: cover, a escala para cubrirla, en medio)
+    let ox = sr.left, oy = sr.top, dw = sr.width, dh = sr.height;
+    if (img && getComputedStyle(s).objectFit === 'cover') { const k = Math.max(sr.width / nw, sr.height / nh); dw = nw * k; dh = nh * k; ox = sr.left + (sr.width - dw) / 2; oy = sr.top + (sr.height - dh) / 2; }
+    const kx = nw / dw, ky = nh / dh;
+    // (el trozo, recortado a la caja y al dibujo: Safari no pinta nada si se sale)
+    const x0 = Math.max(r.left, sr.left, ox), y0 = Math.max(r.top, sr.top, oy);
+    const x1 = Math.min(r.left + cw * U, sr.right, ox + dw), y1 = Math.min(r.top + ch * U, sr.bottom, oy + dh);
+    if (x1 - x0 < 1 || y1 - y0 < 1) return;
+    g.drawImage(s, (x0 - ox) * kx, (y0 - oy) * ky, (x1 - x0) * kx, (y1 - y0) * ky, (x0 - r.left) / U, (y0 - r.top) / U, (x1 - x0) / U, (y1 - y0) / U);
+  }
+  // un cristal: el recuadro el, dentro de host (que lo contiene y es su posición), con lo que tiene detrás (srcs, de
+  // atrás adelante); still: lo de detrás no se mueve
+  function pane(P, el, host, srcs, dt, still) {
+    if (!el || !el.offsetWidth) return false;
+    const T = PANES[P.kind];
+    let wrap = P.wrap;
+    if (!wrap || wrap.parentNode !== host || wrap.nextElementSibling !== el) {
+      if (!wrap) { wrap = P.wrap = document.createElement('div'); wrap.className = 'hc-glass hcg-' + P.kind; wrap.setAttribute('aria-hidden', 'true'); }
+      host.insertBefore(wrap, el); P.okey = P.key = '';
+    }
+    // (su sitio y su tamaño, los suyos, con decimales: offsetLeft y los demás van redondeados)
+    const r = el.getBoundingClientRect(), hr = host.getBoundingClientRect(), fx = r.left - hr.left, fy = r.top - hr.top, fw = r.width, fh = r.height;
+    const cw = Math.ceil(fw / U - 0.01), ch = Math.ceil(fh / U - 0.01);
+    const cs = getComputedStyle(el), col = rgbOf((T.rc || []).map((k) => cs.getPropertyValue(k).trim()).find((v) => v) || ''), gold = el.classList.contains('mae-marco');
+    // (la vitrina: dónde va el pedestal, en celdas; el ::before de .pf-fav-art: 60 % de ancho, 9 % de alto, abajo al 1 %)
+    let ped = null;
+    if (T.ped) { const a = el.querySelector('.pf-fav-art'); if (a && a.offsetWidth) { const ar = a.getBoundingClientRect(); ped = [(ar.left + ar.width / 2 - r.left) / U, (ar.bottom - ar.height * 0.055 - r.top) / U, (ar.width * 0.3) / U, (ar.height * 0.045) / U]; } }
+    const okey = [fx, fy, fw, fh].concat(ped || []).map((v) => v.toFixed(2)).join() + col.join() + gold;
+    if (okey !== P.okey) {
+      P.okey = okey;
+      Object.assign(wrap.style, { left: fx + 'px', top: fy + 'px', width: fw + 'px', height: fh + 'px' });
+      if (!P.m || P.m.c.width !== cw || P.m.c.height !== ch) {
+        P.m = mkc(cw, ch); P.s = [2, 4, 8, 16].slice(0, T.lv).map((k) => mkc(Math.ceil(cw / k), Math.ceil(ch / k)));
+        P.cv = mkc(cw, ch, true); P.cv.c.style.width = cw * U + 'px'; P.cv.c.style.height = ch * U + 'px';
+      }
+      glassTint(P, cw, ch, col, gold, ped);
+    }
+    if (P.cv.c.parentNode !== wrap) wrap.replaceChildren(P.cv.c);
+    // (si una imagen de detrás aún carga, se vuelve a pintar cuando acabe)
+    const key = okey + Math.round(r.left * 4) + ',' + Math.round(r.top * 4) + srcs.map((s) => (s && s.tagName === 'IMG' ? s.currentSrc + s.complete : '')).join();
+    // (a 30 por segundo con lo de detrás en marcha; quieto, solo si algo cambia)
+    P.acc = (P.acc || 0) + dt;
+    if (key === P.key && (still || P.acc < 1 / 31)) return true;
+    P.acc = 0; P.key = key;
+    const g = P.m.g, S = P.s;
+    // 1. lo de detrás, a una celda por píxel
+    g.globalAlpha = 1; g.fillStyle = T.base; g.fillRect(0, 0, cw, ch);
+    for (const s of srcs) behind(g, s, r, cw, ch);
+    // 2. desenfocado: a la mitad lv veces y otra vez grande, con suavizado
+    let p = P.m;
+    for (const q2 of S) { q2.g.clearRect(0, 0, q2.c.width, q2.c.height); q2.g.drawImage(p.c, 0, 0, p.c.width, p.c.height, 0, 0, q2.c.width, q2.c.height); p = q2; }
+    for (let k = S.length - 2; k >= 0; k--) { S[k].g.drawImage(p.c, 0, 0, p.c.width, p.c.height, 0, 0, S[k].c.width, S[k].c.height); p = S[k]; }
+    const v = P.cv.g; v.drawImage(p.c, 0, 0, p.c.width, p.c.height, 0, 0, cw, ch);
+    // 3 y 4. más color, el tinte y el tramado
+    const img = v.getImageData(0, 0, cw, ch), d = img.data, mul = P.mul, add = P.add;
+    for (let y = 0, i = 0; y < ch; y++) {
+      const row = (y & 7) << 3;
+      for (let x = 0; x < cw; x++, i++) {
+        const o = i * 4, l = d[o] * 0.299 + d[o + 1] * 0.587 + d[o + 2] * 0.114, mm = mul[i], c = (row | (x & 7)) << 8;
+        d[o] = GLUT[c | Math.max(0, Math.min(255, (l + (d[o] - l) * SAT) * mm + add[i * 3]))];
+        d[o + 1] = GLUT[c | Math.max(0, Math.min(255, (l + (d[o + 1] - l) * SAT) * mm + add[i * 3 + 1]))];
+        d[o + 2] = GLUT[c | Math.max(0, Math.min(255, (l + (d[o + 2] - l) * SAT) * mm + add[i * 3 + 2]))];
+        d[o + 3] = 255;
+      }
+    }
+    v.putImageData(img, 0, 0);
+    return true;
+  }
+  const GF = { kind: 'frame' }, GP = { kind: 'plate' }, GV = { kind: 'fav' };
+  // (la sombra de arriba y abajo que lleva el fondo del Perfil encima: .pf-bgw::after, css/glass.css)
+  const PF_SOMBRA = [[0, 'rgba(6,4,20,.42)'], [0.34, 'rgba(6,4,20,.08)'], [0.62, 'rgba(6,4,20,0)'], [1, 'rgba(6,4,20,.5)']];
+  function glassFail(els) { glOff = true; for (const e of els) if (e) e.classList.remove('pgg-on'); for (const P of [GF, GP, GV]) if (P.wrap) P.wrap.remove(); }
+  // cada fotograma del menú (js/ui.js, uiFrame): srcs, los lienzos del fondo del menú, de atrás adelante
+  function heroGlass(srcs, dt, still) {
+    if (glOff) return;
+    const fr = document.querySelector('#hero-card > .frame'), hc = fr && fr.parentElement;
+    const fv = document.querySelector('#pf-card .pf-fav-box'), pc = fv && fv.closest('#pf-card');
+    try {
+      if (fr && fr.offsetWidth && hc.offsetParent && pane(GF, fr, hc, srcs, dt, still)) {
+        // (la placa: detrás, también el cristal del marco, que ya está pintado)
+        pane(GP, hc.querySelector(':scope > .plate'), hc, srcs.concat(GF.cv.c), dt, still);
+        hc.classList.add('pgg-on');
+      }
+      // (la vitrina del favorito, en el Perfil: detrás, la imagen del fondo de la tarjeta y su sombra; no se mueve)
+      if (fv && fv.offsetWidth && pane(GV, fv, fv.parentElement, [pc.querySelector('.pf-bg'), { el: pc.querySelector('.pf-bgw'), grad: PF_SOMBRA }], dt, true)) fv.classList.add('pgg-on');
+    } catch (e) {
+      // (no se puede leer: el cristal de antes)
+      glassFail([hc, fv]);
+    }
+  }
+
+  SS.PG = { U, frame, paint, circle, bay, glyph, glyphPath, hasGlyph, heroFx, heroGlass };
 })();
