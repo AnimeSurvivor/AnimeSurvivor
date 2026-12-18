@@ -1113,36 +1113,53 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
   .dif-desc { margin: 4px 10px; padding: 5px 10px; font-size: 11.5px; line-height: 1.32; }
 }
 
-/* ---------- EL GRUPO: las baldosas de los amigos (18-12-2026; dónde van, en css/glass.css, «EL GRUPO») ---------- */
-/* cada una, cristal con el marco m de píxeles. El cristal, de píxeles como el de la tarjeta del protagonista
-   (js/pixelglass.js, heroGlass: .hc-glass, debajo de la baldosa y con su forma); hasta que se pinta (pgg-on), o si no se
-   puede, un degradado oscuro (sin desenfoque del navegador: en el móvil cada uno era otra capa de la tarjeta gráfica) */
-.lb-tile { clip-path: var(--pg-cut-m); border-image: var(--pg-bi-m); background: linear-gradient(180deg, rgba(30,29,36,.78), rgba(14,14,18,.86)); box-shadow: 0 14px 24px -14px rgba(0,0,0,.75); }
-.lb-tile.pgg-on { background: none; }
-.lb-slot > .hc-glass { position: absolute; z-index: 0; overflow: hidden; pointer-events: none; clip-path: var(--pg-cut-m); }
-.lb-slot > .hc-glass canvas { display: block; image-rendering: pixelated; }
-/* vacía: apagada (todavía no se puede jugar con amigos). Su cristal, oscuro y sin color (heroGlass, «off»); la baldosa,
-   con su marco, el sitio y el +, con menos luz. No se levanta al pasar el ratón; al tocarla, el aviso */
-.lb-tile.off { cursor: not-allowed; opacity: .74; }
-.lb-tile.off:focus-visible { opacity: .9; outline: none; border-image: var(--pg-bi-m-lit); }
-.lb-slot:has(> .lb-tile.off) > .hc-glass { opacity: .92; }
-.lb-fx { position: absolute; inset: 0; pointer-events: none; background: no-repeat 0 0; image-rendering: pixelated; }
-/* con alguien: su personaje, con el aura, el charco, las ondas y las chispas del color de su rareza (los de la tarjeta
-   del protagonista, js/pixelglass.js heroFx) y, abajo, una placa con su nombre y el de su personaje */
-.lb-tile.on { --hs: var(--lb-t, 120px); cursor: default; }
-.lb-tile.on.rar0 { --fx: var(--r0); --fa: 1.25; border-image: var(--pg-bi-m-r0); } .lb-tile.on.rar1 { --fx: var(--r1); --fa: 1.5; border-image: var(--pg-bi-m-r1); }
-.lb-tile.on.rar2 { --fx: var(--r2); --fa: 1.5; border-image: var(--pg-bi-m-r2); } .lb-tile.on.rar3 { --fx: var(--r3); --fa: 1; border-image: var(--pg-bi-m-r3); }
-.lb-tile.on.rar4 { --fx: var(--r4t); --fa: 1.3; border-image: var(--pg-bi-m-r4); }
-/* (el personaje y su aura, en lo de arriba de la baldosa, para que el charco de sus pies quede encima de la placa) */
-.lb-tile > .hc-fx { position: absolute; left: 0; top: 0; width: 100%; height: 86%; z-index: 0; overflow: hidden; pointer-events: none; }
-.lb-tile canvas.anim.lb-art { position: absolute; left: 4%; top: 1%; z-index: 1; width: 92%; height: 85%; margin: 0; }
-.lb-tag { position: absolute; left: 50%; bottom: 7px; z-index: 2; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: calc(100% - 14px); padding: 6px 11px 6px; box-sizing: border-box;
+/* ---------- LAS BALDOSAS DEL SUELO: el protagonista y el grupo (18-12-2026; dónde van, en css/glass.css, «EL GRUPO») ---------- */
+/* (a petición, con su imagen de referencia: «baldosas del suelo, personajes sin recuadro encima de las baldosas, geometría
+   de las baldosas», «que mantenga el estilo pixel glass»). Cada baldosa, .hx: un hexágono de cristal en perspectiva, con
+   su canto de luz, su línea de dentro y su losa (js/pixelglass.js, hexFx, de imagen de fondo), encima de su cristal de
+   píxeles (heroGlass: .hc-glass, con su forma). Lo que se lee de aquí: --hx-c, el color de su luz; --hx-a, cuánta;
+   --hx-t, el grueso de la losa; --hx-plus, con el + encima. Encima de la baldosa, el aura, el charco y las ondas, en
+   hexágono, y las chispas (heroFx: --fl-hex, --fl-y, --fl-a, --au-y, --au-r; las chispas salen de --sp-y), y el personaje */
+.hx { position: absolute; display: block; pointer-events: none; background: no-repeat 0 0; image-rendering: pixelated; --hx-c: var(--fx, #d8dfea); }
+.hc-sp { top: var(--sp-y, 86%); }
+
+/* el protagonista: su tarjeta, sin recuadro (ni marco, ni cristal, ni sombra): su baldosa, abajo (el 70 % del ancho, con
+   el centro de su cara al 75,5 % del alto), y él, de pie en medio (el lienzo, subido un 13,5 %: sus pies, que estaban al
+   89 %, quedan en el centro de la baldosa; del mismo tamaño que antes). La placa del nombre, delante de la losa */
+#hero #hero-card > .frame { overflow: visible; border: 0; border-image: none; clip-path: none; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#hero #hero-card > .frame::before, #hero #hero-card > .frame::after { content: none; }
+#hero #hero-card > .frame > .hx { position: absolute; z-index: 1; left: 15%; top: 52.5%; width: 70%; height: 50%; --hx-t: .045; }
+#hero #hero-card > .frame.mae-marco > .hx { --hx-c: #ffc531; }
+#hero #hero-card > .frame > .hc-glass { position: absolute; z-index: 1; overflow: hidden; pointer-events: none; clip-path: none; }
+#hero #hero-card > .frame > .hc-glass canvas { display: block; image-rendering: pixelated; }
+#hero #hero-card > .frame > .hc-fx { z-index: 2; overflow: visible; --fl-hex: 1; --fl-y: .755; --fl-a: .2; --au-y: .42; --au-r: .44; --sp-y: 75%; }
+#hero #hero-card > .frame > :is(canvas.anim, img.portrait, .emblem) { position: absolute; z-index: 3; left: 0; top: -13.5%; width: 100%; height: 100%; margin: 0; }
+#hero #hero-card:hover > .frame > .hx { filter: brightness(1.18); }
+
+/* las de los amigos: vacías, apagadas (todavía no se puede jugar con amigos): su cristal, oscuro y sin color (heroGlass,
+   «off»), con un + de cristal encima, y todo con menos luz; no se encienden al pasar el ratón; al tocarlas, el aviso */
+.lb-tile > .hx { left: 0; bottom: 0; width: 100%; height: calc(var(--lb-w, 120px) * .72); z-index: 1; --hx-t: .03; }
+.lb-tile.off > .hx { inset: 0; height: auto; --hx-c: #cdd6e6; --hx-a: .78; --hx-plus: 1; }
+.lb-tile > .hc-glass, .lb-slot > .hc-glass { position: absolute; z-index: 0; overflow: hidden; pointer-events: none; }
+:is(.lb-tile, .lb-slot) > .hc-glass canvas { display: block; image-rendering: pixelated; }
+.lb-tile.off { cursor: not-allowed; opacity: .78; }
+.lb-tile.off:focus-visible { opacity: 1; outline: none; }
+.lb-tile.off:focus-visible > .hx { filter: brightness(1.5); }
+/* con alguien: su personaje, de pie en medio de su baldosa (el lienzo, de 1,2 anchos, con sus pies en el centro de la
+   cara), con el aura, el charco, las ondas y las chispas del color de su rareza y, encima de la cabeza, su nombre y su
+   rareza */
+.lb-tile.on { --hs: var(--lb-w, 120px); cursor: default; --hx-c: var(--fx); }
+.lb-tile.on.rar0 { --fx: var(--r0); --fa: 1.25; } .lb-tile.on.rar1 { --fx: var(--r1); --fa: 1.5; } .lb-tile.on.rar2 { --fx: var(--r2); --fa: 1.5; }
+.lb-tile.on.rar3 { --fx: var(--r3); --fa: 1; } .lb-tile.on.rar4 { --fx: var(--r4t); --fa: 1.3; }
+.lb-tile > .hc-fx { position: absolute; inset: 0; z-index: 2; overflow: visible; pointer-events: none; --fl-hex: 1; --fl-y: .745; --fl-a: .3; --au-y: .45; --au-r: .42; --sp-y: 74%; }
+.lb-tile canvas.anim.lb-art { position: absolute; z-index: 3; left: calc(var(--lb-w, 120px) * -.1); top: calc(var(--lb-w, 120px) * .052); width: calc(var(--lb-w, 120px) * 1.2); height: calc(var(--lb-w, 120px) * 1.2); margin: 0; }
+.lb-tag { position: absolute; left: 50%; bottom: calc(100% - var(--lb-w, 120px) * .23); z-index: 4; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: calc(var(--lb-w, 120px) * 1.1); padding: 6px 11px 6px; box-sizing: border-box;
   background: rgba(22,20,28,.84); clip-path: var(--pg-cut-s); border-image: var(--pg-bi-s); white-space: nowrap; line-height: 1; }
 .lb-nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: #fff; font-size: 14px; }
 .lb-tag .rtext { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
 /* (en el móvil, más pequeña: solo el nombre) */
 @media (orientation: landscape) and (max-height: 500px), (max-width: 720px) {
-  .lb-tag { bottom: 4px; padding: 4px 7px; max-width: calc(100% - 8px); }
+  .lb-tag { padding: 4px 7px; }
   .lb-nm { font-size: 11px; }
   .lb-tag .rtext { display: none; }
 }

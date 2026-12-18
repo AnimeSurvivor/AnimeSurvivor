@@ -174,12 +174,18 @@
     const W = fx.clientWidth, H = fx.clientHeight; if (W < 30 || H < 30) return;
     const cw = Math.ceil(W / U), ch = Math.ceil(H / U), key = cw + 'x' + ch;
     const cs = getComputedStyle(fx), col = rgbOf(cs.getPropertyValue('--fx')), fa = parseFloat(cs.getPropertyValue('--fa')) || 1;
-    if (fx._pgKey === key + col.join()) return; fx._pgKey = key + col.join();
+    // (encima de una baldosa del suelo, desde el 18-12-2026: el charco y las ondas, con su forma de hexágono (--fl-hex: 1),
+    // en medio de su cara (--fl-y, a lo alto, y --fl-a, el medio ancho del charco, en fracciones del recuadro), y el aura
+    // donde va el cuerpo (--au-y; --au-r, su radio, en fracción del ancho). Sin ellas, como en la tarjeta de antes)
+    const nv = (p, dv) => { const v = parseFloat(cs.getPropertyValue(p)); return isNaN(v) ? dv : v; };
+    const HEX = nv('--fl-hex', 0) > 0, FY = nv('--fl-y', 0.88), FA = nv('--fl-a', 0.37), AY = nv('--au-y', 0.58), AR = nv('--au-r', 0.48);
+    const pk = key + col.join() + [HEX, FY, FA, AY, AR].join();
+    if (fx._pgKey === pk) return; fx._pgKey = pk;
     const mk = (n) => { const c = document.createElement('canvas'); c.width = cw; c.height = ch * n; const g = c.getContext('2d'); return { c, g, img: g.createImageData(cw, ch * n) }; };
     // el aura: radio y caída como el degradado de antes (.36 en el centro, .13 al 42 %, nada al 68 %), a 5 tonos tramados
-    const au = mk(AURA.length), acx = cw * 0.5, acy = ch * 0.58;
+    const au = mk(AURA.length), acx = cw * 0.5, acy = ch * AY;
     AURA.forEach((sc, f) => {
-      const R = ((0.96 * W) / 2 / U) * sc, lim = R * 0.68;
+      const R = ((AR * W) / U) * sc, lim = R * 0.68;
       // (el lienzo está vacío: cada celda se escribe tal cual, con su tono de los 5)
       const d = au.img.data, tone = [0, 1, 2, 3, 4, 5].map((k) => Math.round(Math.min(0.85, (k / 5) * 0.36 * fa) * 255)), iR = 1 / R;
       for (let y = Math.max(0, Math.floor(acy - lim)); y < Math.min(ch, Math.ceil(acy + lim)); y++) {
@@ -194,8 +200,10 @@
     });
     au.g.putImageData(au.img, 0, 0);
     // el charco y las ondas: el óvalo de antes (74 % x 13 %, al 88 % de alto)
-    const fcx = cw * 0.5, fcy = ch * 0.88, A0 = (0.37 * W) / U, B0 = (0.065 * H) / U;
-    const ell = (x, y, s) => Math.hypot((x + 0.5 - fcx) / (A0 * s), (y + 0.5 - fcy) / (B0 * s));
+    // (en hexágono: de punta arriba y dos tercios de alto, como la baldosa; «e», cuánto se aleja del centro: 1, en el borde)
+    const fcx = cw * 0.5, fcy = ch * FY, A0 = (FA * W) / U, B0 = HEX ? A0 * (2 / 3) : (0.065 * H) / U;
+    const hexN = (u, v) => Math.max(Math.abs(u), Math.abs(v) + Math.abs(u) / 2);
+    const ell = HEX ? (x, y, s) => hexN((x + 0.5 - fcx) / (A0 * s), (y + 0.5 - fcy) / (B0 * s)) : (x, y, s) => Math.hypot((x + 0.5 - fcx) / (A0 * s), (y + 0.5 - fcy) / (B0 * s));
     const nrm = (x, y, s) => { const nx = (x + 0.5 - fcx) / (A0 * s) ** 2, ny = (y + 0.5 - fcy) / (B0 * s) ** 2, l = Math.hypot(nx, ny) || 1; return (nx / l) * LX + (ny / l) * LY; };
     const fl = mk(1), E = 0.82, inE = (x, y) => ell(x, y, 1) <= E;
     const rimE = (x, y) => inE(x, y) && (!inE(x - 1, y) || !inE(x + 1, y) || !inE(x, y - 1) || !inE(x, y + 1));
@@ -227,7 +235,7 @@
       const mw = Math.ceil(fcx + A0 * s) + 2 - bx, mh = Math.ceil(fcy + B0 * s) + 2 - by;
       if (mw <= 0 || mh <= 0) continue;
       const m = new Uint8Array(mw * mh);
-      for (let y = 0; y < mh; y++) { const v = (y + by + 0.5 - fcy) * ib, v2 = v * v; for (let x = 0; x < mw; x++) { const u = (x + bx + 0.5 - fcx) * ia; m[y * mw + x] = u * u + v2 <= 1 ? 1 : 0; } }
+      for (let y = 0; y < mh; y++) { const v = (y + by + 0.5 - fcy) * ib, v2 = v * v; for (let x = 0; x < mw; x++) { const u = (x + bx + 0.5 - fcx) * ia; m[y * mw + x] = (HEX ? hexN(u, v) <= 1 : u * u + v2 <= 1) ? 1 : 0; } }
       // (la máscara deja una celda de margen alrededor: las vecinas de las de dentro siempre están en ella)
       for (let y = 1; y < mh - 1; y++) for (let x = 1; x < mw - 1; x++) {
         const i = y * mw + x;
@@ -253,59 +261,104 @@
     fx._pgRO.observe(fx);
   }
 
-  // ---------- Las baldosas vacías del grupo: el sitio del amigo y el + (18-12-2026) ----------
-  // (las del grupo, a la derecha de la tarjeta del protagonista: js/ui.js, renderLobby). En una baldosa sin nadie
-  // (.lb-fx de .lb-tile.off), en un lienzo de una celda por píxel del estilo (U), estirado sin suavizar (de imagen de
-  // fondo):
-  //  - abajo, el sitio donde se pondría el amigo: el óvalo del charco de la tarjeta del protagonista, pero vacío y sin
-  //    color: su canto de cristal (con la luz de arriba a la izquierda), un tramado muy suave dentro y un reflejo;
-  //  - encima, el +: una pieza de cristal con el marco de píxeles de todo lo demás (frame: contorno oscuro, canto de
-  //    luz, canto suave por dentro, algo de brillo tramado y su sombra dura), de una quinta parte de la baldosa.
-  // Apagado lo deja el CSS (la baldosa entera, con menos luz). Se rehace al cambiar de tamaño, como heroFx
-  function lobbyBuild(fx) {
-    const W = fx.clientWidth, H = fx.clientHeight; if (W < 24 || H < 24) return;
-    const cw = Math.ceil(W / U), ch = Math.ceil(H / U), key = cw + 'x' + ch;
-    if (fx._pgKey === key) return; fx._pgKey = key;
+  // ---------- Las baldosas del suelo: la del protagonista y las del grupo (18-12-2026) ----------
+  // (Sergio, con su imagen de referencia: «Quiero que estéticamente se parezca más a la foto. Lo que quiero que se parezca:
+  // baldosas del suelo, personajes sin recuadro encima de las baldosas, geometría de las baldosas. Lo que no: diseño de la
+  // imagen, personajes de la imagen. Quiero que el resultado mantenga el estilo pixel glass»). Hexágonos de punta arriba,
+  // vistos desde arriba y de frente (aplastados a lo alto), con los lados de la derecha y de la izquierda de pie, y los
+  // inclinados, en escalones de 3 celdas por 1 (1:3): k celdas de subida en 3k; 6k de ancho y 4k de alto (dos tercios del
+  // ancho, como en la foto). Debajo, su canto, t celdas: una losa de cristal. En píxeles de 3 px (U), en un recuadro de
+  // cw x ch celdas: el más grande que cabe, centrado a lo ancho y arriba, con una celda de contorno alrededor.
+  //  - tk: el grueso del canto, en fracción del ancho (la del protagonista, más gruesa: es su pedestal)
+  // Devuelve dónde empieza y acaba cada columna de la cara de arriba (yt, yb: -1 fuera)
+  function hexGeom(cw, ch, tk) {
+    const k = Math.max(2, Math.min(Math.floor((cw - 2) / 6), Math.floor((ch - 4) / (4 + 6 * tk))));
+    const t = Math.max(1, Math.round(6 * k * tk)), x0 = Math.floor((cw - 6 * k) / 2), cx = x0 + 3 * k, cy = 1 + 2 * k;
+    const yt = new Int16Array(cw).fill(-1), yb = new Int16Array(cw).fill(-1);
+    for (let x = x0; x < x0 + 6 * k; x++) {
+      const lim = 2 * k - Math.abs(x + 0.5 - cx) / 3;
+      yt[x] = Math.ceil(cy - lim - 0.5 - 1e-6); yb[x] = Math.floor(cy + lim - 0.5 + 1e-6);
+    }
+    return { k, t, x0, x1: x0 + 6 * k, cx, cy, yt, yb, cw, ch };
+  }
+  const hFace = (G, x, y) => x >= G.x0 && x < G.x1 && y >= G.yt[x] && y <= G.yb[x];
+  const hMask = (G, x, y) => x >= G.x0 && x < G.x1 && y >= G.yt[x] && y <= G.yb[x] + G.t;
+  // (lo de cada baldosa que se lee del CSS: --hx-c, el color de su canto de luz; --hx-a, cuánta luz; --hx-t, el grueso
+  // del canto; --hx-plus: 1, con el + encima)
+  function hexOpts(el) {
+    const cs = getComputedStyle(el), n = (p, d) => { const v = parseFloat(cs.getPropertyValue(p)); return isNaN(v) ? d : v; };
+    return { col: rgbOf(cs.getPropertyValue('--hx-c')), a: n('--hx-a', 1), tk: n('--hx-t', 0.03), plus: n('--hx-plus', 0) > 0 };
+  }
+  // la baldosa, sin el cristal (que pinta heroGlass debajo, con su forma: hexMaskOf): el contorno oscuro, el canto de luz
+  // de la cara de arriba (más claro donde le da la luz, arriba a la izquierda, como los marcos), un canto suave por dentro,
+  // una línea de cristal por dentro (otro hexágono, más pequeño), un reflejo, un tramado de luz junto al borde, los dos
+  // lados del canto que se ven (el de la izquierda, con algo de luz; el de la derecha, a la sombra) y su sombra en el suelo.
+  // De imagen de fondo del recuadro (no se mueve: no es otra capa de la tarjeta gráfica); se rehace al cambiar de tamaño
+  function hexBuild(el) {
+    const W = el.clientWidth, H = el.clientHeight; if (W < 24 || H < 18) return;
+    const cw = Math.ceil(W / U - 0.01), ch = Math.ceil(H / U - 0.01), o = hexOpts(el);
+    const key = cw + 'x' + ch + o.col.join() + o.a + o.tk + o.plus;
+    if (el._pgKey === key) return; el._pgKey = key;
+    const G = hexGeom(cw, ch, o.tk), { k, t, cx, cy } = G, A = o.a, C = o.col;
     const c = document.createElement('canvas'); c.width = cw; c.height = ch;
     const g = c.getContext('2d'), img = g.createImageData(cw, ch), d = img.data;
-    // el sitio: 70 % de ancho y 13 % de alto (como el charco), al 83 % de alto; en las baldosas pequeñas, como poco
-    // de 5 celdas de alto, para que se vea redondo
-    const fcx = cw / 2, fcy = ch * 0.83, A = cw * 0.35, B = Math.max(2.6, ch * 0.065);
-    const inE = (x, y) => ((x + 0.5 - fcx) / A) ** 2 + ((y + 0.5 - fcy) / B) ** 2 <= 1;
-    const rimE = (x, y) => inE(x, y) && (!inE(x - 1, y) || !inE(x + 1, y) || !inE(x, y - 1) || !inE(x, y + 1));
-    const hy = Math.round(fcy - B * 0.4);
-    for (let y = Math.max(0, Math.floor(fcy - B - 1)); y < Math.min(ch, Math.ceil(fcy + B + 1)); y++) {
-      for (let x = Math.max(0, Math.floor(fcx - A - 1)); x < Math.min(cw, Math.ceil(fcx + A + 1)); x++) {
-        if (!inE(x, y)) continue;
-        const u = (x + 0.5 - fcx) / A, v = (y + 0.5 - fcy) / B, l = Math.hypot(u / A, v / B) || 1, dl = (u / A / l) * LX + (v / B / l) * LY;
-        if (rimE(x, y)) cell(d, cw, x, y, WH, 0.12 + 0.4 * Math.pow(Math.max(0, dl), 1.5) + 0.14 * Math.pow(Math.max(0, -dl), 2));
-        else if (rimE(x - 1, y) || rimE(x + 1, y) || rimE(x, y - 1) || rimE(x, y + 1)) cell(d, cw, x, y, WH, 0.04 + 0.08 * Math.max(0, -dl));
-        else if (y === hy && x >= fcx - A * 0.5 && x < fcx - A * 0.2) cell(d, cw, x, y, WH, 0.26);
-        else if (bay(x, y) < 0.22 * (1 - Math.hypot(u, v) * 0.7)) cell(d, cw, x, y, WH, 0.07);
+    const inF = (x, y) => hFace(G, x, y), inM = (x, y) => hMask(G, x, y);
+    const k2 = Math.max(1, k - Math.max(2, Math.round(k * 0.22))), lim2 = (x) => 2 * k2 - Math.abs(x + 0.5 - cx) / 3;
+    const inI = (x, y) => Math.abs(x + 0.5 - cx) <= 3 * k2 && Math.abs(y + 0.5 - cy) <= lim2(x) + 1e-6;
+    const light = mix(C, 0.55), soft = mix(C, 0.25), dark = C.map((v) => Math.round(v * 0.42)), deep = C.map((v) => Math.round(v * 0.24));
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      if (inF(x, y)) {
+        const edge = !inF(x - 1, y) || !inF(x + 1, y) || !inF(x, y - 1) || !inF(x, y + 1);
+        // (de qué lado es: los de pie, los de arriba o los de abajo, y cuánta luz le da)
+        const nx = x === G.x0 ? -1 : x === G.x1 - 1 ? 1 : 0;
+        const dl = nx ? nx * LX : ((x + 0.5 < cx ? -1 : 1) * LX + (y + 0.5 < cy ? -3 : 3) * LY) / 3.1623;
+        if (edge) { cell(d, cw, x, y, light, A * (0.2 + 0.62 * Math.pow(Math.max(0, dl), 1.3) + 0.12 * Math.pow(Math.max(0, -dl), 2))); continue; }
+        const nearE = !inF(x - 2, y) || !inF(x + 2, y) || !inF(x, y - 2) || !inF(x, y + 2) || !inF(x - 1, y - 1) || !inF(x + 1, y - 1) || !inF(x - 1, y + 1) || !inF(x + 1, y + 1);
+        if (nearE) { cell(d, cw, x, y, soft, A * (0.1 + 0.18 * Math.max(0, dl))); continue; }
+        // (la línea de dentro)
+        if (inI(x, y) && (!inI(x - 1, y) || !inI(x + 1, y) || !inI(x, y - 1) || !inI(x, y + 1))) { cell(d, cw, x, y, soft, A * (0.13 + 0.12 * Math.max(0, dl))); continue; }
+        // (la luz de junto al borde, tramada: de nada en el 70 % a algo en el borde)
+        const u = (x + 0.5 - cx) / (3 * k), v = (y + 0.5 - cy) / (2 * k), e = Math.max(Math.abs(u), Math.abs(v) + Math.abs(u) / 2);
+        if (e > 0.7 && bay(x, y) < (e - 0.7) / 0.3 * 0.5) cell(d, cw, x, y, C, A * 0.12);
+        // (el reflejo: un trazo de luz junto al lado de arriba a la izquierda)
+        else if (u > -0.78 && u < -0.36 && y === Math.round(G.yt[x]) + 3) cell(d, cw, x, y, WH, A * 0.32);
+      } else if (inM(x, y)) {
+        // el canto: a la izquierda, con algo de luz; a la derecha, a la sombra; su fila de arriba, más clara, y abajo,
+        // más oscuro, tramado
+        const j = y - G.yb[x], f = j / t, left = x + 0.5 < cx;
+        if (j === 1) cell(d, cw, x, y, left ? light : soft, A * (left ? 0.5 : 0.3));
+        else cell(d, cw, x, y, left ? (bay(x, y) < f * 0.6 ? deep : dark) : deep, Math.min(1, A * 0.35 + 0.5));
+      } else {
+        // el contorno oscuro (de una celda, alrededor de todo) y, debajo, su sombra en el suelo, tramada
+        if (inM(x - 1, y) || inM(x + 1, y) || inM(x, y - 1) || inM(x, y + 1)) cell(d, cw, x, y, [6, 4, 20], 0.5 * Math.min(1, A + 0.2));
+        else if ((inM(x, y - 2) || inM(x - 1, y - 2) || inM(x + 1, y - 2)) && bay(x, y) < 0.5) cell(d, cw, x, y, [6, 4, 20], 0.28);
       }
     }
     g.putImageData(img, 0, 0);
-    // el +: n celdas de lado y brazos de un tercio (impares los dos, para que quede centrado), un poco por encima del
-    // centro, sobre el sitio
-    const n = Math.max(7, Math.min(19, Math.round(Math.min(cw, ch) * 0.2) | 1));
-    let t = Math.round(n / 3); if (!(t & 1)) t++;
-    const m = new Uint8Array(n * n), a = (n - t) / 2;
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) m[y * n + x] = (x >= a && x < a + t) || (y >= a && y < a + t) ? 1 : 0;
-    const F = frame(m, n, n, { gloss: Math.max(1, Math.floor(n / 5)) });
-    g.save(); g.translate(Math.round(cw / 2 - n / 2), Math.round(ch * 0.45 - n / 2)); g.scale(1 / U, 1 / U);
-    g.fillStyle = 'rgba(255,244,232,.13)'; g.fill(new Path2D(F.fill));
-    for (const [col, path] of F.paths) { g.fillStyle = col; g.fill(new Path2D(path)); }
-    g.restore();
-    // (de fondo, como imagen, no como lienzo: no se mueve, y así no es otra capa de la tarjeta gráfica)
-    fx.style.backgroundImage = `url(${c.toDataURL()})`;
-    fx.style.backgroundSize = `${cw * U}px ${ch * U}px`;
+    // el +: n celdas de lado y brazos de un tercio (impares los dos, para que quede centrado), de pie en medio de la cara,
+    // una pieza de cristal con el marco de píxeles de todo lo demás (frame: contorno oscuro, canto de luz, canto suave por
+    // dentro, algo de brillo tramado y su sombra dura)
+    if (o.plus) {
+      const n = Math.max(7, Math.min(19, Math.round(k * 1.25) | 1));
+      let tt = Math.round(n / 3); if (!(tt & 1)) tt++;
+      const m = new Uint8Array(n * n), a = (n - tt) / 2;
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) m[y * n + x] = (x >= a && x < a + tt) || (y >= a && y < a + tt) ? 1 : 0;
+      const F = frame(m, n, n, { gloss: Math.max(1, Math.floor(n / 5)) });
+      g.save(); g.translate(Math.round(cx - n / 2), Math.round(cy - n / 2 - k * 0.15)); g.scale(1 / U, 1 / U);
+      g.fillStyle = 'rgba(255,244,232,.13)'; g.fill(new Path2D(F.fill));
+      for (const [col, path] of F.paths) { g.fillStyle = col; g.fill(new Path2D(path)); }
+      g.restore();
+    }
+    el.style.backgroundImage = `url(${c.toDataURL()})`;
+    el.style.backgroundSize = `${cw * U}px ${ch * U}px`;
   }
-  function lobbyFx(fx) {
-    if (!fx || fx._pgRO) return;
-    if (typeof ResizeObserver === 'undefined') { requestAnimationFrame(() => lobbyBuild(fx)); return; }
+  function hexFx(el) {
+    if (!el || el._pgRO) return;
+    if (typeof ResizeObserver === 'undefined') { requestAnimationFrame(() => hexBuild(el)); return; }
+    // (la primera vez, enseguida; al cambiar de tamaño, cuando se queda quieto)
     let t = 0;
-    fx._pgRO = new ResizeObserver(() => { clearTimeout(t); if (!fx._pgKey) lobbyBuild(fx); else t = setTimeout(() => lobbyBuild(fx), 150); });
-    fx._pgRO.observe(fx);
+    el._pgRO = new ResizeObserver(() => { clearTimeout(t); if (!el._pgKey) hexBuild(el); else t = setTimeout(() => hexBuild(el), 150); });
+    el._pgRO.observe(el);
   }
 
   // ---------- Cristal de píxeles: la tarjeta del protagonista y el favorito del Perfil ----------
@@ -338,10 +391,12 @@
     frame: { k: 0.7, top: [48, 45, 49, 0.5], bot: [22, 22, 26, 0.66], rad: [['rc', 0.2, 0.9, 0.6, 0.5, 0.72, 0.72]], edge: 0.3, gold: 0.6, hi: 0.1, lv: 4, base: '#090c0e', rc: ['--fx', '--rc'] },
     plate: { k: 0.85, top: [60, 56, 60, 0.72], bot: [36, 34, 38, 0.78], lv: 4, base: '#090c0e' },
     fav: { k: 0.35, top: [52, 47, 68, 0.88], bot: [34, 31, 48, 0.92], rad: [['rc', 0.38, 0.6, 0.5, 0.5, 0.55, 0.74, 0.7], [[255, 248, 236], 0.16, 0.5, 0.42, 0.5, 0.52, 0.7, 0.7]], ped: true, lv: 3, base: '#070816', rc: ['--rc'] },
-    // (las baldosas del grupo, 18-12-2026: con un amigo, como el marco del protagonista; vacía, «apagada»: un cristal más
-    // oscuro y casi sin color (sat, en vez del SAT de los demás), con un reflejo arriba muy flojo)
-    tile: { k: 0.7, top: [48, 45, 49, 0.5], bot: [22, 22, 26, 0.66], rad: [['rc', 0.2, 0.9, 0.6, 0.5, 0.72, 0.72]], edge: 0.3, hi: 0.1, lv: 3, base: '#090c0e', rc: ['--fx', '--rc'] },
-    off: { k: 1, top: [30, 29, 36, 0.62], bot: [14, 14, 18, 0.74], hi: 0.05, lv: 3, base: '#090c0e', sat: 0.3 },
+    // (las baldosas del suelo, 18-12-2026, con la forma de la baldosa (hex: hexMaskOf; lo de fuera, transparente): la del
+    // protagonista (plat), con el tinte de su marco de antes y una luz del color de su rareza en medio; la de un amigo
+    // (tile), igual; vacía, «apagada» (off): un cristal más oscuro y casi sin color (sat, en vez del SAT de los demás))
+    plat: { k: 0.7, top: [48, 45, 49, 0.5], bot: [22, 22, 26, 0.66], rad: [['rc', 0.24, 0.5, 0.5, 0.5, 0.42, 0.9]], hi: 0.07, lv: 4, base: '#090c0e', rc: ['--fx', '--rc'], hex: true },
+    tile: { k: 0.7, top: [48, 45, 49, 0.5], bot: [22, 22, 26, 0.66], rad: [['rc', 0.24, 0.5, 0.5, 0.5, 0.42, 0.9]], hi: 0.07, lv: 3, base: '#090c0e', rc: ['--fx', '--rc'], hex: true },
+    off: { k: 1, top: [30, 29, 36, 0.56], bot: [14, 14, 18, 0.7], hi: 0.05, lv: 3, base: '#090c0e', sat: 0.3, hex: true },
   };
   const SAT0 = 1.5, GQ = 12, GLUT = (() => {
     const L = new Uint8ClampedArray(64 * 256);
@@ -435,6 +490,8 @@
         P.cv = mkc(cw, ch, true); P.cv.c.style.width = cw * U + 'px'; P.cv.c.style.height = ch * U + 'px';
       }
       glassTint(P, cw, ch, col, gold, ped);
+      // (una baldosa: solo su forma, la de hexBuild con el mismo recuadro; lo demás, transparente)
+      P.mask = T.hex ? hexMaskOf(el, cw, ch) : null;
     }
     if (P.cv.c.parentNode !== wrap) wrap.replaceChildren(P.cv.c);
     // (si una imagen de detrás aún carga, se vuelve a pintar cuando acabe)
@@ -453,7 +510,7 @@
     for (let k = S.length - 2; k >= 0; k--) { S[k].g.drawImage(p.c, 0, 0, p.c.width, p.c.height, 0, 0, S[k].c.width, S[k].c.height); p = S[k]; }
     const v = P.cv.g; v.drawImage(p.c, 0, 0, p.c.width, p.c.height, 0, 0, cw, ch);
     // 3 y 4. más color, el tinte y el tramado
-    const img = v.getImageData(0, 0, cw, ch), d = img.data, mul = P.mul, add = P.add, SAT = T.sat != null ? T.sat : SAT0;
+    const img = v.getImageData(0, 0, cw, ch), d = img.data, mul = P.mul, add = P.add, SAT = T.sat != null ? T.sat : SAT0, MK = P.mask;
     for (let y = 0, i = 0; y < ch; y++) {
       const row = (y & 7) << 3;
       for (let x = 0; x < cw; x++, i++) {
@@ -461,38 +518,46 @@
         d[o] = GLUT[c | Math.max(0, Math.min(255, (l + (d[o] - l) * SAT) * mm + add[i * 3]))];
         d[o + 1] = GLUT[c | Math.max(0, Math.min(255, (l + (d[o + 1] - l) * SAT) * mm + add[i * 3 + 1]))];
         d[o + 2] = GLUT[c | Math.max(0, Math.min(255, (l + (d[o + 2] - l) * SAT) * mm + add[i * 3 + 2]))];
-        d[o + 3] = 255;
+        d[o + 3] = MK ? MK[i] : 255;
       }
     }
     v.putImageData(img, 0, 0);
     return true;
   }
-  const GF = { kind: 'frame' }, GP = { kind: 'plate' }, GV = { kind: 'fav' };
+  // la forma de una baldosa en su recuadro (cw x ch celdas): 255 en la cara de arriba y en el canto
+  function hexMaskOf(el, cw, ch) {
+    const G = hexGeom(cw, ch, hexOpts(el).tk), m = new Uint8Array(cw * ch);
+    for (let x = G.x0; x < G.x1; x++) for (let y = Math.max(0, G.yt[x]); y <= Math.min(ch - 1, G.yb[x] + G.t); y++) m[y * cw + x] = 255;
+    return m;
+  }
+  const GF = { kind: 'plat' }, GP = { kind: 'plate' }, GV = { kind: 'fav' };
   // (la sombra de arriba y abajo que lleva el fondo del Perfil encima: .pf-bgw::after, css/glass.css)
   const PF_SOMBRA = [[0, 'rgba(6,4,20,.42)'], [0.34, 'rgba(6,4,20,.08)'], [0.62, 'rgba(6,4,20,0)'], [1, 'rgba(6,4,20,.5)']];
   function glassFail(els) {
     glOff = true; for (const e of els) if (e) e.classList.remove('pgg-on'); for (const P of [GF, GP, GV]) if (P.wrap) P.wrap.remove();
-    for (const t of document.querySelectorAll('#lobby .lb-tile')) { t.classList.remove('pgg-on'); if (t._pgP && t._pgP.wrap) t._pgP.wrap.remove(); }
+    for (const t of document.querySelectorAll('#lobby .lb-slot')) { t.classList.remove('pgg-on'); if (t._pgP && t._pgP.wrap) t._pgP.wrap.remove(); }
   }
   // cada fotograma del menú (js/ui.js, uiFrame): srcs, los lienzos del fondo del menú, de atrás adelante
   function heroGlass(srcs, dt, still) {
     if (glOff) return;
-    const fr = document.querySelector('#hero-card > .frame'), hc = fr && fr.parentElement;
+    // (la tarjeta del protagonista, desde el 18-12-2026, sin recuadro: el cristal es el de su baldosa, .hx, en el marco)
+    const hx = document.querySelector('#hero-card > .frame > .hx'), hc = hx && hx.closest('#hero-card');
     const fv = document.querySelector('#pf-card .pf-fav-box'), pc = fv && fv.closest('#pf-card');
     try {
-      if (fr && fr.offsetWidth && hc.offsetParent && pane(GF, fr, hc, srcs, dt, still)) {
+      if (hx && hx.offsetWidth && hc.offsetParent && pane(GF, hx, hx.parentElement, srcs, dt, still)) {
         // (la placa: detrás, también el cristal del marco, que ya está pintado)
         pane(GP, hc.querySelector(':scope > .plate'), hc, srcs.concat(GF.cv.c), dt, still);
         hc.classList.add('pgg-on');
       }
-      // (las baldosas del grupo, a la derecha de la tarjeta, 18-12-2026: cada una, su cristal; no con el panel de una
+      // (las baldosas del grupo, a la derecha, 18-12-2026: cada una, su cristal, debajo de su .hx; no con el panel de una
       // pantalla abierto, que las apaga, ni sin sitio para ellas, lb-none)
       const lb = document.getElementById('lobby');
       if (lb && lb.offsetParent && !lb.classList.contains('lb-none') && !lb.closest('.with-screen')) {
-        for (const t of lb.querySelectorAll('.lb-tile')) {
-          const kind = t.classList.contains('on') ? 'tile' : 'off';
-          if (!t._pgP || t._pgP.kind !== kind) t._pgP = { kind };
-          if (pane(t._pgP, t, t.parentElement, srcs, dt, still)) t.classList.add('pgg-on');
+        for (const sl of lb.querySelectorAll('.lb-slot')) {
+          const h = sl.querySelector('.hx'), kind = sl.classList.contains('on') ? 'tile' : 'off';
+          if (!h) continue;
+          if (!sl._pgP || sl._pgP.kind !== kind) sl._pgP = { kind };
+          if (pane(sl._pgP, h, h.parentElement, srcs, dt, still)) sl.classList.add('pgg-on');
         }
       }
       // (la vitrina del favorito, en el Perfil: detrás, la imagen del fondo de la tarjeta y su sombra; no se mueve)
@@ -503,5 +568,5 @@
     }
   }
 
-  SS.PG = { U, frame, paint, circle, bay, glyph, glyphPath, hasGlyph, heroFx, heroGlass, lobbyFx };
+  SS.PG = { U, frame, paint, circle, bay, glyph, glyphPath, hasGlyph, heroFx, heroGlass, hexFx };
 })();

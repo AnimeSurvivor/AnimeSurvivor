@@ -999,19 +999,25 @@
   // como referencia visual»: «Nuestro personaje elegido aparecerá en la baldosa izquierda y tendrá protagonismo. A la
   // derecha aparecerán 4 baldosas extra con un + para invitar amigos al grupo/lobby. Cuando se unan aparecerán con el
   // personaje que tengan seleccionado en ese momento para la partida… Las baldosas de amigos aparecerán apagadas, ya que
-  // todavía no está implementada la función de jugar con amigos»). La baldosa del protagonista es su tarjeta, como
-  // siempre; a su derecha, #lobby: cuatro baldosas en 2 × 2 (en escritorio, fuera de la columna, placeLobby; en el móvil
-  // en horizontal, entre la tarjeta y los récords; css/glass.css, «EL GRUPO»).
-  //  - Vacía (.off): apagada, de cristal oscuro y sin color, con el sitio donde se pondría el amigo y un + de cristal
-  //    encima (SS.PG.lobbyFx); al tocarla, el aviso de que jugar con amigos llegará pronto.
-  //  - Con alguien (.on): su personaje con el aura, el charco y las chispas del color de su rareza, como en la tarjeta del
-  //    protagonista, y debajo su nombre y el de su personaje.
-  // Quién hay en cada baldosa: lobbyMembers ([{ name, char }], null si está libre). Hasta que se pueda jugar con amigos,
-  // nadie, salvo con el enlace de prueba ?grupo, que pone dos para ver cómo quedan (no se guarda nada)
+  // todavía no está implementada la función de jugar con amigos»). Y luego, con la misma imagen: «Quiero que
+  // estéticamente se parezca más a la foto. Lo que quiero que se parezca: baldosas del suelo, personajes sin recuadro
+  // encima de las baldosas, geometría de las baldosas. Lo que no: diseño de la imagen, personajes de la imagen. Quiero que
+  // el resultado mantenga el estilo pixel glass». Así que las baldosas son del suelo: hexágonos de cristal en perspectiva
+  // (js/pixelglass.js, hexFx; su cristal, heroGlass), con los personajes de pie encima, sin recuadro. El protagonista, en
+  // la suya, grande (en su tarjeta, que ya no se ve: es su sitio); a su derecha, #lobby: cuatro baldosas en panal, dos
+  // detrás y dos delante, medio paso a la izquierda (en escritorio, fuera de la columna, placeLobby; en el móvil en
+  // horizontal, entre la tarjeta y los récords; css/glass.css, «EL GRUPO»).
+  //  - Vacía (.off): apagada, de cristal oscuro y sin color, con un + de cristal encima; al tocarla, el aviso de que jugar
+  //    con amigos llegará pronto.
+  //  - Con alguien (.on): su personaje, de pie en ella, con el aura, el charco, las ondas y las chispas del color de su
+  //    rareza (como el protagonista) y, encima de su cabeza, su nombre y su rareza.
+  // Quién hay en cada baldosa: lobbyMembers ([{ name, char }], null si está libre): 0 y 1, las de delante; 2 y 3, las de
+  // detrás. Hasta que se pueda jugar con amigos, nadie, salvo con el enlace de prueba ?grupo, que pone dos para ver cómo
+  // quedan (no se guarda nada)
   const LOBBY_N = 4;
   const LOBBY_TIP = 'Invitar a un amigo (próximamente)';
   let lobbyMembers = /[?#&]grupo\b/i.test((location.search || '') + (location.hash || ''))
-    ? [{ name: 'Shinobi_77', char: 'kakashi' }, null, { name: 'Mugiwara', char: 'luffy' }, null] : [];
+    ? [{ name: 'Shinobi_77', char: 'kakashi' }, null, null, { name: 'Mugiwara', char: 'luffy' }] : [];
   UI.lobby = (list) => { lobbyMembers = Array.isArray(list) ? list.slice(0, LOBBY_N) : []; renderLobby(); };
   function renderLobby() {
     const lb = $('#lobby'); if (!lb) return;
@@ -1019,14 +1025,16 @@
     const key = JSON.stringify(list);
     if (lb.dataset.key === key) return;
     lb.dataset.key = key;
-    lb.innerHTML = list.map((m, i) => {
-      if (!m) return `<div class="lb-slot"><button class="lb-tile off" type="button" data-slot="${i}" aria-disabled="true" title="${LOBBY_TIP}" aria-label="${LOBBY_TIP}"><span class="lb-fx" aria-hidden="true"></span></button></div>`;
+    // (en el orden de la página, las de detrás primero: las de delante se pintan encima; ls: su sitio en el panal)
+    lb.innerHTML = [2, 3, 0, 1].map((i) => {
+      const m = list[i];
+      if (!m) return `<div class="lb-slot off ls${i}"><button class="lb-tile off" type="button" data-slot="${i}" aria-disabled="true" title="${LOBBY_TIP}" aria-label="${LOBBY_TIP}"><span class="hx" aria-hidden="true"></span></button></div>`;
       const ch = SS.CHARS[m.char];
-      return `<div class="lb-slot"><div class="lb-tile on rar${ch.rarity}" data-slot="${i}">${heroFx(ch.rarity)}${showArt(m.char, 'lb-art', 'idle')}`
+      return `<div class="lb-slot on ls${i}"><div class="lb-tile on rar${ch.rarity}" data-slot="${i}"><span class="hx" aria-hidden="true"></span>${heroFx(ch.rarity)}${showArt(m.char, 'lb-art', 'idle')}`
         + `<div class="lb-tag"><span class="lb-nm">${escN(m.name)}</span><span class="rtext rar${ch.rarity}">${ch.short}</span></div></div></div>`;
     }).join('');
     if (SS.PG) {
-      for (const f of $$('#lobby .lb-fx')) if (SS.PG.lobbyFx) SS.PG.lobbyFx(f);
+      for (const f of $$('#lobby .hx')) if (SS.PG.hexFx) SS.PG.hexFx(f);
       for (const f of $$('#lobby .hc-fx')) if (SS.PG.heroFx) SS.PG.heroFx(f);
     }
   }
@@ -1043,10 +1051,10 @@
       hc.dataset.key = hk;
       const tit = mt >= 2 ? `<span class="mae-tit">${ic('m_titulo')}Maestro</span>` : '';
       hc.innerHTML = ch
-        ? `<div class="frame rar${ch.rarity}${maeCls(d.selected)}">${heroFx(mt >= 4 ? 5 : ch.rarity)}${showArt(d.selected, '', animCycle(d.selected), false, 'idle')}</div><div class="plate glass"><div class="nm" data-txt="${ch.short}">${ch.short}</div><div class="el"><span class="rtext rar${ch.rarity}">${RN(ch.rarity).name}</span>${tit}</div></div>`
+        ? `<div class="frame rar${ch.rarity}${maeCls(d.selected)}"><span class="hx" aria-hidden="true"></span>${heroFx(mt >= 4 ? 5 : ch.rarity)}${showArt(d.selected, '', animCycle(d.selected), false, 'idle')}</div><div class="plate glass"><div class="nm" data-txt="${ch.short}">${ch.short}</div><div class="el"><span class="rtext rar${ch.rarity}">${RN(ch.rarity).name}</span>${tit}</div></div>`
         : '';
-      // (Pixel Glass: el aura, el charco y las ondas, de píxeles; js/pixelglass.js)
-      if (ch && SS.PG && SS.PG.heroFx) SS.PG.heroFx(hc.querySelector('.hc-fx'));
+      // (Pixel Glass: el aura, el charco y las ondas, de píxeles, y su baldosa del suelo, .hx (18-12-2026); js/pixelglass.js)
+      if (ch && SS.PG && SS.PG.heroFx) { SS.PG.heroFx(hc.querySelector('.hc-fx')); SS.PG.hexFx(hc.querySelector('.hx')); }
     }
     hc.onclick = () => goScreen('collection');
     renderLobby(); // (las baldosas del grupo, a su derecha: 18-12-2026)
@@ -1712,37 +1720,37 @@
     const top = (parseFloat(getComputedStyle(side).top) || 0) + (Math.round(playTop) - REC_PLAY - u - bottom);
     if (Math.abs((parseFloat(side.style.top) || 0) - top) > 0.05 || !side.style.top) side.style.top = top.toFixed(2) + 'px';
   }
-  // el grupo en escritorio (18-12-2026; ver renderLobby): a la derecha de la tarjeta del personaje, a LB_GAP px, y del
-  // alto de la tarjeta (de arriba del marco a abajo de la placa); sus cuatro baldosas, cuadradas, en 2 × 2, a LB_GAP2 px
-  // entre ellas. La columna se desplaza (--lb-shift, en el transform de #side, css/glass.css) para que el conjunto, la
-  // tarjeta y el grupo, quede centrado en la ventana, encima del dock. Si a lo ancho no cabe, baldosas más pequeñas (y el
-  // grupo, centrado a lo alto junto a la tarjeta); por debajo de LB_MIN, sin grupo. Va fuera de la columna (posición
-  // absoluta): no cambia lo que mide (fitHeroNow, fitDock). Con el panel de una pantalla abierto, se apaga (CSS)
-  const LB_GAP = 40, LB_GAP2 = 16, LB_MIN = 56;
-  const LB_PLATE = 34; // (lo que la placa del nombre baja por debajo del marco de la tarjeta, más o menos: ver fitHeroNow)
+  // el grupo en escritorio (18-12-2026; ver renderLobby): a la derecha de la baldosa del protagonista, a LB_GAP (en
+  // fracción del marco y en px) de ella, con las de delante abajo, a la altura de la suya (LB_BOT, en fracción del alto
+  // del marco). Cada baldosa, de --lb-w de ancho: LB_W del alto del marco, o menos si a lo ancho no cabe. El panal mide
+  // LB_WK x LB_HK baldosas (css/glass.css, «EL GRUPO»: el paso a lo ancho, --lb-p, y a lo alto, --lb-r, y el alto de cada
+  // sitio, con su personaje encima, --lb-s). La columna se desplaza (--lb-shift, en el transform de #side) para que el
+  // conjunto quede centrado en la ventana, encima del dock. Por debajo de LB_MIN, sin grupo. Va fuera de la columna
+  // (posición absoluta): no cambia lo que mide (fitHeroNow, fitDock). Con el panel de una pantalla abierto, se apaga (CSS)
+  const LB_GAP = [0.85 + 0.07, 6], LB_BOT = 0.965, LB_W = 0.46, LB_MIN = 48;
+  const LB_WK = 1 + 1.5 * 1.05, LB_HK = 1.5 + 0.56;
   function placeLobby(side) {
-    const lb = $('#lobby'), card = $('#hero-card');
+    const lb = $('#lobby'), card = $('#hero-card'), fr = card && card.querySelector('.frame');
     if (!lb || !side) return;
     const put = (p, v) => { if (side.style.getPropertyValue(p) !== v) side.style.setProperty(p, v); };
-    if (!DESK.matches || !card || !card.offsetWidth) {
-      for (const p of ['--lb-x', '--lb-y', '--lb-t', '--lb-shift']) side.style.removeProperty(p);
+    if (!DESK.matches || !fr || !fr.offsetWidth) {
+      for (const p of ['--lb-x', '--lb-y', '--lb-w', '--lb-shift']) side.style.removeProperty(p);
       lb.classList.remove('lb-none'); return;
     }
     // (sin lo que sube la tarjeta al pasar el ratón; la columna y la tarjeta llevan el mismo desplazamiento a lo ancho)
     const tf = getComputedStyle(card).transform, dy = tf && tf !== 'none' ? new DOMMatrixReadOnly(tf).m42 : 0;
     // (su sitio, desde #hero, que lo contiene: position: relative)
-    const sr = lb.parentElement.getBoundingClientRect(), cr = card.getBoundingClientRect();
-    const top = cr.top - dy - sr.top, h = cr.height, vw = document.documentElement.clientWidth;
+    const hr = lb.parentElement.getBoundingClientRect(), r = fr.getBoundingClientRect(), sr = side.getBoundingClientRect();
+    const W = r.width, H = r.height, top = r.top - dy - hr.top, left = r.left + W * LB_GAP[0] + LB_GAP[1];
     // (lo que cabe: el conjunto, con la columna entera a la vista, a 24 px de cada lado, el relleno de #menu)
-    const room = vw - 48 - side.offsetWidth - LB_GAP;
-    const t = Math.floor(Math.min((h - LB_GAP2) / 2, (room - LB_GAP2) / 2));
-    lb.classList.toggle('lb-none', t < LB_MIN);
-    if (t < LB_MIN) { put('--lb-shift', '0px'); return; }
-    const w = 2 * t + LB_GAP2;
-    put('--lb-t', t + 'px');
-    put('--lb-x', (cr.right - sr.left + LB_GAP).toFixed(2) + 'px');
-    put('--lb-y', (top + (h - w) / 2).toFixed(2) + 'px');
-    put('--lb-shift', (-(LB_GAP + w) / 2).toFixed(2) + 'px');
+    const room = document.documentElement.clientWidth - 48 - (left - sr.left);
+    const w = Math.floor(Math.min(H * LB_W, room / LB_WK));
+    lb.classList.toggle('lb-none', w < LB_MIN);
+    if (w < LB_MIN) { put('--lb-shift', '0px'); return; }
+    put('--lb-w', w + 'px');
+    put('--lb-x', (left - hr.left).toFixed(2) + 'px');
+    put('--lb-y', (top + H * LB_BOT - w * LB_HK).toFixed(2) + 'px');
+    put('--lb-shift', (-Math.max(0, left + w * LB_WK - sr.right) / 2).toFixed(2) + 'px');
   }
   function fitHeroNow() {
     const menu = $('#menu'), side = $('#side'), stats = $('#hero-stats'), fr = $('#hero-card .frame'), plate = $('#hero-card .plate'), bar = $('#topbar');
@@ -1766,9 +1774,9 @@
       put(HERO_H_MAX); const c1 = colH();
       put(HERO_H_MIN); const c0 = colH();
       const a = Math.max(0.5, (c1 - c0) / (HERO_H_MAX - HERO_H_MIN));
-      // (y, desde el 18-12-2026, que a su derecha quepa el grupo: en las ventanas estrechas y altas, la tarjeta, como
-      // mucho, la mitad de lo que queda a lo ancho; el grupo mide de ancho lo que la tarjeta de alto, con su placa)
-      const wcap = (document.documentElement.clientWidth - 48 - LB_GAP - LB_GAP2 - LB_PLATE) / 2;
+      // (y, desde el 18-12-2026, que a su derecha quepa el grupo, con sus baldosas a su tamaño: en las ventanas estrechas
+      // y altas, la tarjeta, como mucho, lo que deja; ver placeLobby)
+      const wcap = (document.documentElement.clientWidth - 48 - 16 - LB_GAP[1]) / (LB_GAP[0] + LB_WK * LB_W);
       const top = Math.max(HERO_H_MIN, Math.min(HERO_H_MAX, window.innerHeight * HERO_VH, wcap));
       let h = Math.max(HERO_H_MIN, Math.min(top, HERO_H_MIN + (avail - c0) / a));
       put(h);
