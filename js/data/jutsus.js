@@ -116,7 +116,7 @@
   // js/data/categorias.js), y OCUPAN UN HUECO DE LA BUILD como un ataque (SS.MAX_SLOTS, en G.P.attacks), pero no lanzan
   // nada: sin recarga, sin daño y sin dibujo. Suben una estadística del personaje (js/game.js → recalc): lo de su nivel
   // (5 niveles, al subir de nivel; nivel 3 = 3 veces `s`), y con lo demás de esa estadística se suma, no se multiplica
-  // (Frenesí con la Potencia: +13 % y +10 %, +23 %). Al nivel máximo dejan de salir.
+  // (Frenesí con la Potencia: +8 % y +10 %, +18 %). Al nivel máximo dejan de salir.
   // Cargas (11-12-2026, a petición: «que salga una animación con flechitas de mejora y que cada 2 segundos suba un x1…
   // hasta x5, y cuando llegue al nivel 4 de habilidad hasta x8, y que cuando no tengas equipada la habilidad pasiva se
   // vaya quitando cada 3 segundos»; antes, «eso solo sirve porque cuanto más te lo pongas más tiempo te dura, pero no
@@ -151,9 +151,11 @@
     // 18-12, −7 %: −35 % al nivel 5)
     robustez: { name: 'Robustez', tag: 'Resistencia', color: '#3a8dff', icon: TICON('robustez'), s: { dmgIn: 0.04 }, fmt: (v) => sgn(v.dmgIn, true) + ' de daño recibido',
       desc: 'Fortalece la resistencia del personaje, reduciendo porcentualmente el daño recibido por cualquier ataque enemigo.' },
-    concentracion: { name: 'Concentración', tag: 'Potencia mágica', color: '#a24dff', icon: TICON('concentracion'), s: { matk: 0.13 }, fmt: (v) => sgn(v.matk) + ' de Ataque Mágico',
+    // (Frenesí y Concentración, +8 % por nivel desde el 18-12-2026, a petición de Sergio: «frenesí y concentración, haz
+    // que hagan máximo un 40 % más de daño»: +40 % al nivel 5, su máximo. Del 17 al 18-12, +13 %: +65 % al nivel 5)
+    concentracion: { name: 'Concentración', tag: 'Potencia mágica', color: '#a24dff', icon: TICON('concentracion'), s: { matk: 0.08 }, fmt: (v) => sgn(v.matk) + ' de Ataque Mágico',
       desc: 'Permite al personaje concentrar su energía interior, aumentando la potencia de todas sus técnicas de categoría Mágica.' },
-    frenesi: { name: 'Frenesí', tag: 'Potencia física', color: '#e8323a', icon: TICON('frenesi'), s: { atk: 0.13 }, fmt: (v) => sgn(v.atk) + ' de Ataque',
+    frenesi: { name: 'Frenesí', tag: 'Potencia física', color: '#e8323a', icon: TICON('frenesi'), s: { atk: 0.08 }, fmt: (v) => sgn(v.atk) + ' de Ataque',
       desc: 'Desata la fuerza corporal y el instinto de combate del personaje, aumentando la potencia de todas sus técnicas de categoría Física.' },
   };
   SS.TEC_PASIVAS_LLEVAR = 2;

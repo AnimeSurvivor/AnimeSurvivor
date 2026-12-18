@@ -497,8 +497,9 @@ nivel. Datos en `js/data/categorias.js` y `js/data/jutsus.js`.
   Sellos de Voluntad**). Lo que no es de una técnica con categoría (los especiales de
   los jefes de grieta, como Rika, Nero o Zeus) usa `S.dmg`, la media de los dos con los mismos bonus.
 - **Técnicas pasivas** (`SS.TEC_PASIVAS`): **Impulso** (+5 % de velocidad por nivel), **Robustez** (−4 % de daño
-  recibido por nivel desde el 18-12-2026, a petición: «que la robustez dé menos defensa»; antes, −7 %, después de la armadura y los tipos, en `S.dmgIn`), **Concentración** (+7 % de Ataque Mágico por
-  nivel) y **Frenesí** (+7 % de Ataque por nivel). Salen al azar al subir de nivel para cualquier personaje, ocupan un
+  recibido por nivel desde el 18-12-2026, a petición: «que la robustez dé menos defensa»; antes, −7 %, después de la armadura y los tipos, en `S.dmgIn`), **Concentración** (+8 % de Ataque Mágico por
+  nivel) y **Frenesí** (+8 % de Ataque por nivel): como mucho +40 %, al nivel 5 (18-12-2026, a petición de Sergio:
+  «haz que hagan máximo un 40 % más de daño»; del 17 al 18-12, +13 % por nivel, y antes, +7 %). Salen al azar al subir de nivel para cualquier personaje, ocupan un
   hueco del Nexo Dimensional como una técnica (`P.attacks`, sin tipo, sin enfriamiento ni animación; solo valen mientras
   están activas, ver **Nexo Dimensional**), suben hasta el nivel 5
   (`SS.TEC_PASIVA_MAX`), dejan de salir al máximo, se suman (no se multiplican) con los demás bonus y se pierden al
@@ -1119,6 +1120,12 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     aumentando gradualmente la defensa de los enemigos y el daño»; `FOE.tramo`, `foeTramo`): por cada tramo cumplido,
     hasta el 30, +4 % de defensa (`e.def`: para ese tanto por ciento del daño que les haces) y +8 % de daño, sobre su
     escala del minuto de siempre (minuto 30: 24 % y +48 %). Valores de Claude.
+  - **Vida y defensa ×2 desde el principio** (18-12-2026, Sergio: «los enemigos deben tener más vida y más defensa
+    desde el principio de la partida, auméntalo un ×2 en todos los modos»; `FOE.hp` y `FOE.toma`): vida base 24, 34,
+    48, 66 y 90 (antes 12, 17, 24, 33 y 45) y, desde el minuto 0, solo les llega la mitad del daño (`FOE.toma` 0,5,
+    en `e.def`); la defensa de los tramos de 5 minutos va encima (minuto 30: les llega un 38 %). Hace falta el
+    cuádruple de daño para tumbar a cada uno. Todas las dificultades (la suya, `dif.hp`, encima), el Desafío semanal y
+    las grietas; también élites y hordas; los jefes, no. El Sello explosivo gigante se salta la defensa (`o.mata`).
   - **Lo que dejan sus ataques sigue haciendo daño** (18-12-2026, Sergio: «los ataques de los enemigos que dejan unas
     estelas o unas explosiones tienen que seguir haciendo daño»; `QUEDA`, `quedaDano`, `updateZonas`): las explosiones
     (`explodeAt`), los saltos al caer, los golpes de los jefes de las grietas que dejan algo en el suelo (`gjBoom`,
