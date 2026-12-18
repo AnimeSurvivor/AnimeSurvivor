@@ -1130,7 +1130,11 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
 #hero #hero-card > .frame > .hc-glass { position: absolute; z-index: 1; overflow: hidden; pointer-events: none; clip-path: none; }
 #hero #hero-card > .frame > .hc-glass canvas { display: block; image-rendering: pixelated; }
 #hero #hero-card > .frame > .hc-fx { z-index: 2; overflow: visible; --fl-hex: 1; --fl-y: .755; --fl-a: .2; --au-y: .42; --au-r: .44; --sp-y: 75%; }
-#hero #hero-card > .frame > :is(canvas.anim, img.portrait, .emblem) { position: absolute; z-index: 3; left: 0; top: -13.5%; width: 100%; height: 100%; margin: 0; }
+#hero #hero-card > .frame > :is(canvas.anim, img.portrait, .emblem) { position: absolute; z-index: 3; left: 0; top: -13.5%; width: 100%; height: 100%; margin: 0; pointer-events: none; }
+/* (el lienzo del personaje, subido, no se pulsa: tapaba entera la píldora del perfil, que está encima, y al pulsarla se
+   abría la Colección. Desde el 18-12-2026, a petición: «Reduce un poco la hitbox de pulsar del hero, para que no se
+   sobreponga con la hitbox de la burbuja de perfil»: el héroe se pulsa en su recuadro (.frame, sin lo que sube el
+   lienzo) y en la placa del nombre) */
 #hero #hero-card:hover > .frame > .hx { filter: brightness(1.18); }
 
 /* las de los amigos: vacías, apagadas (todavía no se puede jugar con amigos): su cristal, oscuro y sin color (heroGlass,
@@ -1160,6 +1164,30 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
   .lb-tile.on:hover > .hc-glass { filter: brightness(1.6); }
 }
 .lb-tile:active { transform: translateY(1px) scale(.97); }
+/* (y, desde el 18-12-2026, a petición: «En las baldosas del grupo de amigos, ahora saldrá un pequeño haz de luz hacia
+   arriba dibujado en la baldosa cuando pasemos el ratón por encima. El color del haz de luz será verde como el botón en
+   dificultad normal»: .lb-haz, del ancho de la baldosa, con su mismo abajo y --haz-h anchos más alto, encima de ella y
+   detrás del personaje; js/pixelglass.js, hazFx, lo dibuja. Al pasar el ratón (o con el foco del teclado), crece desde
+   el centro de la cara y se enciende; dentro, sus motas suben. Solo donde hay ratón: js/ui.js no lo pone en táctil.
+   Luego, también a petición, «reduce su opacidad un 30 %»: encendido, a .7; y sale del hexágono de dentro de la
+   baldosa, el de su línea de cristal) */
+.lb-haz { position: absolute; left: 0; bottom: 0; z-index: 2; display: none; width: 100%; height: calc(var(--lb-w, 120px) * (.72 + var(--haz-h, .6)));
+  pointer-events: none; background-repeat: no-repeat; image-rendering: pixelated; opacity: 0; transform: scaleY(.12); transform-origin: 50% var(--haz-oy, 80%);
+  transition: opacity .18s, transform .3s var(--ease); }
+.lb-haz::after { content: ''; position: absolute; left: 0; top: var(--haz-sy, 0px); width: 100%; height: var(--haz-ph, 0px); image-rendering: pixelated;
+  background: var(--haz-sp, none) 0 0 / var(--haz-sw, 100%) var(--haz-ph, 100%) repeat-y;
+  -webkit-mask: linear-gradient(to top, transparent, #000 22%, #000 45%, transparent 92%); mask: linear-gradient(to top, transparent, #000 22%, #000 45%, transparent 92%);
+  animation: hazSube var(--haz-t, 3s) steps(var(--haz-n, 60)) infinite paused; }
+@keyframes hazSube { to { background-position: 0 calc(var(--haz-ph, 0px) * -1); } }
+@media (hover: hover) {
+  .lb-haz { display: block; }
+  .lb-tile:is(:hover, :focus-visible) > .lb-haz { opacity: .7; transform: none; }
+  .lb-tile:is(:hover, :focus-visible) > .lb-haz::after { animation-play-state: running; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-haz { transform: none; transition: opacity .18s; }
+  .lb-haz::after { animation: none; }
+}
 /* con alguien: su personaje, de pie en medio de su baldosa (el lienzo, de 1,2 anchos, con sus pies en el centro de la
    cara), con el aura, el charco, las ondas y las chispas del color de su rareza y, encima de la cabeza, su nombre y su
    rareza */
