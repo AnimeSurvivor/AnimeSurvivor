@@ -1173,7 +1173,8 @@
       if (!el) return;
       el.dataset.dif = id;
       if (pb) pb.dataset.dif = id;
-      for (const im of document.querySelectorAll('#mainnav img.dk-pic-play, #play-go img.dk-pic-play')) im.src = playSrc(id);
+      for (const im of document.querySelectorAll('#mainnav img.dk-pic-play')) im.src = playSrc(id);
+      playArt();
       storm.kick();
     }
     // En Pesadilla, rayos y chispas de rojo ennegrecido alrededor del botón Jugar (14-12-2026, a petición: «añade al
@@ -1195,14 +1196,15 @@
       const rnd = (a, b) => a + Math.random() * (b - a);
       // (hacia dónde: sobre todo hacia arriba y a los lados, donde no está la barra)
       const upAng = () => -Math.PI / 2 + Math.max(-2.1, Math.min(2.1, (Math.random() + Math.random() + Math.random() - 1.5) * 2.3));
-      // (los de Jugar: desde el 18-12-2026, el del botón «Comenzar partida», #play-go)
-      const cvs = () => (el ? document.querySelectorAll('#mainnav canvas.dk-storm, #play-go canvas.dk-storm') : []);
+      // (desde el 18-12-2026, Jugar ya no está en el dock, así que no sale ninguno: el botón «Comenzar partida», #play-go,
+      // trae sus propios rayos en su diseño de Pesadilla)
+      const cvs = () => (el ? document.querySelectorAll('#mainnav canvas.dk-storm') : []);
       // el tamaño del lienzo, en píxeles enteros, centrado en su botón; R, el radio del botón (en píxeles del lienzo)
       function fit(cv) {
         const box = cv.parentNode, img = box && box.querySelector('img.dk-pic-play');
         const bw = box ? box.clientWidth : 0, bh = box ? box.clientHeight : 0;
         if (!bw || !img) { cv._s = null; return null; }
-        const iw = img.clientWidth || bw, inOrb = !!box.closest('.dk-orb, #play-go'), n = Math.max(20, Math.round((iw * K) / P));
+        const iw = img.clientWidth || bw, inOrb = !!box.closest('.dk-orb'), n = Math.max(20, Math.round((iw * K) / P));
         if (cv.width !== n) { cv.width = cv.height = n; cv.style.width = cv.style.height = n * P + 'px'; }
         cv.style.left = Math.round(bw / 2 - (n * P) / 2) + 'px'; cv.style.top = Math.round(bh / 2 - (n * P) / 2) + 'px';
         const old = cv._s;
@@ -1330,7 +1332,7 @@
         if (tg._tr !== v) { tg._tr = v; tg.style.translate = v; }
       }
       // (y al parar, o al dejar Pesadilla, todo quieto)
-      function calm() { if (el) for (const tg of document.querySelectorAll('#mainnav .dk-orb, #mainnav .dk-ic, #play-go .pgo-em')) if (tg._tr) { tg._tr = ''; tg.style.translate = ''; } }
+      function calm() { if (el) for (const tg of document.querySelectorAll('#mainnav .dk-orb, #mainnav .dk-ic')) if (tg._tr) { tg._tr = ''; tg.style.translate = ''; } }
       return {
         kick() { if (!raf && el && dif === 'pesadilla' && !document.hidden) { chk = 1; raf = requestAnimationFrame(frame); } },
         calm,
@@ -1534,46 +1536,45 @@
     }
     // «Comenzar partida» (18-12-2026, a petición: «el botón de jugar aparecerá abajo a la derecha y será un botón similar
     // al de la imagen adjuntada en el que pondrá "Comenzar partida", el cual brillará y tendrá una pequeña animación de
-    // pulso. Al pasar el ratón por encima se iluminará un poco más incluso»; la imagen, un botón ancho con un emblema a la
-    // izquierda, el texto y el lado derecho en punta). En Pixel Glass: la forma, en píxeles de 3 px (playShape: los
-    // extremos de la izquierda, en escalón, y la derecha, en punta, a 45°), con su contorno, su canto de luz, su brillo y
-    // su sombra (SS.PG.frame, como el dock) y un relleno del color de la dificultad elegida; a la izquierda, la moneda de
-    // Jugar de esa dificultad (la del dock de antes, con los rayos de Pesadilla); encima, un reflejo que la cruza de vez en
-    // cuando (.pgo-shine, recortado a la forma). El brillo de alrededor, el pulso y la luz al pasar el ratón, en
-    // css/glass.css («DOCK A LA IZQUIERDA Y COMENZAR PARTIDA»). Se ve solo con el menú a la vista (en el escritorio, con
-    // una ventana abierta, queda detrás del velo)
-    function playShape(Wc, Hc) {
-      const m = new Uint8Array(Wc * Hc), mid = (Hc - 1) / 2;
-      for (let y = 0; y < Hc; y++) {
-        const d = Math.abs(y - mid), cut = y === 0 || y === Hc - 1 ? 2 : y === 1 || y === Hc - 2 ? 1 : 0;
-        const xr = Wc - Math.round(Math.max(0, d - 0.5)); // (la punta, a 45°: una celda menos por fila)
-        for (let x = cut; x < xr; x++) m[y * Wc + x] = 1;
-      }
-      return m;
+    // pulso. Al pasar el ratón por encima se iluminará un poco más incluso»). Ese mismo día, con los diseños de Sergio
+    // («Dificultad normal - verde / Dificultad dificil - naranja / dificultad pesadilla - rojo ennegrecido. Los diseños
+    // del botón tienen su tipografía propia. Puedes sustituir la que traen por la que estamos usando nosotros en la
+    // web»): el de la dificultad elegida, animado (.pgo-art: assets/ui/comenzar/<dif>.webp y, en pantallas de más
+    // densidad, <dif>@2x.webp; de tools/pack-comenzar.py, sin su letra), y encima nuestra letra (.pgo-t). Mientras llega,
+    // su primer fotograma (<dif>-quieto.webp, de fondo, hasta .art-ok), que es también lo que sale con «reducir
+    // movimiento». El pulso, el temblor de Pesadilla y la luz al pasar el ratón, en css/glass.css («DOCK A LA IZQUIERDA Y
+    // COMENZAR PARTIDA»). Se ve solo con el menú a la vista (en el escritorio, con una ventana abierta, queda detrás del
+    // velo). (Hasta esa tarde, el botón se dibujaba en píxeles, SS.PG.frame, con la moneda de Jugar a la izquierda)
+    const artSrc = (id, s) => `assets/ui/comenzar/${id}${s}.webp`;
+    function playArt() {
+      const im = pb && pb._art;
+      if (!im) return;
+      const quieto = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+      const src = artSrc(dif, quieto ? '-quieto' : ''), set = quieto ? '' : `${src} 1x, ${artSrc(dif, '@2x')} 2x`;
+      if (im.getAttribute('srcset') === set && im.getAttribute('src') === src) return;
+      im.srcset = set; im.src = src;
     }
-    function playMeasure() {
-      if (!pb || !SS.PG || !pb.offsetWidth) return;
-      const U = SS.PG.U, Wc = Math.floor(pb.offsetWidth / U), Hc = Math.floor(pb.offsetHeight / U), key = Wc + 'x' + Hc;
-      if (pb._key !== key) {
-        pb._key = key;
-        const f = SS.PG.frame(playShape(Wc, Hc), Wc, Hc, { gloss: Math.max(3, Math.round(Hc / 4)), streaks: true });
-        pb._svg.setAttribute('viewBox', `0 0 ${Wc * U} ${Hc * U}`);
-        pb._svg.style.width = Wc * U + 'px'; pb._svg.style.height = Hc * U + 'px';
-        pb._fill.setAttribute('d', f.fill);
-        SS.PG.paint(pb._px, f.paths);
-        pb._shine.style.clipPath = `path("${f.fill}")`;
-        pb.style.setProperty('--pgo-tip', Math.round(Hc / 2) * U + 'px'); // (lo que mide la punta: el texto, antes)
-      }
-      storm.fit(); storm.kick();
+    // la letra: si no cabe entre el triángulo y la punta (en otros idiomas, o con poco sitio), más pequeña
+    function playFit() {
+      const t = pb && pb._t, w = t && t.firstChild;
+      if (!w || !t.clientWidth) return;
+      pb.style.removeProperty('--pgo-fs');
+      const fs = parseFloat(getComputedStyle(t).fontSize), need = w.offsetWidth, room = t.clientWidth;
+      if (need > room) pb.style.setProperty('--pgo-fs', Math.floor((fs * room) / need * 10) / 10 + 'px');
     }
     function playBuild() {
       pb = $('#play-go'); if (!pb) return;
       pb.innerHTML = '<span class="pgo-in"><span class="pgo-glow" aria-hidden="true"></span>'
-        + '<svg class="pgo-shape" aria-hidden="true"><defs><linearGradient id="pgo-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="p-hi"/><stop offset=".5" class="p-c"/><stop offset="1" class="p-lo"/></linearGradient></defs><path class="pgo-fill"/><g class="pgo-px"></g></svg>'
-        + '<span class="pgo-shine" aria-hidden="true"></span><span class="pgo-em" aria-hidden="true">' + dkIc('play') + '</span>'
-        + '<span class="pgo-t">Comenzar partida</span></span>';
-      pb._svg = pb.querySelector('.pgo-shape'); pb._fill = pb.querySelector('.pgo-fill'); pb._px = pb.querySelector('.pgo-px'); pb._shine = pb.querySelector('.pgo-shine');
+        + '<img class="pgo-art" alt="" draggable="false" decoding="async">'
+        + '<span class="pgo-t"><span>Comenzar partida</span></span></span>';
+      pb._in = pb.querySelector('.pgo-in'); pb._art = pb.querySelector('.pgo-art'); pb._t = pb.querySelector('.pgo-t');
       pb.dataset.dif = dif;
+      // (al llegar la imagen, el pulso y el temblor empiezan otra vez, para ir a la vez que el latido del diseño)
+      pb._art.addEventListener('load', () => {
+        pb.classList.add('art-ok');
+        pb._in.style.animation = 'none'; void pb._in.offsetWidth; pb._in.style.animation = '';
+      });
+      playArt();
       // (al pulsarlo, un destello, y la partida empieza enseguida; sin personaje, el aviso de siempre: playNow)
       pb.onclick = (e) => {
         if (e.detail) pb.blur();
@@ -1582,8 +1583,10 @@
         pb.classList.remove('go'); void pb.offsetWidth; pb.classList.add('go');
         pb._go = setTimeout(() => { pb._go = 0; playNow(); setTimeout(() => pb.classList.remove('go'), 200); }, 160);
       };
-      if (window.ResizeObserver) new ResizeObserver(() => playMeasure()).observe(pb);
-      window.addEventListener('resize', () => playMeasure());
+      // (la letra se mide con el tamaño del botón, al llegar la de la web y cuando cambia el texto: otro idioma)
+      if (window.ResizeObserver) { const ro = new ResizeObserver(() => playFit()); ro.observe(pb); ro.observe(pb._t.firstChild); }
+      window.addEventListener('resize', () => playFit());
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => playFit());
     }
     function set(list, k) {
       if (!built && !build()) return;
@@ -1770,8 +1773,9 @@
   // desplaza con --lb-shift (en el transform de #side, desde el centro). Por debajo de LB_MIN, sin grupo. Va fuera de la
   // columna (posición absoluta): no cambia lo que mide (fitHeroNow)
   // (y ese mismo día, luego, a petición: «las baldosas de grupo tendrán todas la misma separación entre ellas y
-  // aumentarán su tamaño un 10 %»: LB_W, de 0,46 a 0,506; y --lb-r, de 0,7 a 0,83, en LB_HK)
-  const LB_CX = 0.27, LB_GX = 0.68, LB_PR = 0.36, LB_GAP = [0.06, 32], LB_BOT = 0.965, LB_W = 0.506, LB_MIN = 48;
+  // aumentarán su tamaño un 10 %»: LB_W, de 0,46 a 0,506; y --lb-r, de 0,7 a 0,83, en LB_HK). Y luego: «Baja todas las
+  // baldosas del grupo 30px hacia abajo»: LB_DY, en px, después de lo demás (solo en escritorio)
+  const LB_CX = 0.27, LB_GX = 0.68, LB_PR = 0.36, LB_GAP = [0.06, 32], LB_BOT = 0.965, LB_W = 0.506, LB_MIN = 48, LB_DY = 30;
   const LB_WK = 1 + 1.5 * 1.3, LB_HK = 1.5 + 0.83;
   function placeLobby(side) {
     const lb = $('#lobby'), card = $('#hero-card'), fr = card && card.querySelector('.frame');
@@ -1797,7 +1801,7 @@
     const hx = hr.left - (shift - (cx - vw / 2));
     put('--lb-w', w + 'px');
     put('--lb-x', (left - hx).toFixed(2) + 'px');
-    put('--lb-y', (top + H * LB_BOT - w * LB_HK).toFixed(2) + 'px');
+    put('--lb-y', (top + H * LB_BOT - w * LB_HK + LB_DY).toFixed(2) + 'px');
   }
   function fitHeroNow() {
     const menu = $('#menu'), side = $('#side'), stats = $('#hero-stats'), fr = $('#hero-card .frame'), plate = $('#hero-card .plate'), bar = $('#topbar');
