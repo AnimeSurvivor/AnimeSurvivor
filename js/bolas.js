@@ -326,10 +326,7 @@
     this.enemies = []; if (this.horda) this.hordaFin();
     if (this.boss) { this.freeBoss(this.boss); this.boss = null; }
     this.bqQuitaJefes();
-    this.cambioFase(3);
-    this.chests = []; this.vaults = []; this.breakables = [];
-    for (const p of this.picks) p.mag = true;
-    if (this.portal) this.portal = null;
+    this.cambioFase(3); // (también lo que quedaba en el suelo: los cofres, los orbes y lo demás, limpiaSuelo en js/game.js)
     // el mundo: el mismo suelo (su semilla y su centro), encogido a un círculo
     const o = old.origin;
     this.world = this.mainWorld = new SS.World(old.id, old.seed, { origin: { x: o.x, y: o.y }, bound: F3.radio, round: true });
@@ -402,12 +399,68 @@
       if (this.pad && SS.Input) SS.Input.vibrate(this.save.settings, 1, 1, 700);
     }
     if (!R.pop && t >= 3.4) { R.pop = true; if (this.cfg.ui.reunionPop) this.cfg.ui.reunionPop(); }
-    if (t >= D) {
-      this.reunion = null;
+    // (y luego el Deseo de Shenlong: «Deseo de Shenlong» en grande y, B.deseo.espera s después, la ventana para elegirlo,
+    // con la partida parada; al elegir, la etapa 3. Ver bqDeseo)
+    const W = B.deseo;
+    if (t >= D && !R.deseo) {
+      R.deseo = 1;
       if (e) { e.an = 'idle'; e.at = 0; }
-      P.inv = Math.max(P.inv, 2);
-      this.bqFase3(true);
+      if (W && this.cfg.ui.deseo && this.cfg.ui.fasePop) this.cfg.ui.fasePop(W.fase, W.name, W.color);
+      else R.deseo = 2;
     }
+    if (R.deseo === 1 && t >= D + W.espera) R.deseo = 2;
+    if (R.deseo === 2) {
+      R.deseo = 3;
+      this.bqDeseo(() => {
+        this.reunion = null;
+        P.inv = Math.max(P.inv, 2);
+        this.bqFase3(true);
+      });
+    }
+  };
+
+  // ---------- el Deseo de Shenlong (18-12-2026, Sergio: «SI CONSIGUES LAS SIETE BOLAS DE DRAGÓN… SALDRÁ LA ANIMACIÓN DE
+  // QUE LAS HAS CONSEGUIDO Y ANTES DE PASAR A LA FASE 3 SALDRÁ UN TEXTO INDICANDO "DESEO DE SHENLONG"… ESTO SE APLICA A
+  // TODOS LOS MODOS… HABRÁ VARIOS TIPOS DE DESEO: UNO EL DE ELEGIR RELIQUIAS, OTRO EL CONSEGUIR X2 EN LLAVES CONSEGUIDAS O
+  // X2 EN SHURIKOINS CONSEGUIDOS (HABRÍA POR LO TANTO UNA ELECCIÓN DE TRES EN EL DESEO DE SHENLONG)») ----------
+  // La ventana (UI.deseo) con los deseos de B.deseo.ops; el elegido, this.deseo, para el resto de la partida:
+  // - 'reliquia' («SE TE DESBLOQUEA EL PODER ELEGIR UNA RELIQUIA MÁS EN ESA PARTIDA A TU ELECCIÓN… DE TODAS LAS QUE HAY
+  //   EXCEPTO LAS QUE YA TENGAS»; «EN NORMAL SE PUEDE UNA… EN DIFÍCIL TENDRÁS DOS Y SI CONSIGUES LAS BOLAS 3»): un hueco de
+  //   reliquia más (P.slots + 1, también por encima del tope de su dificultad) y, en él, la que elija (UI.deseoReliquia)
+  //   de todas (SS.SPECIALS) menos las que ya lleva;
+  // - 'llaves' y 'sk': el doble de las llaves o de los ShuriKoins ganados en la partida, al acabarla (endRun en
+  //   js/game.js; en los resultados, «Deseo de Shenlong»).
+  // Sin reliquias que elegir (todas puestas, o la regla Sin reliquias del Desafío semanal), solo los otros dos. done: al
+  // acabar (la etapa 3)
+  G.bqDeseoOps = function () {
+    const W = B.deseo, P = this.P, held = this.spIds ? this.spIds() : [];
+    const sinRel = (this.reto && this.reto.regla === 'sinObjetos') || !Object.keys(SS.SPECIALS || {}).some((k) => !held.includes(k));
+    return W.ops.filter((o) => o.id !== 'reliquia' || !sinRel).map((o) => Object.assign({}, o, { n: (P.slots || 1) + 1 }));
+  };
+  G.bqDeseo = function (done) {
+    const ui = this.cfg.ui, ops = B.deseo ? this.bqDeseoOps() : [];
+    if (!ui.deseo || !ops.length) { done(); return; }
+    ui.deseo(this, ops, (id) => {
+      const P = this.P, W = B.deseo, o = W.ops.find((x) => x.id === id);
+      this.deseo = id;
+      if (SS.Audio) SS.Audio.sfx('epic');
+      for (let i = 0; i < 3; i++) this.addFx({ type: 'ring', x: P.x, y: P.y - 14, r0: 8 + i * 10, r1: 70 + i * 40, c: i % 2 ? W.color : '#5fd07a', w: 3 - i * 0.6, life: 0.6 + i * 0.2 });
+      if (id === 'reliquia' && ui.deseoReliquia) {
+        const held = this.spIds(), pool = Object.keys(SS.SPECIALS).filter((k) => !held.includes(k));
+        P.slots = (P.slots || 1) + 1;
+        ui.deseoReliquia(this, pool, (k) => {
+          if (k && SS.SPECIALS[k]) {
+            if (!P.special) P.special = k; else P.extras.push(k);
+            this.specialChanged(k);
+            this.addFx({ type: 'ring', x: P.x, y: P.y - 14, r0: 6, r1: 46, c: SS.SPECIALS[k].color, life: 0.5 });
+          }
+          done();
+        });
+        return;
+      }
+      if (o) this.banner(o.name, W.color, 2.2);
+      done();
+    });
   };
   // su dibujo (en px del juego, con la cámara): las siete bolas alrededor del personaje
   G.bqDrawReunion = function (ctx, cx, cy) {
@@ -582,6 +635,8 @@
     const toma = (e) => {
       if (op.est !== 'on' || !e || e.dead) return;
       op.e = e; e.guard = op; e.col0 = e.col0 || e.col; e.col = B.guardian.color;
+      // (con menos vida: B.guardian.vida, una vez por jefe)
+      if (!e.guardVida && B.guardian.vida) { e.guardVida = true; e.hp *= B.guardian.vida; e.hpMax *= B.guardian.vida; }
       this.addFx({ type: 'ring', x: e.x, y: e.y - e.body, r0: 10, r1: 90, c: B.guardian.color, w: 3, life: 0.7 });
       if (this.cfg.ui.riftIntro) this.cfg.ui.riftIntro({ name: 'Guardián dimensional', color: B.guardian.color }, e.B);
       this.jefeFoco = e; if (this.cfg.ui.bossBar) this.cfg.ui.bossBar(e); // (la barra de arriba, ya la suya: bqFoco)

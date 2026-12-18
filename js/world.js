@@ -16,6 +16,15 @@
   const WATER_SLOW = 0.55; // el agua frena (al personaje y a los enemigos) a este tanto de su velocidad
   const GCACHE = 30; // terreno ilustrado: sectores con el suelo ya pintado que se guardan (≈1 MB cada uno)
   const ckey = (i, j) => (i + 32768) * 65536 + (j + 32768);
+  // la caja que para los ataques de un elemento del mapa (ver solidAt): la de los que tienen caja y no son planos ni se
+  // rompen, con al menos TAPA_ANCHO px de ancho (los troncos, finos; como los de la grieta, D.refugio.ancho en
+  // js/data/jefes-grieta.js); null en los demás
+  const TAPA_ANCHO = 18;
+  const tapaBox = (p, b) => {
+    const d = p.def; if (!d || d.flat || d.brk) return null;
+    if (b[2] - b[0] >= TAPA_ANCHO) return b;
+    const m = (b[0] + b[2]) / 2; return [m - TAPA_ANCHO / 2, b[1], m + TAPA_ANCHO / 2, b[3]];
+  };
 
   // Objetos del mapa: los elementos de cada terreno ilustrado («<escenario>_<id>»), que añade js/terrain.js. Por tipo: su
   // dibujo, sus cajas de colisión relativas a la base (para andar: los proyectiles no chocan con ellos, ver solidAt);
@@ -138,12 +147,15 @@
       if (this.order.length > 90) { const old = this.order.shift(), oc = this.chunks.get(old); this.chunks.delete(old); if (oc) this.unindex(oc); }
       return c;
     }
-    // Índice espacial de cajas sólidas (celdas de 32 px) para colisiones rápidas
+    // Índice espacial de cajas sólidas (celdas de 32 px) para colisiones rápidas. (w: la caja que para los ataques de los
+    // elementos grandes que no se rompen, la suya con al menos TAPA_ANCHO px de ancho; ver solidAt. Se apunta en las
+    // celdas de las dos)
     index(c) {
       c.cellKeys = [];
       for (const p of c.props) if (p.boxes) for (const b of p.boxes) {
-        const i0 = Math.floor(b[0] / CELL), i1 = Math.floor(b[2] / CELL), j0 = Math.floor(b[1] / CELL), j1 = Math.floor(b[3] / CELL);
-        for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = ckey(i, j); let a = this.cells.get(k); if (!a) this.cells.set(k, (a = [])); a.push({ b, p, c: c.k }); c.cellKeys.push(k); }
+        const w = tapaBox(p, b), u = w || b;
+        const i0 = Math.floor(Math.min(b[0], u[0]) / CELL), i1 = Math.floor(Math.max(b[2], u[2]) / CELL), j0 = Math.floor(b[1] / CELL), j1 = Math.floor(b[3] / CELL);
+        for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = ckey(i, j); let a = this.cells.get(k); if (!a) this.cells.set(k, (a = [])); a.push({ b, p, c: c.k, w }); c.cellKeys.push(k); }
       }
     }
     unindex(c) { for (const k of c.cellKeys) { const a = this.cells.get(k); if (!a) continue; const f = a.filter((it) => it.c !== c.k); if (f.length) this.cells.set(k, f); else this.cells.delete(k); } }
@@ -296,8 +308,15 @@
     // también los Pilares de refugio de las grietas mientras están en pie (this.pilares: su base, un círculo de radio r)
     // y, desde esa misma noche (Sergio: «cuando estás en la grieta los árboles y la piedra también tienen que parar tus
     // ataques al igual que hacen los pilares»), en la grieta, sus árboles y rocas (this.tapan: sus cajas)
+    // Y desde el 18-12-2026 (Sergio: «todos los objetos del mapa como árboles y demás deben parar los ataques»), en todos
+    // los mapas, como en la grieta: los elementos grandes que no se rompen (árboles, pinos, rocas grandes, troncos…: los
+    // que tienen caja y no son planos ni rompibles), con su caja para los ataques (w, de index: la estrecha de un tronco,
+    // al menos TAPA_ANCHO px de ancho). Los pequeños y medianos (arbustos, setas, rocas medianas, hierba) siguen
+    // rompiéndose con las técnicas, que se gastan en ellos
     solidAt(x, y) {
       if (this.highCell(Math.floor(x / TC), Math.floor(y / TC))) return true;
+      const A = this.cells.get(ckey(Math.floor(x / CELL), Math.floor(y / CELL)));
+      if (A) for (const it of A) { const w = it.w; if (w && x >= w[0] && x < w[2] && y >= w[1] && y < w[3]) return true; }
       const L = this.pilares;
       if (L.length) for (const p of L) if (p.baja === undefined && (x - p.x) * (x - p.x) + (y - p.y) * (y - p.y) < p.r * p.r) return true;
       const T = this.tapan;

@@ -194,6 +194,8 @@
           const col = this.shVe('relampago', x, y, { t0: Math.min(0, golpe - tt), esc: r / 30 });
           this.tele.push({ type: 'circle', x, y, r, t: tt, tMax: tt, col: C.verde, onEnd: () => {
             if (P.hp > 0 && Math.hypot(P.x - x, P.y - y) < r + 4 && this.vista(x, y, P.x, P.y)) this.hurtPlayer(dm * O.dmg, this.finalBoss);
+            // (y mientras se ve el trueno, sigue dando: quedaDano en js/game.js, 18-12-2026)
+            if (this.quedaDano) this.quedaDano(x, y, r, dm * O.dmg, 0.32, this.finalBoss);
             sh.push({ k: 'trueno', x, y, r, t: 0, seed: Math.random() * 1000, col: !!col });
             this.addFx({ type: 'ring', x, y: y - 2, r0: 4, r1: r + 14, c: C.verde, w: 3, life: 0.4 });
             this.cam.shake = Math.max(this.cam.shake, 3);

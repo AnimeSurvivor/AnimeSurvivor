@@ -108,7 +108,11 @@
     // morada. Para que la suelte, hay que derrotarlo antes de que se acabe el tiempo de la oportunidad (Sergio, en la
     // tarjeta del 13-12-2026: «Derrotarlo en 45 s», aunque con tanta vida casi nunca dé tiempo); si no, la bola vuelve a
     // esconderse y él sigue luchando como los demás
-    guardian: { color: '#b46aff' },
+    // vida: la parte de su vida que le queda al hacerse guardián (18-12-2026, Sergio: «en la fase 2 los guardianes
+    // dimensionales deben tener un poco menos de vida para que sea más fácil matarlos en el tiempo que está
+    // establecido»): ×0,7, un 30 % menos (su vida máxima y la que le quede; elección de Claude). Si se escapa, sigue
+    // luchando así
+    guardian: { color: '#b46aff', vida: 0.7 },
     // Cofre del dragón (exploración): aparece lejos (dist px), en una dirección al azar dentro de la arena. El HUD dice
     // hacia dónde queda (norte, noreste…, siempre al día) y su señal (débil, media o fuerte a menos de senal[1] y
     // senal[0] px); a menos de `ver` px sale su flecha en el borde de la pantalla, y de lejos se ve su columna de luz.
@@ -190,6 +194,19 @@
     // enemigos a menos de esos px salen despedidos hasta ahí; shenron: a cuántos px por encima del personaje se pone;
     // cam: cuántos px por encima del personaje queda el centro de la cámara
     reunion: { dur: 5.2, r: 46, despeja: 300, shenron: 95, cam: 70 },
+    // El Deseo de Shenlong (18-12-2026, a petición; js/bolas.js → bqDeseo): tras la reunión, «Deseo de Shenlong» en
+    // grande (fase, name, color: como los de las etapas, abajo) y, espera s después, la ventana para elegir el deseo.
+    // ops: los deseos, en su orden (reliquia: un hueco de reliquia más y la que quieras; llaves y sk: el doble de las
+    // llaves o de los ShuriKoins ganados en la partida, al acabar), con su nombre, su icono y lo que hacen (txt). x: por
+    // cuánto se multiplican las llaves o los ShuriKoins
+    deseo: {
+      espera: 2.2, fase: 'Has reunido las siete bolas de dragón', name: 'Deseo de Shenlong', color: '#ffd84a', x: 2,
+      ops: [
+        { id: 'reliquia', name: 'Una reliquia más', ic: 'i_objeto', txt: 'Un hueco de reliquia más en esta partida: elige la que quieras de todas, menos las que ya llevas.' },
+        { id: 'llaves', name: 'Llaves ×2', ic: 'k_legendaria', txt: 'Al acabar la partida, el doble de todas las llaves que hayas conseguido en ella.' },
+        { id: 'sk', name: 'ShuriKoins ×2', ic: 'ryo', txt: 'Al acabar la partida, el doble de todos los ShuriKoins que hayas conseguido en ella.' },
+      ],
+    },
     // El nombre de cada etapa, que sale en grande al empezar (17-12-2026, Sergio: «de la fase 1 a la 2 se llamará Fase 2:
     // Búsqueda de las bolas de dragón y de la fase 2 a la 3 se llamará Los deseos de Shenlong»), con un destello blanco:
     // cambioFase en js/game.js y UI.fasePop en js/ui.js. fase: la línea pequeña de encima; name: el nombre; color: el de

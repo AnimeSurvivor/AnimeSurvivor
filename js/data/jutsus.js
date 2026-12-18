@@ -147,7 +147,9 @@
   SS.TEC_PASIVAS = {
     impulso: { name: 'Impulso', tag: 'Movilidad', color: '#3ecf5a', icon: TICON('impulso'), s: { spd: 0.1 }, fmt: (v) => sgn(v.spd) + ' de velocidad de movimiento',
       desc: 'Aumenta la velocidad de movimiento del personaje, permitiéndole desplazarse y esquivar enemigos con mayor facilidad.' },
-    robustez: { name: 'Robustez', tag: 'Resistencia', color: '#3a8dff', icon: TICON('robustez'), s: { dmgIn: 0.07 }, fmt: (v) => sgn(v.dmgIn, true) + ' de daño recibido',
+    // (Robustez, −4 % por nivel desde el 18-12-2026, a petición de Sergio: «que la robustez dé menos defensa»; del 17 al
+    // 18-12, −7 %: −35 % al nivel 5)
+    robustez: { name: 'Robustez', tag: 'Resistencia', color: '#3a8dff', icon: TICON('robustez'), s: { dmgIn: 0.04 }, fmt: (v) => sgn(v.dmgIn, true) + ' de daño recibido',
       desc: 'Fortalece la resistencia del personaje, reduciendo porcentualmente el daño recibido por cualquier ataque enemigo.' },
     concentracion: { name: 'Concentración', tag: 'Potencia mágica', color: '#a24dff', icon: TICON('concentracion'), s: { matk: 0.13 }, fmt: (v) => sgn(v.matk) + ' de Ataque Mágico',
       desc: 'Permite al personaje concentrar su energía interior, aumentando la potencia de todas sus técnicas de categoría Mágica.' },
