@@ -912,7 +912,7 @@
   // de los ataques, los de su tipo». Cada enemigo que sale puede llevar uno de estos papeles (e.rol; ver rolFor), con
   // probabilidad p[0] + p[1] × minuto (como mucho pMax) desde el minuto `from`, y como mucho max[0] + max[1] × minuto
   // vivos a la vez de cada uno (hasta max[2]). Los que llevan uno no lanzan el Tirador (cada uno se reconoce por lo
-  // suyo) y todos llevan su símbolo encima de la cabeza (ROL_ICON, drawRoles). Lo que hacen (rolAI):
+  // suyo). Lo que hacen (rolAI):
   //   escudo: cada cd s, a hasta n compañeros a menos de `range` px (antes los élite y los que están más cerca de ti) les
   //     pone un escudo de k × su vida máxima durante dur s, que se lleva los golpes antes que su vida (hitEnemy). No se lo
   //     pone a sí mismo ni a los jefes. Se ve una burbuja celeste alrededor (drawShield) y una rayita celeste sobre su
@@ -925,6 +925,19 @@
   //   rayo: guarda las distancias como el Tirador; cada cd s, a menos de `range` px, marca la trayectoria (una franja
   //     del color de su tipo, de w px de ancho y hasta len px, que paran los edificios) durante warn s y luego dispara
   //     el rayo por ella (life s): si estás en ella, dmg × su daño. La dirección no cambia: se esquiva apartándose
+  //   invoca (18-12-2026): cada cd s, si caben más enemigos (foeCap), marca en el suelo, a entre ring[0] y ring[1] px
+  //     de él, n[0] + n[1] × minuto círculos (como mucho n[2]) del color de su tipo, de r px, que se llenan en warn s; al
+  //     llenarse sale de cada uno un enemigo (sin papel; su experiencia, × xp). Si cae antes, no sale ninguno. Se queda
+  //     atrás, a entre keep[0] y keep[1] px de ti
+  //   explota (18-12-2026): corre spd veces más deprisa; a menos de `range` px de ti se para y se enciende: un círculo
+  //     del color de su tipo, de r px, sale en el suelo a su alrededor y se llena en fuse s mientras parpadea; al
+  //     llenarse, explota (dmg × su daño si sigues dentro, y su estela un rato: QUEDA) y desaparece, sin contar como
+  //     derrota ni soltar nada. Si le tumbas antes, no explota; si le aturden o le atrapan, se apaga y lo vuelve a probar
+  // (Hasta el 18-12-2026 todos llevaban su símbolo encima de la cabeza: un escudo celeste, una cruz verde, una flecha
+  // naranja y un rayo amarillo, ROL_ICON y drawRoles. Ese día, Sergio: «quita la señal que sale arriba de la cabeza de
+  // los enemigos que indica los ataques que van a hacer». Ahora se les reconoce por lo que hacen y por sus avisos en el
+  // suelo. Y ese día, a petición, con su lista de otro juego: «enemigos con personalidad: hay Pokémon que curan, ponen
+  // escudos, invocan ayuda, explotan o disparan rayos avisando en el suelo»: invoca y explota)
   // Sus ataques son de su tipo principal (tabla de tipos, hurtPlayer) y del color de ese tipo (SS.TIPOS[…].dot).
   // Los números, elegidos por Claude
   const FOE_ROL = {
@@ -932,30 +945,10 @@
     cura: { from: 2, p: [0.035, 0.002], pMax: 0.06, max: [2, 0.2, 6], cd: [4, 6], range: 100, k: 0.3, keep: [70, 125] },
     salto: { from: 0.75, p: [0.045, 0.003], pMax: 0.09, max: [3, 0.3, 10], cd: [4.5, 6.5], range: [45, 165], r: 24, crouch: 0.4, fly: 0.55, h: 30, dmg: 1.4 },
     rayo: { from: 1, p: [0.04, 0.003], pMax: 0.08, max: [2, 0.25, 8], cd: [4.5, 6.5], range: 200, keep: [85, 150], len: 260, w: 9, warn: 0.9, life: 0.4, dmg: 1.3 },
+    invoca: { from: 2.5, p: [0.03, 0.002], pMax: 0.05, max: [1, 0.15, 4], cd: [8, 11], n: [2, 0.1, 4], ring: [22, 42], r: 11, warn: 0.9, xp: 0.5, keep: [90, 150] },
+    explota: { from: 1.25, p: [0.04, 0.003], pMax: 0.08, max: [2, 0.25, 8], cd: [1, 1.6], range: 40, r: 38, fuse: 1, dmg: 2, spd: 1.2 },
   };
   SS.FOE_ROL = FOE_ROL;
-  // Su símbolo encima de la cabeza: pixel art de 9 px del juego de ancho (cada letra, un píxel: k contorno, a su color, b
-  // brillo, c sombra, _ nada), centrado sobre la barra de vida (aunque no la lleve aún). Escudo celeste, cruz verde, flecha naranja
-  // hacia abajo (caerá sobre ti) y rayo amarillo. Elegidos por Claude
-  const ROL_ICON = {
-    escudo: { c: ['#1a0c22', '#5cc8ff', '#dcf4ff', '#2a7ec4'], m: ['_kkkkkkk_', 'kbbbbaaak', 'kbaaaaack', 'kbaaaaack', 'kbaaaaack', '_kaaaaak_', '_kaaaack_', '__kaack__', '___kak___', '____k____'] },
-    cura: { c: ['#1a0c22', '#4ee06a', '#d8ffdc', '#1f9a3c'], m: ['__kkkkk__', '__kbbak__', 'kkkbaakkk', 'kbbbaaaak', 'kbaaaaack', 'kaaaaaack', 'kkkaackkk', '__kaack__', '__kkkkk__'] },
-    salto: { c: ['#1a0c22', '#ffa23a', '#ffe6b8', '#cc6414'], m: ['__kkkkk__', '__kbaak__', '__kbaak__', 'kkkbaakkk', 'kbbaaaack', '_kbaaack_', '__kaack__', '___kak___', '____k____'] },
-    rayo: { c: ['#1a0c22', '#ffe14a', '#fffbd8', '#d4a010'], m: ['_____kkkk', '____kbbk_', '___kbak__', '__kbaakkk', '_kbaaaaak', 'kkkkaaak_', '___kaak__', '__kaak___', '__kak____', '__kk_____'] },
-  };
-  // la imagen del símbolo de un papel a la escala rs (cada píxel del dibujo, s píxeles de la pantalla); lit: encendido
-  // (al usar su papel: más claro)
-  const rolIcons = {};
-  function rolIcon(rol, rs, lit) {
-    const s = Math.max(1, Math.round(rs)), key = rol + s + (lit ? 'l' : '');
-    if (rolIcons[key]) return rolIcons[key];
-    const I = ROL_ICON[rol], m = I.m, w = m[0].length, h = m.length, c = document.createElement('canvas');
-    c.width = w * s; c.height = h * s;
-    const x = c.getContext('2d'), col = { k: I.c[0], a: lit ? I.c[2] : I.c[1], b: lit ? '#ffffff' : I.c[2], c: lit ? I.c[1] : I.c[3] };
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const ch = m[j][i]; if (col[ch]) { x.fillStyle = col[ch]; x.fillRect(i * s, j * s, s, s); } }
-    c.gw = (w * s) / rs; c.gh = (h * s) / rs; // (su tamaño en px del juego)
-    return (rolIcons[key] = c);
-  }
   // La burbuja del escudo (drawShield): una elipse celeste translúcida con el borde claro, que late un poco y parpadea
   // antes de acabarse (sus últimos `blink` s); al ponerse, crece desde pop × su tamaño en `in` s. rx, ry: px del juego
   // (a FOE.scale). Al romperse, unos trozos y un anillo (shieldBreak)
@@ -2396,7 +2389,7 @@
       // (la regla Horda del Desafío semanal: más enemigos, y caben más a la vez)
       const horda = this.regla.spawn || 1;
       this.spawnAcc += this.foeRate(min) * (this.boss ? 0.4 : 1) * hor * horda * dt;
-      const CI = FOE.capIni || [0, 1], cap = Math.min(FOE.cap[2], FOE.cap[0] + FOE.cap[1] * min + CI[0] * Math.max(0, 1 - min / CI[1])) * horda;
+      const cap = this.foeCap(min); // (con la regla Horda, horda veces más)
       let alive = 0; for (const e of this.enemies) if (!e.dead) alive++;
       let guard = 0;
       while (this.spawnAcc >= 1 && guard++ < 6) {
@@ -2432,15 +2425,16 @@
     bossDmgMul(min) { return 1 + BOSS_DMG_CURVE[0] * min + BOSS_DMG_CURVE[1] * min * min; }
     // Un personaje enemigo. Vida y daño según su rareza y por la escala del minuto (foeHpMul y foeDmgMul); velocidad
     // según la de su ficha
-    spawnFoe(id, x, y) {
+    // (o.sinRol: sin papel; los que saca uno de invoca)
+    spawnFoe(id, x, y, o) {
       const c = SS.CHARS[id], r = c.rarity || 0, min = this.escMin(), set = SS.Anim.get(id);
       if (!set) return null;
       // su técnica a distancia, solo si tiene diseño (si no, de momento solo golpea cuerpo a cuerpo)
       // (las reglas Élites y Enemigos veloces del Desafío semanal: más élites y más rápidos)
       // (con un papel, escudo, cura, salto o rayo, no lanza el Tirador: ver FOE_ROL y rolFor)
-      const elite = Math.random() < (FOE.elite[0] + FOE.elite[1] * min) * (this.regla.elite || 1), rol = this.rolFor(min), sk0 = !rol && r >= FOE.ranged && SS.foeSkillOf ? SS.foeSkillOf(id) : null, skill = sk0 && SS.foeSkillReady(sk0) ? sk0 : null;
+      const elite = Math.random() < (FOE.elite[0] + FOE.elite[1] * min) * (this.regla.elite || 1), rol = o && o.sinRol ? null : this.rolFor(min), sk0 = !rol && r >= FOE.ranged && SS.foeSkillOf ? SS.foeSkillOf(id) : null, skill = sk0 && SS.foeSkillReady(sk0) ? sk0 : null;
       const hp = FOE.hp[r] * this.foeHpMul(min) * (elite ? 7 : 1), tr = this.foeTramo(min);
-      const spd = FOE.spd * ((c.stats && c.stats.spd) || 1) * rand(0.9, 1.1) * (elite ? 0.9 : 1) * (this.regla.foeSpd || 1), dead = set.anims.dead;
+      const spd = FOE.spd * ((c.stats && c.stats.spd) || 1) * rand(0.9, 1.1) * (elite ? 0.9 : 1) * (this.regla.foeSpd || 1) * ((rol && FOE_ROL[rol].spd) || 1), dead = set.anims.dead; // (los de explota, más deprisa)
       const e = {
         type: id, foe: true, skill, x, y, r: FOE.r, hp, hpMax: hp, spd,
         tipos: c.tipos || [], // sus tipos (tabla de tipos): lo eficaz que es cada técnica contra él y el tipo de sus golpes
@@ -2468,7 +2462,8 @@
       const sk = e.skill && SS.ATTACKS && SS.ATTACKS[e.skill], R = e.rol ? FOE_ROL[e.rol] : null;
       e.cd -= dt; e.rcd -= dt;
       // (su papel, FOE_ROL: el rayo que está marcando sigue, quieto, hasta dispararse, salvo que le aturdan; ver beamTick)
-      if (R) { e.rcd2 -= dt; if (e.beam && this.beamTick(e, dt)) return 1; }
+      // (y el de explota que se ha encendido, igual, hasta explotar: fuseTick)
+      if (R) { e.rcd2 -= dt; if (e.beam && this.beamTick(e, dt)) return 1; if (e.fuse && this.fuseTick(e, dt)) return 1; }
       // (aturdido o congelado, el Thunderbolt y Soul Parade del Barrido horizontal, se quitó la noche del 05-12-2026 con
       // los efectos de los barridos, a petición). Desde el 10-12-2026 aturde la explosión de Potclean (potBoom): quieto,
       // sin golpear ni lanzar nada, y lo que estaba haciendo se corta
@@ -2489,7 +2484,7 @@
         else if (e.nuc) this.bqNucGolpe(e); else this.hurtPlayer(e.dmg, e);
         return 1;
       }
-      // su papel (escudo, cura, salto o rayo), cuando puede: ver rolAI
+      // su papel (escudo, cura, salto, rayo, invoca o explota), cuando puede: ver rolAI
       if (R && e.rcd2 <= 0 && this.rolAI(e, R, d)) return 2;
       if (sk && e.rcd <= 0 && sk.can(this, e, d) && this.onScreen(e, 6)) {
         sk.cast(this, e);
@@ -2497,7 +2492,7 @@
         return 2;
       }
       let mv = near ? 1 : 0;
-      // (los que guardan las distancias: el Tirador y los de escudo, cura y rayo)
+      // (los que guardan las distancias: el Tirador y los de escudo, cura, rayo e invoca)
       const keep = (sk && sk.keep) || (R && R.keep);
       if (!near && keep) mv = d < keep[0] ? -1 : d < keep[1] ? 1 : 0;
       const an = mv === 1 || e.held > this.time ? 'idle' : e.mv; // (inmovilizado por una trampa: quieto, ver updateEnemies)
@@ -2536,9 +2531,77 @@
       if (e.rol === 'salto') ok = d > R.range[0] && d < R.range[1] && this.vista(e.x, e.y, this.P.x, this.P.y) && this.leapStart(e, R); // (no salta por encima de un muro)
       else if (e.rol === 'rayo') ok = d < R.range && this.beamStart(e, R);
       else if (e.rol === 'escudo' || e.rol === 'cura') ok = this.supportCast(e, R);
+      else if (e.rol === 'invoca') ok = this.invocaStart(e, R);
+      else if (e.rol === 'explota') ok = d < R.range && this.vista(e.x, e.y, this.P.x, this.P.y) && this.fuseStart(e, R);
       e.rcd2 = ok ? rand(R.cd[0], R.cd[1]) * (e.elite ? 0.75 : 1) : 0.4;
-      if (ok) e.rolT = this.time; // (su símbolo se enciende un momento: drawRoles)
       return ok;
+    }
+    // cuántos enemigos normales caben a la vez en el minuto min (FOE.cap y FOE.capIni; la regla Horda del Desafío, más)
+    foeCap(min) {
+      const CI = FOE.capIni || [0, 1];
+      return Math.min(FOE.cap[2], FOE.cap[0] + FOE.cap[1] * min + CI[0] * Math.max(0, 1 - min / CI[1])) * (this.regla.spawn || 1);
+    }
+    // --- Invoca: marca unos círculos en el suelo, a su alrededor, y de cada uno sale un enemigo al llenarse ---
+    invocaStart(e, R) {
+      const ids = this.foeTypes(); if (!ids.length) return false;
+      const min = this.escMin();
+      let alive = 0; for (const o of this.enemies) if (!o.dead) alive++;
+      const n = Math.min(Math.floor(this.foeCap(min)) - alive, Math.floor(R.n[0] + R.n[1] * min), R.n[2]);
+      if (n < 1) return false;
+      const col = tipoCol(e), pts = [], a0 = Math.random() * TAU;
+      for (let i = 0; i < n * 3 && pts.length < n; i++) {
+        const a = a0 + (i * TAU) / n + rand(-0.35, 0.35), d = rand(R.ring[0], R.ring[1]), x = e.x + Math.cos(a) * d, y = e.y + Math.sin(a) * d * 0.8;
+        if (!this.world.blocked(x, y, 8) && this.vista(e.x, e.y, x, y)) pts.push([x, y]);
+      }
+      if (!pts.length) return false;
+      for (const [x, y] of pts) { const id = this.foeElige(ids); this.tele.push({ type: 'circle', x, y, r: R.r, t: R.warn, tMax: R.warn, col, host: e, onEnd: () => this.invocaSale(e, id, x, y, R, col) }); }
+      // (su gesto: el de lanzar, con un anillo de su color)
+      const pa = e.set.anims.punch, ring = () => { if (!e.dead) this.addFx({ type: 'ring', x: e.x, y: e.y - 14, r0: 4, r1: 16, c: col, w: 2, life: 0.35 }); };
+      e.face = this.P.x >= e.x ? 1 : -1;
+      if (pa) { e.act = { name: 'punch', a: pa, t: 0, ht: (pa.hit || 0) / pa.fps, hit: false, onHit: ring }; e.at = 0; } else ring();
+      return true;
+    }
+    invocaSale(e, id, x, y, R, col) {
+      if (e.dead) return;
+      const o = this.spawnFoe(id, x, y, { sinRol: true }); if (!o) return;
+      o.xp *= R.xp; o.invocado = true;
+      this.addFx({ type: 'smoke', x, y: y - 10, life: 0.45, size: 1 });
+      this.addFx({ type: 'ring', x, y, r0: 3, r1: R.r + 6, c: col, w: 2, life: 0.3 });
+    }
+    // --- Explota: se para, se enciende (su círculo en el suelo se llena mientras parpadea) y explota ---
+    fuseStart(e, R) {
+      const tl = { type: 'circle', x: e.x, y: e.y, r: R.r, t: R.fuse, tMax: R.fuse, col: tipoCol(e), host: e };
+      this.tele.push(tl);
+      e.fuse = { t: 0, R, tele: tl };
+      e.act = null; if (e.an !== 'idle') { e.an = 'idle'; e.at = 0; }
+      return true;
+    }
+    // mientras se enciende: true. Si le aturden o le atrapan, se apaga (y lo vuelve a probar en cuanto puede)
+    fuseTick(e, dt) {
+      const F = e.fuse, R = F.R;
+      if (e.stunT > this.time || e.bindT > this.time || e.held > this.time) { this.fuseEnd(e); return false; }
+      F.t += dt;
+      F.tele.x = e.x; F.tele.y = e.y; // (si le empujan, su círculo va con él)
+      const k = Math.min(1, F.t / R.fuse);
+      if (Math.floor(F.t * (5 + 15 * k)) % 2 === 0) e.flash = Math.max(e.flash, 0.04); // (parpadea, cada vez más deprisa)
+      if (F.t < R.fuse) return true;
+      this.fuseEnd(e);
+      this.foeBoom(e, R);
+      return true;
+    }
+    fuseEnd(e) { if (e.fuse) this.teleDrop(e.fuse.tele); e.fuse = null; }
+    // la explosión de uno de explota: le hace daño de su tipo si sigues dentro (y queda un rato: QUEDA, con una copia de
+    // él, que ya no está) y desaparece sin contar como derrota
+    foeBoom(e, R) {
+      const col = tipoCol(e), src = { x: e.x, y: e.y, r: e.r, tipos: e.tipos, foe: true, type: e.type };
+      this.explodeAt(e.x, e.y, R.r, e.dmg * R.dmg, true, src, 0.4);
+      this.addFx({ type: 'ring', x: e.x, y: e.y, r0: 6, r1: R.r + 8, c: col, w: 3, life: 0.35 });
+      this.addFx({ type: 'ring', x: e.x, y: e.y - 10, r0: 3, r1: R.r * 0.7, c: '#ffd24a', w: 3, life: 0.25 }); // (el fogonazo, naranja y amarillo)
+      this.addFx({ type: 'smoke', x: e.x, y: e.y - 10, life: 0.4, size: 1.3, tint: '#ff9a3a' });
+      this.addFx({ type: 'smoke', x: e.x, y: e.y - 16, life: 0.6, size: 1.7 });
+      this.choque(e.x, e.y - 8, col);
+      if (this.onScreen(e)) this.cam.shake = Math.max(this.cam.shake, 4);
+      e.dead = true; e.hp = 0; e.deadT = e.deadDur; // (se va sin animación de derrota: ya no está)
     }
     // quita un aviso del suelo (si sigue)
     teleDrop(t) { const i = this.tele.indexOf(t); if (i >= 0) this.tele.splice(i, 1); }
@@ -3654,6 +3717,7 @@
     limpiaAtaques() {
       this.eproj = []; this.sh = []; this.proj = []; this.nums = []; this.zonas = [];
       this.tele = this.tele.filter((q) => q.type === 'timer' && !q.ataque);
+      for (const e of this.enemies) e.fuse = null; // (los de explota que se estaban encendiendo se apagan: su aviso ya no está)
       if (this.gjFin) this.gjFin();
       if (this.bqLimpia) this.bqLimpia(); // (los meteoritos de la búsqueda de las bolas de dragón: js/bolas.js)
     }
@@ -4001,7 +4065,7 @@
       this.boss = null; this.cfg.ui.bossBar(null);
       this.portal = null;
       // (los enemigos con papel que estaban saltando o marcando un rayo lo dejan: sus avisos no vuelven; ver FOE_ROL)
-      for (const e of this.enemies) { if (e.leap) { e.leap = null; e.hop = 0; } e.beam = null; }
+      for (const e of this.enemies) { if (e.leap) { e.leap = null; e.hop = 0; } e.beam = null; e.fuse = null; }
       // la arena de la grieta: el Coliseo Final (SS.RIFT_TERRAIN; hasta el 05-12-2026, también el del jefe final),
       // cerrada en un cuadrado
       // (17-12-2026, Sergio: «cambia la configuración de la grieta para que aparezcan aleatoriamente los árboles, piedras
@@ -5147,7 +5211,6 @@
       }
       if (this.save.settings.hpBars !== false) this.drawFoeBars(ctx, list, cx, cy); // (encima de los personajes y del decorado: no las tapa nada; Ajustes → Gráficos: Mostrar barras de vida)
       this.drawVaultBars(ctx, cx, cy); // (y la de apertura de los cofres malditos)
-      this.drawRoles(ctx, list, cx, cy); // (y los símbolos de los enemigos con papel: FOE_ROL)
       this.drawScouter(ctx, list, cx, cy); // (y las marcas del Scouter Saiyan en élites y jefes)
       this.drawStuns(ctx, list, cx, cy); this.drawPotclean(ctx, cx, cy); this.drawSylph(ctx, cx, cy); this.drawZeus(ctx, cx, cy); // (los aturdidos, Potclean, Sylph y Zeus)
       // proyectiles del jugador (cada uno lo dibuja su perfil de ataque, js/attacks.js) y los efectos de sus técnicas; y
@@ -6129,19 +6192,6 @@
         ctx.fillStyle = '#1c0634'; ctx.fillRect(x - 1, y - 1, W + 2, H + 2);
         ctx.fillStyle = '#3a0c1c'; ctx.fillRect(x, y, W, H);
         if (f > 0) { ctx.fillStyle = '#ff3048'; ctx.fillRect(x, y, f, H); ctx.fillStyle = '#ff9aa6'; ctx.fillRect(x, y, f, 1); ctx.fillStyle = '#a8122a'; ctx.fillRect(x, y + H - 1, f, 1); }
-      }
-    }
-    // Los símbolos de los enemigos con papel (ROL_ICON; FOE_ROL): encima de la cabeza, por encima de su barra de vida
-    // (aunque aún no la lleven) y de la rayita de su escudo, en píxeles enteros de la pantalla. Al usar su papel, se
-    // enciende un momento (más claro, parpadeando). Siempre, aunque estén ocultas las barras de vida
-    drawRoles(ctx, list, cx, cy) {
-      const rs = this.rs, snap = (v) => Math.round(v * rs) / rs, T = this.time;
-      for (const it of list) {
-        const e = it.o; if (it.k !== 1 || !e.rol || e.dead || !e.set) continue;
-        const set = e.set;
-        if (set._barTop === undefined) { const f = SS.Anim.frame(set, 'idle', 0); set._barTop = f && f.ay ? (f.ay / set.k) * FOE.scale : 44; }
-        const lit = T - e.rolT < 0.45 && Math.floor(T * 12) % 2, im = rolIcon(e.rol, rs, lit);
-        ctx.drawImage(im, snap(e.x - cx - im.gw / 2), snap(e.y - (e.hop || 0) - cy - set._barTop - FOE.bar.gap - 4) - im.gh, im.gw, im.gh);
       }
     }
     drawFoeBars(ctx, list, cx, cy) {

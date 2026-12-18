@@ -690,6 +690,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { ic: 'i_skull', t: 'Enemigos con personalidad', p: 'Hay dos enemigos nuevos con papel: unos invocan ayuda, marcando en el suelo unos círculos de su color de los que salen más enemigos (si los tumbas antes, no sale ninguno), y otros corren hacia ti, se paran, parpadean con su círculo en el suelo y explotan. Se suman a los que curan, ponen escudos, saltan sobre ti y disparan rayos. Y ya no llevan ningún símbolo encima de la cabeza: se les reconoce por lo que hacen y por sus avisos en el suelo.' },
     { img: 'assets/attacks/frenesi/icono.png', t: 'Frenesí y Concentración, hasta +40 %', p: 'Las técnicas pasivas Frenesí y Concentración dan ahora +8 % por nivel: como mucho, al nivel 5, un 40 % más de daño con tus técnicas Físicas o Mágicas (antes, +13 % por nivel, hasta +65 %).' },
     { ic: 'i_skull', t: 'Enemigos más resistentes', p: 'Desde el principio de la partida y en todas las dificultades, los enemigos tienen el doble de vida. La defensa que ganan cada 5 minutos sigue igual. Los jefes no cambian. Y la pantalla ya no se queda temblando al pausar justo después de un golpe fuerte.' },
     { img: 'assets/bosses/shenron-icono.png', t: 'Shenlong, con gorro navideño', p: 'Por Navidad, Shenlong lleva un gorro de Papá Noel: en su aparición, cuando se mueve, cuando ataca y cuando ruge, en todas las direcciones.' },
