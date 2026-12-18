@@ -62,7 +62,8 @@
       // foto ('auto': la cara del personaje escogido, y cambia con él; 'icono': el icono de una persona; el id de un
       // personaje: su cara; 'mae:' + id: su foto dorada, la de su Foto de maestría), marco, banner (de la píldora), titulo
       // (null: sin título), fondo y fav (el personaje favorito; null: ninguno)
-      perfil: { foto: 'auto', marco: 'sencillo', banner: 'cristal', titulo: null, fondo: 'aurora', fav: null },
+      // (marco y fondo de siempre: hasta el 18-12-2026, 'sencillo' y 'aurora', los provisionales dibujados con código)
+      perfil: { foto: 'auto', marco: 'basico', banner: 'cristal', titulo: null, fondo: 'torii-del-ocaso', fav: null },
       // cada personaje: owned, rank, loadout (su técnica inicial elegida, [id]; con el Segundo movimiento inicial, la
       // segunda va en second, desde el 10-12-2026), veto (las habilidades que tiene selladas con el Fūinjutsu, desde el
       // 09-12-2026; ver Save.sealed), objeto (el objeto con el que empieza la partida, con el Objeto inicial, desde el
@@ -267,9 +268,11 @@
       for (const k in P0) if (p[k] === undefined) p[k] = P0[k];
       const has = (L, v) => !!(L && L.some((x) => x.id === v));
       if (!(p.foto === 'auto' || p.foto === 'icono' || (typeof p.foto === 'string' && SS.CHARS[p.foto.replace(/^mae:/, '')]))) p.foto = P0.foto;
-      if (!has(SS.PF_MARCOS, p.marco)) p.marco = P0.marco;
+      // (marco y fondo: desde el 18-12-2026, los de Sergio; uno de los de antes pasa al nuevo con su mismo desbloqueo o
+      // al de siempre: SS.pfId)
+      p.marco = SS.pfId ? SS.pfId('marco', p.marco) : has(SS.PF_MARCOS, p.marco) ? p.marco : P0.marco;
       if (!has(SS.PF_BANNERS, p.banner)) p.banner = P0.banner;
-      if (!has(SS.PF_FONDOS, p.fondo)) p.fondo = P0.fondo;
+      p.fondo = SS.pfId ? SS.pfId('fondo', p.fondo) : has(SS.PF_FONDOS, p.fondo) ? p.fondo : P0.fondo;
       if (p.titulo !== null && typeof p.titulo !== 'string') p.titulo = null;
       if (p.fav !== null && !SS.CHARS[p.fav]) p.fav = null; }
     // Hasta el 29-11-2026 solo se guardaban las 30 últimas partidas (d.history, para «Últimas partidas»): pasan a d.runs

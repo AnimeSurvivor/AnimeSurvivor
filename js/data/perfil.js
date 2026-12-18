@@ -3,21 +3,24 @@
    el personaje favorito, y un pequeño texto con las horas jugadas).
    Se abre tocando la píldora del perfil, encima de la tarjeta del personaje (js/ui.js, SCREENS.perfil). Lo elegido se
    guarda en la cuenta (d.perfil, js/save.js) y se ve en la tarjeta del perfil y, la foto, su marco y el banner, en la
-   píldora del inicio. Los marcos, los banners y los fondos se dibujan en pixel art con código (js/perfil.js): no hay
-   imágenes nuevas.
+   píldora del inicio. Desde el 18-12-2026, los marcos, los banners y los fondos son los diseños de Sergio (imágenes, en
+   assets/ui/perfil/: 20 de cada, 10 fijos y 10 animados); hasta entonces, unos provisionales dibujados con código.
    Qué hay y cómo se consigue (elección de Claude; Sergio no lo pidió):
    - Fotos: la del personaje escogido (la de siempre, y cambia con él), el icono de una persona o la cara de cualquier
      personaje que tengas. Con la Foto de maestría de un personaje (10.000 puntos de su maestría), su foto dorada.
-   - Marcos: Sencillo y Cristal, para todos; uno por rareza, al tener un personaje de esa rareza; y cuatro por hazañas
-     (derrotar a un jefe de grieta, reunir las 7 bolas de dragón, aguantar 30 minutos en Pesadilla y el Marco de
-     maestría de un personaje, 50.000 puntos).
-   - Banners de la píldora: Cristal (el de siempre) y unos provisionales para todos, hasta que lleguen los diseños.
+   - Marcos (los de Sergio desde el 18-12-2026; los desbloqueos de antes pasaron a los que más se les parecen): 10 para
+     todos; uno por rareza, al tener un personaje de esa rareza (Esmeralda, Zafiro, Amatista, Solar y Demoníaco); y
+     cuatro por hazañas (Tormenta: derrotar a un jefe de grieta; Inferno: reunir las 7 bolas de dragón; Vampiro:
+     aguantar 30 minutos en Pesadilla; Oro: el Marco de maestría de un personaje, 50.000 puntos).
+   - Banners de la píldora: Cristal (el de siempre) y, desde el 18-12-2026, los 20 diseños de Sergio (10 fijos y 10
+     animados), para todos.
    - Títulos: uno por cada categoría de logros completada (Misiones → Logros; desde el 17-12-2026, el sistema de logros
      nuevo: hasta entonces, el nombre de cada logro), «Maestro de …» por cada personaje con el Título de maestro (25.000
-     puntos) y cuatro por hazañas. Completar los logros Secretos da el marco Enigma; los de Prestigio, el fondo
-     Renacimiento.
-   - Fondos: cuatro para todos y cuatro por hazañas (entrar en una grieta, llegar a Shenron, aguantar 10 minutos en
-     Pesadilla y el Aura de maestro de un personaje, 100.000 puntos).
+     puntos) y cuatro por hazañas. Completar los logros Secretos da el marco Eclipse; los de Prestigio, el fondo Aurora
+     boreal (hasta el 18-12-2026, el marco Enigma y el fondo Renacimiento).
+   - Fondos (los de Sergio desde el 18-12-2026; los desbloqueos de antes, igual que los marcos): 15 para todos y cuatro
+     por hazañas (Órbita violeta: entrar en una grieta; Dragón celestial: aguantar 30 minutos; Eclipse carmesí:
+     aguantar 10 minutos en Pesadilla; Dunas de oro: el Aura de maestro de un personaje, 100.000 puntos).
    - Personaje favorito: cualquiera de los que tienes (o ninguno). */
 (function () {
   'use strict';
@@ -44,49 +47,70 @@
     };
   };
 
-  // Marcos de la foto de perfil. c: sus colores [oscuro, medio, claro, brillo]; orn: sus adornos (js/perfil.js); ok: si
-  // está desbloqueado (sin ok, para todos); how: cómo se consigue
-  const RC = SS.RARITY.map((R) => R.color);
+  // Marcos de la foto de perfil. Desde el 18-12-2026, los diseños de Sergio («añade los nuevos diseños para los marcos
+  // del perfil, elimina los anteriores creados»): un PNG o WebP animado de 162 × 162 px con la foto en un círculo de
+  // 108 px en el centro (vacío): se ve a 1,5 veces el tamaño de la foto. img: su imagen; anim: animado; ok: si está
+  // desbloqueado (sin ok, para todos); how: cómo se consigue. Los desbloqueos de los marcos de antes (por rareza y por
+  // hazañas) pasaron a los nuevos que más se les parecen (elección de Claude; Sergio puede cambiarlo)
+  const PM = 'assets/ui/perfil/marcos/';
+  const RH = ['Consigue un personaje común', 'Consigue un personaje raro', 'Consigue un personaje épico', 'Consigue un personaje legendario', 'Consigue un personaje único'];
+  const porRar = (r) => ({ ok: (x) => !!x.rar[r], how: RH[r] });
   SS.PF_MARCOS = [
-    { id: 'sencillo', name: 'Sencillo', c: ['#6d6680', '#b9b2c8', '#e8e2f2', '#ffffff'] },
-    { id: 'cristal', name: 'Cristal', c: ['#4f6c8a', '#9fc4e6', '#d8ecff', '#ffffff'], glass: true },
-    { id: 'comun', name: 'Común', c: ['#1d6b2e', RC[0], '#9bf2a8', '#e8ffe8'], orn: 'r0', ok: (x) => !!x.rar[0], how: 'Consigue un personaje común' },
-    { id: 'raro', name: 'Raro', c: ['#173f8a', RC[1], '#9cc8ff', '#eaf4ff'], orn: 'r1', ok: (x) => !!x.rar[1], how: 'Consigue un personaje raro' },
-    { id: 'epico', name: 'Épico', c: ['#4a1784', RC[2], '#d2a6ff', '#f6ecff'], orn: 'r2', ok: (x) => !!x.rar[2], how: 'Consigue un personaje épico' },
-    { id: 'legendario', name: 'Legendario', c: ['#8a5a08', RC[3], '#ffe48a', '#fffbe0'], orn: 'r3', ok: (x) => !!x.rar[3], how: 'Consigue un personaje legendario' },
-    { id: 'unico', name: 'Único', c: ['#3a0408', RC[4], '#e0383e', '#ffb0a8'], orn: 'r4', ok: (x) => !!x.rar[4], how: 'Consigue un personaje único' },
-    { id: 'dimensional', name: 'Dimensional', c: ['#2a0b52', '#7a2fd0', '#c98cff', '#ffe0ff'], orn: 'grieta', ok: (x) => (x.st.riftWins || 0) >= 1, how: 'Derrota a un jefe de grieta' },
-    { id: 'dragon', name: 'Dragón', c: ['#7a3204', '#f08a1a', '#ffc95a', '#fff3c0'], orn: 'bolas', ok: (x) => x.bolas7, how: 'Reúne las 7 bolas de dragón en una partida' },
-    { id: 'pesadilla', name: 'Pesadilla', c: ['#1a0204', '#8a1520', '#cf3a40', '#ff9a8a'], orn: 'pinchos', ok: (x) => x.pesWin, how: 'Aguanta 30 minutos en Pesadilla' },
-    { id: 'maestria', name: 'Maestría', c: ['#7a4c06', '#e0a826', '#ffe07a', '#fffbe8'], orn: 'laurel', ok: (x) => x.mae.marco.length > 0, how: 'Consigue el Marco de maestría de un personaje (50.000 puntos)' },
-    { id: 'enigma', name: 'Enigma', c: ['#1a0f3a', '#5a3aa8', '#a88aff', '#f0e8ff'], orn: 'enigma', ok: (x) => x.lg.catHecha('sec'), how: 'Completa todos los logros secretos (Misiones → Logros)' },
+    ...[['basico', 'Básico'], ['oro', 'Oro', { ok: (x) => x.mae.marco.length > 0, how: 'Consigue el Marco de maestría de un personaje (50.000 puntos)' }],
+      ['demoniaco', 'Demoníaco', porRar(4)], ['amatista', 'Amatista', porRar(2)], ['esmeralda', 'Esmeralda', porRar(0)], ['zafiro', 'Zafiro', porRar(1)],
+      ['engranajes', 'Engranajes'], ['neko', 'Neko'], ['reactor', 'Reactor'], ['koi', 'Koi']].map(([id, name, o]) => ({ id, name, img: PM + id + '.png', ...o })),
+    ...[['inferno', 'Inferno', { ok: (x) => x.bolas7, how: 'Reúne las 7 bolas de dragón en una partida' }], ['marea', 'Marea'],
+      ['tormenta', 'Tormenta', { ok: (x) => (x.st.riftWins || 0) >= 1, how: 'Derrota a un jefe de grieta' }], ['solar', 'Solar', porRar(3)], ['glaciar', 'Glaciar'],
+      ['espectros', 'Espectros'], ['sakura', 'Sakura'], ['eclipse', 'Eclipse', { ok: (x) => x.lg.catHecha('sec'), how: 'Completa todos los logros secretos (Misiones → Logros)' }],
+      ['vampiro', 'Vampiro', { ok: (x) => x.pesWin, how: 'Aguanta 30 minutos en Pesadilla' }], ['celestial', 'Celestial']].map(([id, name, o]) => ({ id, name, img: PM + id + '.webp', anim: true, ...o })),
   ];
 
-  // Banners de la píldora del perfil (14-12-2026: «aún no hay diseños»: provisionales, dibujados con código, hasta que
-  // lleguen los de verdad; para uno con imagen: img, la ruta de su png). g: el degradado de izquierda a derecha;
-  // fx: su dibujo encima (js/perfil.js). Cristal, el de siempre: sin nada
+  // Banners de la píldora del perfil. Desde el 18-12-2026, los diseños de Sergio («añade los nuevos diseños para los
+  // banners del perfil, elimina los anteriores creados»: los 6 provisionales, dibujados con código, ya no están): una
+  // placa de 324 × 42 px con su marco y sus adornos en los dos extremos y el centro liso, donde va el nombre. img: su
+  // imagen (assets/ui/perfil/pildoras/); anim: animada (webp). Cristal, el de siempre: sin imagen. Todos, para todos
+  const PB = 'assets/ui/perfil/pildoras/';
   SS.PF_BANNERS = [
     { id: 'cristal', name: 'Cristal' },
-    { id: 'aurora', name: 'Aurora', g: ['#122a3a', '#14524a', '#2a2f6a', '#3a1d5a'], fx: 'estrellas' },
-    { id: 'atardecer', name: 'Atardecer', g: ['#3a1440', '#6a2050', '#9a3a40', '#b0602a'], fx: 'bandas' },
-    { id: 'noche', name: 'Noche', g: ['#0a0f2a', '#152050', '#1d2c66', '#101a40'], fx: 'luna' },
-    { id: 'sakura', name: 'Sakura', g: ['#3a1a3a', '#6a2a56', '#8a3a6a', '#5a2450'], fx: 'petalos' },
-    { id: 'llamas', name: 'Llamas', g: ['#2a0806', '#5a1408', '#8a2a0a', '#3a0c06'], fx: 'llamas' },
-    { id: 'oceano', name: 'Océano', g: ['#06223a', '#0a3a5e', '#0f5070', '#082c4a'], fx: 'olas' },
+    ...[['shuriken', 'Shuriken'], ['sombrero-de-paja', 'Sombrero de paja'], ['esfera-solar', 'Esfera solar'], ['sakura', 'Sakura'],
+      ['trebol', 'Trébol'], ['luna-roja', 'Luna roja'], ['ancla', 'Ancla'], ['glaciar', 'Glaciar'], ['grimorio', 'Grimorio'],
+      ['kitsune', 'Kitsune']].map(([id, name]) => ({ id, name, img: PB + id + '.png' })),
+    ...[['incendio', 'Incendio'], ['marea', 'Marea'], ['relampago', 'Relámpago'], ['galaxia', 'Galaxia'], ['corona', 'Corona'],
+      ['arce', 'Arce'], ['mariposa', 'Mariposa'], ['dragon', 'Dragón'], ['rubi', 'Rubí'], ['nevada', 'Nevada']].map(([id, name]) => ({ id, name, img: PB + id + '.webp', anim: true })),
   ];
+  // (la placa: su tamaño y lo que miden sus extremos, que no se estiran; el centro se estira si el nombre es largo)
+  SS.PF_BANNER_IMG = { w: 324, h: 42, e: 96 };
 
-  // Fondos del perfil (js/perfil.js los dibuja: escenas de pixel art)
+  // Fondos del perfil. Desde el 18-12-2026, los diseños de Sergio: un PNG o WebP animado de 360 × 600 px que cubre la
+  // tarjeta del perfil (recortado por los lados o por arriba y abajo, según lo que mida). img: su imagen; mini: su
+  // miniatura fija (240 × 400, la primera imagen de los animados), para la pestaña Fondo; anim, ok y how, como los marcos
+  const PF = 'assets/ui/perfil/fondos/';
   SS.PF_FONDOS = [
-    { id: 'aurora', name: 'Aurora' },
-    { id: 'atardecer', name: 'Atardecer' },
-    { id: 'noche', name: 'Noche estrellada' },
-    { id: 'bosque', name: 'Bosque' },
-    { id: 'grieta', name: 'Grieta dimensional', ok: (x) => (x.st.riftsEntered || 0) >= 1, how: 'Entra en una grieta dimensional' },
-    { id: 'shenron', name: 'Cielo de Shenlong', ok: (x) => (x.st.cleared || 0) >= 1, how: 'Aguanta 30 minutos en una partida' },
-    { id: 'pesadilla', name: 'Pesadilla', ok: (x) => x.pes10, how: 'Aguanta 10 minutos en Pesadilla' },
-    { id: 'maestro', name: 'Aura de maestro', ok: (x) => x.mae.aura.length > 0, how: 'Consigue el Aura de maestro de un personaje (100.000 puntos)' },
-    { id: 'renacer', name: 'Renacimiento', ok: (x) => x.lg.catHecha('pre'), how: 'Completa todos los logros de Prestigio (Misiones → Logros)' },
+    ...[['torii-del-ocaso', 'Torii del ocaso'], ['gruta-de-amatista', 'Gruta de amatista'], ['islas-del-viento', 'Islas del viento'],
+      ['sendero-de-bambu', 'Sendero de bambú'], ['eclipse-carmesi', 'Eclipse carmesí', { ok: (x) => x.pes10, how: 'Aguanta 10 minutos en Pesadilla' }],
+      ['dunas-de-oro', 'Dunas de oro', { ok: (x) => x.mae.aura.length > 0, how: 'Consigue el Aura de maestro de un personaje (100.000 puntos)' }],
+      ['puente-de-sakura', 'Puente de sakura'], ['reino-sumergido', 'Reino sumergido'], ['cumbres-de-jade', 'Cumbres de jade'],
+      ['calle-de-neon', 'Calle de neón']].map(([id, name, o]) => ({ id, name, img: PF + id + '.png', mini: PF + 'mini/' + id + '.webp', ...o })),
+    ...[['dragon-celestial', 'Dragón celestial', { ok: (x) => (x.st.cleared || 0) >= 1, how: 'Aguanta 30 minutos en una partida' }],
+      ['aurora-boreal', 'Aurora boreal', { ok: (x) => x.lg.catHecha('pre'), how: 'Completa todos los logros de Prestigio (Misiones → Logros)' }],
+      ['caldera-de-fuego', 'Caldera de fuego'], ['orbita-violeta', 'Órbita violeta', { ok: (x) => (x.st.riftsEntered || 0) >= 1, how: 'Entra en una grieta dimensional' }],
+      ['bosque-de-luciernagas', 'Bosque de luciérnagas'], ['festival-de-faroles', 'Festival de faroles'], ['refugio-de-invierno', 'Refugio de invierno'],
+      ['cascada-de-cristal', 'Cascada de cristal'], ['trigal-al-atardecer', 'Trigal al atardecer'], ['faro-de-la-tormenta', 'Faro de la tormenta']].map(([id, name, o]) => ({ id, name, img: PF + id + '.webp', mini: PF + 'mini/' + id + '.webp', anim: true, ...o })),
   ];
+  // los de siempre (el primero de cada lista) y lo que pasa con lo que se eligió de los de antes (18-12-2026): los que
+  // se conseguían con algo, al nuevo con ese mismo desbloqueo; los demás, al de siempre
+  SS.PF_MARCO0 = 'basico'; SS.PF_FONDO0 = 'torii-del-ocaso';
+  SS.PF_ANTES = {
+    marco: { comun: 'esmeralda', raro: 'zafiro', epico: 'amatista', legendario: 'solar', unico: 'demoniaco', dimensional: 'tormenta', dragon: 'inferno', pesadilla: 'vampiro', maestria: 'oro', enigma: 'eclipse' },
+    fondo: { grieta: 'orbita-violeta', shenron: 'dragon-celestial', pesadilla: 'eclipse-carmesi', maestro: 'dunas-de-oro', renacer: 'aurora-boreal' },
+  };
+  // el marco (o fondo) id que vale: el mismo, el nuevo de uno de antes o el de siempre
+  SS.pfId = (k, id) => {
+    const L = k === 'marco' ? SS.PF_MARCOS : SS.PF_FONDOS, has = (v) => L.some((x) => x.id === v);
+    if (has(id)) return id;
+    const n = SS.PF_ANTES[k][id];
+    return n && has(n) ? n : k === 'marco' ? SS.PF_MARCO0 : SS.PF_FONDO0;
+  };
 
   // Títulos: de los logros (su nombre, al completarlo), de la Maestría («Maestro de …») y de hazañas. g: su grupo
   SS.pfTitulos = (x) => {
