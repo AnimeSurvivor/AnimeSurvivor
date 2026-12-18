@@ -641,6 +641,11 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { img: 'assets/bosses/shenron-icono.png', t: 'El Deseo de Shenlong', p: 'Si reúnes las siete bolas de dragón, después de su animación Shenlong te concede un deseo antes de la fase 3. Elige uno de tres: Una reliquia más, para llevar una reliquia más en esa partida y elegir la que quieras de todas, menos las que ya llevas (en Normal, 2; en Difícil, 3, y en Pesadilla, 4); Llaves ×2, el doble de las llaves que consigas en la partida, o ShuriKoins ×2, el doble de los ShuriKoins. Lo verás en los resultados.' },
+    { ic: 'i_nexo', t: 'Como mucho 4 en la barra de abajo', p: 'Ahora cuenta lo que llevas en la barra de abajo: cada Nexo cuenta como una habilidad y cada técnica de fuera, otra, y siempre suman 4 como mucho. En cuanto formas tu primer Nexo con 2 técnicas, ya te pueden salir técnicas nuevas: con un Nexo de 3, puedes llevar otras 3 fuera. Y con la tecla R rebarajas las mejoras al subir de nivel.' },
+    { ic: 'i_skull', t: 'Combates más duros', p: 'Los árboles, las rocas grandes, los troncos y demás objetos grandes de todos los mapas paran todos los ataques, los tuyos y los de los enemigos. Las estelas y las explosiones de los ataques enemigos siguen haciendo daño mientras se ven. Cada 5 minutos, hasta el 30, los enemigos tienen algo más de defensa y de daño. Las grietas se abren cada 3 minutos y 45 segundos, tus técnicas salen más pegadas a tu personaje, Robustez da algo menos de defensa y los guardianes dimensionales de la fase 2 tienen menos vida.' },
+    { ic: 'i_album', t: 'Rarezas repartidas', p: 'Los personajes se reparten ahora por igual entre las rarezas: 40 Comunes, 40 Raros, 40 Épicos y 40 Legendarios, y solo 20 Únicos. Algunos bajan de rareza, con su vida y su daño a la medida de la nueva.' },
+    { ic: 'i_gear', t: 'Más cómodo en el móvil', p: 'En el móvil, al abrir cualquier pantalla se quita la barra de abajo, para que se vea entera. Las ventanas, como Cambiar voluntad o los Pergaminos, se abren sin parpadear. Ya no salen avisos al reclamar misiones o al elegir algo. Y al pasar de fase desaparecen los orbes, los cofres, las grietas y los ataques que quedaban, y la cámara sigue solo a tu personaje.' },
     { img: 'assets/ui/dock/perfil.png', t: 'Nuevos banners, fondos y marcos para tu perfil', p: 'El Perfil estrena 60 diseños: 20 banners para la píldora con tu nombre, 20 fondos para la tarjeta del perfil y 20 marcos para tu foto, 10 fijos y 10 animados de cada. Elígelos en Perfil → Banner, Fondo y Marco. Los banners y la mayoría de fondos y marcos son para todos; los que se ganaban con algo se siguen ganando igual, ahora con un diseño nuevo: por ejemplo, el marco Oro, con el Marco de maestría, o el fondo Dunas de oro, con el Aura de maestro. Los diseños provisionales de antes ya no están: si tenías uno puesto, pasas al nuevo que se consigue igual o al de siempre.' },
     { ic: 'i_trophy', t: 'Récords pasa a llamarse Ranking', p: 'Récords pasa a llamarse Ranking y estrena diseño: arriba, Shenlong en su aro dorado, rodeado de las siete bolas de dragón, en un templo de mármol y oro entre las nubes. Debajo eliges Solo o Grupo y filtras por periodo, por cuenta o por personaje. Los tres primeros de cada lista suben al podio, con el personaje con el que jugaron, la foto y el marco de su Perfil y su marca; el primero, con corona. Desde el 4.º, la lista de siempre. Se abre igual: con el trofeo del menú de abajo o tocando tus récords, bajo la tarjeta del personaje.' },
     { ic: 'i_mission', t: 'Reclamar todos los logros a la vez', p: 'En Logros hay un botón «Reclamar todo» cuando tienes logros cumplidos sin reclamar: te dice cuántos son y cuánto ganas, y los cobra todos de una vez, de todas las categorías.' },
@@ -962,7 +967,7 @@
         it.onclick = () => {
           if (!Save.difOk(it.dataset.dif)) { setHTML(ds, desc(it.dataset.dif)); SS.Audio && SS.Audio.sfx('warn'); toast(difLockTxt(SS.difOf(it.dataset.dif)), 2600); return; }
           click(); Save.setDif(it.dataset.dif); toggleDif(false); topbar();
-          const DF = SS.difOf(it.dataset.dif); toast('Dificultad: ' + DF.name + (DF.mul !== 1 ? ' (' + SS.difMulTxt(DF) + ')' : ''), 1800);
+          
         };
       });
       dd.onpointerleave = () => setHTML(ds, desc(Save.dif()));
@@ -1998,8 +2003,13 @@
   // ocupan toda la pantalla en lugar del menú, como antes.
   const SCREENS = {};
   const docked = () => !!(curScreen && curScreen !== 'login' && D() && DESK.matches);
+  // A pantalla completa (móvil y ventanas pequeñas), con una pantalla abierta, sin el dock (body.scr-llena; en
+  // css/pixelglass.css, «MÓVIL: SIN EL DOCK CON UNA PANTALLA ABIERTA»): 18-12-2026, Sergio, con una foto de Ajustes en su
+  // móvil: «que cuando se abra cualquier pestaña se quite la barra de abajo en dispositivos que ocupe mucho». Se vuelve
+  // con «Volver»
   function applyDock() {
     const dock = docked();
+    document.body.classList.toggle('scr-llena', !!curScreen && curScreen !== 'login' && !dock);
     $('#screen').classList.toggle('docked', dock);
     $('#menu').classList.toggle('hidden', !!curScreen && !dock);
     $('#scr-veil').classList.toggle('hidden', !dock);
@@ -2061,7 +2071,7 @@
     if (prev) { curScreen = null; openScreen(prev[0], prev[1], true); return; }
     UI.home();
   }
-  UI.home = () => { colSave(); colMode(false); stack = []; curScreen = null; $('#screen').classList.add('hidden'); $('#screen').classList.remove('docked'); $('#scr-veil').classList.add('hidden'); $('#menu').classList.remove('hidden'); renderMenu(); };
+  UI.home = () => { colSave(); colMode(false); stack = []; curScreen = null; $('#screen').classList.add('hidden'); $('#screen').classList.remove('docked'); document.body.classList.remove('scr-llena'); $('#scr-veil').classList.add('hidden'); $('#menu').classList.remove('hidden'); renderMenu(); };
   function setScreen(title, html, noBack) {
     $('#scr-title').textContent = title;
     $('#scr-back').style.visibility = noBack ? 'hidden' : 'visible';
@@ -2391,7 +2401,6 @@
     const r = Save.useWill(id, wid);
     if (!r.ok) { toast(r.msg); return false; }
     SS.Audio.sfx('levelup');
-    toast(`<span>${SS.CHARS[id].short} activa la voluntad</span> <b>${SS.VOL[wid].name}</b>`);
     refresh();
     return true;
   }
@@ -2423,7 +2432,6 @@
         const r = Save.setWill(id, wid);
         if (!r.ok) { toast(r.msg); return; }
         SS.Audio.sfx('levelup'); closeDialog();
-        toast(`<span>${ch.short} despierta la voluntad</span> <b>${SS.VOL[wid].name}</b>`);
         refresh();
       };
       const use = $('#wd-use', prev); if (use) use.onclick = () => { if (willUse(id, wid)) closeDialog(); };
@@ -2648,7 +2656,7 @@
   // Ponerlo en uso: su tarjeta y la del que estaba pasan a «En uso» / «Seleccionar», su ficha, y el protagonista
   function colEquip(id) {
     const d = D(); if (!isOwned(id) || d.selected === id) return;
-    click(); d.selected = id; Save.persist(); toast(SS.CHARS[id].short + ' listo para el combate');
+    click(); d.selected = id; Save.persist();
     $$('.ccard').forEach((c) => { if (c.dataset.id === id || c.classList.contains('inuse')) colSyncCard(c); });
     colInspect(id);
     if (docked()) renderMenu();
@@ -2811,8 +2819,8 @@
     const sb = $('#ch-sel'); if (sb) sb.onclick = () => colEquip(id);
     const gb = $('#ch-shop'); if (gb) gb.onclick = () => { click(); openScreen('shop', ch.anime); };
     // (desde el 11-12-2026, a Jōnin, ANBU y Kage solo con su Prueba de Dominio: Save.rankUp; el botón ya sale apagado)
-    const rb = $('#ch-rank'); if (rb) rb.onclick = () => { const r = Save.rankUp(id); if (!r.ok) { if (r.msg) toast(r.msg); return; } SS.Audio.sfx('levelup'); toast(r.msg); refresh(); };
-    const fb = $('#ch-fav'); if (fb) fb.onclick = () => { click(); const on = Save.toggleFav(id); toast(on ? ch.short + ' añadido a favoritos' : ch.short + ' quitado de favoritos'); colFavSync(id, on); };
+    const rb = $('#ch-rank'); if (rb) rb.onclick = () => { const r = Save.rankUp(id); if (!r.ok) { if (r.msg) toast(r.msg); return; } SS.Audio.sfx('levelup'); refresh(); };
+    const fb = $('#ch-fav'); if (fb) fb.onclick = () => { click(); const on = Save.toggleFav(id); colFavSync(id, on); };
     const tb = $('#ch-tipos'); if (tb) tb.onclick = tiposDialog;
     const mb = $('#ch-mae'); if (mb) mb.onclick = () => { click(); openScreen('maestria', { q: ch.short }); }; // (su maestría, 10-12-2026)
     const cm = $('.cd-mae .mae-ics'); if (cm) { const re = () => { cm.innerHTML = maeIcons(id, Save.maestria(id).pts); maeFotoBind(cm, re); }; maeFotoBind(cm, re); }
@@ -2951,7 +2959,6 @@
       const st = Save.charState(id), ch = SS.CHARS[id];
       if (Save.startTech(id) === j) return;
       click(); st.loadout = [j]; Save.persist();
-      toast(ch.short + ' empezará con ' + SS.JUTSU[j].name);
       trRenderStart(id); trRenderSecond(id); // (la segunda no puede ser la primera)
     });
   }
@@ -2986,7 +2993,7 @@
       const st = Save.charState(id), n = Save.trainLevel(id, trSeal().id), cur = Save.sealed(id);
       if (cur.includes(j)) st.veto = cur.filter((x) => x !== j);
       else if (cur.length >= n) { toast('Ya has sellado ' + n + ': quita el sello a una para sellar otra.'); return; }
-      else { st.veto = cur.concat(j); toast(SS.JUTSU[j].name + ' sellada: no te saldrá en las cartas'); }
+      else st.veto = cur.concat(j);
       click(); Save.persist();
       trRenderSeal(id); trRenderSecond(id); // (ni una sellada)
     });
@@ -3022,7 +3029,6 @@
     const set = (j) => {
       const st = Save.charState(id), ch = SS.CHARS[id];
       click(); st.second = j || undefined; Save.persist();
-      toast(j ? ch.short + ' empezará también con ' + SS.JUTSU[j].name : 'La segunda habilidad de ' + ch.short + ' saldrá al azar');
       trRenderSecond(id);
     };
     bindColSkills(box, (j) => set(Save.secondTech(id) === j ? null : j));
@@ -3065,7 +3071,6 @@
     const set = (o) => {
       const ch = SS.CHARS[id];
       click(); Save.setStartObj(id, o);
-      toast(o ? ch.short + ' empezará con ' + SS.SPECIALS[o].name : ch.short + ' empezará sin reliquia');
       trRenderObj(id);
     };
     // (al pasar por encima, lo que hace; en pantallas táctiles, el primer toque lo enseña y el segundo lo elige)
@@ -3159,7 +3164,6 @@
       const c = it.dataset.id; trDdClose();
       if (c === id) return;
       click(); D().selected = c; Save.persist();
-      toast(SS.CHARS[c].short + ' listo para el combate');
       refresh(); // (el Entrenamiento del nuevo, la barra de arriba y, en el panel, el protagonista de la izquierda)
       const nb = $('#tr-dd-btn'); if (nb) nb.focus({ preventScroll: true });
     };
@@ -3245,7 +3249,6 @@
       closeDialog();
       if (!r.ok) { toast(r.msg); return; }
       SS.Audio.sfx('epic');
-      toast(`¡Prestigio ${r.n} de ${ch.short}! ${SS.prestPct(SS.prestBonus(r.n))} a todas sus estadísticas`);
       refresh();
       const e = $('#prest .pr-emb'); if (e) { e.classList.add('pr-up'); setTimeout(() => e.classList.remove('pr-up'), 1400); }
     };
@@ -3400,8 +3403,9 @@
       const got = Save.buySellos(it.id);
       if (!got) { toast('No tienes suficientes ShuriKoins.'); return; }
       SS.Audio.sfx('coin');
-      toast(`${ic('v_sello')}<span>${got === 1 ? '+1 Sello de Voluntad' : '+' + got + ' Sellos de Voluntad'}</span>`);
-      const h = $('.shop .sw-have b'); if (h) h.textContent = fmt(Save.sellos());
+      // (los que tienes, en su apartado: el primer «Tienes» de la pestaña es el de las reliquias, que van antes; hasta el
+      // 18-12-2026 se cambiaba ese, y el de los sellos no se movía hasta volver a abrir la Tienda)
+      const h = $('.shop .shop-will .sw-have b'); if (h) h.textContent = fmt(Save.sellos());
       $$('.shop [data-buy]').forEach((x) => x.classList.toggle('off', D().ryo < SS.SELLOS.find((y) => y.id === x.dataset.buy).price));
       $$('.shop [data-obuy]').forEach((x) => x.classList.toggle('off', D().ryo < SS.objPrice(x.dataset.obuy)));
       topbar(); if (docked()) renderMenu();
@@ -3432,7 +3436,6 @@
     const got = Save.buyObj(o, n);
     if (!got) { toast('No tienes suficientes ShuriKoins.'); return false; }
     SS.Audio.sfx('coin');
-    toast(`${ic('s_' + o)}<span>+${got} ${SS.SPECIALS[o].name}</span>`);
     shopObjSync();
     return true;
   }
@@ -3473,7 +3476,7 @@
       + '</div></div>');
     $('#oi-close', m).onclick = () => { click(); closeDialog(); };
     for (const b of $$('[data-obuy-n]', m)) b.onclick = () => { click(); if (shopBuyObj(o, +b.dataset.obuyN)) shopObjInfo(o); };
-    const q = $('#oi-eq', m); if (q) q.onclick = () => { click(); Save.setStartObj(id, o); toast(ch.short + ' empezará con ' + X.name); shopObjSync(); shopObjInfo(o); };
+    const q = $('#oi-eq', m); if (q) q.onclick = () => { click(); Save.setStartObj(id, o); shopObjSync(); shopObjInfo(o); };
   }
   // ---- Pergaminos de Técnicas (10-12-2026, a petición; datos en js/data/pergaminos.js, lógica en js/save.js) ----
   // La pestaña «Técnicas» de la Tienda: arriba, qué son y cuántos tienes; debajo, dos vistas (pergF.view): «Tienda»
@@ -3557,7 +3560,6 @@
     const p = SS.PERG[pid], got = Save.buyPerg(pid, n);
     if (!got) { toast('No tienes suficientes ShuriKoins.'); return false; }
     SS.Audio.sfx('coin');
-    toast(`${pergImgHtml(p, 'tst-pg')}<span>+${got} Pergamino:</span> <b>${SS.pergName(p)}</b>`);
     pergAfter();
     return true;
   }
@@ -3623,7 +3625,6 @@
       if (!r.ok) { toast(r.msg); return; }
       const ch = SS.CHARS[sel];
       SS.Audio.sfx('levelup'); closeDialog();
-      toast(`${ic('j_' + p.jutsu)}<span>${ch.short} ha aprendido</span> <b>${name}</b>`, 2800);
       pergAfter();
     };
     show();
@@ -3758,16 +3759,6 @@
     if (pr.rel) L.push(`<span class="mi-pr">${ic('i_objeto')}<span>${pr.rel > 1 ? pr.rel + ' reliquias' : 'Reliquia al azar'}</span></span>`);
     return L.join(' + ');
   };
-  // lo que ha tocado al cobrar (darPremio: con los pergaminos y las reliquias que han salido), para el aviso
-  const premioTxt = (g) => {
-    if (!g) return '';
-    const L = [];
-    if (g.ryo) L.push('+' + fmt(g.ryo) + ' ' + ic('ryo'));
-    for (const k of Object.keys(g.llaves || {})) if (g.llaves[k] > 0 && SS.KEY[k]) L.push('+' + g.llaves[k] + ' ' + ic('k_' + k));
-    for (const id of g.perg || []) { const p = SS.PERGAMINOS.find((x) => x.id === id); L.push(ic('i_tecnicas') + '<span>Pergamino:</span> <b>' + (p && SS.JUTSU[p.jutsu] ? SS.JUTSU[p.jutsu].name : '') + '</b>'); }
-    for (const id of g.rel || []) L.push(ic('i_objeto') + '<span>Reliquia:</span> <b>' + (SS.SPECIALS[id] ? SS.SPECIALS[id].name : '') + '</b>');
-    return L.join(' ');
-  };
   // cuánto falta (ms): «5 h 12 min», «3 días»…
   const faltaTxt = (ms) => {
     const m = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(m / 60), d = Math.floor(h / 24);
@@ -3814,11 +3805,11 @@
     const tab = (k, t, n) => `<button class="btn ghost ${misTab === k ? 'on' : ''}" data-mt="${k}">${t}${n ? ' <span class="badge">' + n + '</span>' : ''}</button>`;
     setScreen('Misiones', `<div class="tabs mi-tabs">${tab('dia', 'Diarias', nD)}${tab('sem', 'Semanales', nS)}${tab('logros', 'Logros', nL)}</div>${body}`);
     $$('[data-mt]').forEach((b) => (b.onclick = () => { click(); misTab = b.dataset.mt; refresh(); }));
-    $$('[data-mcl]').forEach((b) => (b.onclick = () => { const g = Save.misCobrar(b.dataset.mcl, b.dataset.id); if (g) { SS.Audio.sfx('keyGet'); toast(premioTxt(g)); } refresh(); }));
+    $$('[data-mcl]').forEach((b) => (b.onclick = () => { const g = Save.misCobrar(b.dataset.mcl, b.dataset.id); if (g) SS.Audio.sfx('keyGet'); refresh(); }));
     $$('[data-mcam]').forEach((b) => (b.onclick = () => { click(); const r = Save.misCambiar(b.dataset.mcam); if (!r.ok) toast(r.msg); refresh(); }));
     $$('[data-lcat]').forEach((b) => (b.onclick = () => { click(); logCat = b.dataset.lcat; refresh(); }));
-    const bt = $('#lg-todo'); if (bt) bt.onclick = () => { const r = Save.logroCobrarTodo(); if (r) { SS.Audio.sfx('keyGet'); toast(`<span>${r.n === 1 ? '¡Logro reclamado!' : '¡' + r.n + ' logros reclamados!'}</span> ${premioTxt(r.g)}`, 3000); } refresh(); };
-    $$('[data-lcl]').forEach((b) => (b.onclick = () => { const a = SS.LOGRO[b.dataset.lcl], g = Save.logroCobrar(b.dataset.lcl); if (g) { SS.Audio.sfx('keyGet'); toast('<span>Logro:</span> <b>' + a.name + '</b> ' + premioTxt(g)); } refresh(); }));
+    const bt = $('#lg-todo'); if (bt) bt.onclick = () => { const r = Save.logroCobrarTodo(); if (r) SS.Audio.sfx('keyGet'); refresh(); };
+    $$('[data-lcl]').forEach((b) => (b.onclick = () => { const g = Save.logroCobrar(b.dataset.lcl); if (g) SS.Audio.sfx('keyGet'); refresh(); }));
   };
   // Logros: arriba, desbloqueados, disponibles y el % completado; las categorías (con lo que llevan de cada una y el
   // aviso de lo que hay por cobrar) y, de la elegida, su premio al completarla y sus logros (los secretos, sin decir
@@ -4106,7 +4097,6 @@
     $$('[data-foto]', root).forEach((b) => (b.onclick = () => {
       click(); const id = b.dataset.foto, on = D().foto === id;
       Save.setFoto(on ? null : id); topbar(); after();
-      toast(on ? 'Has quitado la foto de tu cuenta' : 'Ahora la foto de tu cuenta es la de ' + SS.CHARS[id].short, 2200);
     }));
   }
   // en la ficha de la Colección: su maestría en un recuadro (si ya ha jugado con él), con el botón a la pantalla
@@ -4664,7 +4654,7 @@
     ctrl: (s) => {
       const I = SS.Input, g = I.pad();
       const kb = (a, i) => { const k = I.keysOf(s, a)[i]; return `<button class="key ${k ? '' : 'empty'}" data-a="${a}" data-i="${i}" title="Cambiar">${escHtml(I.keyName(k))}</button>`; };
-      return '<h3 class="set-h">Teclado</h3><p class="muted t12 set-p">Toca una tecla para cambiarla y pulsa la nueva (Retroceso la deja vacía). Si ya era de otra acción, pasa a esta. Las teclas 1 a 4 eligen mejora al subir de nivel.</p>'
+      return '<h3 class="set-h">Teclado</h3><p class="muted t12 set-p">Toca una tecla para cambiarla y pulsa la nueva (Retroceso la deja vacía). Si ya era de otra acción, pasa a esta. Las teclas 1 a 4 eligen mejora al subir de nivel, y la R rebaraja.</p>'
         + I.ACTIONS.map(([a, t]) => setRow(t, '', kb(a, 0) + kb(a, 1))).join('')
         + '<div class="set-big"><button class="btn small ghost" id="k-reset">Restablecer las teclas</button></div>'
         + '<h3 class="set-h">Mando</h3>'
@@ -4814,14 +4804,21 @@
   // ventanas del menú (las de la partida, modal(), van dentro de su capa, oculta fuera de ella): #dialog, encima de todo,
   // con el fondo oscurecido; se cierra con su botón o tocando fuera
   // (al abrirse, con su animación, winPop; si ya estaba abierta y se redibuja, sin ella)
+  // En el móvil (LIGERO), sin animación y con lo de detrás oculto mientras está abierta (body.dlg-abierto, en
+  // css/pixelglass.css, «MÓVIL: LAS VENTANAS SE ABREN QUIETAS»): 18-12-2026, Sergio: «al abrir voluntades en la colección
+  // en móvil se abre y se cierra unas veces y al final se abre; también ocurre en la sección de pergaminos». La ventana
+  // crecía (winPop) sobre la Colección entera (unas 110 capas de la tarjeta gráfica, 50 Mpx): mientras duraba, el móvil se
+  // quedaba sin memoria para pintarla y la ventana parpadeaba hasta que acababa (como pasaba con las cajas, PR #121)
   function dialog(html) {
     let m = $('#dialog'); if (!m) { m = document.createElement('div'); m.id = 'dialog'; m.className = 'hidden'; document.body.append(m); m.addEventListener('pointerdown', (e) => { if (e.target === m) closeDialog(); }); }
     const was = !m.classList.contains('hidden');
     m.innerHTML = html; m.classList.remove('hidden');
-    if (!was) winPop(m, m.firstElementChild);
+    const ligero = LIGERO.matches;
+    document.body.classList.toggle('dlg-abierto', ligero);
+    if (!was && !ligero) winPop(m, m.firstElementChild);
     return m;
   }
-  function closeDialog() { const m = $('#dialog'); if (m) { m.classList.add('hidden'); m.innerHTML = ''; } }
+  function closeDialog() { const m = $('#dialog'); if (m) { m.classList.add('hidden'); m.innerHTML = ''; } document.body.classList.remove('dlg-abierto'); }
   // Borrar la cuenta: hay que confirmarlo escribiendo su nombre (no se puede deshacer)
   function confirmDelete(name) {
     const m = dialog(`<div class="panel mbox set-confirm"><h2>Borrar cuenta</h2><p>Se borrará <b>${escN(name)}</b> de este dispositivo con todo su progreso: personajes, ShuriKoins, llaves, récords y misiones. <b>No se puede deshacer.</b></p><p class="muted t12">Para confirmarlo, escribe tu apodo:</p><input type="text" id="del-name" autocomplete="off" placeholder="${escN(name)}"><div class="row" style="justify-content:center"><button class="btn ghost" id="del-no">Cancelar</button><button class="btn red" id="del-yes" disabled>Borrar para siempre</button></div></div>`);
@@ -5415,7 +5412,7 @@
     // (el título, el nivel de esta subida: con varias en cola, P.lvl ya es el último; G.queue, las que quedan detrás. Con
     // «Elige una mejora», en .lv-h: en un móvil tumbado, los dos en una línea; ver css/pixelglass.css, 17-12-2026)
     const render = (ch) => {
-      const m = modal(`<div class="panel mbox lvbox"><div class="lv-h"><h2>¡Subes al nivel ${G.P.lvl - (G.queue || 0)}!</h2><div class="muted">Elige una mejora</div></div><div class="lvcards lvup">${ch.map((c, i) => cardHtml(c, G, i)).join('')}</div>${G.P.rerolls > 0 ? `<button class="btn ghost small" id="lv-rr">Rebarajar (${G.P.rerolls})</button>` : ''}</div>`);
+      const m = modal(`<div class="panel mbox lvbox"><div class="lv-h"><h2>¡Subes al nivel ${G.P.lvl - (G.queue || 0)}!</h2><div class="muted">Elige una mejora</div></div><div class="lvcards lvup">${ch.map((c, i) => cardHtml(c, G, i)).join('')}</div>${G.P.rerolls > 0 ? `<button class="btn ghost small" id="lv-rr" title="Tecla R">Rebarajar (${G.P.rerolls})</button>` : ''}</div>`);
       let hecho = false;
       const pick = (i) => {
         if (hecho) return; hecho = true; // (un doble toque no elige dos veces)
@@ -5426,7 +5423,11 @@
       // (la tecla que elige una carta queda usada, preventDefault: si no, al cerrarse la ventana la misma pulsación llegaba
       // después a la partida, Game.onKey, y también cambiaba al Nexo o la técnica de ese número de la barra de abajo;
       // arreglado el 14-12-2026, a petición de Sergio)
-      const key = (e) => { const n = +e.key; if (n >= 1 && n <= ch.length) { e.preventDefault(); pick(n - 1); } };
+      // (y la R rebaraja, como «Rebarajar»: 18-12-2026, Sergio: «añadir que con la r se puede rebarajar»)
+      const key = (e) => {
+        const n = +e.key; if (n >= 1 && n <= ch.length) { e.preventDefault(); pick(n - 1); return; }
+        if ((e.key === 'r' || e.key === 'R') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { const b = $('#lv-rr', m); if (b) { e.preventDefault(); click(); b.onclick(); } }
+      };
       document.addEventListener('keydown', key);
       $$('.lvc', m).forEach((c) => (c.onclick = () => { click(); pick(+c.dataset.i); }));
       const rr = $('#lv-rr', m); if (rr) rr.onclick = () => { if (hecho) return; hecho = true; G.P.rerolls--; document.removeEventListener('keydown', key); render(G.choices()); };
@@ -5468,6 +5469,42 @@
     if (cur.length > 1) { $('#sp-keep', m).onclick = () => done(-1); for (const c of $$('.sp-mine .lvc', m)) c.onclick = () => done(+c.dataset.i); }
     else if (C) { $('#sp-keep', m).onclick = () => done(-1); $('#sp-swap', m).onclick = () => done(0); }
     else $('#sp-ok', m).onclick = () => done(-1);
+  };
+  // El Deseo de Shenlong (18-12-2026, a petición; Game.bqDeseo en js/bolas.js): al reunir las siete bolas de dragón,
+  // antes de la etapa 3, uno de los deseos de SS.BUSQUEDA.deseo.ops (ops: los que se pueden pedir). Con las cartas de la
+  // subida de nivel (lvOpt), del color del deseo; un toque o las teclas 1, 2, 3 eligen: cb(id)
+  UI.deseo = (G, ops, cb) => {
+    G.paused = true;
+    const W = SS.BUSQUEDA.deseo, fp = $('#fase-pop'); if (fp) fp.classList.toggle('show', false); // (su nombre en grande ya se ha visto)
+    const m = modal(`<div class="panel mbox lvbox deseo-box" style="--dc:${W.color}"><div class="lv-h"><h2>${W.name}</h2><div class="muted">Shenlong te concede un deseo: elige uno</div></div><div class="lvcards lvup">${ops.map((o, i) => lvOpt(i, ic(o.ic), o.name, lvTag('k-deseo', 'Deseo'), o.txt, '', 'deseo', W.color)).join('')}</div></div>`);
+    SS.Audio.sfx('epic');
+    let hecho = false;
+    const pick = (i) => { if (hecho || !ops[i]) return; hecho = true; document.removeEventListener('keydown', key); closeModal(); G.paused = false; click(); cb(ops[i].id); };
+    // (las teclas que usa quedan usadas, preventDefault, para que no lleguen después a la partida: ver UI.levelUp)
+    const key = (e) => { const n = +e.key; if (n >= 1 && n <= ops.length) { e.preventDefault(); pick(n - 1); } };
+    document.addEventListener('keydown', key);
+    $$('.lvc', m).forEach((c) => (c.onclick = () => pick(+c.dataset.i)));
+  };
+  // Y, con el deseo «Una reliquia más», cuál (ids: todas las que no lleva, SS.SPECIALS): sus iconos en una cuadrícula
+  // (con su nombre; la elegida, con el borde de su color) y, debajo, lo que hace la elegida y «Llevármela». cb(id).
+  // Intro: la elegida
+  UI.deseoReliquia = (G, ids, cb) => {
+    G.paused = true;
+    const W = SS.BUSQUEDA.deseo;
+    const m = modal(`<div class="panel mbox dr-box" style="--dc:${W.color}"><div class="lv-h"><h2>${W.name}</h2><div class="muted">Elige tu reliquia: la llevarás hasta el final de la partida</div></div><div class="dr-grid">${ids.map((k, i) => { const X = SS.SPECIALS[k]; return `<button class="dr-t" data-i="${i}" style="--rc:${X.color}">${ic('s_' + k)}<span>${X.name}</span></button>`; }).join('')}</div><div class="dr-info"></div><div class="row" style="justify-content:center"><button class="btn big" id="dr-ok">Llevármela</button></div></div>`);
+    SS.Audio.sfx('epic');
+    let sel = 0, hecho = false;
+    const show = (i) => {
+      sel = i; const k = ids[i], X = SS.SPECIALS[k];
+      $$('.dr-t', m).forEach((b) => b.classList.toggle('on', +b.dataset.i === i));
+      $('.dr-info', m).innerHTML = `${ic('s_' + k)}<div><div class="n" style="color:${X.color}">${X.name}</div><p>${X.desc}</p></div>`;
+    };
+    const done = () => { if (hecho) return; hecho = true; document.removeEventListener('keydown', key); closeModal(); G.paused = false; click(); cb(ids[sel]); };
+    const key = (e) => { if (e.key === 'Enter') { e.preventDefault(); done(); } };
+    document.addEventListener('keydown', key);
+    $$('.dr-t', m).forEach((b) => (b.onclick = () => { click(); show(+b.dataset.i); }));
+    $('#dr-ok', m).onclick = done;
+    show(0);
   };
   UI.togglePause = (G) => {
     if (modalOn()) {
@@ -5575,6 +5612,10 @@
     // (y la dificultad que acaba de desbloquear, 14-12-2026: rec.difNueva, ver Save.applyRun)
     const DN = rec.difNueva && SS.difOf(rec.difNueva), difNHtml = DN ? `<div class="res-reto ok res-difok">${ic('i_lock')}<span>¡Has desbloqueado la dificultad ${DN.name}!</span></div>` : '';
     const RD = res.desafio, retoHtml = RD ? `<div class="res-reto${RD.meta ? ' ok' : ''}">${ic('i_reto')}<span>${RD.premio ? '¡Desafío semanal superado!' : RD.meta ? 'Desafío semanal superado (el premio de esta semana ya era tuyo)' : 'Desafío semanal: no has llegado a la meta (' + clock(SS.DESAFIO.meta) + ')'}</span>${RD.premio ? Object.keys(SS.DESAFIO.premio).map((k) => `<b class="pill res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${SS.DESAFIO.premio[k]}</b>`).join('') : ''}</div>` : '';
+    // (y el Deseo de Shenlong, 18-12-2026: res.deseo, ver Game.bqDeseo en js/bolas.js; los ShuriKoins y las llaves ya van
+    // dobladas en res.ryo y res.keys)
+    const DS = res.deseo && SS.BUSQUEDA && SS.BUSQUEDA.deseo, DO = DS && DS.ops.find((o) => o.id === res.deseo);
+    const deseoHtml = DO ? `<div class="res-reto ok res-deseo">${ic(DO.ic)}<span><span>Deseo de Shenlong</span> · <span>${DO.name}</span></span></div>` : '';
     const best = Object.entries(res.stats.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 4);
     // (lo conseguido en la partida al subir de nivel, «Habilidades pasivas», bajo los números: mejorasHtml, 14-12-2026; esa
     // misma noche, a petición, las técnicas de ataque aparte, en «Habilidades activas»)
@@ -5589,7 +5630,8 @@
       <div class="res-stats"><div><b>${fmt(res.kills)}</b>Enemigos</div><div><b>${res.lvl}</b>Nivel</div><div><b>${res.stats.bossKills.length}</b>Jefes</div><div><b>${res.stats.riftWins.length}</b>Grietas</div><div><b>${res.stats.ramen}</b>Ramen</div></div>
       ${resPas || resAct ? `<div class="res-mej">${resPas ? `<div class="pz-kind k-pas">Habilidades pasivas</div><div class="jlist">${resPas}</div>` : ''}${resAct ? `<div class="pz-kind k-act">Habilidades activas</div><div class="jlist">${resAct}</div>` : ''}</div>` : ''}
       <div class="row" style="justify-content:center;gap:24px"><div class="pill t24">${ic('ryo')} +${fmt(res.ryo)}</div>${Object.keys(res.keys || {}).filter((k) => res.keys[k] > 0 && SS.KEY[k]).map((k) => `<div class="pill t24 res-key" title="${SS.KEY[k].name}">${ic('k_' + k)} +${res.keys[k]}</div>`).join('')}</div>
-      <div class="muted t12" style="margin-top:6px">Botín ${fmt(res.ryoParts.botin)} · Tiempo ${fmt(res.ryoParts.tiempo)} · Bajas ${fmt(res.ryoParts.bajas)}${res.ryoParts.victoria ? '<span> · Llegar al final ' + fmt(res.ryoParts.victoria) + '</span>' : ''}${res.ryoParts.fortuna ? '<span> · Codicia de Nami ' + fmt(res.ryoParts.fortuna) + '</span>' : ''}${res.ryoParts.pasiva ? '<span> · <span>' + res.ryoParts.pasivaName + '</span> ' + fmt(res.ryoParts.pasiva) + '</span>' : ''}${res.ryoParts.dificultad ? '<span> · <span>' + RF.name + '</span> ' + fmt(res.ryoParts.dificultad) + '</span>' : ''}</div>
+      <div class="muted t12" style="margin-top:6px">Botín ${fmt(res.ryoParts.botin)} · Tiempo ${fmt(res.ryoParts.tiempo)} · Bajas ${fmt(res.ryoParts.bajas)}${res.ryoParts.victoria ? '<span> · Llegar al final ' + fmt(res.ryoParts.victoria) + '</span>' : ''}${res.ryoParts.fortuna ? '<span> · Codicia de Nami ' + fmt(res.ryoParts.fortuna) + '</span>' : ''}${res.ryoParts.pasiva ? '<span> · <span>' + res.ryoParts.pasivaName + '</span> ' + fmt(res.ryoParts.pasiva) + '</span>' : ''}${res.ryoParts.dificultad ? '<span> · <span>' + RF.name + '</span> ' + fmt(res.ryoParts.dificultad) + '</span>' : ''}${res.ryoParts.deseo ? '<span> · <span>Deseo de Shenlong</span> ' + fmt(res.ryoParts.deseo) + '</span>' : ''}</div>
+      ${deseoHtml}
       ${maeHtml}${domHtml}${prHtml}${misResHtml}
       ${best.length ? `<div class="jlist" style="justify-content:center;margin-top:10px">${best.map(([k, v]) => `<div class="jchip">${SS.JUTSU[k] ? ic('j_' + k) : k === 'bunshin' ? ic('s_kageBunshin') : k === 'nero' ? ic('s_nero') : k === 'amaterasu' ? ic('s_mangekyo') : k === 'godspeed' ? ic('s_godspeed') : k === 'potclean' ? ic('s_potclean') : k === 'rika' ? ic('s_rika') : k === 'sylph' ? ic('s_sylph') : k === 'zeus' ? ic('s_zeus') : k === 'enma' ? ic('s_enma') : ic('i_bolt')}${nm(k)}: <b class="yellow">${fmt(v)}</b></div>`).join('')}</div>` : ''}
       <p class="muted t12">${res.win ? '¡Llegar al minuto 30 te da una llave única! Úsala para abrir una caja única en la Tienda.' : 'Abre cajas en la Tienda para ampliar tu Colección y usa los ShuriKoins en Entrenamiento.'}</p>

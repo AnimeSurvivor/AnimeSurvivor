@@ -39,7 +39,8 @@
   const RAMEN_CARTA = { v: 0.45, w: 1 };
   // Nexo Dimensional (11-12-2026): con SS.MAX_SLOTS técnicas adquiridas o más, lo a menudo que salen las nuevas (la
   // mitad: sin límite de adquiridas, si no, taparían las mejoras de las que ya lleva; elegido por Claude). Ver choices.
-  // Desde el 17-12-2026, solo las técnicas pasivas: los ataques nuevos tienen su tope, SS.NEXO.activas
+  // Desde el 17-12-2026, solo las técnicas pasivas: los ataques nuevos tienen su tope, SS.NEXO.activas (desde el
+  // 18-12-2026, lo que hay en la barra de abajo, las pasivas también)
   const NEXO_NEW_W = 0.5;
   // (al cambiar la técnica suelta por una de la reserva, lo que había dejado en el campo y dura se deshace en NEXO_OFF s:
   // las partes de esos efectos, NEXO_LONG; ver nexoOff. Y lo que se espera, al ganar un Fragmento de Nexo en la grieta,
@@ -562,6 +563,11 @@
   // la mitad del lado de la arena cuadrada de las grietas (desde el 02-12-2026: 328, la superficie del círculo de 370 px
   // de radio que era desde el 21-11-2026; antes, 230)
   const RIFT_R = 328;
+  // Lo que queda en el suelo de un golpe (18-12-2026, Sergio: «los ataques de los enemigos que dejan unas estelas o unas
+  // explosiones tienen que seguir haciendo daño»): mientras se ve su explosión, lo que sale del suelo o su rayo (dura s),
+  // si estás dentro te da dmg × su golpe cada `cada` s (el primero, `cada` s después del golpe; si entras luego, al
+  // entrar). Ver quedaDano. Los números, elección de Claude
+  const QUEDA = { cada: 0.45, dmg: 0.5, min: 0.15 };
   // el mundo con el que empieza la partida (T0: su terreno): alrededor de la aparición; en la partida de prueba de la
   // Grieta Dimensional (ver SS.MAPA_PRUEBA), cerrado en el cuadrado de las grietas (la Arena Final ya lleva el suyo)
   const worldOpts = (T0) => ({ origin: { x: 0, y: 30 }, bound: T0 === SS.RIFT_TERRAIN ? RIFT_R : undefined });
@@ -574,7 +580,9 @@
   // tiempo dentro de una grieta, y sin límite por partida, hasta el minuto 30 (FINAL_T): desde ahí ya no se abren más.
   // (Antes, la primera siempre al minuto 1:30 y las siguientes cada 2:30-4:00 al azar, como mucho 3 por partida y no en
   // los 2 últimos minutos.)
-  const RIFT_GAPS = [90, 120, 150];
+  // Desde el 18-12-2026, a petición de Sergio («las grietas aparecerán cada 3 min y 45 segundos»), siempre cada 3:45
+  // (225 s): la primera al 3:45 del reloj y las siguientes 3:45 después de la anterior, sin contar el tiempo dentro.
+  const RIFT_GAPS = [225];
   const riftGap = () => RIFT_GAPS[Math.floor(Math.random() * RIFT_GAPS.length)];
   // Jefe del mapa o grieta, nunca los dos a la vez (16-12-2026, Sergio: «no pueden aparecer bosses en el mapa y una
   // grieta al mismo tiempo: o uno u otra; si hay un boss, en cuanto muera aparecerá una grieta»). Si a la grieta le toca
@@ -722,8 +730,8 @@
   // empezar a 1 a los ramp s (luego se queda en 1). De cada par, el valor con f = 0 y con f = 1:
   //  - dist: la distancia (px) a la que se queda de ti, rodeándote (al principio, si te acercas, se aparta). Por encima y
   //    por debajo de ti cuenta más (distY: × arriba y × abajo), porque la pantalla es más baja que ancha: a los lados se
-  //    queda a dist, encima a dist / 1,7 y debajo a dist / 1,3 (así casi siempre se le ve; además, la cámara se inclina
-  //    hacia él: ver CAM_FINAL);
+  //    queda a dist, encima a dist / 1,7 y debajo a dist / 1,3 (así casi siempre se le ve; la cámara, centrada en el
+  //    personaje: ver la nota de debajo);
   //  - spd: su velocidad, × la del personaje (no se queda en el 2.º: sigue subiendo al mismo ritmo): al empezar no te
   //    alcanza aunque quiera; a los 3 minutos va tan deprisa como tú y después, más (×1,3 a los 5);
   //  - pace: la pausa entre sus ataques (s, ±15 %); dmg: el daño de cada impacto, en parte de la vida máxima del
@@ -739,9 +747,9 @@
     ramp: 240, dist: [0, 0], distY: [1.7, 1.3], spd: [0.8, 1.2], pace: [2, 0.8], dmg: [0.06, 0.2], warn: [1.15, 0.6],
     from: { orbes: 0, lluvia: 0, aliento: 20, anillo: 45, embestida: 80, espiral: 130 }, combo: [150, 0.35],
   };
-  // Durante la lucha contra él, la cámara no va centrada en el personaje: se inclina hacia el jefe (k: la parte del
-  // camino del personaje al cuerpo del jefe; como mucho x px a los lados e y arriba o abajo), para que se vean los dos
-  const CAM_FINAL = { k: 0.35, x: 100, y: 70 };
+  // (Durante la lucha contra él, hasta el 18-12-2026, la cámara se inclinaba hacia el jefe, CAM_FINAL { k: 0.35, x: 100,
+  // y: 70 }, para que se vieran los dos. Desde entonces, a petición de Sergio, «en la fase 2 y 3 la cámara deberá enfocar
+  // únicamente al personaje, no al personaje y Shenlong a la vez»: va centrada en el personaje, como antes del minuto 30)
   // La cinemática de su llegada al minuto 30 (ver summonFinal y updateCine), en segundos desde que empieza: la cámara
   // va hasta donde aparece (pan) y se queda (hold); se abre la brecha y aparece (spawn, la duración de su animación: sus
   // 28 fotogramas a 10 por segundo; hasta la noche del 05-12-2026, 4,4 s); ruge (roar, su alarido) y se le ve un rato (stay); la
@@ -835,6 +843,13 @@
     // 8), 19 a 42. Hasta la tarde del 16-12, dmg 4, 5,5, 7, 9 y 12,5 con dmgCurve [0,16, 0,005]: un Común, 4 al empezar,
     // 13 al minuto 10, 25 al 20 y 33 al 25.)
     golpeMin: 10,
+    // Tramos de 5 minutos (18-12-2026, Sergio: «que conforme pasen los minutos 5, 10, 15, 20, 25, 30 vaya aumentando
+    // gradualmente la defensa de los enemigos y el daño»): al llegar a cada uno (el minuto 5, el 10… hasta el 30), los
+    // enemigos que salen desde entonces paran def más del daño que les haces (e.def, como los jefes de la búsqueda de las
+    // bolas) y pegan dmg más: del 5 al 10, un 4 % menos de daño recibido y un 8 % más de daño; del 10 al 15, un 8 % y un
+    // 16 %… y del 25 al 30, un 20 % y un 40 % (con el 30, 24 % y 48 %). Encima de lo de cada minuto (hpCurve y dmgCurve).
+    // Solo los enemigos normales (también los élites y los de las hordas), no los jefes. Los números, elección de Claude
+    tramo: { cada: 5, hasta: 30, def: 0.04, dmg: 0.08 },
     weight: [10, 7, 4, 2, 1], bias: [0, 0.05, 0.12, 0.2, 0.3], from: [0, 0, 1.5, 4, 8],
     // velocidad (× la de su ficha): 53 desde el 11-12-2026, un 20 % más rápidos, a petición de Sergio (44 hasta entonces;
     // 40 hasta el 21-11-2026); el jugador va a 64. Casi todos corren (`run`: desde el 70 % de la del jugador, ver spawnFoe)
@@ -1030,7 +1045,7 @@
       // la búsqueda (SS.PRUEBA_BOLAS, en js/data/bolas.js): como la de la batalla final, empieza ya en el minuto 30, con su
       // cinemática, pero con los enemigos de siempre (a la fuerza de los del minuto SS.BUSQUEDA.prueba.min: ver escMin) y
       // la búsqueda más deprisa. No en el Desafío semanal
-      this.bq = null; this.reunion = null; this.sh = []; // (sh: los ataques de Shenron en marcha, js/shenron.js)
+      this.bq = null; this.reunion = null; this.deseo = null; this.sh = []; // (sh: los ataques de Shenron en marcha, js/shenron.js)
       this.pruebaBolas = !R && !this.prueba && !!SS.PRUEBA_BOLAS && !!SS.BUSQUEDA;
       this.pruebaShenlong = this.pruebaBolas && !!SS.PRUEBA_SHENLONG; // (?shenlong: directamente su etapa 3, ver summonFinal)
       if (this.prueba || this.pruebaBolas) {
@@ -1689,6 +1704,7 @@
       this.updateProj(dt);
       this.updateEProj(dt);
       this.updateTele(dt);
+      this.updateZonas(dt);
       this.updatePicks(dt);
       this.updateChests(dt);
       this.updateBreakables(dt);
@@ -1761,11 +1777,9 @@
       // regeneración
       P.regenAcc += S.regen * dt;
       if (P.regenAcc >= 1) { const h = Math.floor(P.regenAcc); P.regenAcc -= h; this.heal(h, false); }
-      // cámara: sigue al personaje con suavidad, igual a cualquier ritmo de fotogramas (exponencial); en la lucha contra el
-      // jefe final, inclinada hacia él (CAM_FINAL)
-      const fb = this.finalBoss && !this.inRift && !this.cine ? this.finalBoss : null;
-      const lx = fb ? clamp((fb.x - P.x) * CAM_FINAL.k, -CAM_FINAL.x, CAM_FINAL.x) : 0, ly = fb ? clamp((fb.y - 76 - (P.y - 16)) * CAM_FINAL.k, -CAM_FINAL.y, CAM_FINAL.y) : 0;
-      const tx = P.x + lx - this.vw / 2, ty = P.y - 16 + ly - this.vh / 2, kc = 1 - Math.exp(-dt * 9);
+      // cámara: sigue al personaje con suavidad, igual a cualquier ritmo de fotogramas (exponencial); también en las fases
+      // 2 y 3, centrada en él (sin inclinarse hacia Shenlong desde el 18-12-2026)
+      const tx = P.x - this.vw / 2, ty = P.y - 16 - this.vh / 2, kc = 1 - Math.exp(-dt * 9);
       this.cam.x += (tx - this.cam.x) * kc;
       this.cam.y += (ty - this.cam.y) * kc;
     }
@@ -2002,8 +2016,8 @@
       // cinemática; desde entonces, a petición, «durante la segunda fase no deben aparecer enemigos normales»: solo
       // Shenron y los jefes de la búsqueda, js/bolas.js; y en su etapa 3, solo Shenron)
       if (!this.prueba && t < FINAL_T) this.spawnTick(dt);
-      // grietas dimensionales: una cada 1:30, 2:00 o 2:30 al azar (RIFT_GAPS; la cuenta se para dentro de una grieta),
-      // hasta el minuto 30 (la primera, justo al 1:30, 2:00 o 2:30 del reloj de la partida)
+      // grietas dimensionales: una cada 3:45 (RIFT_GAPS; la cuenta se para dentro de una grieta), hasta el minuto 30 (la
+      // primera, justo al 3:45 del reloj de la partida)
       // (si hay un jefe del mapa, la grieta espera a que caiga: riftEspera; ver RIFT_TRAS_JEFE)
       if (t < FINAL_T) {
         const jefe = this.jefeMapa();
@@ -2374,6 +2388,8 @@
     // enemigos normales por segundo en el minuto min (FOE.rate, y al principio, además, FOE.rateIni)
     foeRate(min) { const I = FOE.rateIni || [0, 1]; return FOE.rate[0] + FOE.rate[1] * min + (FOE.rate[2] || 0) * min * min + I[0] * Math.max(0, 1 - min / I[1]); }
     foeDmgMul(min) { return 1 + FOE.dmgCurve[0] * min + FOE.dmgCurve[1] * min * min; }
+    // los tramos de 5 minutos que ya han pasado en el minuto min (FOE.tramo: 0 antes del 5, 1 del 5 al 10… 6 desde el 30)
+    foeTramo(min) { const T = FOE.tramo; return Math.min(Math.floor(T.hasta / T.cada), Math.floor(Math.max(0, min) / T.cada + 1e-6)); }
     // y la de daño de los jefes del mapa y de las grietas (BOSS_DMG_CURVE; desde el 15-12-2026, ver BOSS_CURVE)
     bossDmgMul(min) { return 1 + BOSS_DMG_CURVE[0] * min + BOSS_DMG_CURVE[1] * min * min; }
     // Un personaje enemigo. Vida y daño según su rareza y por la escala del minuto (foeHpMul y foeDmgMul); velocidad
@@ -2385,18 +2401,19 @@
       // (las reglas Élites y Enemigos veloces del Desafío semanal: más élites y más rápidos)
       // (con un papel, escudo, cura, salto o rayo, no lanza el Tirador: ver FOE_ROL y rolFor)
       const elite = Math.random() < (FOE.elite[0] + FOE.elite[1] * min) * (this.regla.elite || 1), rol = this.rolFor(min), sk0 = !rol && r >= FOE.ranged && SS.foeSkillOf ? SS.foeSkillOf(id) : null, skill = sk0 && SS.foeSkillReady(sk0) ? sk0 : null;
-      const hp = FOE.hp[r] * this.foeHpMul(min) * (elite ? 7 : 1);
+      const hp = FOE.hp[r] * this.foeHpMul(min) * (elite ? 7 : 1), tr = this.foeTramo(min);
       const spd = FOE.spd * ((c.stats && c.stats.spd) || 1) * rand(0.9, 1.1) * (elite ? 0.9 : 1) * (this.regla.foeSpd || 1), dead = set.anims.dead;
       const e = {
         type: id, foe: true, skill, x, y, r: FOE.r, hp, hpMax: hp, spd,
         tipos: c.tipos || [], // sus tipos (tabla de tipos): lo eficaz que es cada técnica contra él y el tipo de sus golpes
-        dmg: Math.max(FOE.golpeMin || 0, FOE.dmg[r] * this.foeDmgMul(min)) * (elite ? 1.6 : 1), xp: FOE.xp[r] * (1 + FOE.xpCurve * min) * (elite ? 12 : 1),
+        dmg: Math.max(FOE.golpeMin || 0, FOE.dmg[r] * this.foeDmgMul(min)) * (elite ? 1.6 : 1) * (1 + FOE.tramo.dmg * tr), xp: FOE.xp[r] * (1 + FOE.xpCurve * min) * (elite ? 12 : 1),
         face: 1, an: 'idle', mv: spd < BASE_SPD * 0.7 && set.anims.walk ? 'walk' : 'run', at: Math.random(), act: null,
         flash: 0, elite, cd: rand(0.3, 0.8), rcd: rand(3, 7),
         set, dead: false, deadT: 0, deadDur: Math.min(1.4, dead ? dead.dur : 0.5) + 0.35,
         hitCd: new Map(), wallT: 0, side: 0, rodea: false, libreT: 0, wnx: 0, wny: 0, // (rodeando un muro: ver updateEnemies)
         rol, rcd2: rol ? rand(1.5, 3) : 0, // (su papel y cuándo puede usarlo por primera vez: ver rolAI)
       };
+      if (tr) e.def = FOE.tramo.def * tr; // (la defensa de su tramo de 5 minutos: FOE.tramo)
       if (this.dif.hp !== 1) e.hp = e.hpMax = e.hp * this.dif.hp; // (la dificultad: más vida)
       this.enemies.push(e);
       return e;
@@ -2511,6 +2528,7 @@
       const P = this.P, col = L.tele.col;
       this.leapEnd(e);
       if (Math.hypot(P.x - e.x, P.y - e.y) < R.r + 4) this.hurtPlayer(e.dmg * R.dmg, e);
+      this.quedaDano(e.x, e.y, R.r, e.dmg * R.dmg, 0.4, e); // (mientras se ve su golpe en el suelo, sigue dando: QUEDA)
       this.addFx({ type: 'ring', x: e.x, y: e.y, r0: 6, r1: R.r + 6, c: col, w: 2, life: 0.32 });
       this.addFx({ type: 'smoke', x: e.x, y: e.y - 4, life: 0.4, size: 0.8 });
       if (this.onScreen(e)) this.cam.shake = Math.max(this.cam.shake, 2.5);
@@ -2887,8 +2905,9 @@
       if (o.dot) e.dotT = this.time + 0.75; // (con daño continuo encima: las Trampas y el Círculo a distancia lo renuevan cada 0,5 s)
       let crit = false;
       if (!o.noCrit && Math.random() < S.crit) { dmg *= 1.5 + (S.critDmg || 0) + (this.pas && this.pas.critDmg ? this.pasCritDmg(tp) : 0); crit = true; } // (el crítico: ×1,5; más con el Destello Negro y la pasiva)
-      // (la defensa de los jefes de la etapa 2 de la búsqueda de las bolas de dragón: la parte del daño que paran, e.def;
-      // ver SS.BUSQUEDA.jefes. Ningún otro enemigo ni jefe la tiene)
+      // (la defensa: la parte del daño que paran, e.def. La de los jefes de la etapa 2 de la búsqueda de las bolas de
+      // dragón, SS.BUSQUEDA.jefes, y desde el 18-12-2026 la de los enemigos normales, por su tramo de 5 minutos,
+      // FOE.tramo)
       if (e.def) dmg *= 1 - e.def;
       dmg = Math.max(1, dmg);
       // el escudo que le ha puesto un enemigo de escudo (FOE_ROL.escudo) se lleva el golpe antes que su vida; si se acaba,
@@ -3292,10 +3311,39 @@
       }
     }
     // (src: quién la provoca, para la tabla de tipos de hurtPlayer)
-    explodeAt(x, y, r, dmg, hurtsPlayer, src) {
+    // (dura: lo que se ve su explosión; mientras, sigue haciendo daño: quedaDano. Sin decirlo, 0,5 s)
+    explodeAt(x, y, r, dmg, hurtsPlayer, src, dura) {
       this.cam.shake = Math.max(this.cam.shake, 3);
       if (hurtsPlayer && Math.hypot(this.P.x - x, this.P.y - y) < r + 4 && this.vista(x, y, this.P.x, this.P.y)) this.hurtPlayer(dmg, src);
+      if (hurtsPlayer) this.quedaDano(x, y, r, dmg, dura === undefined ? 0.5 : dura, src);
       SS.Audio && SS.Audio.sfx('boom');
+    }
+    // Lo que queda de un golpe (QUEDA): en (x, y), de radio r, durante dura s, dmg × QUEDA.dmg cada QUEDA.cada s si estás
+    // dentro y sin un muro en medio (o, con o.tapa 'cob', sin nada que te cubra en la grieta: gjTapado). src: quien lo
+    // lanza (su tipo de golpe, el de entonces); se acaba si cae (src.dead) o si o.vivo() deja de serlo (un jefe de la
+    // grieta que ya no pelea). Va en this.zonas (updateZonas); fuera en los cambios de etapa y al entrar o salir de una
+    // grieta. Lo que se ve es lo del propio ataque: esto no dibuja nada
+    quedaDano(x, y, r, dmg, dura, src, o) {
+      if (!(dura > QUEDA.min) || !(dmg > 0)) return;
+      o = o || {};
+      (this.zonas || (this.zonas = [])).push({ x, y, r, dmg: dmg * QUEDA.dmg, dura, t: 0, cd: QUEDA.cada, src, tipo: src && typeof src === 'object' ? src.tipoGolpe || null : null, tapa: o.tapa || null, vivo: o.vivo || null });
+    }
+    updateZonas(dt) {
+      const L = this.zonas; if (!L || !L.length) return;
+      const P = this.P;
+      for (let i = L.length - 1; i >= 0; i--) {
+        const z = L[i]; z.t += dt;
+        if (z.t >= z.dura || (z.src && typeof z.src === 'object' && z.src.dead) || (z.vivo && !z.vivo())) { L.splice(i, 1); continue; }
+        if ((z.cd -= dt) > 0) continue;
+        const dentro = Math.hypot(P.x - z.x, P.y - z.y) < z.r + 4 && (z.tapa === 'cob' ? !(this.gjTapado && this.gjTapado(z.x, z.y, P.x, P.y)) : this.vista(z.x, z.y, P.x, P.y));
+        if (!dentro) { z.cd = 0; continue; }
+        z.cd = QUEDA.cada;
+        const s = z.src && typeof z.src === 'object' ? z.src : null, t0 = s ? s.tipoGolpe : null;
+        if (s && z.tipo) s.tipoGolpe = z.tipo;
+        this.hurtPlayer(z.dmg, z.src);
+        if (s && z.tipo) s.tipoGolpe = t0;
+        if (this.zonas !== L) return;
+      }
     }
 
     // ================= JEFES =================
@@ -3549,10 +3597,25 @@
     // de los jefes de js/jefes-grieta.js (también lo que solo se ve, que no es de ningún jefe: gjFin) y lo de Shenlong (sh,
     // js/shenron.js). Y lo que se quedaba quieto en el aire: los proyectiles de tus técnicas y los números de daño
     limpiaAtaques() {
-      this.eproj = []; this.sh = []; this.proj = []; this.nums = [];
+      this.eproj = []; this.sh = []; this.proj = []; this.nums = []; this.zonas = [];
       this.tele = this.tele.filter((q) => q.type === 'timer' && !q.ataque);
       if (this.gjFin) this.gjFin();
       if (this.bqLimpia) this.bqLimpia(); // (los meteoritos de la búsqueda de las bolas de dragón: js/bolas.js)
+    }
+    // Y lo que quedaba en el suelo y en el mapa (18-12-2026, Sergio: «siguen apareciendo los ataques, orbes, grietas y
+    // demás objetos al pasar de fase 1 a fase 2 y también al pasar de fase 2 a fase 3, soluciónalo»): los orbes de
+    // experiencia y lo demás que había por recoger (las llaves y las ShuriKoins se apuntan, sin más; lo demás, fuera), el
+    // portal de la grieta (sin su animación de cierre), los cofres de la fase anterior (los del mapa nuevo vuelven a
+    // salir) y lo que se veía de tus técnicas y de los golpes (fx: anillos, rayos, marcas…; las cinemáticas ponen los
+    // suyos después)
+    limpiaSuelo() {
+      for (const p of this.picks) {
+        if (p.type === 'key' && p.k) this.stats.keys[p.k] = (this.stats.keys[p.k] || 0) + 1;
+        else if (p.type === 'ryo') this.stats.ryo += p.v;
+      }
+      this.picks = []; this.portal = null;
+      this.chests = []; this.vaults = []; this.openChests = []; this.breakables = []; this.chestScan = 0; this.propScan = 0;
+      this.fx = [];
     }
     // Un cambio de etapa (17-12-2026, Sergio: «cuando se cambia de fase 1 a la 2 o de fase 2 a la 3 haya un destello
     // blanco y salga …»): al llegar Shenlong en el minuto 30 (n = 2, summonFinal) y al empezar la etapa 3 de la búsqueda de
@@ -3561,6 +3624,7 @@
     // nombre de la etapa en grande (SS.BUSQUEDA.etapas, UI.fasePop)
     cambioFase(n) {
       this.limpiaAtaques();
+      this.limpiaSuelo();
       if (this.cfg.ui.destello) this.cfg.ui.destello(!!this.save.settings.lowFx);
       const E = SS.BUSQUEDA && SS.BUSQUEDA.etapas && SS.BUSQUEDA.etapas[n];
       if (E && this.cfg.ui.fasePop) this.cfg.ui.fasePop(E.fase, E.name, E.color);
@@ -3860,7 +3924,7 @@
       // (17-12-2026, Sergio: «cuando estás en la grieta los árboles y la piedra también tienen que parar tus ataques al
       // igual que hacen los pilares»: sus árboles y rocas paran todos los ataques, como los muros; js/jefes-grieta.js)
       if (this.gjTapan) this.world.tapan = this.gjTapan(this.world);
-      this.enemies = []; this.picks = []; this.eproj = []; this.tele = []; this.chests = []; this.vaults = []; this.openChests = []; this.breakables = [];
+      this.enemies = []; this.picks = []; this.eproj = []; this.tele = []; this.zonas = []; this.chests = []; this.vaults = []; this.openChests = []; this.breakables = [];
       P.x = 0; P.y = 110; P.inv = 2; P.warp = null; // (un teletransporte encadenado a medias se acaba aquí)
       this.cam.x = P.x - this.vw / 2; this.cam.y = P.y - this.vh / 2;
       if (!SS.BOSSES[boss]) boss = this.pickRiftBoss();
@@ -3911,7 +3975,7 @@
       const s = this.saved, P = this.P;
       if (this.gjFin) this.gjFin();
       for (const p of this.picks.splice(0)) this.collect(p);
-      this.world = s.world; this.enemies = s.enemies; this.picks = s.picks; this.eproj = []; this.tele = []; this.chests = s.chests || []; this.vaults = s.vaults || []; this.openChests = []; this.breakables = []; this.propScan = 0;
+      this.world = s.world; this.enemies = s.enemies; this.picks = s.picks; this.eproj = []; this.tele = []; this.zonas = []; this.chests = s.chests || []; this.vaults = s.vaults || []; this.openChests = []; this.breakables = []; this.propScan = 0;
       for (const e of this.enemies) e.act = null;
       this.fade = { snap: this.snapshot(), t: 0, dur: RIFT_FADE_T }; // la arena se difumina
       P.x = s.px; P.y = s.py; P.inv = 2; P.warp = null;
@@ -4539,15 +4603,20 @@
       // son como mucho SS.NEXO.activas (4), la del principio de la partida incluida: con 4, ya no salen ataques nuevos, y
       // solo sus mejoras. Al completar un Nexo, los suyos dejan de contar y pueden salir otros 4 para el siguiente.
       // (Hasta ese día, sin tope: con 5 o más técnicas adquiridas, salían la mitad de a menudo, NEXO_NEW_W.)
-      const nxLleno = P.nexos.filter((X) => X.t.length >= SS.MAX_SLOTS);
-      const actLibres = P.owned.filter((a) => !SS.isTecPasiva(a.id) && !nxLleno.some((X) => X.t.includes(a))).length;
-      const roomAct = actLibres < ((SS.NEXO && SS.NEXO.activas) || Infinity);
+      // Desde el 18-12-2026 (Sergio: «al empezar el primer nexo ya juntar 2 habilidades se puedan empezar a escoger otras
+      // habilidades… EL JUGADOR SOLO PODRÁ TENER 4 HABILIDADES ELEGIBLES EN LA PARTE INFERIOR DE LA PANTALLA; CUANDO SE
+      // CREE UN NEXO ESTE CONTARÁ COMO UNA HABILIDAD… SI EL NEXO TIENE TRES HABILIDADES JUNTAS PODRÁN HABER OTRAS TRES
+      // HABILIDADES FUERA; SIEMPRE TENDRÁN QUE SUMAR CUATRO COMO MÁXIMO»), lo que cuenta es lo que hay en la barra de
+      // abajo (nexoItems): cada Nexo, empezado o completo, uno, y cada técnica de fuera, una (las pasivas también: están
+      // en la barra). Con SS.NEXO.activas (4), ya no salen técnicas nuevas, solo mejoras. Hasta ese día, los ataques
+      // fuera de los Nexos completos, y las pasivas aparte.
+      const roomAct = this.nexoItems().length < ((SS.NEXO && SS.NEXO.activas) || Infinity);
       if (roomTec && roomAct) for (const id of pool) if (!owned.has(id)) opts.push({ kind: 'new', id, w: own.includes(id) ? 2.6 : 1.3 });
       // las técnicas pasivas (11-12-2026: Impulso, Robustez, Concentración y Frenesí; js/data/jutsus.js), a cualquier
       // personaje, sea cual sea su tipo: ocupan un hueco, como un ataque
       // (como mucho SS.TEC_PASIVAS_LLEVAR por partida, 2; 17-12-2026, a petición, como los potenciadores de otro juego)
       const tpN = P.owned.filter((a) => SS.isTecPasiva(a.id)).length;
-      if (roomTec && tpN < (SS.TEC_PASIVAS_LLEVAR || Infinity)) for (const id in SS.TEC_PASIVAS || {}) if (!owned.has(id) && !P.sealed.includes(id)) opts.push({ kind: 'new', id, w: TEC_PASIVA_W * nw });
+      if (roomTec && roomAct && tpN < (SS.TEC_PASIVAS_LLEVAR || Infinity)) for (const id in SS.TEC_PASIVAS || {}) if (!owned.has(id) && !P.sealed.includes(id)) opts.push({ kind: 'new', id, w: TEC_PASIVA_W * nw });
       const np = Object.keys(P.passives).length;
       for (const pid in P.passives) if (P.passives[pid] < SS.PASSIVES[pid].max) opts.push({ kind: 'pup', id: pid, w: 2.2 }); // hasta su nivel máximo (su tope: ver SS.PASSIVES; Vitalidad y Regeneración, sin límite)
       if (np < (SS.MAX_PASSIVES || SS.MAX_SLOTS)) for (const pid in SS.PASSIVES) if (!P.passives[pid]) opts.push({ kind: 'pnew', id: pid, w: 1.4 });
@@ -4764,13 +4833,19 @@
       const pasiva = Math.round(base * (this.S.gold || 0));
       // y la dificultad (10-12-2026): +50 % en Difícil y el doble en Pesadilla, también aparte (ryoParts.dificultad)
       const dificultad = Math.round(base * ((this.dif.premio || 1) - 1));
-      const total = base + fortuna + pasiva + dificultad;
+      // y el Deseo de Shenlong (18-12-2026; js/bolas.js → bqDeseo): «ShuriKoins ×2», todo lo de la partida otra vez,
+      // aparte (ryoParts.deseo); «Llaves ×2», el doble de cada llave
+      const DW = SS.BUSQUEDA && SS.BUSQUEDA.deseo, xD = (DW && DW.x) || 2;
+      const deseo = this.deseo === 'sk' ? (base + fortuna + pasiva + dificultad) * (xD - 1) : 0;
+      const total = base + fortuna + pasiva + dificultad + deseo;
       // llaves de la Tienda: las recogidas en la partida y, si llegó al minuto 30, la única que da siempre (desde el
       // 01-12-2026; antes, 2 tickets). Las dos están ya en stats.keys (collect, summonFinal)
       const keys = Object.assign({}, this.stats.keys);
+      if (this.deseo === 'llaves') for (const k in keys) keys[k] = (keys[k] || 0) * xD;
       const result = {
         win, charId: this.cfg.charId, kills: this.stats.kills, time: this.time, lvl: P.lvl,
-        ryo: total, ryoParts: { botin: Math.round(this.stats.ryo), tiempo: timeRyo, victoria: clearRyo, bajas: killRyo, fortuna, pasiva, pasivaName: pasiva ? this.pasName : '', dificultad },
+        ryo: total, ryoParts: { botin: Math.round(this.stats.ryo), tiempo: timeRyo, victoria: clearRyo, bajas: killRyo, fortuna, pasiva, pasivaName: pasiva ? this.pasName : '', dificultad, deseo },
+        deseo: this.deseo || null, // (el Deseo de Shenlong elegido: 'reliquia', 'llaves' o 'sk'; js/bolas.js)
         dif: this.difId, // (la dificultad de la partida: para los Récords y los puntos de maestría, js/save.js)
         prueba: !!(this.prueba || this.pruebaBolas), // (las de prueba no desbloquean dificultades: js/save.js → applyRun)
         mejoras: this.mejorasPartida(), // (lo conseguido al subir de nivel, para los resultados: «Habilidades pasivas»)

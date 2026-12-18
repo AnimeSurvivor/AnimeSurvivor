@@ -1178,3 +1178,59 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
   .lb-nm { font-size: 11px; }
   .lb-tag .rtext { display: none; }
 }
+
+/* ======================================================================================================================
+   MÓVIL: SIN EL DOCK CON UNA PANTALLA ABIERTA (18-12-2026; Sergio, con una foto de Ajustes en su móvil, donde el dock
+   tapaba la mitad de abajo: «que cuando se abra cualquier pestaña se quite la barra de abajo en dispositivos que ocupe
+   mucho»). En los móviles y las ventanas pequeñas (donde las pantallas se abren a pantalla completa: body.scr-llena, en
+   js/ui.js, applyDock), el dock no está mientras hay una pantalla abierta y su sitio abajo (--dock-space) se queda en
+   un margen. Se vuelve al menú con «Volver». En el ordenador (ventanas emergentes sobre el menú) no cambia nada
+   MÓVIL: LAS VENTANAS SE ABREN QUIETAS (18-12-2026; Sergio: «al abrir voluntades en la colección en móvil se abre y se
+   cierra unas veces y al final se abre… también ocurre en la sección de pergaminos»). Las ventanas del menú (#dialog)
+   se abren sin crecer (js/ui.js, dialog) y, mientras están abiertas, lo de detrás no se pinta (body.dlg-abierto: el
+   fondo oscuro ya lo tapaba casi entero). Al crecer sobre la Colección (unas 110 capas, 50 Mpx), la tarjeta gráfica del
+   móvil se quedaba sin memoria y la ventana parpadeaba mientras duraba la animación, como pasaba con las cajas
+   ====================================================================================================================== */
+@media (hover: none) and (pointer: coarse), (max-width: 720px), (max-height: 500px) {
+  body.scr-llena { --dock-space: calc(8px + var(--sa-b, 0px)); }
+  body.scr-llena #mainnav { display: none; }
+  body.dlg-abierto :is(#menu, #screen, #mainnav, #play-go) { visibility: hidden; }
+}
+
+/* ======================================================================================================================
+   EL DESEO DE SHENLONG (18-12-2026, a petición; js/ui.js → UI.deseo y UI.deseoReliquia; js/bolas.js → bqDeseo). Al
+   reunir las siete bolas de dragón: los deseos, con las cartas de la subida de nivel (.lvbox) en dorado (--dc); y, con
+   «Una reliquia más», todas las reliquias en una cuadrícula (cada una, su icono y su nombre; la elegida, con el borde de
+   su color, --rc), lo que hace la elegida debajo y «Llevármela». La cuadrícula baja sola si no cabe (en el móvil)
+   ====================================================================================================================== */
+.deseo-box .lv-h h2, .dr-box .lv-h h2 { color: var(--dc, #ffd84a); text-shadow: 0 0 14px color-mix(in srgb, var(--dc, #ffd84a) 55%, transparent); }
+.lvo.cat-deseo .lvt.k-deseo { color: #2a2010; background: var(--dc, #ffd84a); border-color: transparent; font-weight: 700; }
+.mbox.dr-box { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: min(760px, calc(100vw - 16px)); max-height: calc(100vh - 16px); box-sizing: border-box; }
+@supports (height: 100dvh) { .mbox.dr-box { max-height: calc(100dvh - 16px); } }
+.dr-box > * { flex: none; }
+.dr-box .lv-h { text-align: center; }
+.dr-box .lv-h h2 { margin: 0 0 2px; }
+.dr-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; padding: 2px; scrollbar-width: thin; scrollbar-color: rgba(255,244,232,.22) transparent; }
+.dr-t { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 5px 8px; border: 2px solid rgba(255,255,255,.12); border-radius: 8px; background: rgba(255,255,255,.05); color: var(--cream, #fff4e8); font: inherit; font-size: 12px; line-height: 1.15; text-align: left; cursor: pointer; }
+.dr-t img { flex: none; width: 30px; height: 30px; }
+.dr-t span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dr-t:hover { border-color: color-mix(in srgb, var(--rc) 60%, transparent); }
+.dr-t.on { border-color: var(--rc); background: color-mix(in srgb, var(--rc) 18%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--rc) 45%, transparent); }
+.dr-info { display: flex; align-items: flex-start; gap: 10px; min-height: 58px; text-align: left; padding: 8px 10px; border-radius: 8px; background: rgba(0,0,0,.25); }
+.dr-info img { flex: none; width: 40px; height: 40px; }
+.dr-info .n { font-weight: 800; }
+.dr-info p { margin: 3px 0 0; font-size: 12px; line-height: 1.3; }
+/* (resultados: lo que ha dado el deseo) */
+.res-deseo { color: #ffd84a; }
+@media (hover: none) and (pointer: coarse), (max-width: 720px), (max-height: 500px) {
+  .mbox.dr-box { padding: 8px 12px 10px; gap: 6px; }
+  .dr-box .lv-h h2 { margin: 0; font-size: 17px; }
+  .dr-box .lv-h .muted { font-size: 11px; }
+  .dr-grid { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 4px; }
+  .dr-t { padding: 3px 6px; font-size: 11px; }
+  .dr-t img { width: 24px; height: 24px; }
+  .dr-info { min-height: 0; padding: 5px 8px; gap: 8px; }
+  .dr-info img { width: 30px; height: 30px; }
+  .dr-info p { font-size: 10.5px; line-height: 1.25; }
+  .dr-box .btn.big { padding-top: 4px; padding-bottom: 4px; font-size: 14px; }
+}

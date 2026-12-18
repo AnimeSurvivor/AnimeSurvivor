@@ -42,9 +42,10 @@
     maxFrag: 3, // Fragmentos de Nexo por Nexo (uno por jefe de grieta derrotado: el primero lo forma, con 2; con 3, Nexo IV)
     maxNexos: 3, // Nexos por partida (elegido por Claude: 3 × 4 técnicas, 9 fragmentos; ver G.nexoNext)
     maxTec: 12, // técnicas por partida, todas (las pasivas también; 11-12-2026, a petición: «un tope de ataques… en 12»; ver G.choices)
-    // ataques (técnicas que no son pasivas) fuera de los Nexos completos, la del principio incluida: con estos, ya no salen
-    // ataques nuevos al subir de nivel, solo sus mejoras, hasta completar un Nexo (17-12-2026, a petición: «el número
-    // máximo de habilidades activas que te podrá salir será de 4 hasta que logres unirlas con un nexo»; ver G.choices)
+    // lo que puede haber en la barra de abajo (G.nexoItems): cada Nexo cuenta como una y cada técnica de fuera, otra, la
+    // del principio y las pasivas incluidas; con estas, ya no salen técnicas nuevas al subir de nivel, solo sus mejoras
+    // (18-12-2026, a petición: «SIEMPRE TENDRÁN QUE SUMAR CUATRO COMO MÁXIMO»; ver G.choices). Del 17-12-2026 a ese día,
+    // los ataques fuera de los Nexos completos («será de 4 hasta que logres unirlas con un nexo»)
     activas: 4,
     swapCd: 3, // segundos entre un cambio (la suelta por una de la reserva, G.nexoSwap, o de Nexo, G.nexoSwitch) y el siguiente
     color: '#b45cff', // el del Nexo y su Fragmento (su borde en la barra, su animación)

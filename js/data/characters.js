@@ -192,9 +192,9 @@
       },
     },
     tsunade: {
-      anime: 'naruto', name: 'Tsunade', short: 'Tsunade', rarity: 3, role: 'Cuerpo a cuerpo',
+      anime: 'naruto', name: 'Tsunade', short: 'Tsunade', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'La Quinta Hokage, Sannin y la mejor ninja médica del mundo, con una fuerza descomunal (y muy mala suerte en el juego). Durísima y con una regeneración enorme: sus puñetazos aplastan y su Ōkashō parte el suelo y le cura al acertar.',
-      stats: { hp: 119, spd: 1.0, atk: 1.625, matk: 0.875, armor: 2, regen: 1.0, crit: 0.1 },
+      stats: { hp: 114, spd: 1.0, atk: 1.52, matk: 0.82, armor: 2, regen: 1.0, crit: 0.1 },
       pool: [], start: ['kunaigigante'],
       // Diseño en pixel art de PixelLab, animado en las 8 direcciones (assets/characters/src/tsunade: la exportación
       // tal
@@ -214,9 +214,9 @@
       },
     },
     pain: {
-      anime: 'naruto', name: 'Pain', short: 'Pain', rarity: 4, role: 'Cuerpo a cuerpo',
+      anime: 'naruto', name: 'Pain', short: 'Pain', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'El líder de Akatsuki, portador del Rinnegan, que se hace llamar dios. Frío e imparable: cada golpe hace estallar el suelo y su Shinra Tensei repele de un golpe todo lo que tiene alrededor.',
-      stats: { hp: 132, spd: 1.0, atk: 0.875, matk: 1.625, armor: 3, regen: 0.6, crit: 0.1 },
+      stats: { hp: 120, spd: 1.0, atk: 0.83, matk: 1.54, armor: 3, regen: 0.6, crit: 0.1 },
       pool: [], start: ['bijudama'],
       // Diseño en pixel art de PixelLab, animado en las 8 direcciones (assets/characters/src/pain: la exportación tal
       // cual; original en PERSONAJES/COLECCION NARUTO/PAIN/): reposo, correr, ataque (su gesto al lanzar
@@ -237,9 +237,9 @@
       },
     },
     itachi: {
-      anime: 'naruto', name: 'Itachi Uchiha', short: 'Itachi', rarity: 4, role: 'Cuerpo a cuerpo',
+      anime: 'naruto', name: 'Itachi Uchiha', short: 'Itachi', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'El genio del clan Uchiha, sereno e implacable, que cargó con todo por proteger su aldea. Rapidísimo y muy certero: sus golpes dejan una estela de cuervos y su Tsukuyomi atrapa a los enemigos en un genjutsu del que tardan en salir.',
-      stats: { hp: 120, spd: 1.1, atk: 0.875, matk: 1.625, armor: 1, regen: 0.5, crit: 0.16 },
+      stats: { hp: 118, spd: 1.1, atk: 0.83, matk: 1.54, armor: 1, regen: 0.5, crit: 0.16 },
       // Amaterasu: llamas negras que prenden bajo un enemigo y saltan al siguiente (Trampa sobre enemigo)
       pool: ['amaterasu'], start: ['ataduradelarbol'],
       // Diseño en pixel art de PixelLab, animado en las 8 direcciones (assets/characters/src/itachi: la exportación tal
@@ -260,9 +260,9 @@
       },
     },
     minato: {
-      anime: 'naruto', name: 'Minato Namikaze', short: 'Minato', rarity: 4, role: 'Cuerpo a cuerpo',
+      anime: 'naruto', name: 'Minato Namikaze', short: 'Minato', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'El Cuarto Hokage, el Relámpago Amarillo de la Hoja y padre de Naruto, el ninja más rápido de su tiempo. El más veloz de todos y muy certero: con el Hiraishin aparece en un destello dorado junto a los enemigos lejanos y los remata con su Rasengan.',
-      stats: { hp: 122, spd: 1.2, atk: 1.26, matk: 1.14, armor: 1, regen: 0.6, crit: 0.16 },
+      stats: { hp: 118, spd: 1.2, atk: 1.19, matk: 1.08, armor: 1, regen: 0.6, crit: 0.16 },
       pool: ['hiraishin'], start: ['rafagadeki'], // (el Hiraishin Asalto Relámpago, su técnica, desde el 05-12-2026)
       // Diseño en pixel art de PixelLab, animado en las 8 direcciones (assets/characters/src/minato: la exportación tal
       // cual; original en PERSONAJES/COLECCION NARUTO/NAMIKAZE MINATO/): reposo, correr, ataque (su gesto al lanzar
@@ -283,9 +283,9 @@
       },
     },
     hashirama: {
-      anime: 'naruto', name: 'Hashirama Senju', short: 'Hashirama', rarity: 4, role: 'Cuerpo a cuerpo',
+      anime: 'naruto', name: 'Hashirama Senju', short: 'Hashirama', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'El Primer Hokage, fundador de la Aldea de la Hoja y Dios de los Shinobi, el único capaz de usar el Mokuton. Durísimo y con una regeneración enorme: sus puñetazos aplastan y su Jukai Kōtan hace brotar del suelo un bosque de raíces que atrapa a los enemigos.',
-      stats: { hp: 135, spd: 1.0, atk: 0.875, matk: 1.625, armor: 3, regen: 1.1, crit: 0.1 },
+      stats: { hp: 120, spd: 1.0, atk: 0.83, matk: 1.54, armor: 3, regen: 1.1, crit: 0.1 },
       pool: [], start: ['zarzas'],
       // Diseño en pixel art de PixelLab, animado en las 8 direcciones (assets/characters/src/hashirama: la exportación
       // tal
@@ -364,9 +364,9 @@
       },
     },
     choji: {
-      anime: 'naruto', name: 'Chōji Akimichi', short: 'Chōji', rarity: 1, role: 'Cuerpo a cuerpo',
+      anime: 'naruto', name: 'Chōji Akimichi', short: 'Chōji', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'Ninja del clan Akimichi, bonachón y leal, que jamás abandona a un amigo (y no soporta que le llamen gordo). Duro y algo lento: sus puñetazos pesan como rocas y, al liberar el chakra de su clan, su Chōdan Bakugeki estalla en mariposas de chakra azul.',
-      stats: { hp: 96, spd: 0.95, atk: 1.3, matk: 0.7, armor: 2, regen: 0.6, crit: 0.08 },
+      stats: { hp: 88, spd: 0.95, atk: 1.19, matk: 0.64, armor: 2, regen: 0.6, crit: 0.08 },
       // Onda Explosiva: una cúpula de energía que estalla a su alrededor (el chakra de su clan liberado)
       pool: ['ondaexplosiva'], start: ['kunaigigante'],
       // (más grande que los demás: su dibujo ocupa más lienzo y se ve más grueso a la misma escala)
@@ -386,9 +386,9 @@
       },
     },
     ino: {
-      anime: 'naruto', name: 'Ino Yamanaka', short: 'Ino', rarity: 1, role: 'Cuerpo a cuerpo',
+      anime: 'naruto', name: 'Ino Yamanaka', short: 'Ino', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'Kunoichi del clan Yamanaka y del trío Ino-Shika-Chō, coqueta, decidida y rival de Sakura en todo. Ágil y certera: sus golpes sueltan pétalos de chakra y su Shintenshin no Jutsu se mete en la mente de los enemigos y los deja quietos un momento.',
-      stats: { hp: 92, spd: 1.06, atk: 0.7, matk: 1.3, armor: 1, regen: 0.5, crit: 0.12 },
+      stats: { hp: 86, spd: 1.06, atk: 0.64, matk: 1.19, armor: 1, regen: 0.5, crit: 0.12 },
       // Flor de Cerezo: una explosión de pétalos a su alrededor (la floristería de su familia)
       pool: ['flordecerezo'], start: ['ataduradelarbol'],
       sheet: {
@@ -406,9 +406,9 @@
       },
     },
     kiba: {
-      anime: 'naruto', name: 'Kiba Inuzuka', short: 'Kiba', rarity: 1, role: 'Cuerpo a cuerpo',
+      anime: 'naruto', name: 'Kiba Inuzuka', short: 'Kiba', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'Ninja del clan Inuzuka, impulsivo y salvaje, que pelea junto a su perro Akamaru. Rapidísimo y con instinto animal: golpes con zarpazos de viento y un Gatsūga que embiste girando como un tornado.',
-      stats: { hp: 93, spd: 1.12, atk: 1.2, matk: 0.8, armor: 1, regen: 0.5, crit: 0.12 },
+      stats: { hp: 87, spd: 1.12, atk: 1.1, matk: 0.73, armor: 1, regen: 0.5, crit: 0.12 },
       // Black Hurricane: un torbellino que gira a su alrededor (como su Gatsūga)
       pool: ['blackhurricane'], start: ['kunaigigante'],
       // (su diseño no trae a Akamaru)
@@ -493,9 +493,9 @@
       },
     },
     yamato: {
-      anime: 'naruto', name: 'Yamato', short: 'Yamato', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'naruto', name: 'Yamato', short: 'Yamato', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'Antiguo ANBU con el nombre en clave de Tenzō que capitaneó el Equipo 7 en lugar de Kakashi, y el único, aparte del Primer Hokage, que domina el Mokuton. Firme y muy duro: sus golpes hacen saltar astillas y su Mokuton: Shichūrō levanta una jaula de madera que atrapa a los enemigos que tiene delante.',
-      stats: { hp: 110, spd: 1.0, atk: 0.88, matk: 1.32, armor: 3, regen: 0.7, crit: 0.1 },
+      stats: { hp: 98, spd: 1.0, atk: 0.83, matk: 1.24, armor: 3, regen: 0.7, crit: 0.1 },
       // Zarzas: una corona de ramas que brota a su alrededor (su Mokuton)
       pool: ['zarzas'], start: ['zarzas'],
       sheet: {
@@ -513,9 +513,9 @@
       },
     },
     hiruzen: {
-      anime: 'naruto', name: 'Hiruzen Sarutobi', short: 'Hiruzen', rarity: 3, role: 'Cuerpo a cuerpo',
+      anime: 'naruto', name: 'Hiruzen Sarutobi', short: 'Hiruzen', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'El Tercer Hokage, «el Profesor», que conocía todos los jutsus de la Hoja y la gobernó durante décadas. Veterano, duro y algo lento: pega con la experiencia de mil batallas y su Katon: Karyū Endan escupe una gran llamarada que estalla delante de él.',
-      stats: { hp: 118, spd: 0.97, atk: 0.96, matk: 1.44, armor: 2, regen: 0.6, crit: 0.1, area: 1.1 },
+      stats: { hp: 112, spd: 0.97, atk: 0.9, matk: 1.34, armor: 2, regen: 0.6, crit: 0.1, area: 1.1 },
       // Katon: una gran bola de fuego (su Karyū Endan); Muro de Tierra (su Doryūheki; 05-12-2026)
       pool: ['katon', 'murodetierra'], start: ['katon'],
       // como enemigo, el Tirador con bolas de fuego (fijo en la ficha)
@@ -537,9 +537,9 @@
       },
     },
     orochimaru: {
-      anime: 'naruto', name: 'Orochimaru', short: 'Orochimaru', rarity: 3, role: 'Cuerpo a cuerpo',
+      anime: 'naruto', name: 'Orochimaru', short: 'Orochimaru', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'El Sannin de las serpientes, renegado de la Hoja y fundador de la Aldea del Sonido, obsesionado con la inmortalidad y con dominar todos los jutsus. Escurridizo y difícil de matar: se regenera sin parar y su Sen\'eijashu lanza serpientes que muerden muy lejos y paralizan con su veneno.',
-      stats: { hp: 117, spd: 1.0, atk: 0.92, matk: 1.38, armor: 2, regen: 0.9, crit: 0.1 },
+      stats: { hp: 111, spd: 1.0, atk: 0.86, matk: 1.29, armor: 2, regen: 0.9, crit: 0.1 },
       pool: [], start: ['zarzas'],
       sheet: {
         k: PL_K,
@@ -588,9 +588,9 @@
       },
     },
     usopp: {
-      anime: 'onepiece', name: 'Usopp', short: 'Usopp', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Usopp', short: 'Usopp', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'Francotirador de los Sombrero de Paja y el mejor contador de historias del mar. Le tiemblan las piernas, pero da la cara: pelea a puñetazos y remata con un puño de pólvora que estalla.',
-      stats: { hp: 100, spd: 1.08, atk: 0.9975, matk: 0.9025, armor: 0, regen: 0.5, crit: 0.14 },
+      stats: { hp: 85, spd: 1.08, atk: 0.86, matk: 0.78, armor: 0, regen: 0.5, crit: 0.14 },
       pool: [], start: ['zarzas'],
       sheet: {
         k: PL_K,
@@ -625,9 +625,9 @@
       },
     },
     robin: {
-      anime: 'onepiece', name: 'Nico Robin', short: 'Robin', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Nico Robin', short: 'Robin', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'Arqueóloga de los Sombrero de Paja, serena y siempre un paso por delante. Golpes precisos, con muchos críticos y algo más de alcance, y un golpe certero que estalla justo donde duele.',
-      stats: { hp: 102, spd: 1.0, atk: 1.2, matk: 0.8, armor: 1, regen: 0.6, crit: 0.16, area: 1.1 },
+      stats: { hp: 96, spd: 1.0, atk: 1.13, matk: 0.75, armor: 1, regen: 0.6, crit: 0.16, area: 1.1 },
       pool: [], start: ['zarzas'],
       // Diseño del 04-12-2026 (PERSONAJES/DISEÑOS ARREGLADOS/Robin), a la escala de todos (PL_K). El anterior salía
       // mucho más alto (71 px del juego a PL_K) e iba a PL_K * 1.19; está en _retirado/disenos-anteriores-2026-12-04/
@@ -647,9 +647,9 @@
       },
     },
     nami: {
-      anime: 'onepiece', name: 'Nami', short: 'Nami', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Nami', short: 'Nami', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'Navegante de los Sombrero de Paja, lista y loca por el dinero. Ágil pero frágil: golpes rápidos, un golpe de tormenta con estela azul y un olfato para el botín que lo atrae desde más lejos que nadie.',
-      stats: { hp: 101, spd: 1.1, atk: 0.665, matk: 1.235, armor: 0, regen: 0.5, crit: 0.12, magnet: 1.3 },
+      stats: { hp: 85, spd: 1.1, atk: 0.57, matk: 1.07, armor: 0, regen: 0.5, crit: 0.12, magnet: 1.3 },
       pool: [], start: ['chidori'],
       sheet: {
         k: PL_K,
@@ -688,9 +688,9 @@
       },
     },
     jimbei: {
-      anime: 'onepiece', name: 'Jimbei', short: 'Jimbei', rarity: 3, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Jimbei', short: 'Jimbei', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'Timonel de los Sombrero de Paja y maestro del kárate gyojin. Tranquilo y sólido como una roca: aguanta los golpes y devuelve puñetazos que mueven el agua de todo lo que toca.',
-      stats: { hp: 119, spd: 0.98, atk: 1.32, matk: 0.88, armor: 3, regen: 0.6, crit: 0.08 },
+      stats: { hp: 114, spd: 0.98, atk: 1.23, matk: 0.82, armor: 3, regen: 0.6, crit: 0.08 },
       pool: [], start: ['pheasantbeak'],
       sheet: {
         k: PL_K,
@@ -709,9 +709,9 @@
       },
     },
     franky: {
-      anime: 'onepiece', name: 'Franky', short: 'Franky', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Franky', short: 'Franky', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'Carpintero de los Sombrero de Paja y cíborg a base de cola. ¡SUPER! Sus brazos de acero pegan duro y aguantan mucho, y su Strong Right dispara el puño, que estalla lejos de su brazo.',
-      stats: { hp: 110, spd: 0.98, atk: 1.05, matk: 1.05, armor: 3, regen: 0.5, crit: 0.08 },
+      stats: { hp: 98, spd: 0.98, atk: 0.99, matk: 0.99, armor: 3, regen: 0.5, crit: 0.08 },
       pool: [], start: ['rafagadeki'],
       sheet: {
         k: PL_K,
@@ -728,9 +728,9 @@
       },
     },
     brook: {
-      anime: 'onepiece', name: 'Brook', short: 'Brook', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Brook', short: 'Brook', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'Músico de los Sombrero de Paja, un esqueleto caballeroso y bromista. ¡Yohohoho! Ligero y rapidísimo, con golpes que dejan un tajo azul helado en el aire. Pelear le pone la piel de gallina... aunque no tenga piel.',
-      stats: { hp: 100, spd: 1.14, atk: 1.1, matk: 0.9, armor: 0, regen: 0.7, crit: 0.14 },
+      stats: { hp: 85, spd: 1.14, atk: 0.95, matk: 0.78, armor: 0, regen: 0.7, crit: 0.14 },
       // Soul Parade: un corte de energía espectral (el suyo; 05-12-2026)
       pool: ['soulparade'], start: ['soulparade'],
       sheet: {
@@ -749,9 +749,9 @@
       },
     },
     chopper: {
-      anime: 'onepiece', name: 'Tony Tony Chopper', short: 'Chopper', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Tony Tony Chopper', short: 'Chopper', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'El médico de los Sombrero de Paja, un reno que comió la Fruta Hito Hito. Pequeño y frágil, pero se recupera rapidísimo y su Kokutei Cross golpea con sus pezuñas en cruz y, de paso, le cura las heridas. ¡No me llames mono, que soy un reno!',
-      stats: { hp: 101, spd: 1.04, atk: 1.235, matk: 0.665, armor: 1, regen: 1.0, crit: 0.08 },
+      stats: { hp: 85, spd: 1.04, atk: 1.07, matk: 0.57, armor: 1, regen: 1.0, crit: 0.08 },
       pool: [], start: ['zarzas'],
       sheet: {
         k: PL_K,
@@ -786,9 +786,9 @@
     // trae
     // las imágenes quietas de cada dirección, sin animaciones.)
     buggy: {
-      anime: 'onepiece', name: 'Buggy', short: 'Buggy', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Buggy', short: 'Buggy', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'El payaso pirata, capitán de los Piratas de Buggy y usuario de la Fruta Bara Bara: su cuerpo se separa en trozos. Escandaloso y con más suerte que talento, adora los tesoros (los atrae desde lejos) y su Bara Bara Hō lanza el puño lejos de su brazo, que revienta en una explosión de confeti.',
-      stats: { hp: 103, spd: 1.02, atk: 1.2, matk: 0.8, armor: 1, regen: 0.5, crit: 0.1, magnet: 1.25 },
+      stats: { hp: 86, spd: 1.02, atk: 1.04, matk: 0.69, armor: 1, regen: 0.5, crit: 0.1, magnet: 1.25 },
       // Cartas de Póker: un remolino de cartas en todas las direcciones (sus cuchillos de payaso)
       pool: ['cartasdepoker'], start: ['kunaigigante'],
       foeSkill: 'tirador', foeShot: 'roca', // (sus Bolas Buggy)
@@ -806,9 +806,9 @@
       },
     },
     crocodile: {
-      anime: 'onepiece', name: 'Crocodile', short: 'Crocodile', rarity: 3, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Crocodile', short: 'Crocodile', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'Antiguo Shichibukai, jefe de Baroque Works y usuario de la Fruta Suna Suna: es arena. Frío y calculador, pelea con su garfio dorado y levanta tornados de arena, los Sables, que arrasan y lanzan por los aires a todo el que tiene delante.',
-      stats: { hp: 117, spd: 1.0, atk: 0.805, matk: 1.495, armor: 2, regen: 0.5, crit: 0.1 },
+      stats: { hp: 111, spd: 1.0, atk: 0.75, matk: 1.4, armor: 2, regen: 0.5, crit: 0.1 },
       // Black Hurricane: un torbellino a su alrededor (sus tornados de arena)
       pool: ['blackhurricane'], start: ['meteoritodevastador'],
       sheet: {
@@ -826,9 +826,9 @@
       },
     },
     kid: {
-      anime: 'onepiece', name: 'Eustass Kid', short: 'Kid', rarity: 3, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Eustass Kid', short: 'Kid', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'Capitán de los Piratas de Kid, de la Peor Generación, y usuario de la Fruta Jiki Jiki: magnetismo. Bruto e impaciente, pelea con su brazo de metal y lo hace estallar todo en una lluvia de chatarra; su Punk Gibson revienta lejos y lanza por los aires a todo el que pilla.',
-      stats: { hp: 118, spd: 1.02, atk: 1.08, matk: 1.32, armor: 2, regen: 0.5, crit: 0.1 },
+      stats: { hp: 112, spd: 1.02, atk: 1.01, matk: 1.23, armor: 2, regen: 0.5, crit: 0.1 },
       // Cañón de Relámpago: un cañón de rayos en línea recta (su Damned Punk)
       pool: ['canonderelampago'], start: ['canonderelampago'],
       sheet: {
@@ -847,9 +847,9 @@
       },
     },
     law: {
-      anime: 'onepiece', name: 'Trafalgar D. Water Law', short: 'Law', rarity: 3, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Trafalgar D. Water Law', short: 'Law', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'El Cirujano de la Muerte, capitán de los Piratas Heart y usuario de la Fruta Ope Ope. Dentro de su Room, él decide dónde está cada cosa: su Shambles despliega la cúpula delante de él, arrastra a los enemigos al centro y los deja aturdidos.',
-      stats: { hp: 116, spd: 1.04, atk: 0.92, matk: 1.38, armor: 2, regen: 0.5, crit: 0.14 },
+      stats: { hp: 109, spd: 1.04, atk: 0.86, matk: 1.29, armor: 2, regen: 0.5, crit: 0.14 },
       // Barrera Androide: una cúpula que se levanta a su alrededor (su Room)
       pool: ['barreraandroide'], start: ['kunaigigante'],
       sheet: {
@@ -867,9 +867,9 @@
       },
     },
     hancock: {
-      anime: 'onepiece', name: 'Boa Hancock', short: 'Hancock', rarity: 3, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Boa Hancock', short: 'Hancock', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'La Emperatriz Pirata, capitana de las Kuja y reina de Amazon Lily. Tan bella como implacable: sus golpes sueltan corazones y su Mero Mero Mellow deja petrificado a todo el que se queda mirándola.',
-      stats: { hp: 116, spd: 1.06, atk: 1.035, matk: 1.265, armor: 2, regen: 0.5, crit: 0.12 },
+      stats: { hp: 109, spd: 1.06, atk: 0.97, matk: 1.18, armor: 2, regen: 0.5, crit: 0.12 },
       // Rayo de Ira: un rayo rosado en línea recta (su Mero Mero Mellow)
       pool: ['rayodeira'], start: ['ataduradelarbol'],
       sheet: {
@@ -909,9 +909,9 @@
       },
     },
     sabo: {
-      anime: 'onepiece', name: 'Sabo', short: 'Sabo', rarity: 3, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Sabo', short: 'Sabo', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'Jefe del Estado Mayor del Ejército Revolucionario y hermano de Luffy y Ace. Heredó la Fruta Mera Mera de Ace y la combina con su Garra de Dragón: rápido y certero, cada golpe estalla en llamas y su Ryūsōken revienta lejos en una explosión de fuego.',
-      stats: { hp: 117, spd: 1.08, atk: 1.2075, matk: 1.0925, armor: 2, regen: 0.5, crit: 0.12 },
+      stats: { hp: 111, spd: 1.08, atk: 1.13, matk: 1.02, armor: 2, regen: 0.5, crit: 0.12 },
       // Aliento de Salamander: un chorro de fuego en línea recta (la Mera Mera)
       pool: ['alientodesalamander'], start: ['alientodesalamander'],
       foeSkill: 'tirador', foeShot: 'fuego',
@@ -1079,9 +1079,9 @@
       },
     },
     roshi: {
-      anime: 'dragonball', name: 'Muten Roshi', short: 'Roshi', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'dragonball', name: 'Muten Roshi', short: 'Roshi', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'El Maestro Tortuga, el viejo ermitaño de la Kame House que entrenó a Goku y a Krilin, tan sabio como pervertido. Lento pero duro, con más área: pega con la experiencia de siglos y su Kamehameha a máxima potencia lanza una gran onda de energía azul celeste.',
-      stats: { hp: 107, spd: 0.95, atk: 1.15, matk: 1.15, armor: 2, regen: 0.6, crit: 0.12, area: 1.1 },
+      stats: { hp: 97, spd: 0.95, atk: 1.08, matk: 1.08, armor: 2, regen: 0.6, crit: 0.12, area: 1.1 },
       pool: [], start: ['rafagadeki'],
       sheet: {
         k: PL_K,
@@ -1285,9 +1285,9 @@
       },
     },
     nappa: {
-      anime: 'dragonball', name: 'Nappa', short: 'Nappa', rarity: 1, role: 'Cuerpo a cuerpo',
+      anime: 'dragonball', name: 'Nappa', short: 'Nappa', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'El gigantesco Saiyan calvo que llegó a la Tierra con Vegeta, un bruto que disfruta destrozándolo todo. Lento pero muy duro, con más área: cada golpe hace temblar el suelo y su onda de energía arrasa todo lo que tiene alrededor.',
-      stats: { hp: 99, spd: 0.94, atk: 1.155, matk: 1.045, armor: 2, regen: 0.5, crit: 0.08, area: 1.1 },
+      stats: { hp: 90, spd: 0.94, atk: 1.06, matk: 0.96, armor: 2, regen: 0.5, crit: 0.08, area: 1.1 },
       // Onda Explosiva: una cúpula de energía que estalla a su alrededor (como la que arrasó la ciudad del Este)
       pool: ['ondaexplosiva'], start: ['ondaexplosiva'],
       sheet: {
@@ -1307,9 +1307,9 @@
       },
     },
     zarbon: {
-      anime: 'dragonball', name: 'Zarbon', short: 'Zarbon', rarity: 1, role: 'Cuerpo a cuerpo',
+      anime: 'dragonball', name: 'Zarbon', short: 'Zarbon', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'La mano derecha de Freezer, elegante y presumido, que esconde bajo su bello rostro una transformación monstruosa. Rápido y certero: pelea con estilo, con la capa al viento, y no falla un golpe.',
-      stats: { hp: 94, spd: 1.06, atk: 1.21, matk: 0.99, armor: 1, regen: 0.5, crit: 0.15 },
+      stats: { hp: 87, spd: 1.06, atk: 1.11, matk: 0.91, armor: 1, regen: 0.5, crit: 0.15 },
       pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
@@ -1327,9 +1327,9 @@
       },
     },
     recoome: {
-      anime: 'dragonball', name: 'Recoome', short: 'Recoome', rarity: 1, role: 'Cuerpo a cuerpo',
+      anime: 'dragonball', name: 'Recoome', short: 'Recoome', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'El más grandote de las Fuerzas Especiales Ginyu, pelirrojo, bruto y aficionado a las poses de combate más ridículas. Lento pero durísimo: encaja lo que le echen y devuelve cada golpe con todo su peso.',
-      stats: { hp: 100, spd: 0.93, atk: 1.296, matk: 0.864, armor: 2, regen: 0.5, crit: 0.08 },
+      stats: { hp: 90, spd: 0.93, atk: 1.19, matk: 0.79, armor: 2, regen: 0.5, crit: 0.08 },
       pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
@@ -1988,9 +1988,9 @@
       },
     },
     henry: {
-      anime: 'blackclover', name: 'Henry Legolant', short: 'Henry', rarity: 1, role: 'Cuerpo a cuerpo',
+      anime: 'blackclover', name: 'Henry Legolant', short: 'Henry', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'Mago de los Toros Negros, enfermizo y retraído, que absorbe la magia de su alrededor y convierte la base de la escuadra en un gigante de piedra. Lento pero durísimo: encaja golpe tras golpe con el cuerpo reforzado por su magia de reconstrucción.',
-      stats: { hp: 98, spd: 0.92, atk: 0.832, matk: 1.248, armor: 3, regen: 0.6, crit: 0.06 },
+      stats: { hp: 89, spd: 0.92, atk: 0.76, matk: 1.14, armor: 3, regen: 0.6, crit: 0.06 },
       pool: [], start: ['meteoritodevastador'],
       sheet: {
         k: PL_K,
@@ -2207,9 +2207,9 @@
       },
     },
     yami: {
-      anime: 'blackclover', name: 'Yami Sukehiro', short: 'Yami', rarity: 4, role: 'Cuerpo a cuerpo',
+      anime: 'blackclover', name: 'Yami Sukehiro', short: 'Yami', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'El capitán de los Toros Negros, llegado del País del Sol, siempre con su katana y su cigarro, que obliga a todos a superar sus límites. Duro y letal: su magia de oscuridad corta hasta el espacio y se traga todo lo que tiene alrededor.',
-      stats: { hp: 130, spd: 1.05, atk: 1.386, matk: 1.254, armor: 3, regen: 0.6, crit: 0.16 },
+      stats: { hp: 119, spd: 1.05, atk: 1.31, matk: 1.19, armor: 3, regen: 0.6, crit: 0.16 },
       // Black Hole: un agujero negro que se abre a sus pies (su magia de oscuridad); Corte Dimensional: un corte de
       // oscuridad que atraviesa el espacio (05-12-2026)
       pool: ['blackhole', 'cortedimensional'], start: ['blackhole'],
@@ -2696,10 +2696,10 @@
     // ningún personaje de antes (los que no lo tienen se los reparten por turnos en el orden de la Colección).
     // ---- Naruto ----
     guy: {
-      anime: 'naruto', name: 'Might Guy', short: 'Guy', rarity: 3, role: 'Cuerpo a cuerpo',
+      anime: 'naruto', name: 'Might Guy', short: 'Guy', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'La Bestia Verde de la Hoja, maestro de Rock Lee y eterno rival de Kakashi. Solo taijutsu y juventud ardiente: abre las Ocho Puertas y sus patadas llegan a doblar el espacio.',
       // reparto 130 % / 70 % (tabla del usuario) sobre un Daño de 1.22
-      stats: { hp: 119, spd: 1.15, atk: 1.586, matk: 0.854, armor: 2, regen: 0.6, crit: 0.12 },
+      stats: { hp: 114, spd: 1.15, atk: 1.48, matk: 0.8, armor: 2, regen: 0.6, crit: 0.12 },
       pool: [], start: ['diablejambe'],
       foeSkill: 'tirador', foeShot: 'fuego',
       sheet: {
@@ -2753,10 +2753,10 @@
       },
     },
     kakashi: {
-      anime: 'naruto', name: 'Kakashi Hatake', short: 'Kakashi', rarity: 3, role: 'Cuerpo a cuerpo',
+      anime: 'naruto', name: 'Kakashi Hatake', short: 'Kakashi', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'El Ninja Copia, maestro del Equipo 7 y Sexto Hokage, siempre con su libro en la mano. Su Sharingan ha copiado más de mil técnicas y su Raikiri parte en dos hasta un rayo.',
       // reparto 100 % / 100 % (tabla del usuario) sobre un Daño de 1.2
-      stats: { hp: 117, spd: 1.12, atk: 1.2, matk: 1.2, armor: 2, regen: 0.5, crit: 0.14 },
+      stats: { hp: 111, spd: 1.12, atk: 1.12, matk: 1.12, armor: 2, regen: 0.5, crit: 0.14 },
       pool: [], start: ['chidori'],
       foeSkill: 'tirador', foeShot: 'relampago',
       sheet: {
@@ -2791,10 +2791,10 @@
       },
     },
     neji: {
-      anime: 'naruto', name: 'Neji Hyūga', short: 'Neji', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'naruto', name: 'Neji Hyūga', short: 'Neji', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'El genio del clan Hyūga, que pasó de creer en el destino a luchar por cambiarlo. Su Byakugan ve todos los puntos de chakra, y su Rotación y sus Ocho Trigramas no dejan ni un hueco abierto.',
       // reparto 120 % / 80 % (tabla del usuario) sobre un Daño de 1.15
-      stats: { hp: 106, spd: 1.08, atk: 1.38, matk: 0.92, armor: 2, regen: 0.5, crit: 0.15 },
+      stats: { hp: 97, spd: 1.08, atk: 1.3, matk: 0.87, armor: 2, regen: 0.5, crit: 0.15 },
       pool: [], start: ['kiai'],
       foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
@@ -2847,10 +2847,10 @@
       },
     },
     rocklee: {
-      anime: 'naruto', name: 'Rock Lee', short: 'Rock Lee', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'naruto', name: 'Rock Lee', short: 'Rock Lee', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'El alumno de Guy, incapaz de usar ninjutsu ni genjutsu, que se convirtió en un maestro del taijutsu a base de esfuerzo. Entrena con pesas en las piernas y abre las Puertas Internas cuando todo parece perdido.',
       // reparto 130 % / 70 % (tabla del usuario) sobre un Daño de 1.15
-      stats: { hp: 108, spd: 1.12, atk: 1.495, matk: 0.805, armor: 2, regen: 0.5, crit: 0.12 },
+      stats: { hp: 98, spd: 1.12, atk: 1.41, matk: 0.76, armor: 2, regen: 0.5, crit: 0.12 },
       pool: [], start: ['gomugomunogatling'],
       foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
@@ -2866,10 +2866,10 @@
       },
     },
     tenten: {
-      anime: 'naruto', name: 'Tenten', short: 'Tenten', rarity: 1, role: 'Cuerpo a cuerpo',
+      anime: 'naruto', name: 'Tenten', short: 'Tenten', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'La experta en armas del equipo de Guy, compañera de Neji y Lee. Saca de sus pergaminos una lluvia de kunais, shuriken, espadas y cadenas, y no falla un lanzamiento.',
       // reparto 120 % / 80 % (tabla del usuario) sobre un Daño de 1.06
-      stats: { hp: 92, spd: 1.05, atk: 1.272, matk: 0.848, armor: 1, regen: 0.5, crit: 0.12 },
+      stats: { hp: 86, spd: 1.05, atk: 1.16, matk: 0.78, armor: 1, regen: 0.5, crit: 0.12 },
       pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
@@ -2904,10 +2904,10 @@
       },
     },
     diamante: {
-      anime: 'onepiece', name: 'Diamante', short: 'Diamante', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Diamante', short: 'Diamante', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'Uno de los oficiales de Doflamingo y el héroe del Coliseo de Corrida. Con la Hira Hira no Mi vuelve flexible como una tela todo lo que toca, hasta el acero, y lo hace ondear contra sus rivales.',
       // reparto 110 % / 90 % (tabla del usuario) sobre un Daño de 1.15
-      stats: { hp: 108, spd: 1.02, atk: 1.265, matk: 1.035, armor: 3, regen: 0.5, crit: 0.1 },
+      stats: { hp: 98, spd: 1.02, atk: 1.19, matk: 0.98, armor: 3, regen: 0.5, crit: 0.1 },
       pool: [], start: ['tatsumaki'],
       foeSkill: 'tirador', foeShot: 'roca',
       sheet: {
@@ -2923,10 +2923,10 @@
       },
     },
     doflamingo: {
-      anime: 'onepiece', name: 'Donquixote Doflamingo', short: 'Doflamingo', rarity: 3, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Donquixote Doflamingo', short: 'Doflamingo', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'El Demonio Celestial, antiguo Dragón Celestial, señor del bajo mundo y rey de Dressrosa. Con la Ito Ito no Mi maneja a la gente como a marionetas y encierra islas enteras en su Jaula de Pájaro.',
       // reparto 90 % / 110 % (tabla del usuario) sobre un Daño de 1.22
-      stats: { hp: 118, spd: 1.1, atk: 1.098, matk: 1.342, armor: 2, regen: 0.5, crit: 0.12 },
+      stats: { hp: 112, spd: 1.1, atk: 1.03, matk: 1.25, armor: 2, regen: 0.5, crit: 0.12 },
       pool: [], start: ['atadurapsiquica'],
       foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
@@ -2960,10 +2960,10 @@
       },
     },
     kuma: {
-      anime: 'onepiece', name: 'Bartholomew Kuma', short: 'Kuma', rarity: 3, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Bartholomew Kuma', short: 'Kuma', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'Antiguo rey, revolucionario y Guerrero del Mar, convertido después en el arma Pacifista. Con la Nikyu Nikyu no Mi repele cualquier cosa, hasta el dolor, y manda a sus enemigos volando a otra isla.',
       // reparto 100 % / 100 % (tabla del usuario) sobre un Daño de 1.2
-      stats: { hp: 120, spd: 0.92, atk: 1.2, matk: 1.2, armor: 3, regen: 0.8, crit: 0.08 },
+      stats: { hp: 115, spd: 0.92, atk: 1.12, matk: 1.12, armor: 3, regen: 0.8, crit: 0.08 },
       pool: [], start: ['poundho'],
       foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
@@ -2998,10 +2998,10 @@
       },
     },
     perona: {
-      anime: 'onepiece', name: 'Perona', short: 'Perona', rarity: 1, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Perona', short: 'Perona', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'La princesa fantasma de Thriller Bark, caprichosa y loca por todo lo que es mono. Con la Horo Horo no Mi lanza fantasmas que deprimen a quien atraviesan y otros que explotan.',
       // reparto 70 % / 130 % (tabla del usuario) sobre un Daño de 1.06
-      stats: { hp: 90, spd: 1.05, atk: 0.742, matk: 1.378, armor: 1, regen: 0.6, crit: 0.12 },
+      stats: { hp: 85, spd: 1.05, atk: 0.68, matk: 1.26, armor: 1, regen: 0.6, crit: 0.12 },
       pool: [], start: ['fantasmaskamikaze'],
       sheet: {
         k: PL_K,
@@ -3017,10 +3017,10 @@
       },
     },
     pica: {
-      anime: 'onepiece', name: 'Pica', short: 'Pica', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Pica', short: 'Pica', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'Oficial de Doflamingo, un gigante de piedra con una voz sorprendentemente aguda. Con la Ishi Ishi no Mi se funde con la roca y levanta un coloso del tamaño de una montaña.',
       // reparto 110 % / 90 % (tabla del usuario) sobre un Daño de 1.15
-      stats: { hp: 115, spd: 0.92, atk: 1.265, matk: 1.035, armor: 3, regen: 0.5, crit: 0.08 },
+      stats: { hp: 100, spd: 0.92, atk: 1.19, matk: 0.98, armor: 3, regen: 0.5, crit: 0.08 },
       pool: [], start: ['punoderoca'],
       foeSkill: 'tirador', foeShot: 'roca',
       sheet: {
@@ -3036,10 +3036,10 @@
       },
     },
     akainu: {
-      anime: 'onepiece', name: 'Sakazuki (Akainu)', short: 'Akainu', rarity: 4, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Sakazuki (Akainu)', short: 'Akainu', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'Almirante de flota de la Marina, fiel a su Justicia Absoluta hasta el final. Con la Magu Magu no Mi lanza puños de magma y lluvias de volcán que lo derriten todo.',
       // reparto 90 % / 110 % (tabla del usuario) sobre un Daño de 1.3
-      stats: { hp: 133, spd: 1.02, atk: 1.17, matk: 1.43, armor: 3, regen: 0.5, crit: 0.12 },
+      stats: { hp: 120, spd: 1.02, atk: 1.11, matk: 1.35, armor: 3, regen: 0.5, crit: 0.12 },
       pool: [], start: ['supernova'],
       foeSkill: 'tirador', foeShot: 'fuego',
       sheet: {
@@ -3055,10 +3055,10 @@
       },
     },
     trebol: {
-      anime: 'onepiece', name: 'Trebol', short: 'Trebol', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'onepiece', name: 'Trebol', short: 'Trebol', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'El oficial más veterano de Doflamingo, pesado, pegajoso y siempre pegado a su cara. Con la Beta Beta no Mi lo llena todo de un moco que inmoviliza y arde con una sola chispa.',
       // reparto 70 % / 130 % (tabla del usuario) sobre un Daño de 1.15
-      stats: { hp: 106, spd: 0.92, atk: 0.805, matk: 1.495, armor: 1, regen: 0.5, crit: 0.12 },
+      stats: { hp: 97, spd: 0.92, atk: 0.76, matk: 1.41, armor: 1, regen: 0.5, crit: 0.12 },
       pool: [], start: ['brotesmalditos'],
       foeSkill: 'tirador', foeShot: 'agua',
       sheet: {
@@ -3093,10 +3093,10 @@
       },
     },
     androide17: {
-      anime: 'dragonball', name: 'Androide 17', short: 'Androide 17', rarity: 3, role: 'Cuerpo a cuerpo',
+      anime: 'dragonball', name: 'Androide 17', short: 'Androide 17', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'El gemelo de 18, libre, rebelde y, con los años, guarda forestal. Su energía no se agota nunca: se protege con su barrera y no deja de atacar.',
       // reparto 110 % / 90 % (tabla del usuario) sobre un Daño de 1.2
-      stats: { hp: 117, spd: 1.12, atk: 1.32, matk: 1.08, armor: 1, regen: 0.5, crit: 0.12 },
+      stats: { hp: 111, spd: 1.12, atk: 1.23, matk: 1.01, armor: 1, regen: 0.5, crit: 0.12 },
       pool: [], start: ['barreraandroide'],
       foeSkill: 'tirador', foeShot: 'relampago',
       sheet: {
@@ -3150,10 +3150,10 @@
       },
     },
     cell: {
-      anime: 'dragonball', name: 'Cell (Célula)', short: 'Cell', rarity: 4, role: 'Cuerpo a cuerpo',
+      anime: 'dragonball', name: 'Cell (Célula)', short: 'Cell', rarity: 3, role: 'Cuerpo a cuerpo',
       desc: 'La creación perfecta del Dr. Gero, nacida de las células de los mejores luchadores. Copia sus técnicas, se regenera de casi cualquier herida y persigue la perfección absoluta.',
       // reparto 100 % / 100 % (tabla del usuario) sobre un Daño de 1.28
-      stats: { hp: 133, spd: 1.08, atk: 1.28, matk: 1.28, armor: 2, regen: 0.9, crit: 0.12 },
+      stats: { hp: 120, spd: 1.08, atk: 1.21, matk: 1.21, armor: 2, regen: 0.9, crit: 0.12 },
       pool: [], start: ['rayodeira'],
       foeSkill: 'tirador', foeShot: 'agua',
       sheet: {
@@ -3320,10 +3320,10 @@
       },
     },
     mechamaru: {
-      anime: 'jjk', name: 'Kokichi Muta (Mechamaru)', short: 'Mechamaru', rarity: 1, role: 'Cuerpo a cuerpo',
+      anime: 'jjk', name: 'Kokichi Muta (Mechamaru)', short: 'Mechamaru', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'Kokichi Muta, un chico atado a una camilla por su restricción celestial, que lucha a distancia a través de su marioneta Mechamaru. Lo que le falta de cuerpo le sobra de energía maldita y de cañones.',
       // reparto 90 % / 110 % (tabla del usuario) sobre un Daño de 1.06
-      stats: { hp: 92, spd: 1, atk: 0.954, matk: 1.166, armor: 2, regen: 0.4, crit: 0.1 },
+      stats: { hp: 86, spd: 1, atk: 0.87, matk: 1.07, armor: 2, regen: 0.4, crit: 0.1 },
       pool: [], start: ['canonderelampago'],
       sheet: {
         k: PL_K,
@@ -3338,10 +3338,10 @@
       },
     },
     mai: {
-      anime: 'jjk', name: 'Mai Zenin', short: 'Mai', rarity: 1, role: 'Cuerpo a cuerpo',
+      anime: 'jjk', name: 'Mai Zenin', short: 'Mai', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'La gemela de Maki, orgullosa y sarcástica, del clan Zenin. Dispara su revólver con una puntería fina y, con su Construcción, crea de la nada esa última bala que nadie espera.',
       // reparto 110 % / 90 % (tabla del usuario) sobre un Daño de 1.06
-      stats: { hp: 92, spd: 1.05, atk: 1.166, matk: 0.954, armor: 1, regen: 0.5, crit: 0.14 },
+      stats: { hp: 86, spd: 1.05, atk: 1.07, matk: 0.87, armor: 1, regen: 0.5, crit: 0.14 },
       pool: [], start: ['kunaigigante'],
       sheet: {
         k: PL_K,
@@ -3356,10 +3356,10 @@
       },
     },
     meimei: {
-      anime: 'jjk', name: 'Mei Mei', short: 'Mei Mei', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'jjk', name: 'Mei Mei', short: 'Mei Mei', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'Hechicera de primer grado que solo se mueve por dinero. Pelea con un hacha enorme y lo ve todo a través de sus cuervos, a los que puede ordenar un devastador Ataque Suicida.',
       // reparto 120 % / 80 % (tabla del usuario) sobre un Daño de 1.15
-      stats: { hp: 107, spd: 1.05, atk: 1.38, matk: 0.92, armor: 1, regen: 0.5, crit: 0.14 },
+      stats: { hp: 97, spd: 1.05, atk: 1.3, matk: 0.87, armor: 1, regen: 0.5, crit: 0.14 },
       pool: [], start: ['enjambredeinsectos'],
       foeSkill: 'tirador', foeShot: 'sombra',
       sheet: {
@@ -3412,10 +3412,10 @@
       },
     },
     uraume: {
-      anime: 'jjk', name: 'Uraume', short: 'Uraume', rarity: 3, role: 'Cuerpo a cuerpo',
+      anime: 'jjk', name: 'Uraume', short: 'Uraume', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'El fiel servidor de Sukuna desde hace mil años, sereno y despiadado. Su energía maldita lo congela todo a su alrededor: la Calma Helada y sus lanzas de hielo acaban con cualquiera.',
       // reparto 70 % / 130 % (tabla del usuario) sobre un Daño de 1.2
-      stats: { hp: 116, spd: 1.02, atk: 0.84, matk: 1.56, armor: 1, regen: 0.7, crit: 0.12 },
+      stats: { hp: 109, spd: 1.02, atk: 0.78, matk: 1.46, armor: 1, regen: 0.7, crit: 0.12 },
       pool: [], start: ['lluviadehielo'],
       foeSkill: 'tirador', foeShot: 'agua',
       sheet: {
@@ -3431,10 +3431,10 @@
       },
     },
     gakuganji: {
-      anime: 'jjk', name: 'Yoshinobu Gakuganji', short: 'Gakuganji', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'jjk', name: 'Yoshinobu Gakuganji', short: 'Gakuganji', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'El anciano director de la escuela de Kioto, estricto y de la vieja escuela… y guitarrista de rock. Convierte su música en energía maldita y la lanza en ondas que arrasan el campo de batalla.',
       // reparto 80 % / 120 % (tabla del usuario) sobre un Daño de 1.15
-      stats: { hp: 106, spd: 0.92, atk: 0.92, matk: 1.38, armor: 2, regen: 0.6, crit: 0.1 },
+      stats: { hp: 97, spd: 0.92, atk: 0.87, matk: 1.3, armor: 2, regen: 0.6, crit: 0.1 },
       pool: [], start: ['thunderbolt'],
       foeSkill: 'tirador', foeShot: 'relampago',
       sheet: {
@@ -3451,10 +3451,10 @@
     },
     // ---- Black Clover ----
     charlotte: {
-      anime: 'blackclover', name: 'Charlotte Roselei', short: 'Charlotte', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'blackclover', name: 'Charlotte Roselei', short: 'Charlotte', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'Capitana de las Rosas Azules, orgullosa y de corazón helado (salvo delante de Yami). Su magia de espinas brota del suelo, atrapa a los enemigos y los aprieta sin dejarlos escapar.',
       // reparto 70 % / 130 % (tabla del usuario) sobre un Daño de 1.15
-      stats: { hp: 108, spd: 1, atk: 0.805, matk: 1.495, armor: 2, regen: 0.6, crit: 0.1 },
+      stats: { hp: 98, spd: 1, atk: 0.76, matk: 1.41, armor: 2, regen: 0.6, crit: 0.1 },
       pool: [], start: ['brotesmalditos'],
       foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
@@ -3526,10 +3526,10 @@
       },
     },
     leopold: {
-      anime: 'blackclover', name: 'Leopold Vermillion', short: 'Leopold', rarity: 1, role: 'Cuerpo a cuerpo',
+      anime: 'blackclover', name: 'Leopold Vermillion', short: 'Leopold', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'El impetuoso hermano pequeño de Fuegoleon y Mereoleona, que se ha jurado superar a Asta. Pura pasión: su magia de llamas ruge como un león y crece cuanto más se calienta el combate.',
       // reparto 90 % / 110 % (tabla del usuario) sobre un Daño de 1.08
-      stats: { hp: 95, spd: 1.05, atk: 0.972, matk: 1.188, armor: 2, regen: 0.5, crit: 0.1 },
+      stats: { hp: 88, spd: 1.05, atk: 0.89, matk: 1.09, armor: 2, regen: 0.5, crit: 0.1 },
       pool: [], start: ['alientodesalamander'],
       sheet: {
         k: PL_K,
@@ -3640,10 +3640,10 @@
     },
     // ---- Hunter x Hunter ----
     knov: {
-      anime: 'hxh', name: 'Knov', short: 'Knov', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'hxh', name: 'Knov', short: 'Knov', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'Cazador profesional y discípulo de Morel, elegante y calculador. Con su Escondite abre portales a un espacio que solo él controla, por donde entra, sale y desaparece a voluntad.',
       // reparto 70 % / 130 % (tabla del usuario) sobre un Daño de 1.12
-      stats: { hp: 103, spd: 1.05, atk: 0.784, matk: 1.456, armor: 1, regen: 0.5, crit: 0.14 },
+      stats: { hp: 96, spd: 1.05, atk: 0.74, matk: 1.37, armor: 1, regen: 0.5, crit: 0.14 },
       pool: [], start: ['atadurapsiquica'],
       foeSkill: 'tirador', foeShot: 'sombra',
       sheet: {
@@ -3659,10 +3659,10 @@
       },
     },
     knuckle: {
-      anime: 'hxh', name: 'Knuckle Bine', short: 'Knuckle', rarity: 1, role: 'Cuerpo a cuerpo',
+      anime: 'hxh', name: 'Knuckle Bine', short: 'Knuckle', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'Cazador de bestias de buen corazón y genio vivo, discípulo de Morel. Cada golpe de su Banco del Interés le presta aura al enemigo y le cobra intereses hasta dejarlo en bancarrota.',
       // reparto 120 % / 80 % (tabla del usuario) sobre un Daño de 1.06
-      stats: { hp: 96, spd: 1.05, atk: 1.272, matk: 0.848, armor: 2, regen: 0.6, crit: 0.1 },
+      stats: { hp: 88, spd: 1.05, atk: 1.16, matk: 0.78, armor: 2, regen: 0.6, crit: 0.1 },
       pool: [], start: ['gomugomunogatling'],
       sheet: {
         k: PL_K,
@@ -3677,10 +3677,10 @@
       },
     },
     machi: {
-      anime: 'hxh', name: 'Machi Komacine', short: 'Machi', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'hxh', name: 'Machi Komacine', short: 'Machi', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'Miembro de la Brigada Fantasma, fría, intuitiva y de pocas palabras. Sus hilos de nen son tan finos que no se ven: atrapa, corta y hasta cose heridas a una velocidad imposible.',
       // reparto 90 % / 110 % (tabla del usuario) sobre un Daño de 1.12
-      stats: { hp: 105, spd: 1.08, atk: 1.008, matk: 1.232, armor: 1, regen: 0.6, crit: 0.14 },
+      stats: { hp: 97, spd: 1.08, atk: 0.95, matk: 1.16, armor: 1, regen: 0.6, crit: 0.14 },
       pool: [], start: ['lazosdeldestino'],
       foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
@@ -3715,10 +3715,10 @@
       },
     },
     nobunaga: {
-      anime: 'hxh', name: 'Nobunaga Hazama', short: 'Nobunaga', rarity: 2, role: 'Cuerpo a cuerpo',
+      anime: 'hxh', name: 'Nobunaga Hazama', short: 'Nobunaga', rarity: 1, role: 'Cuerpo a cuerpo',
       desc: 'Espadachín de la Brigada Fantasma e inseparable amigo de Uvogin. Con la katana enfundada espera inmóvil dentro de su círculo de En: quien entra en él no ve venir el corte.',
       // reparto 130 % / 70 % (tabla del usuario) sobre un Daño de 1.15
-      stats: { hp: 107, spd: 1.08, atk: 1.495, matk: 0.805, armor: 1, regen: 0.5, crit: 0.16 },
+      stats: { hp: 97, spd: 1.08, atk: 1.41, matk: 0.76, armor: 1, regen: 0.5, crit: 0.16 },
       pool: [], start: ['onigiri'],
       foeSkill: 'tirador', foeShot: 'viento',
       sheet: {
@@ -3734,10 +3734,10 @@
       },
     },
     razor: {
-      anime: 'hxh', name: 'Razor', short: 'Razor', rarity: 3, role: 'Cuerpo a cuerpo',
+      anime: 'hxh', name: 'Razor', short: 'Razor', rarity: 2, role: 'Cuerpo a cuerpo',
       desc: 'El guardián de la Isla Codicia, un condenado a muerte que trabaja para los creadores del juego. Lanza balones de nen con una fuerza brutal y juega acompañado de sus 14 demonios.',
       // reparto 120 % / 80 % (tabla del usuario) sobre un Daño de 1.2
-      stats: { hp: 119, spd: 1.02, atk: 1.44, matk: 0.96, armor: 2, regen: 0.6, crit: 0.1 },
+      stats: { hp: 114, spd: 1.02, atk: 1.34, matk: 0.9, armor: 2, regen: 0.6, crit: 0.1 },
       pool: [], start: ['kunaigigante'],
       foeSkill: 'tirador', foeShot: 'fuego',
       sheet: {
@@ -3753,10 +3753,10 @@
       },
     },
     shalnark: {
-      anime: 'hxh', name: 'Shalnark', short: 'Shalnark', rarity: 1, role: 'Cuerpo a cuerpo',
+      anime: 'hxh', name: 'Shalnark', short: 'Shalnark', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'El cerebro de la Brigada Fantasma, siempre sonriente y pegado a su móvil. Le clava una antena a quien sea y lo maneja como a un muñeco; con su Piloto Automático se la clava a sí mismo.',
       // reparto 80 % / 120 % (tabla del usuario) sobre un Daño de 1.06
-      stats: { hp: 91, spd: 1.08, atk: 0.848, matk: 1.272, armor: 1, regen: 0.5, crit: 0.1 },
+      stats: { hp: 86, spd: 1.08, atk: 0.78, matk: 1.16, armor: 1, regen: 0.5, crit: 0.1 },
       pool: [], start: ['agujasdemanipulacion'],
       sheet: {
         k: PL_K,
@@ -3771,10 +3771,10 @@
       },
     },
     shizuku: {
-      anime: 'hxh', name: 'Shizuku Murasaki', short: 'Shizuku', rarity: 1, role: 'Cuerpo a cuerpo',
+      anime: 'hxh', name: 'Shizuku Murasaki', short: 'Shizuku', rarity: 0, role: 'Cuerpo a cuerpo',
       desc: 'Miembro de la Brigada Fantasma, despistadísima (se le olvida todo enseguida) pero letal. Su aspiradora Blinky se traga lo que sea, vivo o no, salvo la sangre y el aura.',
       // reparto 70 % / 130 % (tabla del usuario) sobre un Daño de 1.06
-      stats: { hp: 93, spd: 1, atk: 0.742, matk: 1.378, armor: 1, regen: 0.6, crit: 0.1 },
+      stats: { hp: 87, spd: 1, atk: 0.68, matk: 1.26, armor: 1, regen: 0.6, crit: 0.1 },
       pool: [], start: ['discursomaldito'],
       sheet: {
         k: PL_K,

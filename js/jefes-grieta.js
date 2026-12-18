@@ -555,7 +555,7 @@
           if (m.hecho) continue;
           // (con aspecto: lo suyo cae en la marca, desde el lado del jefe, con su golpe justo al estallar)
           sale(G, v, m, f.t, m.at, { flip: m.ux < 0 });
-          if (f.t >= m.at) { m.hecho = true; G.gjBoom(e, m.x, m.y, E.r, E.dmg, 'cob', !!v, E.mata ? E : null); if (!G.gjActivo(e)) return false; if (m.tope) G.choque(m.x, m.y - 6, pal.claro); }
+          if (f.t >= m.at) { m.hecho = true; G.gjBoom(e, m.x, m.y, E.r, E.dmg, 'cob', !!v, E.mata ? E : null, m.ve); if (!G.gjActivo(e)) return false; if (m.tope) G.choque(m.x, m.y - 6, pal.claro); }
           else quedan = true;
         }
         return quedan;
@@ -635,14 +635,23 @@
   // pilares, gjTapado; true, solo los muros, como las de siempre; false, nada); k × el daño del jefe
   // (sin: sin su dibujo de siempre, porque ya se ve el del aspecto del ataque; esp: el de un ataque especial que mata,
   // gjEspGolpe)
-  G.gjBoom = function (e, x, y, r, k, tapa, sin, esp) {
+  // (ve: su aspecto, el adorno de pixelfx que estalla ahí; mientras se ve (o, sin él, los 0,45 s de dibujaBoom), lo que
+  // queda sigue haciendo daño: queda. No en los especiales de fase, esp, que ya son mortales)
+  G.gjBoom = function (e, x, y, r, k, tapa, sin, esp, ve) {
     if (!this.gjActivo(e)) return;
     const P = this.P, pal = e.gj.pal;
     if (!sin) this.gjFx.push({ e, pal, t: 0, x, y, r, upd: (G, f) => f.t < 0.45, aire: dibujaBoom, rnd: Math.random() * TAU, deco: true });
     this.cam.shake = Math.max(this.cam.shake, 4);
     SS.Audio && SS.Audio.sfx('boom');
     if (Math.hypot(P.x - x, P.y - y) < r + 4 && (!tapa || (tapa === 'cob' ? !this.gjTapado(x, y, P.x, P.y) : this.vista(x, y, P.x, P.y)))) { if (esp) this.gjEspGolpe(e, esp); else this.hurtPlayer(e.dmg * k, e); }
+    if (!esp) queda(this, e, x, y, r, k, sin ? resto(ve, 0) : 0.45, tapa === 'cob' ? 'cob' : null);
   };
+  // Lo que queda de un golpe (18-12-2026, Sergio: «los ataques de los enemigos que dejan unas estelas o unas explosiones
+  // tienen que seguir haciendo daño»): mientras se ve (dura s), sigue dándote si estás dentro (quedaDano, js/game.js),
+  // con el tipo de golpe de entonces, hasta que el jefe deja de pelear
+  function queda(G, e, x, y, r, k, dura, tapa) { if (G.quedaDano) G.quedaDano(x, y, r, e.dmg * k, dura, e, { tapa, vivo: () => G.gjActivo(e) }); }
+  // lo que le queda por verse a un adorno (ve, de gjVe) o, sin él, def s
+  const resto = (ve, def) => (ve ? Math.max(0, veFin(ve) - ve.t) : def);
   // ================= LOS MUROS =================
   // (17-12-2026, Sergio: «en medio de la partida todos los ataques, absolutamente todos, deben chocar contra las paredes»)
   // Nada de un jefe pasa un muro (las mesetas; en la grieta, también los Pilares de refugio en pie: solidAt en
@@ -738,7 +747,7 @@
     const esc = v ? clamp(A.r / 36, 1, 2.2) : 1;
     return {
       e, pal, t: 0,
-      upd(G, f) { let q = false; for (const p of pts) { sale(G, v, p, f.t, p.at, { esc }); if (p.hecho) continue; if (f.t >= p.at) { p.hecho = true; G.gjBoom(e, p.x, p.y, A.r, A.dmg, true, !!v); if (!G.gjActivo(e)) return false; } else q = true; } return q; },
+      upd(G, f) { let q = false; for (const p of pts) { sale(G, v, p, f.t, p.at, { esc }); if (p.hecho) continue; if (f.t >= p.at) { p.hecho = true; G.gjBoom(e, p.x, p.y, A.r, A.dmg, true, !!v, null, p.ve); if (!G.gjActivo(e)) return false; } else q = true; } return q; },
       suelo(G, ctx, f, cx, cy) { for (const p of pts) if (!p.hecho) { p.av.t = p.at - f.t; p.av.tMax = p.at; conVista(ctx, p.V, cx, cy, () => G.drawTele(ctx, p.av, cx, cy)); } },
     };
   }
@@ -819,6 +828,7 @@
           p.hecho = true; p.zz = zigzag(p.x, p.y); q = true;
           G.cam.shake = Math.max(G.cam.shake, 3);
           const P = G.P; if (G.gjActivo(e) && Math.hypot(P.x - p.x, P.y - p.y) < A.r + 4 && G.vista(p.x, p.y, P.x, P.y)) { G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
+          queda(G, e, p.x, p.y, A.r, A.dmg, resto(p.ve, 0.3)); // (y mientras se ve su descarga, sigue dando)
         }
         return q;
       },
@@ -847,7 +857,11 @@
       e, pal, t: 0, golpe: false,
       upd(G, f) {
         const P = G.P;
-        for (const p of pts) sale(G, v, p, f.t, p.at, { flip: p.s < 0 });
+        for (const p of pts) {
+          sale(G, v, p, f.t, p.at, { flip: p.s < 0 });
+          // (mientras se ve cada pincho, sigue dando: queda)
+          if (!p.q && f.t >= p.at) { p.q = true; queda(G, e, p.x, p.y, A.r, A.dmg, resto(p.ve, A.dura) - (f.t - p.at)); }
+        }
         if (!f.golpe && G.gjActivo(e)) for (const p of pts) if (f.t >= p.at && f.t < p.at + A.dura * 0.75 && Math.hypot(P.x - p.x, P.y - p.y) < A.r + 3 && G.vista(p.x, p.y, P.x, P.y)) { f.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; break; }
         return f.t < fin;
       },
@@ -1038,7 +1052,7 @@
     if (!pts.length) return null;
     return {
       e, pal, t: 0,
-      upd(G, f) { let q = false; for (const p of pts) { sale(G, v, p, f.t, p.at); if (p.hecho) continue; if (f.t >= p.at) { p.hecho = true; G.gjBoom(e, p.x, p.y, A.r, A.dmg, true, !!v); if (!G.gjActivo(e)) return false; } else q = true; } return q; },
+      upd(G, f) { let q = false; for (const p of pts) { sale(G, v, p, f.t, p.at); if (p.hecho) continue; if (f.t >= p.at) { p.hecho = true; G.gjBoom(e, p.x, p.y, A.r, A.dmg, true, !!v, null, p.ve); if (!G.gjActivo(e)) return false; } else q = true; } return q; },
       suelo(G, ctx, f, cx, cy) { for (const p of pts) if (!p.hecho && f.t >= p.at - A.aviso) { p.av.t = p.at - f.t; p.av.tMax = A.aviso; G.drawTele(ctx, p.av, cx, cy); } },
     };
   }
@@ -1096,6 +1110,7 @@
           sale(G, v, p, f.t, p.at, { flip: p.s });
           if (p.hecho || f.t < p.at) continue;
           p.hecho = true;
+          queda(G, e, p.x, p.y, A.ancho / 2 + 2, A.dmg, resto(p.ve, 0.45)); // (mientras se ve lo que sale, sigue dando)
           if (!f.sale) { f.sale = true; G.cam.shake = Math.max(G.cam.shake, 4); SS.Audio && SS.Audio.sfx('rumble'); }
           if (!f.golpe && G.gjActivo(e) && Math.hypot(P.x - p.x, (P.y - p.y) * 1.2) < A.ancho / 2 + 6) { f.golpe = true; G.hurtPlayer(e.dmg * A.dmg, e); if (!G.gjActivo(e)) return false; }
         }
@@ -1186,7 +1201,7 @@
         if (bv) sale(G, bv, c, f.t, A.aviso + T, { esc: A.r / 40 });
         if (!f.boom && u >= 1) {
           f.boom = true; G.cam.shake = Math.max(G.cam.shake, 8);
-          G.gjBoom(e, tx, ty, A.r, A.dmg, true, !!bv); if (!G.gjActivo(e)) return false;
+          G.gjBoom(e, tx, ty, A.r, A.dmg, true, !!bv, null, c.ve); if (!G.gjActivo(e)) return false;
         }
         return f.t < A.aviso + T + 0.05;
       },

@@ -74,10 +74,20 @@ a petición del usuario: su código, sus estilos, sus imágenes y sus herramient
 
     Cada caja da siempre un personaje **de su anime**: primero se sortea la rareza y luego, entre los de esa rareza, uno
     cualquiera, todos con la misma probabilidad (`SS.boxRoll`). **Si un anime no tiene personajes de alguna rareza**
-    (One Piece no tiene Comunes ni Raros), lo de esa rareza pasa a la más cercana que sí tenga: la de debajo o, si no
+    (hasta el 18-12-2026 One Piece no tenía Comunes ni Raros; desde entonces todos los animes tienen de todas, ver
+    **Rarezas repartidas**), lo de esa rareza pasa a la más cercana que sí tenga: la de debajo o, si no
     hay, la de encima (`SS.boxOdds`). Así una caja nunca da más Legendarios o Únicos de lo que dice, salvo que no haya
-    nada por debajo; en One Piece, la común da Épico 94 %, Legendario 5 % y Único 1 %, y la rara, Épico 89 %,
-    Legendario 10 % y Único 1 %. La Tienda, la ventana de contenido y la ficha de cada personaje enseñan siempre estas
+    nada por debajo.
+    **Rarezas repartidas** (18-12-2026, Sergio: «las categorías de los personajes tienen que estar más o menos repartidas
+    en todas las categorías y debe haber menos únicos que de todas las demás»): 40 Comunes, 40 Raros, 40 Épicos,
+    40 Legendarios y 20 Únicos (Naruto 6/7/6/7/4, One Piece 6/6/8/7/3, Dragon Ball 8/6/6/6/4, Jujutsu Kaisen 6/7/7/7/3,
+    Black Clover 7/7/6/7/3, Hunter x Hunter 7/7/7/6/3). Elegido por Claude quién baja: de Único a Legendario, Pain,
+    Itachi, Minato, Hashirama, Cell, Akainu y Yami; de Legendario a Épico, Tsunade, Hiruzen, Orochimaru, Kakashi, Guy,
+    Jinbe, Crocodile, Kid, Law, Hancock, Sabo, Kuma, Doflamingo, Androide 17, Uraume y Razor; de Épico a Raro, Yamato,
+    Neji, Rock Lee, Franky, Robin, Pica, Trebol, Diamante, Roshi, Gakuganji, Mei Mei, Charlotte, Knov, Machi y Nobunaga;
+    de Épico a Común, Usopp, Nami, Chopper, Brook y Buggy; de Raro a Común, Tenten, Kiba, Choji, Ino, Perona, Zarbon,
+    Recoome, Nappa, Mechamaru, Mai, Henry, Leopold, Shalnark, Shizuku y Knuckle. Su vida pasa al tramo de su nueva
+    rareza (en la mitad de arriba) y su Ataque y su Ataque Mágico, en proporción a la media de la nueva. La Tienda, la ventana de contenido y la ficha de cada personaje enseñan siempre estas
     probabilidades de verdad. (La común fue 39 / 30 / 20 / 10 / 1 hasta que el usuario la cambió el mismo 01-12-2026.)
   - **Repetidos**: un personaje que ya se tenía se convierte en ShuriKoins (`SS.DUPE_RYO`, los mismos que en la
     Invocación): Común 300, Raro 700, Épico 1.500, Legendario 4.000 y Único 10.000.
@@ -487,7 +497,7 @@ nivel. Datos en `js/data/categorias.js` y `js/data/jutsus.js`.
   Sellos de Voluntad**). Lo que no es de una técnica con categoría (los especiales de
   los jefes de grieta, como Rika, Nero o Zeus) usa `S.dmg`, la media de los dos con los mismos bonus.
 - **Técnicas pasivas** (`SS.TEC_PASIVAS`): **Impulso** (+5 % de velocidad por nivel), **Robustez** (−4 % de daño
-  recibido por nivel, después de la armadura y los tipos, en `S.dmgIn`), **Concentración** (+7 % de Ataque Mágico por
+  recibido por nivel desde el 18-12-2026, a petición: «que la robustez dé menos defensa»; antes, −7 %, después de la armadura y los tipos, en `S.dmgIn`), **Concentración** (+7 % de Ataque Mágico por
   nivel) y **Frenesí** (+7 % de Ataque por nivel). Salen al azar al subir de nivel para cualquier personaje, ocupan un
   hueco del Nexo Dimensional como una técnica (`P.attacks`, sin tipo, sin enfriamiento ni animación; solo valen mientras
   están activas, ver **Nexo Dimensional**), suben hasta el nivel 5
@@ -546,6 +556,12 @@ Desde el 11-12-2026 (a petición: «Nueva mecánica: Nexo Dimensional», con sus
   técnicas nuevas ni técnicas pasivas nuevas, solo mejoras (`G.choices`). Con 5 adquiridas o más (4 más por cada Nexo completo, hasta
   `maxNexos`), las nuevas salen la mitad de a menudo (`NEXO_NEW_W`) y las de la reserva y de los otros Nexos se ofrecen
   a mejorar algo menos que las activas.
+  **Como mucho 4 en la barra de abajo** (18-12-2026, Sergio: «EL JUGADOR SOLO PODRÁ TENER 4 HABILIDADES ELEGIBLES EN LA
+  PARTE INFERIOR DE LA PANTALLA; CUANDO SE CREE UN NEXO ESTE CONTARÁ COMO UNA HABILIDAD… SI EL NEXO TIENE TRES
+  HABILIDADES JUNTAS PODRÁN HABER OTRAS TRES HABILIDADES FUERA»; `SS.NEXO.activas`): lo que hay en la barra
+  (`G.nexoItems`: cada Nexo, empezado o completo, uno; cada técnica de fuera, una, las pasivas también) suma como mucho
+  4; con 4, no salen técnicas nuevas, solo mejoras. Al formar el primer Nexo con 2 técnicas, la barra baja a 3 y ya
+  puede salir otra. (Del 17 al 18-12-2026, PR #131: 4 ataques fuera de los Nexos completos, sin contar las pasivas.)
 - **Barra de abajo** (desde el 11-12-2026, a petición: «olvídate el término reserva, que salgan todas las habilidades,
   y las que se junten que salgan en un cuadro dividido en parcelas de 1/4»): al empezar, solo las técnicas; desde el
   primer fragmento, cada Nexo es un cuadro morado partido en 4 (`.nx-q`: una técnica en cada cuarto, los huecos libres
@@ -1099,6 +1115,15 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     29-11-2026; ninguno tenía.)
 - **Enemigos: de momento, los personajes de la Colección** (todos los que tienen hoja de animación, **menos el que se
   juega**). Es una primera prueba: todo lo que se puede retocar está junto, en `FOE`, al principio de `js/game.js`.
+  - **Más duros cada 5 minutos** (18-12-2026, Sergio: «que conforme pasen los minutos 5, 10, 15, 20, 25, 30 vaya
+    aumentando gradualmente la defensa de los enemigos y el daño»; `FOE.tramo`, `foeTramo`): por cada tramo cumplido,
+    hasta el 30, +4 % de defensa (`e.def`: para ese tanto por ciento del daño que les haces) y +8 % de daño, sobre su
+    escala del minuto de siempre (minuto 30: 24 % y +48 %). Valores de Claude.
+  - **Lo que dejan sus ataques sigue haciendo daño** (18-12-2026, Sergio: «los ataques de los enemigos que dejan unas
+    estelas o unas explosiones tienen que seguir haciendo daño»; `QUEDA`, `quedaDano`, `updateZonas`): las explosiones
+    (`explodeAt`), los saltos al caer, los golpes de los jefes de las grietas que dejan algo en el suelo (`gjBoom`,
+    descargas, pinchos, sismo) y los relámpagos de Shenlong dan, mientras se ven, la mitad de su daño cada 0,45 s si
+    estás dentro (con un muro en medio, no). Valores de Claude.
   - **Si no hay ningún otro personaje** (pasaba cuando solo estaba Naruto), el enemigo es **el propio personaje que se
     juega** (`initFoes`). Y si al empezar ninguno puede salir aún por su rareza (`FOE.from`: los Únicos, como Naruto,
     salen desde el minuto 8), sale igualmente uno de ellos (`addFoe`): siempre hay enemigos desde el principio. (Con
@@ -1568,9 +1593,9 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
     vida baja al 55-75 % en algunos momentos entre los minutos 7 y 25, y el daño que recibe crece hasta el 24; el torpe
     puede morir hacia la mitad (una vez, al minuto 12); el **quieto muere una y otra vez hasta el minuto ~20-25**; y
     desde el minuto 25 los que se mueven ya no bajan del 94 % de vida. (El jefe final no se simuló: su contacto mata.)
-- **Grietas dimensionales** (desde el 21-11-2026): se abre una **cada 1:30, 2:00 o 2:30 minutos**, una de las tres
-  esperas al azar cada vez (`RIFT_GAPS` y `riftGap`, al principio de `js/game.js`), también la primera (justo al 1:30,
-  2:00 o 2:30 del reloj de la partida); la cuenta se para mientras estás dentro de una grieta. **Jefe del mapa o
+- **Grietas dimensionales** (desde el 21-11-2026): se abre una **cada 3:45 minutos** (18-12-2026, Sergio: «las grietas
+  aparecerán cada 3 min y 45 segundos»; hasta entonces, cada 1:30, 2:00 o 2:30 al azar; `RIFT_GAPS` y `riftGap`, al
+  principio de `js/game.js`), también la primera; la cuenta se para mientras estás dentro de una grieta. **Jefe del mapa o
   grieta, nunca a la vez** (16-12-2026, Sergio: «no pueden aparecer bosses en el mapa y una grieta al mismo tiempo: o
   uno u otra; si hay un boss, en cuanto muera aparecerá una grieta»; `jefeMapa`, `riftEspera`, `RIFT_TRAS_JEFE`): si
   a la grieta le toca abrirse con un jefe en el mapa (vivo o con su aviso de llegada), espera y se abre 1,5 s después
@@ -1818,6 +1843,17 @@ dos). Hasta entonces todas las técnicas valían para todos (desde el 18-11-2026
       destellos», un velo blanco suave) y sale el nombre de la etapa en grande (`#fase-pop`, `UI.fasePop`;
       `SS.BUSQUEDA.etapas`): «Fase 2 · Búsqueda de las bolas de dragón» en naranja y «Fase 3 · Los deseos de Shenlong»
       en verde, que se va antes de que se abra la brecha de Shenlong. La reunión de las siete también limpia los ataques.
+      Desde el 18-12-2026 (Sergio: «siguen apareciendo los ataques, orbes, grietas y demás objetos al pasar de fase»),
+      también lo que quedaba en el suelo (`limpiaSuelo`: los orbes, el dinero y las llaves, que se cobran, la grieta,
+      los cofres y las cajas, lo que se rompe y los efectos), y la cámara sigue solo al personaje en las fases 2 y 3
+      (antes, a medio camino entre él y Shenlong).
+    - **El Deseo de Shenlong** (18-12-2026, a petición; `bqDeseo` en `js/bolas.js`, `SS.BUSQUEDA.deseo`,
+      `UI.deseo` y `UI.deseoReliquia`): tras la reunión de las siete, «Deseo de Shenlong» en grande y la ventana con
+      tres deseos (la partida, parada): **Una reliquia más** (un hueco de reliquia más, `P.slots + 1`, también por
+      encima del tope de la dificultad, y en él la que elijas de todas menos las que ya llevas), **Llaves ×2** y
+      **ShuriKoins ×2** (el doble de lo ganado en la partida, al acabar: `endRun`, `ryoParts.deseo`; en los resultados,
+      «Deseo de Shenlong»). Sin reliquias que elegir (o con la regla Sin reliquias del Desafío), solo los otros dos.
+      Luego, la etapa 3.
   - **Kurama** (`kurama`, el primero; exportación de PixelLab en `assets/bosses/src/kurama/`, original en
     `PERSONAJES/JEFES DE LAS GRIETAS/KURAMA/`): el Zorro de Nueve Colas, de unos 94 px del juego de alto (algo menos
     del doble que el jugador). Quieto (la exportación no trae reposo animado: la imagen de cada dirección), caminando
@@ -4293,6 +4329,11 @@ puerta, los braseros, las estatuas y los estandartes, `ring`) tampoco se rompen.
 - Un **20 %** de las veces sueltan un objeto: Ramen Ichiraku (peso 50), Imán (25) o Sello explosivo gigante (25).
 - No paran los proyectiles como un obstáculo (`solidAt` los ignora): si les dan, los rompen. Los demás elementos siguen
   frenando los proyectiles, y todos, también los pequeños, al personaje y a los enemigos.
+- **Los objetos grandes paran todos los ataques en todos los mapas** (18-12-2026, Sergio: «todos los objetos del mapa
+  como árboles y demás deben parar los ataques»; como ya pasaba en la grieta desde el 17-12): árboles, pinos, rocas
+  grandes, troncos… (los que tienen caja y no son planos ni rompibles) paran los tuyos y los de los enemigos y jefes,
+  con su caja para los ataques (`tapaBox` en `js/world.js`: la del tronco, al menos `TAPA_ANCHO` 18 px de ancho; en
+  `index`, `it.w`, y `solidAt` la mira). Moverse no cambia.
 
 **Cantidad de elementos** (desde el 02-12-2026, **la mitad que antes**): `DENSITY` = 0,52 en `js/terrain.js` (antes,
 0,775) multiplica la probabilidad de que cada celda de 64 px tenga un obstáculo; las mesetas y los charcos, que también

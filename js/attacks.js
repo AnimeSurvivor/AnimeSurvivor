@@ -375,8 +375,10 @@
     return { back: Math.max(0, (d.ax || 0) - x0) * cw * (h / chh), side: Math.max(0.5 - y0, y1 - 0.5) * h };
   }
   // A qué distancia de (x0, y0), en la dirección a, sale una técnica de P (el personaje o su clon) para que su dibujo
-  // (ext: extentOf) no le toque
-  function launchDist(G, P, x0, y0, a, ext) { const B = bodyOf(G); return exitDist(P.x, P.y - B.cy, B, x0, y0, a, ext.side) + Math.max(0, ext.back - ext.side); }
+  // (ext: extentOf) no le toque, por LAUNCH_K: 18-12-2026, Sergio: «probar a que los ataques salgan más pegados al
+  // personaje» → a la mitad de esa distancia (su dibujo puede pisar un poco el borde del personaje al salir)
+  const LAUNCH_K = 0.5;
+  function launchDist(G, P, x0, y0, a, ext) { const B = bodyOf(G); return LAUNCH_K * (exitDist(P.x, P.y - B.cy, B, x0, y0, a, ext.side) + Math.max(0, ext.back - ext.side)); }
   // Mide lo que ocupa de verdad el dibujo de una parte (lo bastante opaco, en todos sus fotogramas juntos), en
   // fracciones de su celda: d._bb = [x0, y0, x1, y1] (null si no se pudo). Una vez, al entrar la técnica en la build o
   // mientras se elige (SS.warmJutsuArt): las celdas traen márgenes transparentes y, sin medir, saldría más lejos
@@ -1627,7 +1629,7 @@
   // grande), ax y ay (su centro: el punto de la celda que va en su línea), lift (px sobre el suelo), appear [primero,
   // último, segundos] (al aparecer), loop [primero, último, fps] (mientras avanza, en bucle) y end [primero, último,
   // segundos] (al final de su recorrido, mientras se deshace). Sin diseño, una franja de su color.
-  const SWEEP_GAP = 20;
+  const SWEEP_GAP = 12; // (20 hasta el 18-12-2026: más pegado al personaje, ver LAUNCH_K)
   A.barrido = {
     name: 'Barrido horizontal', who: 'jugador', tag: 'Barrido', color: '#cfd6e6', gesture: true,
     desc: 'Una onda alargada que aparece delante del personaje y avanza en línea recta hacia el enemigo más cercano, dañando a todos los enemigos que atraviesa; con las mejoras, varias oleadas seguidas.',
