@@ -1168,7 +1168,9 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
    arriba dibujado en la baldosa cuando pasemos el ratón por encima. El color del haz de luz será verde como el botón en
    dificultad normal»: .lb-haz, del ancho de la baldosa, con su mismo abajo y --haz-h anchos más alto, encima de ella y
    detrás del personaje; js/pixelglass.js, hazFx, lo dibuja. Al pasar el ratón (o con el foco del teclado), crece desde
-   el centro de la cara y se enciende; dentro, sus motas suben. Solo donde hay ratón: js/ui.js no lo pone en táctil) */
+   el centro de la cara y se enciende; dentro, sus motas suben. Solo donde hay ratón: js/ui.js no lo pone en táctil.
+   Luego, también a petición, «ocupará toda la baldosa no solo el centro» y «reduce su opacidad un 30 %»: de la cara
+   entera, y encendido, a .7) */
 .lb-haz { position: absolute; left: 0; bottom: 0; z-index: 2; display: none; width: 100%; height: calc(var(--lb-w, 120px) * (.72 + var(--haz-h, .6)));
   pointer-events: none; background-repeat: no-repeat; image-rendering: pixelated; opacity: 0; transform: scaleY(.12); transform-origin: 50% var(--haz-oy, 80%);
   transition: opacity .18s, transform .3s var(--ease); }
@@ -1179,7 +1181,7 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
 @keyframes hazSube { to { background-position: 0 calc(var(--haz-ph, 0px) * -1); } }
 @media (hover: hover) {
   .lb-haz { display: block; }
-  .lb-tile:is(:hover, :focus-visible) > .lb-haz { opacity: 1; transform: none; }
+  .lb-tile:is(:hover, :focus-visible) > .lb-haz { opacity: .7; transform: none; }
   .lb-tile:is(:hover, :focus-visible) > .lb-haz::after { animation-play-state: running; }
 }
 @media (prefers-reduced-motion: reduce) {

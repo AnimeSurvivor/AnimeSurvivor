@@ -366,11 +366,12 @@
   // cuando pasemos el ratón por encima. El color del haz de luz será verde como el botón en dificultad normal»). En el
   // recuadro .lb-haz de cada baldosa (css/pixelglass.css): de su mismo ancho, con su mismo abajo y más alto que ella, en
   // celdas de 3 px (U) alineadas con las de la baldosa (.hx, la de al lado: hexBuild; con la misma geometría, hexGeom).
-  // Un prisma de luz que sube desde un hexágono de su cara, más pequeño (HAZ_K de su ancho), con sus aristas más claras,
+  // Un prisma de luz que sube desde la cara de la baldosa (HAZ_K de su ancho: entera; a petición, «El haz de luz ocupará
+  // toda la baldosa no solo el centro»; al principio, un hexágono de algo más de la mitad), con sus aristas más claras,
   // un hilo de luz en medio, tramado, y que se apaga al subir; en la cara, el hexágono iluminado, con su contorno de luz.
   // Encima, las motas que suben (::after: --haz-sp, una tira de motas que se repite y se desliza hacia arriba de celda en
   // celda, en css/pixelglass.css). Los verdes, los del botón Jugar de Normal
-  const HAZ_K = 0.55, HAZ_C = [52, 226, 112], HAZ_L = [150, 255, 185], HAZ_W = [222, 255, 230];
+  const HAZ_K = 1, HAZ_C = [52, 226, 112], HAZ_L = [150, 255, 185], HAZ_W = [222, 255, 230];
   function hazBuild(el) {
     const hx = el.parentNode && el.parentNode.querySelector('.hx');
     const W = el.clientWidth, Hb = el.clientHeight, Hh = hx ? hx.clientHeight : 0;
