@@ -268,8 +268,8 @@
     { id: 'par', name: 'Partidas', titulo: 'Veterano' },
     { id: 'tip', name: 'Tipos', titulo: 'Dominador elemental' },
     { id: 'des', name: 'Desafíos especiales', titulo: 'Leyenda' },
-    { id: 'sec', name: 'Secretos', marco: 'enigma' },
-    { id: 'pre', name: 'Prestigio', fondo: 'renacer' },
+    { id: 'sec', name: 'Secretos', marco: 'eclipse' },
+    { id: 'pre', name: 'Prestigio', fondo: 'aurora-boreal' },
     { id: 'col', name: 'Colección', titulo: 'Coleccionista supremo' },
   ];
   SS.LOGRO_CAT = {}; for (const C of SS.LOGRO_CATS) SS.LOGRO_CAT[C.id] = C;
