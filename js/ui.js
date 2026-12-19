@@ -1064,19 +1064,20 @@
   // encima de las baldosas, geometría de las baldosas. Lo que no: diseño de la imagen, personajes de la imagen. Quiero que
   // el resultado mantenga el estilo pixel glass». Así que las baldosas son del suelo: hexágonos de cristal en perspectiva
   // (js/pixelglass.js, hexFx; su cristal, heroGlass), con los personajes de pie encima, sin recuadro. El protagonista, en
-  // la suya, grande (en su tarjeta, que ya no se ve: es su sitio); a su derecha, #lobby: cuatro baldosas en panal, dos
-  // detrás y dos delante, medio paso a la izquierda (en escritorio, fuera de la columna, placeLobby; en el móvil en
-  // horizontal, entre la tarjeta y los récords; css/glass.css, «EL GRUPO»).
+  // la suya, grande (en su tarjeta, que ya no se ve: es su sitio); a su derecha, #lobby: tres baldosas en una fila (desde
+  // el 19-12-2026, a petición: «Las baldosas de grupo ahora serán solo 3. Y estarán todas en línea»; eran cuatro en
+  // panal, dos detrás y dos delante) (en escritorio, fuera de la columna, placeLobby; en el móvil en horizontal, entre la
+  // tarjeta y los récords; css/glass.css, «EL GRUPO»).
   //  - Vacía (.off): apagada, de cristal oscuro y sin color, con un + de cristal encima; al tocarla, el aviso de que jugar
   //    con amigos llegará pronto. (Desde el 18-12-2026, a petición: «deja que al pasar el ratón por encima se iluminen las
   //    baldosas y que puedan pulsarse normalmente. Aunque al hacerlo diga que todavía no se puede»: se encienden al pasar
   //    el ratón y se pulsan como un botón más, todas, también las de los amigos que hay; css/pixelglass.css)
   //  - Con alguien (.on): su personaje, de pie en ella, con el aura, el charco, las ondas y las chispas del color de su
   //    rareza (como el protagonista) y, encima de su cabeza, su nombre y su rareza.
-  // Quién hay en cada baldosa: lobbyMembers ([{ name, char }], null si está libre): 0 y 1, las de delante; 2 y 3, las de
-  // detrás. Hasta que se pueda jugar con amigos, nadie, salvo con el enlace de prueba ?grupo, que pone dos para ver cómo
-  // quedan (no se guarda nada)
-  const LOBBY_N = 4;
+  // Quién hay en cada baldosa: lobbyMembers ([{ name, char }], null si está libre): 0, 1 y 2, de izquierda a derecha.
+  // Hasta que se pueda jugar con amigos, nadie, salvo con el enlace de prueba ?grupo, que pone dos para ver cómo quedan
+  // (no se guarda nada)
+  const LOBBY_N = 3;
   const LOBBY_TIP = 'Invitar a un amigo (próximamente)';
   // (el haz de luz verde que sube de la baldosa al pasar el ratón por encima, 18-12-2026, a petición: .lb-haz; se dibuja
   // en js/pixelglass.js, hazFx, y se enciende en css/pixelglass.css. Solo donde hay ratón: en táctil no se pone)
@@ -1084,11 +1085,11 @@
   // (con ?grupo=4, las cuatro llenas: 18-12-2026, a petición, «Dame una vista previa como si hubiera 4 personas unidas a
   // mi grupo»; ?grupo=1, =2 o =3, esas; ?grupo solo, las dos de siempre)
   const LOBBY_PRUEBA = [{ name: 'Shinobi_77', char: 'kakashi' }, { name: 'SaiyanZ', char: 'goku' }, { name: 'Gojo_Fan', char: 'gojo' }, { name: 'Mugiwara', char: 'luffy' }];
-  const LOBBY_ORDEN = { 1: [0], 2: [0, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3] };
+  const LOBBY_ORDEN = { 1: [0], 2: [0, 1], 3: [0, 1, 2] };
   let lobbyMembers = (() => {
     const m = /[?#&]grupo\b(?:=(\d))?/i.exec((location.search || '') + (location.hash || ''));
     if (!m) return [];
-    const n = Math.max(1, Math.min(LOBBY_N, +(m[1] || 2))), list = [null, null, null, null];
+    const n = Math.max(1, Math.min(LOBBY_N, +(m[1] || 2))), list = Array(LOBBY_N).fill(null);
     for (const i of LOBBY_ORDEN[n]) list[i] = LOBBY_PRUEBA[i];
     return list;
   })();
@@ -1106,9 +1107,8 @@
     const key = JSON.stringify(list);
     if (lb.dataset.key === key) return;
     lb.dataset.key = key;
-    // (en el orden de la página, las de detrás primero: las de delante se pintan encima; ls: su sitio en el panal)
-    lb.innerHTML = [2, 3, 0, 1].map((i) => {
-      const m = list[i];
+    // (de izquierda a derecha; ls: su sitio en la fila)
+    lb.innerHTML = list.map((m, i) => {
       if (!m) return `<div class="lb-slot off ls${i}"><button class="lb-tile off" type="button" data-slot="${i}" title="${LOBBY_TIP}" aria-label="${LOBBY_TIP}"><span class="hx" aria-hidden="true"></span>${HAZ}</button></div>`;
       const ch = SS.CHARS[m.char];
       return `<div class="lb-slot on ls${i}"><button class="lb-tile on rar${ch.rarity}" type="button" data-slot="${i}" aria-label="${escN(m.name)}"><span class="hx" aria-hidden="true"></span>${heroFx(ch.rarity)}${HAZ}${showArt(m.char, 'lb-art', 'idle')}`
@@ -1978,8 +1978,9 @@
   // grupo, centrado en el LB_GX, como poco a LB_GAP (en fracción del marco y en px) de la baldosa del protagonista (su
   // borde derecho: LB_PR del marco desde su centro) y sin salirse por la derecha; con las de delante abajo, a la altura
   // de la del protagonista (LB_BOT, en fracción del alto del marco). Cada baldosa, de --lb-w de ancho: LB_W del alto del
-  // marco, o menos si a lo ancho no cabe. El panal mide LB_WK x LB_HK baldosas (css/glass.css, «EL GRUPO»: el paso a lo
-  // ancho, --lb-p, y a lo alto, --lb-r, y el alto de cada sitio, con su personaje encima, --lb-s). La columna se
+  // marco, o menos si a lo ancho no cabe. El grupo mide LB_WK x LB_HK baldosas (css/glass.css, «EL GRUPO»: el paso a lo
+  // ancho, --lb-p, y el alto de cada sitio, con su personaje encima, --lb-s; desde el 19-12-2026, tres en una fila, con
+  // su abajo donde iba el de la fila de delante del panal de cuatro: LB_HK, de 1,5 + 0,83 a 1,5). La columna se
   // desplaza con --lb-shift (en el transform de #side, desde el centro). Por debajo de LB_MIN, sin grupo. Va fuera de la
   // columna (posición absoluta): no cambia lo que mide (fitHeroNow)
   // (y ese mismo día, luego, a petición: «las baldosas de grupo tendrán todas la misma separación entre ellas y
@@ -1989,7 +1990,7 @@
   // tarjeta de récords y alinéalo en el centro del dock de la izquierda»: la columna, centrada con el dock (su centro, a
   // lo ancho; LB_CX solo si el dock no se ve)
   const LB_CX = 0.27, LB_GX = 0.68, LB_PR = 0.36, LB_GAP = [0.06, 32], LB_BOT = 0.965, LB_W = 0.506, LB_MIN = 48, LB_DY = 45;
-  const LB_WK = 1 + 1.5 * 1.3, LB_HK = 1.5 + 0.83;
+  const LB_WK = 1 + 2 * 1.3, LB_HK = 1.5;
   function placeLobby(side) {
     const lb = $('#lobby'), card = $('#hero-card'), fr = card && card.querySelector('.frame');
     if (!lb || !side) return;
