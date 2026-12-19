@@ -11,7 +11,7 @@ pasa a opaco del todo (si no, se transparenta un pelo lo de detrás).
 
 El icono trae, en el color de lo transparente, un resplandor naranja alrededor (no se ve: tiene opacidad 0). En los
 iconos que tienen que ser opacos (el del iPhone y el «maskable» de Android) ese resplandor se usa: la bola y la nube
-brillan sobre el fondo, como Sergio la ve en su visor. El fondo, desde el 18-12-2026, el verde oscuro #003B06 que pidió
+brillan sobre el fondo, como Sergio la ve en su visor. El fondo, desde el 19-12-2026, el verde oscuro #031C04 que pidió
 Sergio (FONDO); hasta entonces, negro.
 
 Salen:
@@ -49,8 +49,9 @@ LOGO_W = 1200  # ancho del logotipo: el doble de lo más que se ve (600 px en la
 ICONO_H = 256  # alto del icono de la cuenta: el doble de lo más que se ve (128 px)
 ICONO_GRANDE_W = 960  # ancho del de la pantalla de carga: el doble de lo más que se ve (480 px)
 # el fondo de los iconos opacos (el del iPhone y el «maskable» de Android): desde el 18-12-2026, el verde oscuro de Sergio
-# («El color del fondo del icono de la web app en el móvil será este #003B06»); hasta entonces, negro
-FONDO = '#003B06'
+# («El color del fondo del icono de la web app en el móvil será este #003B06», y al verlo: «No me gusta. Mejor este
+# #031C04»); hasta entonces, negro
+FONDO = '#031C04'
 
 try:
     import oxipng

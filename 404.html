@@ -17,7 +17,7 @@
       var m = /^\/AnimeSurvivor\//i.exec(location.pathname), base = document.createElement('base');
       base.href = m ? m[0] : '/';
       document.head.appendChild(base);
-      [['icon', 'favicon.ico?v=3'], ['apple-touch-icon', 'apple-touch-icon.png?v=3']].forEach(function (x) {
+      [['icon', 'favicon.ico?v=4'], ['apple-touch-icon', 'apple-touch-icon.png?v=4']].forEach(function (x) {
         var l = document.createElement('link'); l.rel = x[0]; l.href = x[1]; document.head.appendChild(l);
       });
       document.addEventListener('DOMContentLoaded', function () { document.getElementById('logo').src = 'assets/ui/marca/logotipo.png'; });
