@@ -4106,9 +4106,10 @@
   //  - Filtro por personaje: por su nombre, sin tildes ni mayúsculas.
   //  - Columnas (RK_COLS): Enemigos derrotados y Tiempo aguantado en una partida, con sus RK_TOP mejores partidas (en
   //    empate, la de más de lo otro y luego la más antigua). Cada fila: puesto (trofeo de oro, plata y bronce los tres
-  //    primeros), la cara del personaje en el color de su rareza, la cuenta y el personaje, debajo su nivel y lo otro
-  //    (los enemigos derrotados o el tiempo) y la cifra. Al pie, tu mejor puesto. (En el podio del Ranking, 18-12-2026,
-  //    lo otro, más corto: con su icono en vez de la palabra, subPodio)
+  //    primeros), la cara del personaje en el color de su rareza, la cuenta y el personaje (desde el 19-12-2026, sin
+  //    nada debajo del nombre: Sergio, «Quita esa información que aparece debajo del ID de jugador»; solo la
+  //    ★ de legendario, al lado, y las bolas, debajo) y la cifra. Al pie, tu mejor puesto. (En el podio del Ranking, 18-12-2026, su nivel
+  //    y lo otro, los enemigos derrotados o el tiempo, con su icono: subPodio)
   //  - Debajo, las estadísticas de la cuenta, las de siempre, en una franja.
   const RK_TOP = 50;
   const rkF = { period: 'all', who: 'all', q: '' }; // (se recuerdan mientras no se recargue la página)
@@ -4123,20 +4124,19 @@
     desafio: ['Nadie ha jugado aún el desafío de esta semana.', 'Aún no has jugado el desafío de esta semana.', 'Nadie ha jugado el desafío de esta semana con ese personaje.', 'Aún no has jugado el desafío de esta semana con ese personaje.'],
   };
   const RK_COLS = [
-    { k: 'kills', other: 'time', title: 'Enemigos derrotados', icon: 'i_skull', val: (r) => fmt(r.kills), sub: (r) => 'Nv. ' + r.lvl + ' · ' + clock(r.time), of: 'de enemigos derrotados',
+    { k: 'kills', other: 'time', title: 'Enemigos derrotados', icon: 'i_skull', val: (r) => fmt(r.kills), of: 'de enemigos derrotados',
       subPodio: (r) => `Nv. ${r.lvl}<span class="rk-psi">${ic('i_clock')}${clock(r.time)}</span>` },
     // (desde el 13-12-2026, primero las que más bolas de dragón consiguieron y, entre las que tienen las mismas, las de
     // más tiempo: Sergio, «las bolas del dragón prevalecerán». Cada fila, con sus bolas si llegó a la búsqueda)
     // (y desde el 18-12-2026, con el mismo tiempo, la que más daño le hizo a Shenlong en el Juicio Final, jd; las que
-    // llegaron a legendario en él, con su marca: rkJuicio)
-    { k: 'time', other: 'kills', bolas: true, juicio: true, title: 'Tiempo aguantado', icon: 'i_clock', val: (r) => clock(r.time), sub: (r) => rkJuicio(r) + 'Nv. ' + r.lvl + ' · ' + fmt(r.kills) + ' derrotados', of: 'de tiempo aguantado',
+    // llegaron a legendario en él, con su marca: la ★)
+    { k: 'time', other: 'kills', bolas: true, juicio: true, title: 'Tiempo aguantado', icon: 'i_clock', val: (r) => clock(r.time), of: 'de tiempo aguantado',
       subPodio: (r) => `${r.jt >= RK_LEG() ? '<span class="yellow" title="¡Legendario!">★ </span>' : ''}Nv. ${r.lvl}<span class="rk-psi">${ic('i_skull')}${fmt(r.kills)}</span>` },
   ];
   const rkBolas = (r) => (SS.runBolas ? SS.runBolas(r) : 0);
   // el Juicio Final de una partida: su marca de legendario (llegó a SS.BUSQUEDA.fase3.juicio.legendario minutos en él) y,
   // en su descripción (tip), cuánto aguantó y el daño que le hizo a Shenlong
   const RK_LEG = () => ((SS.BUSQUEDA && SS.BUSQUEDA.fase3 && SS.BUSQUEDA.fase3.juicio && SS.BUSQUEDA.fase3.juicio.legendario) || 10) * 60;
-  const rkJuicio = (r) => (r.jt >= RK_LEG() ? '★ Legendario · ' : '');
   const rkJuicioTip = (r) => (r.jt > 0 ? ' · Juicio Final: ' + clock(r.jt) + ', ' + fmt(r.jd || 0) + ' de daño a Shenlong' + (r.jt >= RK_LEG() ? ' · ¡Legendario!' : '') : '');
   // desde cuándo cuenta el periodo p (hora local)
   function rkSince(p) {
@@ -4201,7 +4201,7 @@
         return `<li class="rk-row${mine ? ' me' : ''}" title="${esc(tip)}">
           <span class="rk-pos">${rkIns(pos)}</span>
           <span class="rk-av rar${ch.rarity}">${hasPortrait(r.char) ? `<canvas class="rk-face" data-face="${r.char}"></canvas>` : noArt()}</span>
-          <span class="rk-who"><span class="rk-l1"><button type="button" class="rk-nm" data-quien="${esc(r.player)}" title="Ver su tarjeta de perfil">${esc(r.player)}</button><span class="rk-ch">${ch.short}</span></span><small>${C.sub(r)}</small>${C.bolas && r.bo !== undefined ? UI.bolasFila({ ok: r.bo, lost: r.bl || 0 }, 'xs') : ''}</span>
+          <span class="rk-who"><span class="rk-l1"><button type="button" class="rk-nm" data-quien="${esc(r.player)}" title="Ver su tarjeta de perfil">${esc(r.player)}</button><span class="rk-ch">${ch.short}</span>${C.juicio && r.jt >= RK_LEG() ? '<span class="yellow" title="¡Legendario!">★</span>' : ''}</span>${C.bolas && r.bo !== undefined ? UI.bolasFila({ ok: r.bo, lost: r.bl || 0 }, 'xs') : ''}</span>
           <span class="rk-val">${C.val(r)}</span></li>`;
       }).join('');
       const at = list.findIndex((r) => r.player === me);
