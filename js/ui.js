@@ -6037,7 +6037,8 @@
   const BG_SWAP = 300, BG_FADE = 2;
   const bg = { world: null, terrain: null, next: null, old: null, fadeT: 0, swapLeft: BG_SWAP, drawn: false, t: 0 };
   // terrenos que pueden salir de fondo: los de la partida, el del jefe final y el de las grietas (los que tienen escenario)
-  const bgTerrains = () => [...(SS.TERRAINS || []), SS.FINAL_TERRAIN, SS.RIFT_TERRAIN].filter((T) => T && T.biome && SS.BIOMES && SS.BIOMES[T.biome]);
+  // (durante un evento de temporada que lo diga, solo los suyos: en la Navidad, los mapas nevados; js/eventos/navidad.js)
+  const bgTerrains = () => [...(SS.TERRAINS || []), SS.FINAL_TERRAIN, SS.RIFT_TERRAIN].filter((T) => T && T.biome && SS.BIOMES && SS.BIOMES[T.biome] && !(SS.Evento && SS.Evento.fondoMenu && !SS.Evento.fondoMenu(T)));
   // uno al azar distinto del actual
   function bgPick(cur) { const all = bgTerrains(), l = all.filter((T) => T !== cur); return (l.length ? l : all)[Math.floor(Math.random() * (l.length || all.length))]; }
   // cada vez, un terreno generado con otra semilla; su zona de aparición (un claro) queda donde mira la cámara

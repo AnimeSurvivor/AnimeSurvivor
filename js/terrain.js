@@ -73,9 +73,10 @@
 
   // ---- Imágenes: se crean sin pedirlas (_src) y se piden con load (todas, o las de unos mapas) ----
   const images = [], bySc = {}, cache = {};
+  // (path, dentro de assets/terrain/; o, si empieza por assets/, otra carpeta: la de un evento, ver EV)
   function img(path) {
     if (cache[path]) return cache[path];
-    const im = new Image(); im._src = DIR + path; im.k = 1; images.push(im);
+    const im = new Image(); im._src = (path.startsWith('assets/') ? '' : DIR) + path; im.k = 1; images.push(im);
     return (cache[path] = im);
   }
   const done = (im) => im.complete && im.naturalWidth > 0 && !!im.src;
@@ -492,15 +493,27 @@
   }
   const fbm = (x, y, s) => 0.68 * SS.PX.vnoise(x, y, s) + 0.32 * SS.PX.vnoise(x * 2.3 + 17.3, y * 2.3 - 9.1, s + 1);
 
+  // Los eventos de temporada (19-12-2026; ver js/eventos.js): durante uno que cambie los mapas (la Navidad,
+  // js/eventos/navidad.js), EV.mapa(id) dice lo que cambia de cada mapa (null: nada): la carpeta de sus dibujos (dir), sus
+  // colores (pal, encima de los de PALETAS), el agua de sus charcos (agua) y si nieva (nieve); EV.atlas y EV.def, sus
+  // dibujos nuevos (como KONOHA_ATLAS y KONOHA.def); EV.cambia(k, h), qué se dibuja en lugar de un dibujo del mapa. Sin
+  // evento (EV null), los mapas de siempre: nada de esto se usa
+  const EV = SS.Evento && SS.Evento.mapa ? SS.Evento : null;
+  if (EV) { Object.assign(KONOHA_ATLAS, EV.atlas || {}); Object.assign(KONOHA.def, EV.def || {}); }
+
   function sceneKonoha(id, M) {
     const list = (bySc[id] = []);
     const use = (path) => { const im = img(path); if (!list.includes(im)) list.push(im); return im; };
-    const tex = { hierba: use(M.dir + '/hierba.png') };
-    const atlas = use(M.dir + '/elementos.png');
+    // (durante un evento de temporada, este mapa como lo cambia el evento, si lo cambia: ver EV)
+    const EVM = EV ? EV.mapa(id) : null, dir = EVM ? EVM.dir : M.dir + '/';
+    const tex = { hierba: use(dir + 'hierba.png') };
+    const atlas = use(dir + 'elementos.png');
     // (M.perezosa: sus dibujos no se descargan al arrancar con los demás, sino cuando hacen falta: load([id]))
     if (M.perezosa) tex.hierba.perezosa = atlas.perezosa = true;
     // sus colores (ver PALETAS)
-    const PAL = Object.assign({ bg: M.bg, tinte: KONOHA.muro.tinte, borde: KONOHA.muro.borde, contorno: KONOHA.muro.color }, PALETAS[id] || {});
+    const PAL = Object.assign({ bg: M.bg, tinte: KONOHA.muro.tinte, borde: KONOHA.muro.borde, contorno: KONOHA.muro.color }, PALETAS[id] || {}, EVM ? EVM.pal : {});
+    // (los colores de sus charcos: los de KONOHA.charco.col, con el agua del evento si la cambia)
+    const COL = EVM && EVM.agua ? Object.assign({}, KONOHA.charco.col, { water: EVM.agua }) : KONOHA.charco.col;
     const cura = M.heal ? use('elementos/curacion.png') : null;
     // (en las arenas cerradas, world.bound: si la baldosa tx, ty del mundo queda fuera de su cuadrado o a menos de una
     // baldosa de su borde; ahí no va nada, como antes en las arenas)
@@ -515,6 +528,7 @@
     const kinds = {}, partCv = [];
     for (const k in KONOHA_ATLAS) {
       if (/^(muro|matojo|piedra)-/.test(k)) continue; // (las texturas de los muros, ver pats; los matojos y piedrecitas de la tierra ya no salen)
+      if (!EVM && EV && EV.atlas[k]) continue; // (los dibujos de un evento, solo en los mapas que cambia)
       const A = KONOHA_ATLAS[k], D = KONOHA.def[kGroup(k)] || {};
       kinds[k] = A.p.map((P, i) => {
         const t = id + '_' + k + (A.p.length > 1 ? '.' + i : ''), cv = canvas(P.r[2], P.r[3]);
@@ -899,7 +913,9 @@
         if (q.cat === 'suelo' || q.cat === 'charco' || q.cat === 'muro') continue; // (van pintados en el suelo)
         // (la hierba de campo, más ancha que su baldosa: centrada en ella, con el pie en su borde de abajo)
         if (q.cat === 'campo') { out.push({ t: kinds[q.k][0].t, x: q.tx * KT + KT / 2, y: (q.ty + 1) * KT }); continue; }
-        for (const P of kinds[q.k]) out.push({ t: P.t, x: q.tx * KT + P.o + P.a[0], y: q.ty * KT + P.a[1] });
+        // (durante un evento, en los mapas que cambia, algunos dibujos son otros, en su mismo sitio: ver EV)
+        const k = EVM && EV.cambia ? EV.cambia(q.k, hash2(q.tx, q.ty, world.seed + 977)) : q.k;
+        for (const P of kinds[k] || kinds[q.k]) out.push({ t: P.t, x: q.tx * KT + P.o + P.a[0], y: q.ty * KT + P.a[1] });
       }
     }
     // casillas de TC px del sector: los charcos y las baldosas de curación (zone) y los muros (solid: como las mesetas
@@ -942,7 +958,7 @@
     const poolCv = canvas(CP, CP), NB8 = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
     const poolTipo = (q) => (q.t === ZN.lava ? 'lava' : q.t === ZN.elec ? 'elec' : 'water');
     const drawPool = (g, q, P, x0, y0) => {
-      const C = KONOHA.charco, col = C.col[poolTipo(q)].map(hexRGB), tx0 = x0 / KT, ty0 = y0 / KT, S = C.px, n = KT / S;
+      const C = KONOHA.charco, col = COL[poolTipo(q)].map(hexRGB), tx0 = x0 / KT, ty0 = y0 / KT, S = C.px, n = KT / S;
       const mine = q.b.filter(([tx, ty]) => tx >= tx0 && ty >= ty0 && tx < tx0 + KN && ty < ty0 + KN);
       if (!mine.length) return;
       const cg = poolCv.getContext('2d'), id = cg.createImageData(CP, CP), d = id.data, has = (x, y) => q.S.has(x + ',' + y);
@@ -987,7 +1003,7 @@
         for (const q of grandes(world, rx, ry)) {
           if (q.cat !== 'charco' || (q.x1 + 1) * KT < cx || q.x0 * KT > cx + vw || (q.y1 + 1) * KT < cy || q.y0 * KT > cy + vh) continue;
           if (!q._in) { q._in = q.b.filter(([x, y]) => NB8.every(([a, b]) => q.S.has(x + a + ',' + (y + b)))); if (!q._in.length) q._in = q.b.slice(); }
-          const raya = C.col[poolTipo(q)][4], nb = Math.max(2, Math.round(q._in.length / B.cada));
+          const raya = COL[poolTipo(q)][4], nb = Math.max(2, Math.round(q._in.length / B.cada));
           for (let i = 0; i < nb; i++) {
             const T = B.periodo[0] + (B.periodo[1] - B.periodo[0]) * h2(i, 3, q.x0 + q.y0 * 977), u = t / T + h2(i, 7, q.x0 * 31 + q.y0), n = Math.floor(u), ph = u - n;
             const tile = q._in[Math.floor(h2(i, n, q.x0 + 51) * q._in.length)], k = h2(n, i, q.y0 + 77);
@@ -1104,6 +1120,7 @@
       bg: PAL.bg,
       dark: !!M.dark, // (el Palacio Negro y la Grieta: el personaje lleva luz, como antes)
       clouds: false,
+      nieve: !!(EVM && EVM.nieve), // (durante la Navidad, nieve cayendo: World.drawClouds, js/world.js)
       terrain: { paint, props, cells, anim, groundAt: () => 'llano', heals: (world, x0, y0, x1, y1) => healsIn(world, x0, y0, x1, y1) },
       place, // (para medir las proporciones: SS.Terrain.KONOHA.stats)
     };

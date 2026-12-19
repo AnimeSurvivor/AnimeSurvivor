@@ -44,6 +44,11 @@
   <link rel="stylesheet" href="css/pixelglass.css">
   <!-- el Ranking (18-12-2026): su cabecera de dibujo, los podios y la lista, en Pixel Glass -->
   <link rel="stylesheet" href="css/ranking.css">
+  <!-- los eventos de temporada (19-12-2026): js/eventos.js mira la fecha y, si hay uno en marcha (la Navidad, del 1 de
+       diciembre al 6 de enero), pone su clase en <html> (ev-navidad); sus estilos solo valen con ella, así que fuera de
+       sus fechas todo se ve como siempre. ?navidad lo enciende para probarlo y ?sin-navidad lo apaga -->
+  <script src="js/eventos.js"></script>
+  <link rel="stylesheet" href="css/eventos/navidad.css">
   <!-- el logotipo sale ya en la pantalla de carga: se pide lo primero -->
   <link rel="preload" href="assets/ui/marca/logotipo.png" as="image" fetchpriority="high">
   <link rel="preload" href="assets/ui/marca/icono-grande.webp" as="image" fetchpriority="high">
@@ -261,6 +266,9 @@
   <script src="js/ranking.js"></script>
   <script src="js/sprites/fx.js"></script>
   <script src="js/pfx.js"></script>
+  <!-- el evento de Navidad (19-12-2026): los mapas nevados y la nieve que cae (sin el evento, no hace nada). Antes de
+       los mapas, que le preguntan -->
+  <script src="js/eventos/navidad.js"></script>
   <script src="js/world.js"></script>
   <!-- los mapas (09-12-2026): suelo, elementos, charcos y baldosas de curación de cada uno -->
   <script src="js/terrain.js"></script>
