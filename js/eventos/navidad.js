@@ -113,10 +113,12 @@
     if (r.height > 0) m.style.setProperty('--nv-tb', y + 'px');
   };
   // ---- «¡FELIZ NAVIDAD!» en el menú principal (19-12-2026, Sergio: «pon en la pantalla del menú principal un mensaje
-  // de ¡FELIZ NAVIDAD! con alguna animación básica»): con la letra de Pixel Glass, en rojo, crema y verde con su contorno
-  // oscuro; las letras suben y bajan en ola, unos brillos se encienden alrededor y al abrirse el menú aparece con un
-  // pequeño salto (css/eventos/navidad.css). Va encima del grupo, en el hueco que queda entre la guirnalda y sus baldosas
-  // de atrás (Claude), centrado con él y del tamaño que quepa ----
+  // de ¡FELIZ NAVIDAD! con alguna animación básica»; luego, «coloca el mensaje de feliz navidad debajo de la barra
+  // superior a la derecha. Y anima el texto»): con la letra de Pixel Glass y su contorno oscuro; las letras saltan en
+  // ola, cambian de color por turnos (rojo, crema y verde, como luces de Navidad), unos brillos se encienden alrededor
+  // y al abrirse el menú aparece con un salto (css/eventos/navidad.css). Debajo de la barra de arriba, pegado a su borde
+  // derecho, bajo las bombillas de la guirnalda, del tamaño que quepa sin tapar lo que haya debajo (la píldora del
+  // perfil, los récords o el grupo); si no cabe bajo las bombillas (móviles), sobre ellas ----
   // (el texto, traducido: el diccionario del idioma llega después que este archivo, así que se mira cada vez y, si ha
   // cambiado, se rehacen las letras)
   const feliz = () => {
@@ -135,31 +137,38 @@
     el.setAttribute('aria-label', txt);
     const t = el.firstChild;
     t.textContent = '';
-    let k = 0;
     [...txt].forEach((c, i) => {
       const l = document.createElement('span'); l.textContent = c; l.style.setProperty('--i', i);
-      l.className = c === ' ' ? 'sp' : /[¡!！]/.test(c) ? 'c3' : 'c' + (k++ % 3);
+      if (c === ' ') l.className = 'sp'; else if (/[¡!！]/.test(c)) l.className = 'c3';
       t.appendChild(l);
     });
   };
   const colocaFeliz = () => {
-    const el = document.getElementById('nv-feliz'), m = document.getElementById('menu'), lb = document.getElementById('lobby');
-    if (!el || !m || m.classList.contains('hidden')) return;
-    const tile = lb && lb.querySelector('.lb-slot.ls2 .lb-tile'), R = lb && lb.getBoundingClientRect();
-    if (!tile || !R || !R.width) { el.hidden = true; return; }
-    const M = m.getBoundingClientRect(), T = tile.getBoundingClientRect();
-    const tb = parseFloat(m.style.getPropertyValue('--nv-tb')) || 58;
-    // (el hueco: de debajo de las bombillas de la guirnalda, o de lo alto del grupo, a lo alto de sus baldosas de atrás)
-    const arriba = Math.max(M.top + tb + 32, R.top), abajo = T.top - 2, alto = abajo - arriba;
+    const el = document.getElementById('nv-feliz'), m = document.getElementById('menu'), tb = document.getElementById('topbar');
+    if (!el || !m || !tb || m.classList.contains('hidden')) return;
+    const M = m.getBoundingClientRect(), B = tb.getBoundingClientRect();
+    if (!B.width) { el.hidden = true; return; }
     const t = el.firstChild;
     el.hidden = false; el.style.fontSize = '100px';
-    const w = t.offsetWidth / 100;
-    const fs = Math.floor(Math.min(alto * 0.78, (R.width * 1.05) / (w || 7), 104));
-    el.hidden = fs < 16;
+    const w = t.offsetWidth / 100 || 7, h = 1.25; // (su ancho y su alto, con la ola, por cada px de letra)
+    const der = B.right, nivel = B.bottom - M.top; // (el borde derecho de la barra y su borde de abajo)
+    // lo que puede quedar debajo: si se cruza con el ancho del mensaje, el mensaje acaba encima
+    const debajo = ['#hero-prof', '#hero-stats', '#hero-card', '.lb-slot.ls2 .lb-tile', '.lb-slot.ls3 .lb-tile', '.lb-tile.on']
+      .flatMap((q) => [...m.querySelectorAll(q)]).map((x) => x.getBoundingClientRect()).filter((r) => r.width && r.top > B.bottom - 4);
+    const tope = (fs) => { const izq = der - fs * w; return Math.min(M.bottom, ...debajo.filter((r) => r.right > izq && r.left < der).map((r) => r.top)) - 6; };
+    const cabe = (arriba) => {
+      let fs = Math.min(72, M.width * 0.04, (M.width * 0.48) / w);
+      for (let i = 0; i < 3; i++) fs = Math.min(fs, (tope(fs) - arriba) / h);
+      return Math.floor(fs);
+    };
+    // (bajo las bombillas; si así queda pequeño, encima de ellas, justo bajo la barra)
+    let arriba = B.bottom + 30, fs = cabe(arriba);
+    if (fs < 26) { const a2 = B.bottom + 3, f2 = cabe(a2); if (f2 > fs) { arriba = a2; fs = f2; } }
+    el.hidden = fs < 14;
     el.style.fontSize = fs + 'px';
     el.style.setProperty('--u', Math.max(2, Math.round(fs * 0.055)) + 'px');
-    el.style.left = Math.round(R.left + R.width / 2 - M.left) + 'px';
-    el.style.top = Math.round(arriba + alto / 2 - M.top) + 'px';
+    el.style.right = Math.round(M.right - der) + 'px';
+    el.style.top = Math.round(arriba - M.top + fs * 0.18) + 'px';
   };
   const coloca = () => { barra(); feliz(); colocaFeliz(); };
   const vigila = () => {
