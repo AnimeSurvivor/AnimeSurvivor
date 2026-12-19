@@ -124,6 +124,8 @@
     full: ['###...###', '#.......#', '#.......#', '.........', '.........', '.........', '#.......#', '#.......#', '###...###'],
     exit: ['....#####', '....#...#', '..#.....#', '.##.....#', '#######.#', '.##.....#', '..#.....#', '....#...#', '....#####'],
     user: ['...###...', '..#####..', '..#####..', '..#####..', '...###...', '.........', '.#######.', '#########', '#########'],
+    // (el + de los pedestales vacíos de la tarjeta del perfil, 19-12-2026)
+    plus: ['...###...', '...###...', '...###...', '#########', '#########', '#########', '...###...', '...###...', '...###...'],
   };
   // (los nombres de GI_PATHS que se dibujan con otro)
   const GALIAS = { resume: 'play', records: 'trophy', settings: 'gear', chevron: 'right', caret: 'down', back: 'left' };
@@ -452,15 +454,162 @@
     el._pgRO.observe(el);
   }
 
-  // ---------- Cristal de píxeles: la tarjeta del protagonista y el favorito del Perfil ----------
+  // ---------- Los pedestales de los favoritos, en la tarjeta del perfil (19-12-2026) ----------
+  // (Sergio: «Sus 3 personajes favoritos (rediseña la forma en la que aparecen, ya que no me gusta que parezcan con una
+  // burbuja pixel glass detrás. Quizá puedes inventar una nueva forma de representar los 3 favoritos. Como en un pilar,
+  // pedestal, o lo que se te ocurra)». Elección de Claude: cada favorito, de pie sobre un pedestal redondo de piedra
+  // oscura (el de en medio, más alto), sin nada detrás: arriba, una losa de cristal del color de su rareza en la que
+  // apoya los pies, con su canto de oro; la columna, con su anillo de luz de la rareza y una gema delante; abajo, un
+  // zócalo con su canto de oro y su sombra en el suelo; y, detrás del personaje, un haz de luz de su rareza que sube de
+  // la losa, con motas. En píxeles de 3 px (U), con la luz de arriba a la izquierda, como todo el Pixel Glass.)
+  // el: el hueco del favorito (.pf-ped, js/ui.js): su pedestal es .pf-ped-pil (lo que mida en el CSS) y su haz,
+  // .pf-ped-haz (de su mismo ancho, desde arriba del hueco hasta la losa). --rc, el color de su rareza; .vacio, sin
+  // favorito: el pedestal apagado, sin haz.
+  const PED_P = { deep: [16, 13, 28], dark: [29, 25, 45], mid: [45, 39, 66], light: [68, 60, 92], hi: [102, 92, 130] };
+  const PED_O = { hi: [255, 238, 150], mid: [232, 192, 104], dark: [140, 98, 34] };
+  function pedBuild(el) {
+    const pil = el.querySelector(':scope > .pf-ped-pil'), haz = el.querySelector(':scope > .pf-ped-haz');
+    if (!pil) return;
+    const W = pil.clientWidth, H = pil.clientHeight; if (W < 18 || H < 12) return;
+    const cw = Math.floor(W / U), ch = Math.floor(H / U), cs = getComputedStyle(el);
+    const vacio = el.classList.contains('vacio'), C = vacio ? [120, 112, 140] : rgbOf(cs.getPropertyValue('--rc'));
+    const HW = haz ? haz.clientWidth : 0, HH = haz ? haz.clientHeight : 0;
+    const key = [cw, ch, C.join(), vacio, HW, HH].join('|');
+    if (el._pgKey === key) return; el._pgKey = key;
+    const cx = cw / 2;
+    // las medidas, en celdas: la losa de arriba (rt, su radio; et, su alto de óvalo; tc, su canto), la columna (rc0) y
+    // el zócalo (rb, eb, tb), de arriba abajo, con una celda de contorno alrededor y dos de sombra debajo
+    // (los pequeños, en el móvil: los cantos, de una celda, y la sombra, más corta, para que quepa la columna)
+    const peq = rt => rt < 9 || ch < 16;
+    const rt = Math.max(5, Math.floor(cw / 2) - 1), et = Math.max(2, Math.round(rt * 0.26)), tc = peq(rt) ? 1 : Math.max(2, Math.round(rt * 0.14));
+    const rb = rt, eb = et, tb = peq(rt) ? 1 : Math.max(2, Math.round(rt * 0.16)), rc0 = Math.max(3, Math.round(rt * 0.7)), ec = (eb * rc0) / rb;
+    const yT = 1 + et, yB = ch - (peq(rt) ? 2 : 3) - tb - eb; // (los centros de los óvalos de la losa y del zócalo)
+    if (yB < yT + tc + 1) return;
+    const ell = (x, y, X, Y, A, B) => { const u = (x + 0.5 - X) / A, v = (y + 0.5 - Y) / B; return u * u + v * v; };
+    const inTop = (x, y) => ell(x, y, cx, yT, rt, et) <= 1;
+    const inCap = (x, y) => { const u = Math.abs(x + 0.5 - cx) / rt; if (u > 1) return false; const f = et * Math.sqrt(1 - u * u); return y + 0.5 >= yT - f && y + 0.5 <= yT + tc + f; };
+    const inCol = (x, y) => { const u = Math.abs(x + 0.5 - cx) / rc0; if (u > 1) return false; return y + 0.5 >= yT && y + 0.5 <= yB + ec * Math.sqrt(1 - u * u); };
+    const inBtop = (x, y) => ell(x, y, cx, yB, rb, eb) <= 1;
+    const inBase = (x, y) => { const u = Math.abs(x + 0.5 - cx) / rb; if (u > 1) return false; const f = eb * Math.sqrt(1 - u * u); return y + 0.5 >= yB - f && y + 0.5 <= yB + tb + f; };
+    const inAll = (x, y) => inCap(x, y) || inCol(x, y) || inBase(x, y);
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d'), img = g.createImageData(cw, ch), d = img.data;
+    const light = mix(C, 0.55), soft = mix(C, 0.22), deepC = C.map((v) => Math.round(v * 0.45));
+    // (un cilindro con la luz de la izquierda: u, de -1 a 1 a lo ancho; 5 tonos de piedra, tramados)
+    const PT = [PED_P.deep, PED_P.dark, PED_P.mid, PED_P.light, PED_P.hi];
+    const stone = (x, y, u, up) => { const l = Math.max(0, Math.min(1, 0.52 - 0.42 * u + 0.28 * Math.exp(-((u + 0.45) ** 2) / 0.06) + (up || 0))) * 4; const b = Math.floor(l); return PT[Math.min(4, b + (bay(x, y) < l - b ? 1 : 0))]; };
+    // la gema, delante, en medio de la columna (un rombo de gr celdas de radio)
+    const gr = Math.max(1, Math.round(rc0 * 0.22)), gy = Math.round((yT + tc + et + yB) / 2) + 1, gx = Math.floor(cx);
+    // el anillo de luz, alrededor de la columna, justo debajo de la losa (siguiendo el óvalo: por delante, más abajo)
+    const ry0 = yT + tc + Math.max(2, Math.round(tc * 0.9));
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      if (inTop(x, y)) {
+        // la losa: cristal del color de su rareza, más claro en medio; su borde, de luz (más claro arriba a la izquierda)
+        const e = Math.sqrt(ell(x, y, cx, yT, rt, et));
+        const edge = !inTop(x - 1, y) || !inTop(x + 1, y) || !inTop(x, y - 1) || !inTop(x, y + 1);
+        const nx = (x + 0.5 - cx) / rt, ny = (y + 0.5 - yT) / et, dl = (nx * LX + ny * LY) / (Math.hypot(nx, ny) || 1);
+        cell(d, cw, x, y, PED_P.dark, 1);
+        if (edge) { cell(d, cw, x, y, ny < 0 ? light : PED_O.mid, ny < 0 ? 0.55 + 0.4 * Math.max(0, dl) : 0.95); continue; }
+        const a = vacio ? 0.25 : 0.5 + 0.4 * (1 - e);
+        const k = Math.min(4, Math.floor(a * 4 + bay(x, y))) / 4;
+        cell(d, cw, x, y, e < 0.45 ? light : C, k);
+        if (e > 0.62 && e < 0.8 && ny < 0) cell(d, cw, x, y, WH, vacio ? 0.08 : 0.18);
+        if (Math.abs(ny + 0.42) < 0.18 && nx > -0.62 && nx < -0.22) cell(d, cw, x, y, WH, 0.45);
+      } else if (inCap(x, y)) {
+        // el canto de la losa: piedra, con su fila de abajo de oro
+        const u = (x + 0.5 - cx) / rt, low = !inCap(x, y + 1);
+        if (low) cell(d, cw, x, y, u < 0.2 ? (u < -0.5 ? PED_O.hi : PED_O.mid) : PED_O.dark, 1);
+        else cell(d, cw, x, y, stone(x, y, u, 0.08), 1);
+      } else if (inCol(x, y)) {
+        const u = (x + 0.5 - cx) / rc0, fr = Math.sqrt(Math.max(0, 1 - u * u));
+        cell(d, cw, x, y, stone(x, y, u), 1);
+        // (las estrías: dos rayas oscuras a cada lado del frente)
+        if (Math.abs(Math.abs(u) - 0.55) < 0.5 / rc0 && y > ry0 + 1) cell(d, cw, x, y, PED_P.deep, 0.45);
+        // (el anillo de luz: una fila que sigue el óvalo, más viva por delante)
+        if (!vacio && Math.round(ry0 + ec * fr) === y) cell(d, cw, x, y, Math.abs(u) < 0.6 ? light : C, 0.5 + 0.45 * fr);
+        // (la gema: un rombo del color de su rareza, con su brillo y su contorno)
+        const gd = Math.abs(x - gx) + Math.abs(y - gy);
+        if (gd <= gr + 1) {
+          if (gd === gr + 1) cell(d, cw, x, y, PED_P.deep, 0.9);
+          else cell(d, cw, x, y, vacio ? PED_P.light : (x < gx || y < gy) ? (gd === 0 ? WH : light) : deepC.map((v, i) => Math.round((v + C[i]) / 2)), 1);
+        }
+      } else if (inBase(x, y)) {
+        // el zócalo: la cara de arriba, piedra clara con su canto de oro; el canto, piedra, con la fila de abajo oscura
+        const u = (x + 0.5 - cx) / rb;
+        if (inBtop(x, y)) {
+          const edge = !inBtop(x - 1, y) || !inBtop(x + 1, y) || !inBtop(x, y - 1) || !inBtop(x, y + 1);
+          cell(d, cw, x, y, edge && y + 0.5 >= yB ? (u < -0.3 ? PED_O.hi : u < 0.4 ? PED_O.mid : PED_O.dark) : stone(x, y, u, 0.18), 1);
+          if (!vacio && !edge && ell(x, y, cx, yB, rc0 + 1.5, ec + 0.6) <= 1 && bay(x, y) < 0.35) cell(d, cw, x, y, C, 0.35);
+        } else cell(d, cw, x, y, !inBase(x, y + 1) ? PED_P.deep : stone(x, y, u, -0.08), 1);
+      } else if (inAll(x - 1, y) || inAll(x + 1, y) || inAll(x, y - 1) || inAll(x, y + 1)) {
+        cell(d, cw, x, y, [6, 4, 20], 0.72); // (el contorno)
+      } else if (y > yB && ell(x, y, cx, yB + tb + eb * 0.6, rb + 2.5, eb * 0.75 + 1) <= 1 && bay(x, y) < 0.55) {
+        cell(d, cw, x, y, [6, 4, 20], 0.4); // (la sombra en el suelo)
+      }
+    }
+    g.putImageData(img, 0, 0);
+    pil.style.backgroundImage = `url(${c.toDataURL()})`;
+    pil.style.backgroundSize = `${cw * U}px ${ch * U}px`;
+    // dónde queda el centro de la losa (para los pies del personaje y el haz): desde abajo del pedestal
+    el.style.setProperty('--ped-pie', ((ch - yT - 0.5) * U + (H - ch * U)).toFixed(1) + 'px');
+    el.style.setProperty('--ped-rt', (rt * U) + 'px');
+    if (!haz || vacio || HW < 18 || HH < 12) { if (haz) haz.style.backgroundImage = ''; return; }
+    // el haz: de lo alto del hueco hasta la losa, del ancho de la losa (algo menos), más claro en sus bordes y con un hilo
+    // de luz en medio, tramado a 4 escalones y apagándose al subir
+    const hw = Math.floor(HW / U), hh = Math.floor(HH / U), hc = hw / 2, hr = rt * 0.86;
+    const hcv = document.createElement('canvas'); hcv.width = hw; hcv.height = hh;
+    const hg = hcv.getContext('2d'), hi = hg.createImageData(hw, hh), hd = hi.data;
+    const tr = (x, y, a) => { const l = Math.max(0, Math.min(1, a)) * 4, b = Math.floor(l); return (b + (bay(x, y) < l - b ? 1 : 0)) / 4; };
+    for (let y = 0; y < hh; y++) {
+      const f = Math.pow(y / hh, 1.6);
+      for (let x = 0; x < hw; x++) {
+        const u = (x + 0.5 - hc) / hr, au = Math.abs(u); if (au > 1) continue;
+        const lado = 0.22 + 0.5 * Math.pow(au, 6), hilo = au < 0.16 ? 0.45 * (1 - au / 0.16) : 0;
+        const a = tr(x, y, (lado + hilo) * f * 0.8); if (a <= 0) continue;
+        cell(hd, hw, x, y, hilo > 0.2 && a >= 0.5 ? WH : au > 0.8 ? light : C, a);
+      }
+    }
+    hg.putImageData(hi, 0, 0);
+    haz.style.backgroundImage = `url(${hcv.toDataURL()})`;
+    haz.style.backgroundSize = `${hw * U}px ${hh * U}px`;
+    // las motas que suben: una tira que se repite (como las del haz de las baldosas del grupo, hazBuild)
+    const P = Math.max(8, hh), s2 = document.createElement('canvas'); s2.width = hw; s2.height = P;
+    const gs = s2.getContext('2d'), si = gs.createImageData(hw, P), sd = si.data;
+    let seed = 11 + rt * 97 + hh;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const n = Math.max(3, Math.round(rt * 0.6));
+    for (let i = 0; i < n; i++) {
+      const x = Math.round(hc - hr * 0.8 + rnd() * hr * 1.6), y = Math.floor((i + rnd() * 0.8) * P / n), cruz = rnd() < 0.3;
+      cell(sd, hw, x, y, mix(C, 0.75), 1);
+      if (cruz) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) cell(sd, hw, x + dx, (y + dy + P) % P, light, 0.7);
+    }
+    gs.putImageData(si, 0, 0);
+    haz.style.setProperty('--haz-sp', `url(${s2.toDataURL()})`);
+    haz.style.setProperty('--haz-sw', hw * U + 'px');
+    haz.style.setProperty('--haz-ph', P * U + 'px');
+    haz.style.setProperty('--haz-n', String(P));
+    haz.style.setProperty('--haz-t', (P * 0.06).toFixed(2) + 's');
+  }
+  function pedFx(el) {
+    if (!el) return;
+    if (el._pgRO) { pedBuild(el); return; }
+    if (typeof ResizeObserver === 'undefined') { requestAnimationFrame(() => pedBuild(el)); return; }
+    let t = 0;
+    el._pgRO = new ResizeObserver(() => { clearTimeout(t); if (!el._pgKey) pedBuild(el); else t = setTimeout(() => pedBuild(el), 150); });
+    el._pgRO.observe(el);
+  }
+
+  // ---------- Cristal de píxeles: la tarjeta del protagonista y las baldosas del suelo ----------
   // (18-12-2026, Sergio, con una captura: «Si te fijas ahora el fondo de la tarjeta es un difuminado liso. Quiero que el
   // difuminado entero de la tarjeta sea con estilo pixel glass, y que sea un poco más transparente»; y luego: «Aplícalo
   // también en el heroe favorito del perfil. Y en el perfil incluso más transparente»). Hasta entonces era el cristal de
   // css/glass.css: lo de detrás desenfocado por el navegador (backdrop-filter), liso, con un tinte en degradado y luces
   // lisas encima. Ahora lo pinta esto (en píxeles de 3 px, U, con tramado, como el fondo Aurora que hubo), en un
   // lienzo de una celda por píxel (.hc-glass, justo debajo del recuadro, con su forma: su marco de píxeles y todo lo de
-  // dentro van encima, como antes). Tres cristales (PANES): el marco de la tarjeta del protagonista, la placa con su
-  // nombre y la vitrina del favorito en la tarjeta del Perfil (.pf-fav-box). En cada uno:
+  // dentro van encima, como antes). Los cristales (PANES): el marco de la tarjeta del protagonista, la placa con su
+  // nombre y las baldosas del suelo (hasta el 19-12-2026, también la vitrina del favorito en la tarjeta del Perfil,
+  // .pf-fav-box: Sergio no quería una burbuja de cristal detrás de sus favoritos; ahora van en pedestales, pedBuild). En
+  // cada uno:
   //  1. lo que hay detrás, copiado a un tercio: en el menú, el lienzo del fondo (el mapa; hasta el 18-12-2026, con el
   //     fondo Aurora, la aurora y sus chispas; detrás de la placa, también el cristal del marco); en el Perfil, la imagen de su fondo
   //     (object-fit: cover) y la sombra que lleva encima;
@@ -477,11 +626,9 @@
   // transparencia] de arriba y de abajo); luces redondas (rad: color, transparencia en el centro, radios y centro en
   // fracciones del recuadro, dónde se acaba y su k; 'rc', el color de su rareza); por dentro del borde (el inset de
   // antes) o el dorado del Marco de maestría; el reflejo de arriba (blanco, del 10 % a nada en el 45 % de arriba); y,
-  // en la vitrina, el pedestal a los pies del favorito (el ::before de .pf-fav-art, que se esconde).
   const PANES = {
     frame: { k: 0.7, top: [48, 45, 49, 0.5], bot: [22, 22, 26, 0.66], rad: [['rc', 0.2, 0.9, 0.6, 0.5, 0.72, 0.72]], edge: 0.3, gold: 0.6, hi: 0.1, lv: 4, base: '#090c0e', rc: ['--fx', '--rc'] },
     plate: { k: 0.85, top: [60, 56, 60, 0.72], bot: [36, 34, 38, 0.78], lv: 4, base: '#090c0e' },
-    fav: { k: 0.35, top: [52, 47, 68, 0.88], bot: [34, 31, 48, 0.92], rad: [['rc', 0.38, 0.6, 0.5, 0.5, 0.55, 0.74, 0.7], [[255, 248, 236], 0.16, 0.5, 0.42, 0.5, 0.52, 0.7, 0.7]], ped: true, lv: 3, base: '#070816', rc: ['--rc'] },
     // (las baldosas del suelo, 18-12-2026, con la forma de la baldosa (hex: hexMaskOf; lo de fuera, transparente): la del
     // protagonista (plat), con el tinte de su marco de antes y una luz del color de su rareza en medio; la de un amigo
     // (tile), igual; vacía, «apagada» (off): un cristal más oscuro y casi sin color (sat, en vez del SAT de los demás))
@@ -500,15 +647,13 @@
   const mkc = (w, h, rd) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', rd ? { willReadFrequently: true } : undefined); g.imageSmoothingEnabled = true; return { c, g }; };
   // lo que queda de una campana de Gauss más allá de z desviaciones (para las sombras desenfocadas)
   const tail = (z) => { const t = 1 / (1 + 0.2316419 * z), p = t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429)))); return 0.3989423 * Math.exp(-z * z / 2) * p; };
-  // el tinte de cada celda, ya junto: color = detrás · mul + add (cada capa, encima de la de antes, como source-over).
-  // ped: el pedestal, en celdas (centro, radios)
-  function glassTint(P, cw, ch, col, gold, ped) {
+  // el tinte de cada celda, ya junto: color = detrás · mul + add (cada capa, encima de la de antes, como source-over)
+  function glassTint(P, cw, ch, col, gold) {
     const T = PANES[P.kind], n = cw * ch, mul = new Float32Array(n), add = new Float32Array(n * 3), K = T.k;
     // (lo de por dentro del borde, como el inset de antes: «inset 0 0 60px -20px», una sombra desenfocada (σ 30 px) que
     // empieza 20 px por fuera del borde; o el dorado, «50px -24px»)
     const ein = gold ? 24 : 20, esd = gold ? 25 : 30, ex = 3 * esd;
     const rads = (T.rad || []).map(([c, a, rx, ry, cx, cy, end, k]) => [c === 'rc' ? col : c, a * (k || K), rx, ry, cx, cy, end]);
-    const pedIn = ped && mix(col, 0);
     for (let y = 0; y < ch; y++) {
       const v = (y + 0.5) / ch;
       for (let x = 0; x < cw; x++) {
@@ -518,15 +663,6 @@
         for (const [c, a, rx, ry, cx, cy, end] of rads) { const t = Math.hypot((u - cx) / rx, (v - cy) / ry); if (t < end) over(c, a * (1 - t / end)); }
         if (T.edge) { const d = Math.min(x + 0.5, cw - x - 0.5, y + 0.5, ch - y - 0.5) * U; if (d < ex) over(gold ? [255, 197, 49] : col, (gold ? T.gold : T.edge) * tail((d + ein) / esd) * K); }
         if (T.hi && v < 0.45) over([255, 255, 255], T.hi * (1 - v / 0.45));
-        // (el pedestal: «radial-gradient(closest-side, oscuro .75 al 30 %, su rareza al 45 % en el 62 %, nada)»)
-        if (ped) {
-          const t = Math.hypot((x + 0.5 - ped[0]) / ped[2], (y + 0.5 - ped[1]) / ped[3]);
-          if (t < 1) {
-            if (t <= 0.3) over([6, 4, 20], 0.75);
-            else if (t < 0.62) { const f = (t - 0.3) / 0.32; over([6 + (pedIn[0] - 6) * f, 4 + (pedIn[1] - 4) * f, 20 + (pedIn[2] - 20) * f], 0.75 + (0.45 - 0.75) * f); }
-            else over(pedIn, 0.45 * (1 - (t - 0.62) / 0.38));
-          }
-        }
         mul[i] = m; add[i * 3] = r; add[i * 3 + 1] = g; add[i * 3 + 2] = b;
       }
     }
@@ -569,10 +705,7 @@
     const r = el.getBoundingClientRect(), hr = host.getBoundingClientRect(), fx = r.left - hr.left, fy = r.top - hr.top, fw = r.width, fh = r.height;
     const cw = Math.ceil(fw / U - 0.01), ch = Math.ceil(fh / U - 0.01);
     const cs = getComputedStyle(el), col = rgbOf((T.rc || []).map((k) => cs.getPropertyValue(k).trim()).find((v) => v) || ''), gold = el.classList.contains('mae-marco');
-    // (la vitrina: dónde va el pedestal, en celdas; el ::before de .pf-fav-art: 60 % de ancho, 9 % de alto, abajo al 1 %)
-    let ped = null;
-    if (T.ped) { const a = el.querySelector('.pf-fav-art'); if (a && a.offsetWidth) { const ar = a.getBoundingClientRect(); ped = [(ar.left + ar.width / 2 - r.left) / U, (ar.bottom - ar.height * 0.055 - r.top) / U, (ar.width * 0.3) / U, (ar.height * 0.045) / U]; } }
-    const okey = [fx, fy, fw, fh].concat(ped || []).map((v) => v.toFixed(2)).join() + col.join() + gold;
+    const okey = [fx, fy, fw, fh].map((v) => v.toFixed(2)).join() + col.join() + gold;
     if (okey !== P.okey) {
       P.okey = okey;
       Object.assign(wrap.style, { left: fx + 'px', top: fy + 'px', width: fw + 'px', height: fh + 'px' });
@@ -580,7 +713,7 @@
         P.m = mkc(cw, ch); P.s = [2, 4, 8, 16].slice(0, T.lv).map((k) => mkc(Math.ceil(cw / k), Math.ceil(ch / k)));
         P.cv = mkc(cw, ch, true); P.cv.c.style.width = cw * U + 'px'; P.cv.c.style.height = ch * U + 'px';
       }
-      glassTint(P, cw, ch, col, gold, ped);
+      glassTint(P, cw, ch, col, gold);
       // (una baldosa: solo su forma, la de hexBuild con el mismo recuadro; lo demás, transparente)
       P.mask = T.hex ? hexMaskOf(el, cw, ch) : null;
     }
@@ -621,11 +754,9 @@
     for (let x = G.x0; x < G.x1; x++) for (let y = Math.max(0, G.yt[x]); y <= Math.min(ch - 1, G.yb[x] + G.t); y++) m[y * cw + x] = 255;
     return m;
   }
-  const GF = { kind: 'plat' }, GP = { kind: 'plate' }, GV = { kind: 'fav' };
-  // (la sombra de arriba y abajo que lleva el fondo del Perfil encima: .pf-bgw::after, css/glass.css)
-  const PF_SOMBRA = [[0, 'rgba(6,4,20,.42)'], [0.34, 'rgba(6,4,20,.08)'], [0.62, 'rgba(6,4,20,0)'], [1, 'rgba(6,4,20,.5)']];
+  const GF = { kind: 'plat' }, GP = { kind: 'plate' };
   function glassFail(els) {
-    glOff = true; for (const e of els) if (e) e.classList.remove('pgg-on'); for (const P of [GF, GP, GV]) if (P.wrap) P.wrap.remove();
+    glOff = true; for (const e of els) if (e) e.classList.remove('pgg-on'); for (const P of [GF, GP]) if (P.wrap) P.wrap.remove();
     for (const t of document.querySelectorAll('#lobby .lb-slot')) { t.classList.remove('pgg-on'); if (t._pgP && t._pgP.wrap) t._pgP.wrap.remove(); }
   }
   // cada fotograma del menú (js/ui.js, uiFrame): srcs, los lienzos del fondo del menú, de atrás adelante
@@ -633,7 +764,6 @@
     if (glOff) return;
     // (la tarjeta del protagonista, desde el 18-12-2026, sin recuadro: el cristal es el de su baldosa, .hx, en el marco)
     const hx = document.querySelector('#hero-card > .frame > .hx'), hc = hx && hx.closest('#hero-card');
-    const fv = document.querySelector('#pf-card .pf-fav-box'), pc = fv && fv.closest('#pf-card');
     try {
       if (hx && hx.offsetWidth && hc.offsetParent && pane(GF, hx, hx.parentElement, srcs, dt, still)) {
         // (la placa: detrás, también el cristal del marco, que ya está pintado)
@@ -651,13 +781,11 @@
           if (pane(sl._pgP, h, h.parentElement, srcs, dt, still)) sl.classList.add('pgg-on');
         }
       }
-      // (la vitrina del favorito, en el Perfil: detrás, la imagen del fondo de la tarjeta y su sombra; no se mueve)
-      if (fv && fv.offsetWidth && pane(GV, fv, fv.parentElement, [pc.querySelector('.pf-bg'), { el: pc.querySelector('.pf-bgw'), grad: PF_SOMBRA }], dt, true)) fv.classList.add('pgg-on');
     } catch (e) {
       // (no se puede leer: el cristal de antes)
-      glassFail([hc, fv]);
+      glassFail([hc]);
     }
   }
 
-  SS.PG = { U, frame, paint, circle, bay, glyph, glyphPath, hasGlyph, heroFx, heroGlass, hexFx, hazFx, hazDraw: hazBuild };
+  SS.PG = { U, frame, paint, circle, bay, glyph, glyphPath, hasGlyph, heroFx, heroGlass, hexFx, hazFx, hazDraw: hazBuild, pedFx };
 })();

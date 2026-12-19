@@ -21,7 +21,8 @@
    - Fondos (los de Sergio desde el 18-12-2026; los desbloqueos de antes, igual que los marcos): 15 para todos y cuatro
      por hazañas (Órbita violeta: entrar en una grieta; Dragón celestial: aguantar 30 minutos; Eclipse carmesí:
      aguantar 10 minutos en Pesadilla; Dunas de oro: el Aura de maestro de un personaje, 100.000 puntos).
-   - Personaje favorito: cualquiera de los que tienes (o ninguno). */
+   - Personaje favorito: cualquiera de los que tienes (o ninguno). Desde el 19-12-2026, tres (Sergio: «Sus 3 personajes
+     favoritos»), de pie en sus pedestales en la tarjeta del perfil: SS.pfFavs. */
 (function () {
   'use strict';
   const SS = window.SS;
@@ -111,6 +112,24 @@
     if (has(id)) return id;
     const n = SS.PF_ANTES[k][id];
     return n && has(n) ? n : k === 'marco' ? SS.PF_MARCO0 : SS.PF_FONDO0;
+  };
+
+  // Los tres personajes favoritos de la tarjeta del perfil (19-12-2026, Sergio: «Sus 3 personajes favoritos»; hasta
+  // entonces, uno: perfil.fav), de una cuenta d (la tuya o cualquier otra de este dispositivo, tal como está guardada):
+  // [el del pedestal de en medio, el de la izquierda, el de la derecha], cada uno el id de un personaje que tiene o null.
+  // Las cuentas de antes, con su favorito de entonces en medio. (perfil.fav se sigue guardando, el primero que haya: es lo
+  // que leen las versiones de antes del juego, que comparten el guardado con las vistas previas)
+  SS.PF_FAVS_N = 3;
+  SS.pfFavs = (d) => {
+    const p = (d && d.perfil) || {}, chars = (d && d.chars) || {}, out = [], seen = new Set();
+    const L = Array.isArray(p.favs) && p.favs.some(Boolean) ? p.favs : [p.fav];
+    for (let i = 0; i < SS.PF_FAVS_N; i++) {
+      const id = L[i];
+      const ok = typeof id === 'string' && SS.CHARS[id] && chars[id] && chars[id].owned && !seen.has(id);
+      if (ok) seen.add(id);
+      out.push(ok ? id : null);
+    }
+    return out;
   };
 
   // Títulos: de los logros (su nombre, al completarlo), de la Maestría («Maestro de …») y de hazañas. g: su grupo

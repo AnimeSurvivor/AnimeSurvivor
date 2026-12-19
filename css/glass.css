@@ -2252,30 +2252,71 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 /* (lo que va escrito sobre el fondo, con un contorno oscuro de píxeles: así se lee sobre cualquiera, también el dorado) */
 .pf-card { --pf-ol: 2px 0 0 rgba(6,4,20,.88), -2px 0 0 rgba(6,4,20,.88), 0 2px 0 rgba(6,4,20,.88), 0 -2px 0 rgba(6,4,20,.88), 0 4px 0 rgba(6,4,20,.5); }
 .pf-tit { margin-top: -4px; color: var(--gold); font-size: 16px; text-align: center; text-shadow: var(--pf-ol); }
-.pf-fav { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; width: 100%; min-height: 200px; padding-top: 10px; }
+/* (el contorno, también en las pantallas y las ventanas, que quitan las sombras del texto: #screen *, #dialog *. Hasta el
+   19-12-2026 no lo llevaban, y el título dorado no se leía sobre los fondos claros) */
+:is(#screen, #dialog) .pf-card :is(.pf-tit, .pf-fav-l) { text-shadow: var(--pf-ol); }
 .pf-fav-l { display: flex; align-items: center; gap: 6px; color: rgba(244,241,236,.86); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; text-shadow: var(--pf-ol); }
 .pf-fav-l .gi { width: 13px; height: 13px; color: var(--gold); }
-/* el favorito, en una vitrina (18-12-2026, Sergio: con algunos fondos no se veía bien): un cristal de tono medio, casi
-   opaco, que tapa y difumina el fondo de detrás (ni claro ni oscuro: así resaltan igual los personajes oscuros y los
-   claros), con una luz a su espalda, del color de su rareza (--rc, js/ui.js pfCardFill), y un pedestal a sus pies */
-.pf-fav-box { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: 100%; padding: 10px 14px 11px; box-sizing: border-box;
-  background: radial-gradient(ellipse 50% 42% at 50% 52%, rgba(255,248,236,.16), transparent 70%), linear-gradient(180deg, rgba(52,47,68,.88), rgba(34,31,48,.92));
-  background: radial-gradient(ellipse 50% 42% at 50% 52%, rgba(255,248,236,.16), transparent 70%), radial-gradient(ellipse 60% 50% at 50% 55%, color-mix(in srgb, var(--rc) 38%, transparent), transparent 74%),
-    linear-gradient(180deg, rgba(52,47,68,.88), rgba(34,31,48,.92));
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); clip-path: var(--pg-cut-m); border-image: var(--pg-bi-m); }
-.pf-fav-art { position: relative; width: 216px; height: 216px; }
-.pf-fav-art::before { content: ''; position: absolute; left: 20%; right: 20%; bottom: 1%; height: 9%;
-  background: radial-gradient(closest-side, rgba(6,4,20,.75) 35%, rgba(6,4,20,0));
-  background: radial-gradient(closest-side, rgba(6,4,20,.75) 30%, color-mix(in srgb, var(--rc) 45%, transparent) 62%, transparent); }
-.pf-fav-art canvas { position: relative; display: block; width: 100%; height: 100%; }
-.pf-fav-none { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 200px; padding: 34px 12px; color: var(--cream); font: inherit; font-size: 15px; cursor: pointer;
-  background: rgba(6,4,20,.32); clip-path: var(--pg-cut-m); border-image: var(--pg-bi-sunk-m); transition: background .2s; }
-.pf-fav-none:hover { background: rgba(255,255,255,.08); }
-.pf-fav-none .gi { width: 26px; height: 26px; color: var(--gold); }
-.pf-hrs { display: flex; align-items: center; gap: 7px; margin-top: 14px; color: rgba(244,241,236,.86); font-size: 14px; text-shadow: var(--pf-ol); }
-.pf-hrs .gi { filter: drop-shadow(0 2px 0 rgba(6,4,20,.88)); }
-.pf-hrs .gi { width: 14px; height: 14px; }
-.pf-hrs b { color: var(--cream); }
+/* LOS TRES FAVORITOS (19-12-2026, Sergio: «Sus 3 personajes favoritos (rediseña la forma en la que aparecen, ya que no me
+   gusta que parezcan con una burbuja pixel glass detrás…)»; hasta entonces, uno, en una vitrina de cristal): de pie,
+   cada uno en su pedestal, sin nada detrás; el primero en medio, más alto (n0), y el segundo y el tercero a los lados
+   (n1, n2). En cada hueco (.pf-ped): el haz de luz de su rareza (.pf-ped-haz, detrás), el personaje (.pf-ped-art) y el
+   pedestal (.pf-ped-pil), dibujados en píxeles por js/pixelglass.js (pedFx), que dice dónde queda la losa en la que
+   apoya los pies (--ped-pie, desde abajo). --pw: el ancho del hueco; --art: lo que mide el personaje; --pil: el alto del
+   pedestal */
+.pf-favs { display: flex; flex-direction: column; align-items: center; gap: 0; width: 100%; margin-top: 10px; }
+.pf-peds { display: flex; justify-content: center; align-items: flex-end; gap: 0; width: 100%; }
+.pf-ped { --pw: 96px; --art: 126px; --pil: 78px; position: relative; flex: none; display: block; width: var(--pw); height: calc(var(--pil) + var(--art) * .8); padding: 0; margin: 0; border: 0; background: none; font: inherit; color: inherit; }
+.pf-ped.n0 { --pw: 110px; --art: 146px; --pil: 105px; z-index: 1; }
+.pf-ped.n1 { margin-right: -6px; } .pf-ped.n2 { margin-left: -6px; }
+.pf-ped-pil { position: absolute; left: 7%; right: 7%; bottom: 0; z-index: 2; height: var(--pil); background: no-repeat 50% 100%; image-rendering: pixelated; pointer-events: none; }
+.pf-ped-art { position: absolute; left: 50%; bottom: calc(var(--ped-pie, 40px) - var(--art) * .045); z-index: 3; width: var(--art); height: var(--art); translate: -50% 0; pointer-events: none; }
+.pf-ped-art canvas { display: block; width: 100%; height: 100%; }
+.pf-ped-haz { position: absolute; left: 0; right: 0; top: 0; bottom: var(--ped-pie, 40px); z-index: 1; overflow: hidden; background: no-repeat 50% 100%; image-rendering: pixelated; opacity: .85; pointer-events: none; }
+/* (las motas que suben por el haz, como las del grupo: una tira que se desliza de celda en celda; css/pixelglass.css, hazSube) */
+.pf-ped-haz::after { content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: 0; image-rendering: pixelated;
+  background: var(--haz-sp, none) 50% 0 / var(--haz-sw, 100%) var(--haz-ph, 100%) repeat-y;
+  -webkit-mask: linear-gradient(to top, transparent, #000 15%, #000 50%, transparent 95%); mask: linear-gradient(to top, transparent, #000 15%, #000 50%, transparent 95%);
+  animation: hazSube var(--haz-t, 3s) steps(var(--haz-n, 60)) infinite; }
+.pf-ped.vacio .pf-ped-haz { display: none; }
+/* (en el Perfil, un pedestal vacío se toca para elegir ese favorito: con un + de cristal encima, que se enciende) */
+.pf-ped-add { cursor: pointer; }
+.pf-ped-mas { position: absolute; left: 50%; bottom: calc(var(--ped-pie, 40px) + 8px); z-index: 3; display: grid; place-items: center; width: 34px; height: 34px; translate: -50% 0;
+  color: rgba(244,241,236,.8); background: rgba(6,4,20,.42); clip-path: var(--pg-cut-s); border-image: var(--pg-bi-s); transition: color .2s, background .2s; }
+.pf-ped-mas .gi { width: 18px; height: 18px; filter: drop-shadow(0 2px 0 rgba(6,4,20,.8)); }
+.pf-ped-add:is(:hover, :focus-visible) .pf-ped-mas { color: #fff; background: rgba(255,255,255,.16); border-image: var(--pg-bi-s-lit); }
+@media (prefers-reduced-motion: reduce) { .pf-ped-haz::after { animation: none; } }
+/* ABAJO: la mejor partida (a lo ancho) y, debajo, las horas jugadas y los logros, en recuadros hundidos y oscuros (que
+   se lean sobre cualquier fondo) */
+.pf-stats { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; width: 100%; margin-top: 6px; }
+.pf-st { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; padding: 7px 10px 8px; box-sizing: border-box;
+  background: rgba(10,8,24,.66); clip-path: var(--pg-cut-sunk-s); border-image: var(--pg-bi-sunk-s); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.pf-st-mj { grid-column: 1 / -1; }
+.pf-st-l { display: flex; align-items: center; gap: 5px; color: var(--tan); font-size: 11.5px; line-height: 1; text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; }
+.pf-st-l .gi { flex: none; width: 11px; height: 11px; color: var(--gold); }
+.pf-st-v { color: var(--cream); font-size: 19px; line-height: 1; white-space: nowrap; }
+.pf-st-v small { margin-left: 1px; color: var(--tan); font-size: 14px; }
+.pf-st-bar { position: relative; display: block; align-self: stretch; height: 6px; margin-top: 2px; background: rgba(255,255,255,.1); }
+.pf-st-bar > i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(180deg, #fae987, #d9a43a); box-shadow: inset 0 -2px 0 rgba(120,70,10,.5); }
+.pf-mj { display: flex; align-items: center; gap: 10px; align-self: stretch; min-width: 0; }
+.pf-mj-av { flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 3px; box-sizing: border-box; clip-path: circle(50%); background: var(--rc, #8a8a9a); }
+.pf-mj-av canvas, .pf-mj-av .emblem { display: block; width: 100%; height: 100%; clip-path: circle(50%); background: radial-gradient(circle at 50% 38%, rgba(255,244,232,.2), #1a1530 72%); }
+.pf-mj-i { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pf-mj-l1 { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; }
+.pf-mj-v { color: var(--gold); font-size: 21px; line-height: 1; }
+.pf-mj-ch { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--cream); font-size: 15px; }
+.pf-mj-l2 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; color: rgba(244,241,236,.78); font-size: 12.5px; line-height: 1.1; }
+.pf-mj-k { display: inline-flex; align-items: center; gap: 3px; }
+.pf-mj-k img { width: 12px; height: 12px; margin: 0; }
+.pf-mj-d { color: var(--dc, var(--cream)); }
+.pf-mj .bolas-fila, .pf-mj-i > :last-child:not(small):not(.pf-mj-l1) { margin-top: 1px; }
+.pf-mj-no { color: rgba(244,241,236,.72); font-size: 13px; line-height: 1.25; }
+/* LA TARJETA EN UNA VENTANA (al tocar el nombre de un jugador: js/ui.js pfTarjetaVer): la misma, de su tamaño, con
+   «Editar perfil» (la tuya) y «Cerrar» debajo */
+.pf-pop { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: auto; --pf-ph: 108px; }
+.pf-pop .pf-card { position: relative; top: auto; width: 360px; max-width: calc(100vw - 24px); min-height: 0; }
+.pf-pop-btns { display: flex; justify-content: center; gap: 10px; }
+.pf-pop-btns .btn { min-width: 128px; }
 /* las pestañas y lo que se elige */
 .pf-edit { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .pf-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -2313,6 +2354,26 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 .pf-fthumb { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; }
 .pf-fthumb img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; margin: 0; object-fit: cover; }
 .pf-note { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; color: var(--tan); font-size: 13px; line-height: 1.25; background: rgba(6,4,20,.22); }
+/* la pestaña Favorito (19-12-2026, tres favoritos): arriba, sus tres huecos, en el orden de la tarjeta (2, 1, 3); el
+   encendido, donde va el siguiente que toques; los llenos, con su ✕ para quitarlo; y en la lista, los que ya son
+   favoritos, con su número */
+.pf-fnote .gi { flex: none; width: 16px; height: 16px; color: var(--gold); }
+.pf-fslots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 420px; margin-top: 10px; }
+.pf-fslot { position: relative; min-width: 0; }
+.pf-fslot-b { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; min-width: 0; padding: 12px 6px 10px; color: var(--cream); font: inherit; font-size: 14px; line-height: 1.1; text-align: center; cursor: pointer;
+  background: rgba(6,4,20,.3); clip-path: var(--pg-cut-m); border-image: var(--pg-bi-sunk-m); transition: background .2s; }
+.pf-fslot-b:hover { background: rgba(255,255,255,.08); }
+.pf-fslot-b .pf-ph { --pf-ph: 60px; }
+.pf-fslot-b small { color: var(--tan); font-size: 11.5px; }
+.pf-fslot.vacio .pf-ph { opacity: .45; }
+.pf-fslot.on .pf-fslot-b { --ac: var(--acc-ink); border-image: var(--pg-bi-m-lit);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ac) 30%, rgba(255,255,255,.06)), color-mix(in srgb, var(--ac) 10%, rgba(255,255,255,.02)));
+  box-shadow: inset 0 0 16px color-mix(in srgb, var(--ac) 40%, transparent); }
+.pf-fslot-x { position: absolute; top: 5px; right: 5px; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; color: var(--cream); font: inherit; font-size: 13px; line-height: 1; cursor: pointer;
+  background: rgba(6,4,20,.6); clip-path: var(--pg-cut-xs); border-image: var(--pg-bi-xs); }
+.pf-fslot-x:hover { color: #fff; background: rgba(200,40,50,.7); }
+.pf-fpos { position: absolute; top: 6px; left: 6px; z-index: 1; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; color: #2a1a04; font-size: 14px; line-height: 1;
+  background: linear-gradient(180deg, #fae987, #d9a43a); clip-path: var(--pg-cut-xs); }
 .pf-note img { flex: none; width: 24px; height: 24px; margin: 0; }
 /* la barra de filtros de Foto y Favorito (16-12-2026, a petición: «filtrar por personajes como en el apartado de
    colección»): la de la Colección (.cx-bar: buscador, serie y tipo en desplegables, ★ Favoritos y rarezas), dentro
@@ -2342,18 +2403,20 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
 @media (max-width: 1240px) {
   .pf-scr { grid-template-columns: 296px minmax(0, 1fr); }
   .pf-card { min-height: 470px; padding-top: 40px; }
-  .pf-fav-art { width: 170px; height: 170px; }
+  .pf-scr .pf-ped { --pw: 90px; } .pf-scr .pf-ped.n0 { --pw: 104px; }
 }
 /* (pantallas bajas, como un portátil de 1366 × 768: la tarjeta, más baja, para que quepa entera en el panel) */
 @media (min-width: 721px) and (min-height: 501px) and (max-height: 860px) {
-  .pf-scr { --pf-ph: 84px; }
-  .pf-card { min-height: 0; padding-top: 34px; }
+  .pf-scr, .pf-pop { --pf-ph: 84px; }
+  .pf-card { min-height: 0; padding-top: 30px; }
   .pf-top { gap: 10px; }
   .pf-name { height: 36px; font-size: 17px; }
-  .pf-fav { min-height: 0; }
-  .pf-fav-box { padding: 8px 12px 8px; }
-  .pf-fav-art { width: 132px; height: 132px; } /* (algo menor que antes de la vitrina, 150: así la tarjeta mide lo mismo) */
-  .pf-hrs { margin-top: 10px; }
+  /* (los favoritos y lo de abajo, algo más pequeños: así la tarjeta cabe entera, también en su ventana) */
+  .pf-favs { margin-top: 6px; }
+  .pf-ped { --art: 106px; --pil: 62px; } .pf-ped.n0 { --art: 124px; --pil: 86px; }
+  .pf-st { padding: 5px 9px 6px; }
+  .pf-mj-av { width: 36px; height: 36px; }
+  .pf-mj-v { font-size: 19px; }
 }
 @media (max-width: 760px) {
   .pf-scr { grid-template-columns: minmax(0, 1fr); }
@@ -2367,11 +2430,7 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   .pf-top .pf-av { margin-bottom: 4px; }
   .pf-name { height: 34px; padding: 0 14px; font-size: 16px; }
   .pf-tit { font-size: 14px; }
-  .pf-fav { min-height: 0; padding-top: 6px; }
-  .pf-fav-art { width: 100px; height: 100px; }
   .pf-fav-l { font-size: 11px; }
-  .pf-fav-none { width: 150px; padding: 16px 10px; font-size: 13px; }
-  .pf-hrs { margin-top: 8px; font-size: 12px; }
   .pf-body { padding: 10px 10px 14px; }
   .pf-fbar { margin: -2px -2px 10px; padding: 8px; gap: 7px; }
   .pf-fbar .cx-row { gap: 6px 8px; }

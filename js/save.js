@@ -61,9 +61,11 @@
       // perfil: lo elegido en el Perfil del jugador (14-12-2026; ver js/data/perfil.js y SCREENS.perfil en js/ui.js):
       // foto ('auto': la cara del personaje escogido, y cambia con él; 'icono': el icono de una persona; el id de un
       // personaje: su cara; 'mae:' + id: su foto dorada, la de su Foto de maestría), marco, banner (de la píldora), titulo
-      // (null: sin título), fondo y fav (el personaje favorito; null: ninguno)
+      // (null: sin título), fondo y fav (el personaje favorito; null: ninguno). Desde el 19-12-2026, tres: favs ([en medio,
+      // izquierda, derecha]: los de los pedestales de la tarjeta del perfil, SS.pfFavs); fav, el primero que haya
+      // (lo que leen las versiones de antes)
       // (marco y fondo de siempre: hasta el 18-12-2026, 'sencillo' y 'aurora', los provisionales dibujados con código)
-      perfil: { foto: 'auto', marco: 'basico', banner: 'cristal', titulo: null, fondo: 'torii-del-ocaso', fav: null },
+      perfil: { foto: 'auto', marco: 'basico', banner: 'cristal', titulo: null, fondo: 'torii-del-ocaso', fav: null, favs: [null, null, null] },
       // cada personaje: owned, rank, loadout (su técnica inicial elegida, [id]; con el Segundo movimiento inicial, la
       // segunda va en second, desde el 10-12-2026), veto (las habilidades que tiene selladas con el Fūinjutsu, desde el
       // 09-12-2026; ver Save.sealed), objeto (el objeto con el que empieza la partida, con el Objeto inicial, desde el
@@ -279,7 +281,11 @@
       if (!has(SS.PF_BANNERS, p.banner)) p.banner = P0.banner;
       p.fondo = SS.pfId ? SS.pfId('fondo', p.fondo) : has(SS.PF_FONDOS, p.fondo) ? p.fondo : P0.fondo;
       if (p.titulo !== null && typeof p.titulo !== 'string') p.titulo = null;
-      if (p.fav !== null && !SS.CHARS[p.fav]) p.fav = null; }
+      if (p.fav !== null && !SS.CHARS[p.fav]) p.fav = null;
+      // (los tres favoritos, 19-12-2026: los de antes, con su favorito en medio; una lista propia, no la de P0)
+      if (!Array.isArray(p.favs) || !p.favs.some(Boolean)) p.favs = [p.fav, null, null];
+      p.favs = [0, 1, 2].map((i) => (typeof p.favs[i] === 'string' && SS.CHARS[p.favs[i]] ? p.favs[i] : null));
+      p.fav = p.favs.find(Boolean) || null; }
     // Hasta el 29-11-2026 solo se guardaban las 30 últimas partidas (d.history, para «Últimas partidas»): pasan a d.runs
     if (!Array.isArray(d.runs) && Array.isArray(d.history)) d.runs = d.history.map(runOf);
     delete d.history;
@@ -1122,6 +1128,8 @@
     perfil() { return this.data.perfil; },
     setPerfil(k, v) {
       const p = this.data.perfil; if (!(k in p)) return false;
+      // (los tres favoritos, 19-12-2026: la lista entera; y fav, el primero que haya, para las versiones de antes)
+      if (k === 'favs') { p.favs = [0, 1, 2].map((i) => (v && typeof v[i] === 'string' && SS.CHARS[v[i]] ? v[i] : null)); p.fav = p.favs.find(Boolean) || null; this.persist(); return true; }
       p[k] = v; if (k === 'foto') this.data.foto = typeof v === 'string' && v.startsWith('mae:') ? v.slice(4) : null;
       this.persist(); return true;
     },
