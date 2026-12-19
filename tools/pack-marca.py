@@ -10,8 +10,9 @@ De cada una se toma su dibujo, la mancha grande de píxeles con algo de opacidad
 pasa a opaco del todo (si no, se transparenta un pelo lo de detrás).
 
 El icono trae, en el color de lo transparente, un resplandor naranja alrededor (no se ve: tiene opacidad 0). En los
-iconos que tienen que ser opacos (el del iPhone y el «maskable» de Android) se usa tal cual, con el oscuro de alrededor:
-la bola y la nube brillan sobre el negro, como Sergio la ve en su visor.
+iconos que tienen que ser opacos (el del iPhone y el «maskable» de Android) ese resplandor se usa: la bola y la nube
+brillan sobre el fondo, como Sergio la ve en su visor. El fondo, desde el 19-12-2026, el verde oscuro #031C04 que pidió
+Sergio (FONDO); hasta entonces, negro.
 
 Salen:
   assets/ui/marca/logotipo.png   el logotipo (pantalla de carga, 404)
@@ -20,11 +21,11 @@ Salen:
                                  pérdida (calidad 90): 54 KB en vez de 384 en PNG, porque sale lo primero al abrir
   assets/ui/marca/icono-192.png, icono-512.png   el icono en un cuadrado transparente (manifest.webmanifest: Android;
                                  y el de 192, la imagen de su novedad)
-  assets/ui/marca/icono-maskable-512.png   el icono más pequeño sobre su fondo oscuro, para los Android que recortan los
+  assets/ui/marca/icono-maskable-512.png   el icono más pequeño sobre su fondo verde, para los Android que recortan los
                                  iconos con su forma (círculo, gota...): dentro del círculo seguro del 80 %
   favicon.ico                    el icono de la pestaña: 16, 32 y 48 px
   apple-touch-icon.png           el de la pantalla de inicio del iPhone, 180 px y opaco (el iPhone le pone sus esquinas
-                                 redondas y pinta de negro lo transparente)
+                                 redondas y pinta de negro lo transparente: por eso lleva su fondo verde)
   assets/ui/icono-anterior.png   (solo si aún está el icono del sol: una miniatura suya, 96 px, para su novedad)
 
 El icono es más ancho que alto (un 37 %): se centra en el cuadrado sin estirarlo, a todo lo ancho.
@@ -47,6 +48,10 @@ MARGEN = 4  # px de aire alrededor de cada pieza a su tamaño
 LOGO_W = 1200  # ancho del logotipo: el doble de lo más que se ve (600 px en la pantalla de carga)
 ICONO_H = 256  # alto del icono de la cuenta: el doble de lo más que se ve (128 px)
 ICONO_GRANDE_W = 960  # ancho del de la pantalla de carga: el doble de lo más que se ve (480 px)
+# el fondo de los iconos opacos (el del iPhone y el «maskable» de Android): desde el 18-12-2026, el verde oscuro de Sergio
+# («El color del fondo del icono de la web app en el móvil será este #003B06», y al verlo: «No me gusta. Mejor este
+# #031C04»); hasta entonces, negro
+FONDO = '#031C04'
 
 try:
     import oxipng
@@ -77,7 +82,7 @@ def pieza(nombre):
     p[..., 3] = np.where(p[..., 3] >= 240, 255, p[..., 3])
     ys, xs = np.where(m)
     caja = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
-    return Image.fromarray(p).crop(caja), a, caja
+    return Image.fromarray(p).crop(caja), p, caja
 
 
 def con_margen(im, m=MARGEN):
@@ -105,24 +110,31 @@ def cuadrado(icono, lado, ancho):
     return c
 
 
-def con_brillo(entera, caja, lado, ancho):
-    """El icono con su resplandor sobre el oscuro (la imagen entera sin la transparencia), en un cuadrado opaco de
-    `lado` px donde el dibujo mide `ancho`. Lo que el cuadrado pide fuera de la imagen es negro; arriba y abajo, el
-    resplandor llega un pelo al borde de la imagen: se funde a negro en sus últimos 80 px para que no se note el corte."""
-    rgb = entera[..., :3].astype(np.float32)
+def con_brillo(entera, caja, lado, ancho, fondo=FONDO):
+    """El icono con su resplandor sobre el color `fondo`, en un cuadrado opaco de `lado` px donde el dibujo mide
+    `ancho`. El resplandor es el color de lo transparente de la imagen: luz sobre negro (hasta el 18-12-2026 el fondo era
+    ese negro, la imagen sin la transparencia). Sobre otro fondo se suma como luz, en «trama» (screen: sobre negro queda
+    igual que antes; nunca oscurece el fondo); el dibujo, opaco, va encima tal cual, y su borde suave se mezcla con eso.
+    Lo que el cuadrado pide fuera de la imagen es el fondo liso; arriba y abajo, el resplandor llega un pelo al borde de
+    la imagen: se apaga en sus últimos 80 px para que no se note el corte."""
+    rgb = entera[..., :3].astype(np.float32) / 255
+    a = entera[..., 3:].astype(np.float32) / 255
     f = np.ones(rgb.shape[0], np.float32)
     r = np.linspace(0, 1, 80, dtype=np.float32)
     f[:80], f[-80:] = r, r[::-1]
-    rgb *= f[:, None, None]
+    fo = np.array([int(fondo[i:i + 2], 16) for i in (1, 3, 5)], np.float32) / 255
+    brillo = 1 - (1 - rgb * f[:, None, None]) * (1 - fo)
+    rgb = a * rgb + (1 - a) * brillo
     bw = caja[2] - caja[0]
     s = round(bw * lado / ancho)  # el lado del cuadrado en píxeles de la imagen
     cx, cy = (caja[0] + caja[2]) / 2, (caja[1] + caja[3]) / 2
     x0, y0 = round(cx - s / 2), round(cy - s / 2)
-    c = np.zeros((s, s, 3), np.float32)
+    c = np.empty((s, s, 3), np.float32)
+    c[:] = fo
     H, W = rgb.shape[:2]
     sx0, sy0, sx1, sy1 = max(0, x0), max(0, y0), min(W, x0 + s), min(H, y0 + s)
     c[sy0 - y0:sy1 - y0, sx0 - x0:sx1 - x0] = rgb[sy0:sy1, sx0:sx1]
-    return Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)).resize((lado, lado), Image.LANCZOS)
+    return Image.fromarray(np.clip(c * 255 + 0.5, 0, 255).astype(np.uint8)).resize((lado, lado), Image.LANCZOS)
 
 
 def main():
