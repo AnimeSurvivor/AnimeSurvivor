@@ -2,8 +2,14 @@
 estilo; quiero que se vea bien con todas las animaciones que hace, así que anímalo todo bien»; su dibujo de referencia,
 tres gorros de Papá Noel en pixel art: tools/gorro-shenlong/referencia.png).
 
+Desde el 19-12-2026 (Sergio: «quiero que el gorro de Shenlong también salga solo durante este evento»), solo en el evento
+de Navidad (js/eventos.js, del 1 de diciembre al 6 de enero): la hoja de siempre, sin gorro, sigue en assets/bosses/
+(shenron.png y su entrada en js/data/bosssheets.js, las de tools/pack-characters.ps1) y la del gorro va aparte, con el
+evento: js/eventos/navidad.js la pone en su lugar solo en esas fechas.
+
 Pone el gorro en cada fotograma de la hoja de Shenlong (todas sus animaciones y sus 8 direcciones) y la vuelve a empaquetar:
-  python3 tools/gorro-shenlong.py            → assets/bosses/shenron-gorro.png y su entrada en js/data/bosssheets.js
+  python3 tools/gorro-shenlong.py            → assets/eventos/navidad/shenron-gorro.png y su entrada (SHENLONG, entre
+                                               las marcas <shenlong-gorro> de js/eventos/navidad.js)
   python3 tools/gorro-shenlong.py --vista    → además, /tmp/gorro-shenlong.png: todos los fotogramas con el gorro
 
 Cómo:
@@ -17,12 +23,11 @@ Cómo:
     el ataque, en el rugido y en la aparición. Si no se encuentra (un fotograma casi vacío, como los de la aparición
     cuando se va por el cielo), sin gorro. Los cuernos que asomarían por el gorro se borran.
   - El icono de Shenlong (assets/bosses/shenron-icono.png: Ranking y Novedades) es su reposo de frente: también con el
-    gorro (el de antes se guarda la primera vez en assets/bosses/src/shenron/icono-sin-gorro.png).
-  - La hoja sin gorro (la de tools/pack-characters.ps1) se guarda la primera vez en assets/bosses/src/shenron/
-    (sin-gorro.png y sin-gorro.json, sus recortes): no se publica (las carpetas src no van al juego). Si se vuelve a
-    generar la hoja de Shenlong con tools/pack-characters.ps1, se vuelve a pasar esto: toma esa como la nueva sin gorro.
-  - La hoja con gorro tiene otro nombre (shenron-gorro.png) para que nadie mezcle la imagen vieja, guardada en la caché del
-    navegador, con los recortes nuevos.
+    gorro, en assets/eventos/navidad/shenron-icono-gorro.png (el de siempre no se toca).
+  - Parte siempre de la hoja sin gorro (la de assets/bosses/ y js/data/bosssheets.js): si se vuelve a generar con
+    tools/pack-characters.ps1, se vuelve a pasar esto.
+  - La hoja con gorro tiene otro nombre (shenron-gorro.png) para que nadie mezcle una imagen, guardada en la caché del
+    navegador, con los recortes de la otra.
 """
 import json, math, os, re, sys
 import numpy as np
@@ -30,10 +35,9 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHEETS = os.path.join(ROOT, 'js', 'data', 'bosssheets.js')
-SRC_DIR = os.path.join(ROOT, 'assets', 'bosses', 'src', 'shenron')
-SRC_PNG, SRC_JSON = os.path.join(SRC_DIR, 'sin-gorro.png'), os.path.join(SRC_DIR, 'sin-gorro.json')
-ICONO, ICONO_SRC = os.path.join(ROOT, 'assets', 'bosses', 'shenron-icono.png'), os.path.join(SRC_DIR, 'icono-sin-gorro.png')
-OUT_REL = 'assets/bosses/shenron-gorro.png'
+EVENTO = os.path.join(ROOT, 'js', 'eventos', 'navidad.js')
+ICONO, ICONO_SRC = os.path.join(ROOT, 'assets', 'eventos', 'navidad', 'shenron-icono-gorro.png'), os.path.join(ROOT, 'assets', 'bosses', 'shenron-icono.png')
+OUT_REL = 'assets/eventos/navidad/shenron-gorro.png'
 REF = os.path.join(ROOT, 'tools', 'gorro-shenlong', 'referencia.png')
 
 # Los gorros de la referencia (sus columnas en referencia.png): 0, de lado con la borla a la derecha; 1, de lado con la
@@ -76,7 +80,7 @@ SUELTO = 40   # px como mucho de un trozo suelto junto al gorro que se borra
 
 
 def lee_entrada():
-    s = open(SHEETS, encoding='utf-8').read()
+    s = open(SHEETS, encoding='utf-8').read()  # (la entrada de siempre, sin gorro)
     m = re.search(r"\n  shenron: \{(.*?)\n  \] \},", s, re.S)
     if not m: sys.exit('No encuentro a shenron en js/data/bosssheets.js')
     txt = m.group(0)
@@ -257,17 +261,10 @@ def sin_cuernos(lien, gimg, gx, gy):
 
 def main():
     vista = '--vista' in sys.argv
-    s, m, E = lee_entrada()
-    if not E['gorro']:
-        # la hoja de ahora es la de tools/pack-characters.ps1, sin gorro: se guarda como la fuente
-        os.makedirs(SRC_DIR, exist_ok=True)
-        Image.open(os.path.join(ROOT, E['src'])).save(SRC_PNG, optimize=True)
-        json.dump(dict(pad=E['pad'], names=E['names'], rows=E['rows']), open(SRC_JSON, 'w'), separators=(',', ':'))
-        viejo = os.path.join(ROOT, E['src'])
-    else:
-        viejo = None
-    F = json.load(open(SRC_JSON))
-    hoja = Image.open(SRC_PNG).convert('RGBA')
+    _, _, E = lee_entrada()
+    if E['gorro']: sys.exit('La entrada de shenron de js/data/bosssheets.js ya lleva gorro: tiene que ser la de siempre')
+    F = E
+    hoja = Image.open(os.path.join(ROOT, E['src'])).convert('RGBA')
     names, rows, pad = F['names'], F['rows'], F['pad']
     G = gorros()
     listos = {d: gorro_listo(G, CABEZA[d]) for d in CABEZA}
@@ -362,13 +359,12 @@ def main():
         nrows.append(nr); y += hh + pad
     out.save(os.path.join(ROOT, OUT_REL), optimize=True)
 
-    # la entrada de js/data/bosssheets.js
+    # su entrada, entre las marcas <shenlong-gorro> de js/eventos/navidad.js (como las de js/data/bosssheets.js)
     lines = ',\n'.join('    [' + ', '.join('[' + ', '.join(str(v) for v in f) + ']' for f in r) + ']' for r in nrows)
-    ent = ("\n  shenron: { src: '" + OUT_REL + "', pad: " + str(pad) + ", gorro: true, names: [" + ', '.join("'" + n + "'" for n in names) + "], rows: [\n" + lines + "\n  ] },")
-    s = s[:m.start()] + ent + s[m.end():]
-    open(SHEETS, 'w', encoding='utf-8').write(s)
-    if viejo and os.path.abspath(viejo) != os.path.abspath(os.path.join(ROOT, OUT_REL)) and os.path.exists(viejo):
-        os.remove(viejo)  # (la de antes, sin gorro, ya está en src)
+    ent = ("  const SHENLONG = { src: '" + OUT_REL + "', pad: " + str(pad) + ", gorro: true, names: [" + ', '.join("'" + n + "'" for n in names) + "], rows: [\n" + lines + "\n  ] };\n")
+    ev = open(EVENTO, encoding='utf-8').read()
+    a, b = ev.index('// <shenlong-gorro>\n') + len('// <shenlong-gorro>\n'), ev.index('  // </shenlong-gorro>')
+    open(EVENTO, 'w', encoding='utf-8').write(ev[:a] + ent + ev[b:])
     sin = [l for l in log if l[2] is None]
     print('hoja:', out.size, '· fotogramas con gorro:', len(sitio), '· sin encontrar la cabeza:', [(l[0], l[1]) for l in sin])
     icono(recorte(base[4]), listos)
@@ -379,9 +375,6 @@ def main():
 
 def icono(fr4, listos):
     """El icono (128×128) es el reposo de frente: sus cuernos, buscados en él, y el gorro de frente encima"""
-    if not os.path.exists(ICONO_SRC):
-        os.makedirs(SRC_DIR, exist_ok=True)
-        Image.open(ICONO).save(ICONO_SRC, optimize=True)
     ic = Image.open(ICONO_SRC).convert('RGBA')
     cab = CABEZA[4]
     e, hx, hy, ang = busca(ic, forma(fr4, cab), range(-8, 9, 4), (ic.width / 2, ic.height / 2), R=ic.width // 2 + 8, kl=0)

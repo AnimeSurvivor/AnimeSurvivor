@@ -207,9 +207,11 @@
     return { c: done(B), L };
   }
 
-  // Shenlong: su icono (128 px), ampliado sin suavizar al doble y reducido con suavizado a su tamaño (nítido)
-  const shlImg = new Image(); shlImg.src = 'assets/bosses/shenron-icono.png';
+  // Shenlong: su icono (128 px), ampliado sin suavizar al doble y reducido con suavizado a su tamaño (nítido). (En la
+  // Navidad, con su gorro: js/eventos/navidad.js, que se carga después; por eso se pide la primera vez que hace falta)
+  let shlImg = null;
   function shenlong(cv, px) {
+    if (!shlImg) { shlImg = new Image(); shlImg.src = (SS.Evento && SS.Evento.iconoShenlong) || 'assets/bosses/shenron-icono.png'; }
     const dpr = Math.min(3, window.devicePixelRatio || 1), W = Math.max(1, Math.round(px * dpr));
     const go = () => {
       if (cv.width !== W) { cv.width = cv.height = W; }

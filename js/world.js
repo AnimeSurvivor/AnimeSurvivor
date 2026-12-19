@@ -253,6 +253,8 @@
       ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = sm;
     }
     drawClouds(ctx, camX, camY, vw, vh, t) {
+      // (durante la Navidad, en los mapas nevados: la nieve que cae, js/eventos/navidad.js; en la partida y en el fondo del menú)
+      if (this.b.nieve && SS.Evento && SS.Evento.nieve) SS.Evento.nieve(ctx, camX, camY, vw, vh, t);
       if (!this.b.clouds) return;
       const S = 420, ox = t * 7, oy = t * 2.5;
       const i0 = Math.floor((camX - ox - 160) / S), i1 = Math.floor((camX - ox + vw) / S), j0 = Math.floor((camY - oy - 80) / S), j1 = Math.floor((camY - oy + vh) / S);
