@@ -5,7 +5,6 @@
        montoncitos arriba, gotas y carámbanos abajo) y sus dos puntas (ni-l, ni-r), con el contorno oscuro de Pixel Glass;
        y una más fina para las píldoras (nf-c, nf-l, nf-r);
      - luces: una guirnalda de bombillas de cuatro colores que se encienden por turnos (dos fotogramas, uno encima de otro);
-     - gorro: el gorro de Papá Noel de la foto del perfil;
      - copos: dos losetas de copos de nieve para la pantalla de carga (se mueven a distinta velocidad).
    Escribe las variables --nv-* entre las marcas <navidad-ui> de css/eventos/navidad.css. Uso: node tools/navidad-ui.js
    (--ver hoja.png: además, una hoja con todos, ampliados; necesita Playwright) */
@@ -23,8 +22,6 @@ const COL = {
   d: '#93a9cc', // su sombra más honda
   i: '#bfe6ff', // carámbano
   j: '#7fbde8', // carámbano, su punta
-  r: '#d8303f', R: '#94192b', // rojo del gorro
-  f: '#f6f2ea', F: '#c9c3bb', // el pelo blanco del gorro
 };
 
 // una rejilla de caracteres (filas) → SVG (una ruta por color, juntando los píxeles seguidos de cada fila)
@@ -157,21 +154,6 @@ function luces() {
   return `<svg xmlns='http://www.w3.org/2000/svg' width='${W}' height='${2 * H}' viewBox='0 0 ${W} ${2 * H}' shape-rendering='crispEdges'>${body}</svg>`;
 }
 
-// ---- El gorro de Papá Noel (15 x 12), con la borla a la derecha ----
-const GORRO = [
-  '..........kkkk.',
-  '......kkkkkffk.',
-  '....kkrrrrkfFFk',
-  '...krrrrrrRkFk.',
-  '..krrrrrrrrRk..',
-  '..krrrrrrrrRk..',
-  '.krrrrrrrrrRRk.',
-  'kffffffffffffk.',
-  'kfffffffffffffk',
-  'kfFFfFFFfFFFFk.',
-  '.kkkkkkkkkkkkk.',
-];
-
 // ---- Copos para la pantalla de carga: losetas de 48 x 48 con copos de 1 px y algunos de 2 ----
 function copos(seed, n, grandes) {
   const r = rng(seed), W = 48, g = Array.from({ length: W }, () => Array(W).fill('.'));
@@ -188,7 +170,6 @@ const piezas = {
   'nf-l': svg(PUNTA_FINA),
   'nf-r': svg(espejo(PUNTA_FINA)),
   luces: luces(),
-  gorro: svg(GORRO),
   'copos-1': copos(3, 9, 0),
   'copos-2': copos(9, 4, 3),
 };

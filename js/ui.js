@@ -693,7 +693,7 @@
     { ic: 'i_skull', t: 'Enemigos con personalidad', p: 'Hay dos enemigos nuevos con papel: unos invocan ayuda, marcando en el suelo unos círculos de su color de los que salen más enemigos (si los tumbas antes, no sale ninguno), y otros corren hacia ti, se paran, parpadean con su círculo en el suelo y explotan. Se suman a los que curan, ponen escudos, saltan sobre ti y disparan rayos. Y ya no llevan ningún símbolo encima de la cabeza: se les reconoce por lo que hacen y por sus avisos en el suelo.' },
     { img: 'assets/attacks/frenesi/icono.png', t: 'Frenesí y Concentración, hasta +40 %', p: 'Las técnicas pasivas Frenesí y Concentración dan ahora +8 % por nivel: como mucho, al nivel 5, un 40 % más de daño con tus técnicas Físicas o Mágicas (antes, +13 % por nivel, hasta +65 %).' },
     { ic: 'i_skull', t: 'Enemigos más resistentes', p: 'Desde el principio de la partida y en todas las dificultades, los enemigos tienen el doble de vida. La defensa que ganan cada 5 minutos sigue igual. Los jefes no cambian. Y la pantalla ya no se queda temblando al pausar justo después de un golpe fuerte.' },
-    { img: 'assets/bosses/shenron-icono.png', t: 'Shenlong, con gorro navideño', p: 'Por Navidad, Shenlong lleva un gorro de Papá Noel: en su aparición, cuando se mueve, cuando ataca y cuando ruge, en todas las direcciones.' },
+    { img: 'assets/eventos/navidad/shenron-icono-gorro.png', t: 'Shenlong, con gorro navideño', p: 'Por Navidad, Shenlong lleva un gorro de Papá Noel: en su aparición, cuando se mueve, cuando ataca y cuando ruge, en todas las direcciones.' },
     { img: 'assets/bosses/shenron-icono.png', t: 'Juicio Final: la nueva lucha contra Shenlong', p: 'Al reunir las siete bolas de dragón empieza el Juicio Final, y Shenlong ya no se queda lejos: te persigue cada vez más deprisa y su toque te quita casi media vida. Es invencible y cada minuto recibe menos daño, nada frena el daño que te hace (ni la armadura ni las pasivas de aguante) y de él no se huye: si te alejas, desaparece y cae delante de ti sobre un sello dorado. Además, rompe una de tus reliquias en los minutos 2, 4, 6 y 8 y estrena ataques: la Cruz de Jade, la Senda del Dragón, la Presión del Dragón, el Abanico Celestial y, desde el minuto 5, las Escamas Doradas, que giran por la arena. Si aguantas 10 minutos, ¡Legendario! Lo verás en los resultados y en el Ranking.' },
     { img: 'assets/ui/marca/icono-192.png', t: 'Nuevo icono y nuevo logotipo', p: 'Anime Survivor vuelve a cambiar de imagen. El icono es ahora una bola de dragón de dos estrellas sobre una nube dorada: lo verás en la pestaña del navegador, al añadir el juego a la pantalla de inicio del móvil y en la pantalla de la cuenta. Y el logotipo, «ANIME SURVIVOR» en pixel art, con «ANIME» en blanco y azul hielo y «SURVIVOR» en amarillo y naranja, sale al abrir el juego, mientras se prepara el mundo.' },
     { img: 'assets/bosses/shenron-icono.png', t: 'El Deseo de Shenlong', p: 'Si reúnes las siete bolas de dragón, después de su animación Shenlong te concede un deseo antes de la fase 3. Elige uno de tres: Una reliquia más, para llevar una reliquia más en esa partida y elegir la que quieras de todas, menos las que ya llevas (en Normal, 2; en Difícil, 3, y en Pesadilla, 4); Llaves ×2, el doble de las llaves que consigas en la partida, o ShuriKoins ×2, el doble de los ShuriKoins. Lo verás en los resultados.' },
@@ -4214,7 +4214,8 @@
     const own = Object.keys(d.chars || {}).filter((id) => SS.CHARS[id] && d.chars[id].owned && id !== sel && hasPhoto(id)).sort((a, b) => pts(b) - pts(a));
     const grupo = [sel && hasPhoto(sel) ? sel : null, ...own].filter(Boolean).slice(0, 4);
     const pj = (id, i) => `<canvas class="anim photo hov rk-mpj g${(i || 0) + 1}" data-photo="${id}"></canvas>`;
-    const shl = '<img class="rk-mshl" src="assets/bosses/shenron-icono.png" alt="" width="128" height="128" draggable="false">';
+    // (Shenlong: en la Navidad, con su gorro; js/eventos/navidad.js)
+    const shl = `<img class="rk-mshl" src="${(SS.Evento && SS.Evento.iconoShenlong) || 'assets/bosses/shenron-icono.png'}" alt="" width="128" height="128" draggable="false">`;
     return `<button class="rk-mode on" type="button" data-mode="solo" aria-pressed="true"><span class="rkm-t">${ic('i_user')}<span class="an">Solo</span></span><span class="rkm-art">${sel && hasPhoto(sel) ? pj(sel) : ''}${shl}</span></button>
       <button class="rk-mode" type="button" disabled title="Próximamente"><span class="rkm-t">${ic('i_ninja')}<span class="an">Grupo</span><small class="rkm-soon">Próximamente</small></span><span class="rkm-art">${grupo.map((id, i) => pj(id, i)).join('')}${shl}</span></button>`;
   }
@@ -4688,8 +4689,11 @@
       // (18-12-2026, con los diseños de Sergio: los fijos y, aparte, los animados)
       const L = SS.PF_MARCOS, n = L.filter((m) => !lockOf(m)).length;
       const mOpt = (m) => pfOpt('marco', m.id, cur.marco === m.id, lockOf(m), `<span class="pf-av sm">${pfPhHtml(me, 'sm')}${pfMcHtml(m.id)}</span>`, m.name);
-      h += pfHead('Marcos', n, L.length) + `<div class="pf-grid g-marco">${L.filter((m) => !m.anim).map(mOpt).join('')}</div>`;
-      h += pfHead('Animados') + `<div class="pf-grid g-marco">${L.filter((m) => m.anim).map(mOpt).join('')}</div>`;
+      // (los de un evento de temporada, ev: el nombre del evento, en su grupo y los primeros; js/eventos/navidad.js)
+      const ev = L.filter((m) => m.ev);
+      if (ev.length) h += `<div class="pf-h"><b>${ev[0].ev}</b><small>Solo durante el evento</small></div><div class="pf-grid g-marco">${ev.map(mOpt).join('')}</div>`;
+      h += pfHead('Marcos', n, L.length) + `<div class="pf-grid g-marco">${L.filter((m) => !m.anim && !m.ev).map(mOpt).join('')}</div>`;
+      h += pfHead('Animados') + `<div class="pf-grid g-marco">${L.filter((m) => m.anim && !m.ev).map(mOpt).join('')}</div>`;
     } else if (pfTab === 'banner') {
       // (18-12-2026, con los diseños de Sergio: los fijos, con Cristal delante, y los animados, aparte)
       const bOpt = (b) => pfOpt('banner', b.id, cur.banner === b.id, lockOf(b), `<span class="pf-name sm" data-bn="${b.id}"><span>${escN(d.name)}</span></span>`, b.name);
