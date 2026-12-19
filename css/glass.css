@@ -2657,11 +2657,12 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
    placeLobby; las baldosas, js/pixelglass.js, hexFx)
    - El protagonista, de pie en su baldosa grande, en su tarjeta de siempre (sin recuadro: es su sitio), con la píldora
      del perfil encima y los récords debajo.
-   - A su derecha, #lobby: cuatro baldosas de --lb-w de ancho, en panal: dos detrás (ls2, ls3) y dos delante (ls0, ls1),
-     medio paso a la izquierda. Cada sitio (.lb-slot) mide lo de su baldosa, abajo, y lo de su personaje, encima (--lb-s
-     anchos de alto); de una a la siguiente, --lb-p anchos; de la fila de detrás a la de delante, --lb-r.
-   - En escritorio, fuera de la columna (posición absoluta, desde #hero: --lb-x, --lb-y y --lb-w, de placeLobby), con las
-     de delante a la altura de la del protagonista. Desde el 18-12-2026, a petición («toda la información está muy
+   - A su derecha, #lobby: tres baldosas de --lb-w de ancho, todas en una fila (ls0, ls1, ls2, de izquierda a derecha;
+     hasta el 19-12-2026 eran cuatro en panal, dos detrás y dos delante: «Las baldosas de grupo ahora serán solo 3. Y
+     estarán todas en línea»). Cada sitio (.lb-slot) mide lo de su baldosa, abajo, y lo de su personaje, encima (--lb-s
+     anchos de alto); de una a la siguiente, --lb-p anchos.
+   - En escritorio, fuera de la columna (posición absoluta, desde #hero: --lb-x, --lb-y y --lb-w, de placeLobby), con la
+     fila a la altura de la del protagonista (donde iba la de delante del panal). Desde el 18-12-2026, a petición («toda la información está muy
      concentrada en el centro de la pantalla. Da más espacio entre elementos y baldosas. Puedes mover a nuestro personaje
      principal hacia la izquierda»), la columna, desplazada (--lb-shift) hasta el 27 % del ancho de la ventana y el grupo,
      centrado en el 68 %, con más hueco entre baldosas (--lb-p 1,3 y --lb-r ,7; eran 1,05 y ,56). Las pantallas se abren
@@ -2674,12 +2675,9 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
    - En una ventana estrecha y alta (móvil en vertical), debajo de la tarjeta.
    Cómo se ven, en css/pixelglass.css, «EL GRUPO».
    ====================================================================================================================== */
-#lobby { --lb-p: 1.3; --lb-r: .83; --lb-s: 1.5; position: relative; width: calc(var(--lb-w, 120px) * (1 + 1.5 * var(--lb-p))); height: calc(var(--lb-w, 120px) * (var(--lb-s) + var(--lb-r))); }
-.lb-slot { position: absolute; width: var(--lb-w, 120px); height: calc(var(--lb-w, 120px) * var(--lb-s)); }
-.lb-slot.ls0, .lb-slot.ls1 { z-index: 2; top: calc(var(--lb-w, 120px) * var(--lb-r)); }
-.lb-slot.ls2, .lb-slot.ls3 { z-index: 1; top: 0; }
-.lb-slot.ls0 { left: 0; } .lb-slot.ls1 { left: calc(var(--lb-w, 120px) * var(--lb-p)); }
-.lb-slot.ls2 { left: calc(var(--lb-w, 120px) * var(--lb-p) / 2); } .lb-slot.ls3 { left: calc(var(--lb-w, 120px) * var(--lb-p) * 1.5); }
+#lobby { --lb-p: 1.3; --lb-s: 1.5; position: relative; width: calc(var(--lb-w, 120px) * (1 + 2 * var(--lb-p))); height: calc(var(--lb-w, 120px) * var(--lb-s)); }
+.lb-slot { position: absolute; top: 0; left: 0; width: var(--lb-w, 120px); height: calc(var(--lb-w, 120px) * var(--lb-s)); }
+.lb-slot.ls1 { left: calc(var(--lb-w, 120px) * var(--lb-p)); } .lb-slot.ls2 { left: calc(var(--lb-w, 120px) * var(--lb-p) * 2); }
 /* (la baldosa, abajo del sitio: un hexágono de dos tercios de su ancho de alto, más su canto; la vacía es un botón de su
    tamaño; la de un amigo, el sitio entero, con su personaje encima) */
 .lb-tile { position: absolute; z-index: 1; display: block; margin: 0; padding: 0; box-sizing: border-box; border: 0; background: none; color: inherit; font: inherit; text-align: center; }
@@ -2699,18 +2697,20 @@ button.mae-ic.cur { box-shadow: 0 0 0 2px #ffc531, 0 0 12px rgba(255,197,49,.7);
   #hero-card { width: var(--mfr); align-self: center; }
 }
 /* móvil en horizontal: la tarjeta, el grupo (del alto del marco y algo metido en él, que a los lados de la baldosa del
-   protagonista no hay nada) y los récords, en fila */
+   protagonista no hay nada) y los récords, en fila. (Desde el 19-12-2026, con las tres baldosas en una fila: del mismo
+   tamaño que en el panal de cuatro, algo más juntas, --lb-p 1,2, y con su abajo donde iba el de la fila de delante del
+   panal: margin-top, 0,83 baldosas. La fila es más ancha que el panal: los récords, algo más estrechos) */
 @media (orientation: landscape) and (max-height: 500px) {
-  #lobby { --lb-w: calc(var(--hero-h) / 2); grid-column: 2; grid-row: 2; align-self: start; margin-left: calc(var(--hero-h) * -.04); }
+  #lobby { --lb-w: calc(var(--hero-h) / 2); --lb-p: 1.2; grid-column: 2; grid-row: 2; align-self: start; margin-top: calc(var(--lb-w) * .83); margin-left: calc(var(--hero-h) * -.04); }
   #hero { grid-template-columns: var(--hero-h) auto auto; column-gap: 22px; }
-  #hero-stats { grid-column: 3; width: min(400px, calc(100vw - 2.44 * var(--hero-h) - 44px - 48px - var(--sa-l, 0px) - var(--sa-r, 0px))); }
+  #hero-stats { grid-column: 3; width: min(400px, calc(100vw - 2.66 * var(--hero-h) - 44px - 48px - var(--sa-l, 0px) - var(--sa-r, 0px))); }
 }
 /* (en los móviles más estrechos, 720 px o menos, el grupo un poco más pequeño y menos hueco, para que los récords sigan
    leyéndose enteros) */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
   #lobby { --lb-w: calc(var(--hero-h) / 2.23); }
   #hero { column-gap: 16px; }
-  #hero-stats { width: min(400px, calc(100vw - 2.29 * var(--hero-h) - 32px - 48px - var(--sa-l, 0px) - var(--sa-r, 0px))); }
+  #hero-stats { width: min(400px, calc(100vw - 2.49 * var(--hero-h) - 32px - 48px - var(--sa-l, 0px) - var(--sa-r, 0px))); }
 }
 @media (orientation: landscape) and (max-height: 360px) {
   #hero { grid-template-columns: var(--hero-h) auto auto; }
