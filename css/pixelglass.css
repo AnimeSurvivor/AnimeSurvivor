@@ -336,13 +336,8 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
 #hero-card.pgg-on .frame.mae-marco { box-shadow: var(--gl-drop), 0 0 34px -10px rgba(255,197,49,.75); }
 #hero-card.pgg-on .frame::before { content: none; }
 #hero-card.pgg-on .plate { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-/* (lo mismo en la vitrina del favorito del Perfil: «Aplícalo también en el heroe favorito del perfil. Y en el perfil incluso
-   más transparente»; con el pedestal de sus pies, que también va en el cristal) */
-.pf-fav { position: relative; }
-.pf-fav > .hc-glass { position: absolute; z-index: 0; overflow: hidden; pointer-events: none; clip-path: var(--pg-cut-m); }
-.pf-fav > .hc-glass canvas { display: block; image-rendering: pixelated; }
-.pf-fav-box.pgg-on { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.pf-fav-box.pgg-on .pf-fav-art::before { content: none; }
+/* (hasta el 19-12-2026, lo mismo en la vitrina del favorito del Perfil; ahora los favoritos van en pedestales, sin
+   cristal detrás: css/glass.css, «LOS TRES FAVORITOS») */
 
 /* ---------- Apertura de cajas: la ruleta y su marca, las cartas y el recuento por rareza ---------- */
 /* (13-12-2026, Sergio: «Haz también esos detalles de la apertura de cajas con el estilo Pixel Glass», con capturas del
@@ -1055,22 +1050,62 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
   #pause-box .pz-tabs .atab { padding: 2px 10px 2px 3px; }
   #pause-box .pz-tabs .atab img { width: 22px; height: 22px; }
   #pause-box .pz-body { grid-area: 3 / 1 / 4 / -1; align-self: stretch; height: auto; min-height: 0; }
-  /* 8 - Perfil: la tarjeta, baja y quieta (top: lo que mide la cabecera de la pantalla, 50 px, y un poco de aire) */
-  .pf-scr { --pf-ph: 64px; }
-  .pf-card { position: sticky; top: 60px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; padding: 12px 10px 10px;
+  /* 8 - Perfil: la tarjeta, baja y quieta (top: lo que mide la cabecera de la pantalla, 50 px, y un poco de aire): la
+     foto a la izquierda del nombre y del título; debajo, los tres favoritos en sus pedestales y lo de abajo, más
+     pequeño (19-12-2026, la tarjeta del perfil: hasta entonces, el favorito en su vitrina y las horas jugadas) */
+  .pf-scr { --pf-ph: 56px; }
+  .pf-scr .pf-card { position: sticky; top: 60px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 10px; padding: 12px 8px 8px;
     max-height: calc(100vh - 66px - var(--dock-space)); max-height: calc(100dvh - 66px - var(--dock-space)); }
-  .pf-top { display: contents; }
-  .pf-card .pf-fav { grid-area: 3 / 1 / 5 / -1; display: block; min-height: 0; padding: 0; }
-  .pf-card .pf-fav-box { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 10px; width: 100%; padding: 6px 10px 6px 6px; }
-  .pf-card .pf-av { grid-area: 1 / 1 / 3 / 2; margin: 0; }
-  .pf-card .pf-name { grid-area: 1 / 2; align-self: end; justify-self: start; height: 30px; padding: 0 12px; font-size: 15px; }
-  .pf-card .pf-name:last-child { grid-row: 1 / 3; align-self: center; }
-  .pf-card .pf-tit { grid-area: 2 / 2; align-self: start; margin: 0; font-size: 13px; text-align: left; }
-  .pf-card .pf-fav-art { grid-area: 1 / 1 / 3 / 2; justify-self: center; width: 84px; height: 84px; }
-  .pf-card .pf-fav-l { grid-area: 1 / 2 / 3 / 3; align-self: center; font-size: 10.5px; letter-spacing: .06em; } /* (sin el nombre debajo, desde el 18-12-2026) */
-  .pf-card .pf-fav-none { flex-direction: row; width: 100%; gap: 8px; padding: 10px; font-size: 13px; text-align: left; }
-  .pf-card .pf-fav-none .gi { flex: none; width: 20px; height: 20px; }
-  .pf-card .pf-hrs { grid-area: 5 / 1 / 6 / -1; justify-self: center; margin: 2px 0 0; font-size: 12px; }
+  .pf-scr .pf-top { display: contents; }
+  .pf-scr .pf-card .pf-av { grid-area: 1 / 1 / 3 / 2; margin: 0 2px 0 6px; }
+  .pf-scr .pf-card .pf-name { grid-area: 1 / 2; align-self: end; justify-self: start; height: 30px; padding: 0 12px; font-size: 15px; }
+  .pf-scr .pf-card .pf-name:last-child { grid-row: 1 / 3; align-self: center; }
+  .pf-scr .pf-card .pf-tit { grid-area: 2 / 2; align-self: start; margin: 0; font-size: 13px; text-align: left; }
+  .pf-scr .pf-card .pf-favs { grid-area: 3 / 1 / 4 / -1; margin-top: 2px; }
+  .pf-scr .pf-card .pf-stats { grid-area: 4 / 1 / 5 / -1; }
+  .pf-scr .pf-ped { --pw: 60px; --art: 64px; --pil: 38px; }
+  .pf-scr .pf-ped.n0 { --pw: 72px; --art: 78px; --pil: 50px; }
+  .pf-scr .pf-card .pf-fav-l { display: none; } /* (lo dicen las pestañas de al lado: Favorito) */
+  .pf-scr .pf-ped.n1 { margin-right: -4px; } .pf-scr .pf-ped.n2 { margin-left: -4px; }
+  .pf-ped-mas { width: 24px; height: 24px; bottom: calc(var(--ped-pie, 30px) + 4px); }
+  .pf-ped-mas .gi { width: 12px; height: 12px; }
+  .pf-card .pf-fav-l { font-size: 10.5px; letter-spacing: .06em; }
+  .pf-card .pf-fav-l .gi { width: 10px; height: 10px; }
+  .pf-scr .pf-stats { gap: 4px; margin-top: 4px; }
+  .pf-scr .pf-st { padding: 4px 7px 5px; gap: 2px; }
+  .pf-scr .pf-st-l { gap: 4px; font-size: 9px; letter-spacing: .02em; }
+  .pf-scr .pf-st { overflow: hidden; }
+  .pf-scr .pf-st-l .gi { width: 9px; height: 9px; }
+  .pf-scr .pf-st-v { font-size: 15px; } .pf-scr .pf-st-v small { font-size: 11px; }
+  .pf-scr .pf-st-bar { height: 4px; }
+  .pf-scr .pf-mj { gap: 7px; }
+  .pf-scr .pf-mj-av { width: 30px; height: 30px; padding: 2px; }
+  .pf-scr .pf-mj-v { font-size: 16px; } .pf-scr .pf-mj-ch { font-size: 12.5px; } .pf-scr .pf-mj-l1 { gap: 6px; }
+  .pf-scr .pf-mj-l2 { gap: 1px 6px; font-size: 10.5px; } .pf-scr .pf-mj-k img { width: 10px; height: 10px; }
+  .pf-scr .pf-mj .bolas-fila { display: none; }
+  .pf-scr .pf-mj-no { font-size: 11.5px; }
+  /* 8b - la tarjeta en su ventana (al tocar el nombre de un jugador): a lo ancho, en tres columnas: la foto, el nombre y
+     el título; los favoritos; y lo de abajo, a la derecha. «Editar perfil» y «Cerrar», debajo */
+  .pf-pop { --pf-ph: 66px; gap: 8px; }
+  .pf-pop .pf-card { display: grid; grid-template-columns: 176px minmax(0, 1fr) 210px; align-items: center; gap: 0 12px; width: min(720px, calc(100vw - 20px)); max-width: none; padding: 14px 12px 12px; }
+  .pf-pop .pf-top { grid-column: 1; gap: 8px; }
+  .pf-pop .pf-top .pf-av { margin: 8px 0 6px; }
+  .pf-pop .pf-name { height: 32px; padding: 0 12px; font-size: 16px; }
+  .pf-pop .pf-tit { margin-top: -2px; font-size: 13.5px; }
+  .pf-pop .pf-favs { grid-column: 2; margin: 0; }
+  .pf-pop .pf-ped { --pw: 82px; --art: 96px; --pil: 58px; }
+  .pf-pop .pf-ped.n0 { --pw: 94px; --art: 114px; --pil: 80px; }
+  .pf-pop .pf-stats { grid-column: 3; grid-template-columns: minmax(0, 1fr); gap: 5px; margin: 0; }
+  .pf-pop .pf-st:not(.pf-st-mj) { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; }
+  .pf-pop .pf-st-bar { flex-basis: 100%; }
+  .pf-pop .pf-st { padding: 5px 8px 6px; }
+  .pf-pop .pf-st-l { font-size: 10px; } .pf-pop .pf-st-l .gi { width: 10px; height: 10px; }
+  .pf-pop .pf-st-v { font-size: 16px; } .pf-pop .pf-st-v small { font-size: 12px; }
+  .pf-pop .pf-mj { gap: 7px; }
+  .pf-pop .pf-mj-av { width: 34px; height: 34px; padding: 2px; }
+  .pf-pop .pf-mj-v { font-size: 18px; } .pf-pop .pf-mj-ch { font-size: 13px; }
+  .pf-pop .pf-mj-l2 { gap: 1px 6px; font-size: 11px; }
+  .pf-pop-btns .btn { min-width: 116px; padding-top: 5px; padding-bottom: 5px; font-size: 14px; }
   /* 9 - el desplegable de la dificultad, algo más recogido: así cabe entero encima del dock */
   #dif-drop .dd-head { padding: 9px 14px 5px; }
   .dif-it { padding: 7px 12px; }
@@ -1095,14 +1130,34 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
   /* 3 */
   .nxp-foot .btn.big { padding: 3px 12px; font-size: 13px; }
   /* 8 */
-  .pf-scr { --pf-ph: 48px; }
-  .pf-card { gap: 4px 8px; padding: 8px 8px 8px; }
-  .pf-card .pf-name { height: 26px; padding: 0 10px; font-size: 14px; }
-  .pf-card .pf-tit { font-size: 12px; }
-  .pf-card .pf-fav-art { width: 56px; height: 56px; }
-  .pf-card .pf-fav-box { padding: 4px 8px 4px 4px; }
-  .pf-card .pf-fav-none { padding: 6px 8px; font-size: 12px; }
-  .pf-card .pf-hrs { font-size: 11px; }
+  .pf-scr { --pf-ph: 44px; }
+  .pf-scr .pf-card { gap: 3px 8px; padding: 8px 8px 6px; }
+  .pf-scr .pf-card .pf-name { height: 26px; padding: 0 10px; font-size: 14px; }
+  .pf-scr .pf-card .pf-tit { font-size: 12px; }
+  .pf-scr .pf-card { padding-top: 6px; padding-bottom: 5px; overflow-y: auto; overscroll-behavior: contain; } /* (si aun así no cabe entera, se baja por ella) */
+  .pf-scr { --pf-ph: 40px; }
+  .pf-scr .pf-card .pf-name { height: 24px; }
+  .pf-scr .pf-ped { --pw: 52px; --art: 44px; --pil: 34px; }
+  .pf-scr .pf-ped.n0 { --pw: 62px; --art: 50px; --pil: 40px; }
+  .pf-scr .pf-card .pf-favs { margin-top: 0; }
+  .pf-scr .pf-stats { gap: 3px; margin-top: 0; }
+  .pf-scr .pf-st-mj { padding-top: 3px; padding-bottom: 3px; }
+  .pf-scr .pf-mj-av { width: 24px; height: 24px; }
+  .pf-scr .pf-mj-v { font-size: 14px; } .pf-scr .pf-mj-ch { font-size: 11.5px; } .pf-scr .pf-mj-l2 { font-size: 10px; }
+  /* (las horas y los logros, en una línea: su icono y el número, sin las palabras ni la barra) */
+  .pf-scr .pf-st-mj .pf-st-l, .pf-scr .pf-st-l > span, .pf-scr .pf-st-bar { display: none; }
+  .pf-scr .pf-st:not(.pf-st-mj) { flex-direction: row; align-items: center; gap: 5px; padding: 4px 7px; overflow: hidden; }
+  .pf-scr .pf-st-l .gi { width: 10px; height: 10px; }
+  .pf-scr .pf-st-v { font-size: 13px; } .pf-scr .pf-st-v small { font-size: 10px; }
+  /* 8b */
+  .pf-pop { --pf-ph: 54px; gap: 6px; }
+  .pf-pop .pf-card { grid-template-columns: 160px minmax(0, 1fr) 200px; padding: 10px 10px 8px; }
+  .pf-pop .pf-top { gap: 6px; }
+  .pf-pop .pf-name { height: 28px; font-size: 14.5px; }
+  .pf-pop .pf-ped { --pw: 74px; --art: 84px; --pil: 50px; }
+  .pf-pop .pf-ped.n0 { --pw: 84px; --art: 98px; --pil: 68px; }
+  .pf-pop .pf-fav-l { font-size: 9.5px; letter-spacing: .02em; white-space: nowrap; }
+  .pf-pop-btns .btn { padding-top: 3px; padding-bottom: 3px; font-size: 13px; }
   /* 9 (sin el título «Dificultad»: lo dice el botón que lo abre) */
   #dif-drop .dd-head { display: none; }
   #dif-drop .dif-list { padding-top: 8px; }
@@ -1200,6 +1255,10 @@ input[type=checkbox]:focus-visible { outline: none; border-image: var(--pg-bi-xs
   background: rgba(22,20,28,.84); clip-path: var(--pg-cut-s); border-image: var(--pg-bi-s); white-space: nowrap; line-height: 1; }
 .lb-nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: #fff; font-size: 14px; }
 .lb-tag .rtext { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+/* (el nombre de un amigo abre su tarjeta de perfil: se ilumina al pasar el ratón, como las baldosas) */
+.lb-tag[data-quien] { cursor: pointer; }
+@media (hover: hover) { .lb-tag[data-quien]:hover { filter: brightness(1.25); } }
+.lb-tag[data-quien]:active { translate: -50% 1px; }
 /* (en el móvil, más pequeña: solo el nombre) */
 @media (orientation: landscape) and (max-height: 500px), (max-width: 720px) {
   .lb-tag { padding: 4px 7px; }

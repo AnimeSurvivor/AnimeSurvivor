@@ -239,3 +239,12 @@
   .rk2 .rk-nm { font-size: 13px; } .rk2 .rk-ch, .rk2 .rk-who small { font-size: 11px; } .rk2 .rk-val { font-size: 18px; }
   .rk2 .rk-foot { font-size: 12px; padding: 6px 10px; }
 }
+/* LOS NOMBRES DE LAS CUENTAS, A SU TARJETA DEL PERFIL (19-12-2026, Sergio: «Cuando pulsemos la burbuja de nombre de
+   cualquier jugador, incluido el nuestro, esta mostrará la tarjeta de perfil del jugador»): cada nombre es un botón
+   (data-quien: js/ui.js, pfTarjetaVer) con forma de burbuja: en el podio, una píldora de cristal oscuro; en la lista, una
+   más pequeña. Al pasar por encima (o con el foco del teclado), se encienden */
+.rk-pnm, .rk-nm { -webkit-appearance: none; appearance: none; border: 0; font-family: inherit; cursor: pointer; transition: background .2s; }
+.rk-pnm { padding: 2px 10px 4px; background: rgba(6,12,14,.62); clip-path: var(--pg-cut-xs); border-image: var(--pg-bi-xs); }
+.rk-nm { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; margin: 0 0 0 -2px; padding: 1px 7px 2px; background: rgba(255,255,255,.07); clip-path: var(--pg-cut-xs); border-image: var(--pg-bi-xs); line-height: 1.1; }
+.rk-pnm:is(:hover, :focus-visible), .rk-nm:is(:hover, :focus-visible) { background: rgba(63,209,122,.3); border-image: var(--pg-bi-xs-lit); outline: none; }
+.rk-pnm:active, .rk-nm:active { transform: translateY(1px); }
