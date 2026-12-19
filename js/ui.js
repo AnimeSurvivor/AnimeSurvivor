@@ -690,6 +690,7 @@
   // ---------- Novedades ----------
   // ic: icono del juego (SS.Icons) o img: ilustración (ruta de un png)
   const NEWS = [
+    { img: 'assets/ui/dock/perfil.png', t: 'Tarjetas de perfil', p: 'Toca el nombre de cualquier jugador para ver su tarjeta de perfil: el tuyo, encima de tu personaje en el menú; los del Ranking; y los de tus amigos del grupo. Lleva su foto con su marco, su título y su fondo, sus tres personajes favoritos de pie en sus pedestales, su mejor partida, sus horas jugadas y sus logros conseguidos. En el Perfil, en la pestaña Favorito, ahora eliges tres: el de en medio, en el pedestal más alto.' },
     { ic: 'i_skull', t: 'Enemigos con personalidad', p: 'Hay dos enemigos nuevos con papel: unos invocan ayuda, marcando en el suelo unos círculos de su color de los que salen más enemigos (si los tumbas antes, no sale ninguno), y otros corren hacia ti, se paran, parpadean con su círculo en el suelo y explotan. Se suman a los que curan, ponen escudos, saltan sobre ti y disparan rayos. Y ya no llevan ningún símbolo encima de la cabeza: se les reconoce por lo que hacen y por sus avisos en el suelo.' },
     { img: 'assets/attacks/frenesi/icono.png', t: 'Frenesí y Concentración, hasta +40 %', p: 'Las técnicas pasivas Frenesí y Concentración dan ahora +8 % por nivel: como mucho, al nivel 5, un 40 % más de daño con tus técnicas Físicas o Mágicas (antes, +13 % por nivel, hasta +65 %).' },
     { ic: 'i_skull', t: 'Enemigos más resistentes', p: 'Desde el principio de la partida y en todas las dificultades, los enemigos tienen el doble de vida. La defensa que ganan cada 5 minutos sigue igual. Los jefes no cambian. Y la pantalla ya no se queda temblando al pausar justo después de un golpe fuerte.' },
@@ -1083,8 +1084,24 @@
   // en js/pixelglass.js, hazFx, y se enciende en css/pixelglass.css. Solo donde hay ratón: en táctil no se pone)
   const HAZ = window.matchMedia && matchMedia('(hover: hover)').matches ? '<span class="lb-haz" aria-hidden="true"></span>' : '';
   // (con ?grupo=4, las cuatro llenas: 18-12-2026, a petición, «Dame una vista previa como si hubiera 4 personas unidas a
-  // mi grupo»; ?grupo=1, =2 o =3, esas; ?grupo solo, las dos de siempre)
-  const LOBBY_PRUEBA = [{ name: 'Shinobi_77', char: 'kakashi' }, { name: 'SaiyanZ', char: 'goku' }, { name: 'Gojo_Fan', char: 'gojo' }, { name: 'Mugiwara', char: 'luffy' }];
+  // mi grupo»; ?grupo=1, =2 o =3, esas; ?grupo solo, las dos de siempre. Desde el 19-12-2026, con tres baldosas en una
+  // fila, de izquierda a derecha: ?grupo=3, las tres llenas, y ?grupo=4 también; el cuarto de LOBBY_PRUEBA no sale)
+  // (y, desde el 19-12-2026, para ver cómo queda la tarjeta del perfil de un amigo al tocar su nombre, unos datos
+  // inventados, siempre los mismos: lobbyDemo. Solo en esta prueba: no hay amigos de verdad todavía)
+  const LOBBY_PRUEBA = [
+    { name: 'Shinobi_77', char: 'kakashi', demo: { favs: ['kakashi', 'itachi', 'minato'], marco: 'marea', fondo: 'islas-del-viento', banner: 'shuriken', titulo: 'superviviente-novato', h: 9.4, run: ['kakashi', 1694, 3120, 52, 'dificil', 15] } },
+    { name: 'SaiyanZ', char: 'goku', demo: { favs: ['goku', 'vegeta', 'gohan'], marco: 'solar', fondo: 'dragon-celestial', banner: 'esfera-solar', titulo: 'elegido', h: 31.7, run: ['goku', 2240, 6011, 77, 'pesadilla', 127] } },
+    { name: 'Gojo_Fan', char: 'gojo', demo: { favs: ['gojo', 'sukuna'], marco: 'glaciar', fondo: 'gruta-de-amatista', banner: 'galaxia', titulo: 'aspirante', h: 4.2, run: ['gojo', 1105, 1874, 38, 'normal'] } },
+    { name: 'Mugiwara', char: 'luffy', demo: { favs: ['luffy', 'zoro', 'sanji'], marco: 'koi', fondo: 'reino-sumergido', banner: 'sombrero-de-paja', titulo: 'superviviente-novato', h: 15.9, run: ['luffy', 1930, 4402, 64, 'normal', 63] } },
+  ];
+  function lobbyDemo(m) {
+    const D0 = m.demo || {}, favs = (D0.favs || [m.char]).filter((id) => SS.CHARS[id]), chars = {};
+    for (const id of [m.char, ...favs]) if (SS.CHARS[id]) chars[id] = { owned: true };
+    const R = D0.run, run = R && SS.CHARS[R[0]] ? Object.assign({ at: 0, char: R[0], time: R[1], kills: R[2], lvl: R[3], win: R[1] >= 1800, dif: R[4] }, R[5] !== undefined ? { bo: R[5], bl: 0 } : null) : null;
+    // (los títulos de hazañas piden lo que dicen: el de SaiyanZ, sus 7 bolas, las de su partida)
+    return { name: m.name, selected: m.char, chars, maestria: {}, stats: { playTime: Math.round((D0.h || 0) * 3600) }, runs: run ? [run] : [],
+      perfil: { foto: m.char, marco: D0.marco, fondo: D0.fondo, banner: D0.banner, titulo: D0.titulo || null, favs: [favs[0] || null, favs[1] || null, favs[2] || null] } };
+  }
   const LOBBY_ORDEN = { 1: [0], 2: [0, 1], 3: [0, 1, 2] };
   let lobbyMembers = (() => {
     const m = /[?#&]grupo\b(?:=(\d))?/i.exec((location.search || '') + (location.hash || ''));
@@ -1112,7 +1129,7 @@
       if (!m) return `<div class="lb-slot off ls${i}"><button class="lb-tile off" type="button" data-slot="${i}" title="${LOBBY_TIP}" aria-label="${LOBBY_TIP}"><span class="hx" aria-hidden="true"></span>${HAZ}</button></div>`;
       const ch = SS.CHARS[m.char];
       return `<div class="lb-slot on ls${i}"><button class="lb-tile on rar${ch.rarity}" type="button" data-slot="${i}" aria-label="${escN(m.name)}"><span class="hx" aria-hidden="true"></span>${heroFx(ch.rarity)}${HAZ}${showArt(m.char, 'lb-art', 'idle')}`
-        + `<span class="lb-tag"><span class="lb-nm">${escN(m.name)}</span><span class="rtext rar${ch.rarity}">${ch.short}</span></span></button></div>`;
+        + `<span class="lb-tag" data-quien="${escN(m.name)}" title="Ver su tarjeta de perfil"><span class="lb-nm">${escN(m.name)}</span><span class="rtext rar${ch.rarity}">${ch.short}</span></span></button></div>`;
     }).join('');
     if (SS.PG) {
       for (const f of $$('#lobby .hx')) if (SS.PG.hexFx) SS.PG.hexFx(f);
@@ -1181,7 +1198,7 @@
       // (el último, Perfil desde el 14-12-2026, a petición: «el último icono que aparece es el de ajustes. Este dejará de
       // aparecer y aparecerá en su lugar este nuevo icono. Este icono abrirá la página de perfil». Ajustes se abre desde
       // su píldora de la barra superior, #tb-set)
-      ['perfil', 'Perfil', 'Foto, marco, título, fondo y favorito'],
+      ['perfil', 'Perfil', 'Foto, marco, título, fondo y favoritos'],
     ];
     // con una pantalla abierta (o a pantalla completa), su opción queda marcada (la de la primera, si se abrió otra desde
     // ella; al volver a tocarla, se cierra: goScreen); sin ninguna, ninguna
@@ -4091,9 +4108,10 @@
   //  - Filtro por personaje: por su nombre, sin tildes ni mayúsculas.
   //  - Columnas (RK_COLS): Enemigos derrotados y Tiempo aguantado en una partida, con sus RK_TOP mejores partidas (en
   //    empate, la de más de lo otro y luego la más antigua). Cada fila: puesto (trofeo de oro, plata y bronce los tres
-  //    primeros), la cara del personaje en el color de su rareza, la cuenta y el personaje, debajo su nivel y lo otro
-  //    (los enemigos derrotados o el tiempo) y la cifra. Al pie, tu mejor puesto. (En el podio del Ranking, 18-12-2026,
-  //    lo otro, más corto: con su icono en vez de la palabra, subPodio)
+  //    primeros), la cara del personaje en el color de su rareza, la cuenta y el personaje (desde el 19-12-2026, sin
+  //    nada debajo del nombre: Sergio, «Quita esa información que aparece debajo del ID de jugador»; solo la
+  //    ★ de legendario, al lado, y las bolas, debajo) y la cifra. Al pie, tu mejor puesto. (En el podio del Ranking, 18-12-2026, su nivel
+  //    y lo otro, los enemigos derrotados o el tiempo, con su icono: subPodio)
   //  - Debajo, las estadísticas de la cuenta, las de siempre, en una franja.
   const RK_TOP = 50;
   const rkF = { period: 'all', who: 'all', q: '' }; // (se recuerdan mientras no se recargue la página)
@@ -4108,20 +4126,19 @@
     desafio: ['Nadie ha jugado aún el desafío de esta semana.', 'Aún no has jugado el desafío de esta semana.', 'Nadie ha jugado el desafío de esta semana con ese personaje.', 'Aún no has jugado el desafío de esta semana con ese personaje.'],
   };
   const RK_COLS = [
-    { k: 'kills', other: 'time', title: 'Enemigos derrotados', icon: 'i_skull', val: (r) => fmt(r.kills), sub: (r) => 'Nv. ' + r.lvl + ' · ' + clock(r.time), of: 'de enemigos derrotados',
+    { k: 'kills', other: 'time', title: 'Enemigos derrotados', icon: 'i_skull', val: (r) => fmt(r.kills), of: 'de enemigos derrotados',
       subPodio: (r) => `Nv. ${r.lvl}<span class="rk-psi">${ic('i_clock')}${clock(r.time)}</span>` },
     // (desde el 13-12-2026, primero las que más bolas de dragón consiguieron y, entre las que tienen las mismas, las de
     // más tiempo: Sergio, «las bolas del dragón prevalecerán». Cada fila, con sus bolas si llegó a la búsqueda)
     // (y desde el 18-12-2026, con el mismo tiempo, la que más daño le hizo a Shenlong en el Juicio Final, jd; las que
-    // llegaron a legendario en él, con su marca: rkJuicio)
-    { k: 'time', other: 'kills', bolas: true, juicio: true, title: 'Tiempo aguantado', icon: 'i_clock', val: (r) => clock(r.time), sub: (r) => rkJuicio(r) + 'Nv. ' + r.lvl + ' · ' + fmt(r.kills) + ' derrotados', of: 'de tiempo aguantado',
+    // llegaron a legendario en él, con su marca: la ★)
+    { k: 'time', other: 'kills', bolas: true, juicio: true, title: 'Tiempo aguantado', icon: 'i_clock', val: (r) => clock(r.time), of: 'de tiempo aguantado',
       subPodio: (r) => `${r.jt >= RK_LEG() ? '<span class="yellow" title="¡Legendario!">★ </span>' : ''}Nv. ${r.lvl}<span class="rk-psi">${ic('i_skull')}${fmt(r.kills)}</span>` },
   ];
   const rkBolas = (r) => (SS.runBolas ? SS.runBolas(r) : 0);
   // el Juicio Final de una partida: su marca de legendario (llegó a SS.BUSQUEDA.fase3.juicio.legendario minutos en él) y,
   // en su descripción (tip), cuánto aguantó y el daño que le hizo a Shenlong
   const RK_LEG = () => ((SS.BUSQUEDA && SS.BUSQUEDA.fase3 && SS.BUSQUEDA.fase3.juicio && SS.BUSQUEDA.fase3.juicio.legendario) || 10) * 60;
-  const rkJuicio = (r) => (r.jt >= RK_LEG() ? '★ Legendario · ' : '');
   const rkJuicioTip = (r) => (r.jt > 0 ? ' · Juicio Final: ' + clock(r.jt) + ', ' + fmt(r.jd || 0) + ' de daño a Shenlong' + (r.jt >= RK_LEG() ? ' · ¡Legendario!' : '') : '');
   // desde cuándo cuenta el periodo p (hora local)
   function rkSince(p) {
@@ -4139,16 +4156,8 @@
     const me = D(), out = {};
     const add = (d) => {
       if (!d || !d.name) return;
-      const p = d.perfil || {}, f = p.foto || 'auto';
-      let foto;
-      if (d === me) foto = pfFoto();
-      else if (f === 'icono') foto = { id: null, gold: false };
-      else {
-        const gold = typeof f === 'string' && f.startsWith('mae:'), id = gold ? f.slice(4) : f;
-        foto = f !== 'auto' && SS.CHARS[id] && hasPortrait(id) ? { id, gold } : { id: d.selected && SS.CHARS[d.selected] && hasPortrait(d.selected) ? d.selected : null, gold: false };
-      }
-      const marco = d === me ? pfCur(null, true).marco : SS.pfId('marco', p.marco);
-      out[String(d.name).toLowerCase()] = { foto, marco };
+      // (19-12-2026: las de las demás cuentas, como la tuya y como en su tarjeta del perfil: lo que ya no valga, lo de siempre)
+      out[String(d.name).toLowerCase()] = { foto: pfFoto(undefined, d), marco: pfCur(null, true, d).marco };
     };
     add(me); for (const d of Save.otherAccounts()) add(d);
     return out;
@@ -4171,7 +4180,7 @@
     const tip = `${r.player} · ${ch.name} · ${new Date(r.at).toLocaleDateString('es-ES')}${r.win ? ' · llegó al minuto 30' : ''}${rkJuicioTip(r)}`;
     return `<div class="rk-spot p${pos}${mine ? ' me' : ''}" title="${esc(tip)}">
       ${fig(photo(r.char, 'hov rk-pj', () => art(r.char, 'rk-pj')))}
-      <b class="rk-pnm">${esc(r.player)}</b>
+      <button type="button" class="rk-pnm" data-quien="${esc(r.player)}" title="Ver su tarjeta de perfil">${esc(r.player)}</button>
       <div class="rk-pil">${rkIns(pos)}${rkPh(r.player)}<span class="rk-pval">${C.val(r)}</span>
         <b class="rk-pch">${ch.short}</b><small class="rk-psub">${C.subPodio(r)}</small>${C.bolas && r.bo !== undefined ? UI.bolasFila({ ok: r.bo, lost: r.bl || 0 }, 'xs') : ''}</div></div>`;
   }
@@ -4194,7 +4203,7 @@
         return `<li class="rk-row${mine ? ' me' : ''}" title="${esc(tip)}">
           <span class="rk-pos">${rkIns(pos)}</span>
           <span class="rk-av rar${ch.rarity}">${hasPortrait(r.char) ? `<canvas class="rk-face" data-face="${r.char}"></canvas>` : noArt()}</span>
-          <span class="rk-who"><span class="rk-l1"><b class="rk-nm">${esc(r.player)}</b><span class="rk-ch">${ch.short}</span></span><small>${C.sub(r)}</small>${C.bolas && r.bo !== undefined ? UI.bolasFila({ ok: r.bo, lost: r.bl || 0 }, 'xs') : ''}</span>
+          <span class="rk-who"><span class="rk-l1"><button type="button" class="rk-nm" data-quien="${esc(r.player)}" title="Ver su tarjeta de perfil">${esc(r.player)}</button><span class="rk-ch">${ch.short}</span>${C.juicio && r.jt >= RK_LEG() ? '<span class="yellow" title="¡Legendario!">★</span>' : ''}</span>${C.bolas && r.bo !== undefined ? UI.bolasFila({ ok: r.bo, lost: r.bl || 0 }, 'xs') : ''}</span>
           <span class="rk-val">${C.val(r)}</span></li>`;
       }).join('');
       const at = list.findIndex((r) => r.player === me);
@@ -4433,27 +4442,30 @@
   // (sin iconos: solo el nombre, a petición de Sergio, 14-12-2026)
   const PF_TABS = [['foto', 'Foto'], ['marco', 'Marco'], ['banner', 'Banner'], ['titulo', 'Título'], ['fondo', 'Fondo'], ['fav', 'Favorito']];
   const pfItem = (L, id) => L.find((x) => x.id === id);
-  const pfOwned = (id) => { const c = D().chars[id]; return !!(c && c.owned && SS.CHARS[id]); };
+  // (d: la cuenta; sin ella, la tuya. Desde el 19-12-2026, para la tarjeta del perfil, también las demás de este
+  // dispositivo, tal como están guardadas)
+  const pfOwned = (id, d = D()) => { const c = d && d.chars && d.chars[id]; return !!(c && c.owned && SS.CHARS[id]); };
   // la foto elegida, ya resuelta: { id (el personaje cuya cara se ve; null: el icono de una persona), gold (la dorada, de
   // su Foto de maestría) }. Una que ya no vale (un personaje que no tiene, una dorada sin su Foto de maestría), la de
   // siempre: la del personaje escogido
-  function pfFoto(f) {
-    const d = D(); if (f === undefined) f = (d.perfil && d.perfil.foto) || 'auto';
-    const auto = { id: d.selected && hasPortrait(d.selected) ? d.selected : null, gold: false };
+  function pfFoto(f, d = D()) {
+    if (f === undefined) f = (d.perfil && d.perfil.foto) || 'auto';
+    const auto = { id: d.selected && SS.CHARS[d.selected] && hasPortrait(d.selected) ? d.selected : null, gold: false };
     if (f === 'icono') return { id: null, gold: false };
     if (f === 'auto' || typeof f !== 'string') return auto;
-    const gold = f.startsWith('mae:'), id = gold ? f.slice(4) : f;
-    if (!pfOwned(id) || !hasPortrait(id) || (gold && !Save.maeHas(id, 'foto'))) return auto;
+    const gold = f.startsWith('mae:'), id = gold ? f.slice(4) : f, M = d.maestria && d.maestria[id];
+    if (!pfOwned(id, d) || !hasPortrait(id) || (gold && !(M && SS.maeHas(M.pts || 0, 'foto')))) return auto;
     return { id, gold };
   }
   // lo demás elegido que se puede usar (lo que ya no, lo de siempre). x: SS.perfilCtx, solo si hace falta (lo que es
-  // para todos no la necesita: así la píldora no la calcula cada vez). pill: solo lo de la píldora (marco y banner)
-  function pfCur(x, pill) {
-    const p = D().perfil, ctx = () => x || (x = SS.perfilCtx(D()));
+  // para todos no la necesita: así la píldora no la calcula cada vez). pill: solo lo de la píldora (marco y banner).
+  // favs: los tres favoritos (19-12-2026; SS.pfFavs)
+  function pfCur(x, pill, d = D()) {
+    const p = (d.perfil && typeof d.perfil === 'object' && d.perfil) || {}, ctx = () => x || (x = SS.perfilCtx(d));
     const ok = (it) => !!it && (!it.ok || it.ok(ctx()));
-    const m = pfItem(SS.PF_MARCOS, p.marco), b = pfItem(SS.PF_BANNERS, p.banner), f = pfItem(SS.PF_FONDOS, p.fondo);
+    const m = pfItem(SS.PF_MARCOS, SS.pfId('marco', p.marco)), b = pfItem(SS.PF_BANNERS, p.banner), f = pfItem(SS.PF_FONDOS, SS.pfId('fondo', p.fondo));
     const t = p.titulo && !pill ? pfItem(SS.pfTitulos(ctx()), p.titulo) : null;
-    return { marco: ok(m) ? m.id : SS.PF_MARCO0, banner: ok(b) ? b.id : 'cristal', fondo: ok(f) ? f.id : SS.PF_FONDO0, titulo: t && ok(t) ? t : null, fav: p.fav && pfOwned(p.fav) ? p.fav : null };
+    return { marco: ok(m) ? m.id : SS.PF_MARCO0, banner: ok(b) ? b.id : 'cristal', fondo: ok(f) ? f.id : SS.PF_FONDO0, titulo: t && ok(t) ? t : null, favs: SS.pfFavs(d) };
   }
   // la foto dentro de su círculo (cls: el tamaño)
   const pfPhHtml = (f, cls = '') => `<span class="pf-ph ${cls}${f.gold ? ' gold' : ''}${f.id ? ' on' : ''}">${f.id ? `<canvas class="pf-face" data-face="${f.id}"></canvas>` : ic('i_user')}</span>`;
@@ -4490,25 +4502,116 @@
   function pfDraw(root) {
     $$('canvas[data-face]', root).forEach((cv) => { if (!cv._drawn) { cv._drawn = true; drawFace(cv, cv.dataset.face); } });
   }
-  // la tarjeta del perfil (el favorito, solo su dibujo, sin su nombre debajo: 18-12-2026, Sergio: «Que no aparezca el
-  // nombre del personaje. Solo el personaje»)
-  function pfCardFill() {
-    const box = $('#pf-card'); if (!box) return;
-    const d = D(), cur = pfCur(), f = pfFoto(), c = cur.fav && SS.CHARS[cur.fav];
-    box.innerHTML = `<div class="pf-bgw"><img class="pf-bg" src="${SS.Perfil.fondo(cur.fondo)}" alt=""></div>
+  // ===== La tarjeta del perfil (19-12-2026) =====
+  // Sergio: «Vamos a añadir tarjetas de perfil. Cuando pulsemos la burbuja de nombre de cualquier jugador, incluido el
+  // nuestro, esta mostrará la tarjeta de perfil del jugador. La tarjeta de perfil es la que se personaliza en la ventana
+  // perfil. Y en ella se mostrará: foto de perfil y marco, título, fondo, sus 3 personajes favoritos (rediseña la forma
+  // en la que aparecen, ya que no me gusta que parezcan con una burbuja pixel glass detrás…), mejor partida, horas
+  // jugadas, logros conseguidos». Así que la misma tarjeta sale a la izquierda del Perfil (donde se ve cómo queda lo que
+  // eliges) y, en una ventana (pfTarjetaVer), al tocar el nombre de un jugador: la píldora del perfil del menú (la tuya),
+  // los nombres del Ranking (las cuentas de este dispositivo: no hay servidor) y los de los amigos del grupo.
+  // De arriba abajo, sobre su fondo: la foto con su marco, el nombre en su píldora (con su banner) y el título; los tres
+  // favoritos, de pie en sus pedestales (el primero en medio, más alto; js/pixelglass.js, pedFx: Claude eligió pedestales
+  // de piedra con su losa de cristal y un haz de luz del color de su rareza, sin nada detrás); y, abajo, en tres
+  // recuadros, su mejor partida (la que iría más arriba en el Ranking, por tiempo aguantado: más bolas de dragón, más
+  // tiempo; sin las del Desafío semanal, que se juegan con un personaje prestado), sus horas jugadas y sus logros
+  // conseguidos (de todos los que hay).
+  // los datos de la tarjeta de la cuenta d
+  function pfDatos(d) {
+    const x = SS.perfilCtx(d), cur = pfCur(x, false, d), st = d.stats || {};
+    const runs = (Array.isArray(d.runs) ? d.runs : []).filter((r) => r && SS.CHARS[r.char] && !r.des);
+    const mejor = runs.slice().sort((a, b) => rkBolas(b) - rkBolas(a) || (b.time || 0) - (a.time || 0) || (b.jd || 0) - (a.jd || 0) || (b.kills || 0) - (a.kills || 0) || (a.at || 0) - (b.at || 0))[0] || null;
+    const L = SS.LOGROS || [];
+    return { d, me: d === D(), name: d.name, foto: pfFoto(undefined, d), cur, mejor, horas: st.playTime || 0, logros: L.filter((a) => x.lg.done(a)).length, logrosDe: L.length };
+  }
+  // los tres favoritos, cada uno de pie en su pedestal: el primero en medio, más alto; el segundo a la izquierda y el
+  // tercero a la derecha (sin favorito, el pedestal vacío; en el Perfil, con un + que lleva a elegirlo: o.editar)
+  const PF_PED_ORDEN = [1, 0, 2];
+  function pfPedsHtml(T, o = {}) {
+    const ped = (i) => {
+      const id = T.cur.favs[i], c = id && SS.CHARS[id], cls = `pf-ped n${i}${c ? '' : ' vacio'}`;
+      const inner = `<span class="pf-ped-haz" aria-hidden="true"></span>${c ? `<span class="pf-ped-art">${showArt(id, '', 'idle')}</span>` : ''}<span class="pf-ped-pil" aria-hidden="true"></span>`;
+      if (!c && o.editar) return `<button type="button" class="${cls} pf-ped-add" data-fav-slot="${i}" title="Elige un personaje favorito" aria-label="Elige un personaje favorito">${inner}<span class="pf-ped-mas">${gi('plus')}</span></button>`;
+      return `<div class="${cls}"${c ? ` style="--rc:${(SS.RARITY[c.rarity] || SS.RARITY[0]).color}"` : ''}>${inner}</div>`;
+    };
+    return `<div class="pf-favs"><small class="pf-fav-l">${gi('star')}<span>Personajes favoritos</span></small><div class="pf-peds">${PF_PED_ORDEN.map(ped).join('')}</div></div>`;
+  }
+  // abajo: la mejor partida (la cara del personaje, el tiempo aguantado, su nombre, el nivel, los derrotados, la
+  // dificultad y, si llegó a la búsqueda, sus bolas de dragón), las horas jugadas y los logros conseguidos
+  function pfStatsHtml(T) {
+    const r = T.mejor;
+    let mj;
+    if (r) {
+      const ch = SS.CHARS[r.char], X = SS.difOf ? SS.difOf(r.dif || 'normal') : null;
+      mj = `<span class="pf-mj-av" style="--rc:${(SS.RARITY[ch.rarity] || SS.RARITY[0]).color}">${hasPortrait(r.char) ? `<canvas class="pf-face" data-face="${r.char}"></canvas>` : noArt()}</span>
+        <span class="pf-mj-i"><span class="pf-mj-l1"><b class="pf-mj-v">${clock(r.time || 0)}</b><span class="pf-mj-ch">${ch.short}</span></span>
+        <small class="pf-mj-l2">${r.jt >= RK_LEG() ? '<span class="yellow" title="¡Legendario!">★</span>' : ''}<span>Nv. ${r.lvl || 1}</span><span class="pf-mj-k">${ic('i_skull')}${fmt(r.kills || 0)}</span>${X ? `<span class="pf-mj-d" style="--dc:${X.color}">${X.name}</span>` : ''}</small>
+        ${r.bo !== undefined && r.bo !== null ? UI.bolasFila({ ok: r.bo & 127, lost: (r.bl || 0) & 127 }, 'xs') : ''}</span>`;
+    } else mj = `<span class="pf-mj-no">${T.me ? 'Aún no has jugado ninguna partida.' : 'Aún no ha jugado ninguna partida.'}</span>`;
+    const pct = T.logrosDe ? Math.round((T.logros / T.logrosDe) * 100) : 0;
+    return `<div class="pf-stats">
+      <div class="pf-st pf-st-mj"><small class="pf-st-l">${gi('trophy')}<span>Mejor partida</span></small><div class="pf-mj">${mj}</div></div>
+      <div class="pf-st"><small class="pf-st-l">${gi('clock')}<span>Horas jugadas</span></small><b class="pf-st-v">${pfHoras(T.horas)}</b></div>
+      <div class="pf-st"><small class="pf-st-l">${gi('missions')}<span>Logros</span></small><b class="pf-st-v">${fmt(T.logros)}<small>/${fmt(T.logrosDe)}</small></b><i class="pf-st-bar" title="${pct} %"><i style="width:${pct}%"></i></i></div>
+    </div>`;
+  }
+  function pfTarjetaHtml(T, o = {}) {
+    const cur = T.cur;
+    return `<div class="pf-bgw"><img class="pf-bg" src="${SS.Perfil.fondo(cur.fondo)}" alt=""></div>
       <div class="pf-top">
-        <div class="pf-av">${pfPhHtml(f, 'big')}${pfMcHtml(cur.marco)}</div>
-        <div class="pf-name"><span>${escN(d.name)}</span></div>
+        <div class="pf-av">${pfPhHtml(T.foto, 'big')}${pfMcHtml(cur.marco)}</div>
+        <div class="pf-name"><span>${escN(T.name)}</span></div>
         ${cur.titulo ? `<div class="pf-tit${cur.titulo.g === 'maestro' ? ' mae' : ''}">${cur.titulo.name}</div>` : ''}
       </div>
-      <div class="pf-fav">${c
-        ? `<div class="pf-fav-box" style="--rc:${(SS.RARITY[c.rarity] || SS.RARITY[0]).color}"><small class="pf-fav-l">${gi('star')}<span>Personaje favorito</span></small><div class="pf-fav-art">${showArt(cur.fav, '', 'idle')}</div></div>`
-        : `<button class="pf-fav-none" type="button" id="pf-fav-go">${gi('star')}<span>Elige tu personaje favorito</span></button>`}</div>
-      <div class="pf-hrs">${gi('clock')}<span>Horas jugadas</span><b>${pfHoras(d.stats.playTime)}</b></div>`;
-    pfDraw(box);
-    pfBanner($('.pf-name', box), cur.banner);
-    const go = $('#pf-fav-go', box); if (go) go.onclick = () => { click(); pfTab = 'fav'; for (const x of $$('#pf-tabs .atab')) x.classList.toggle('on', x.dataset.tab === 'fav'); pfFill(); };
+      ${pfPedsHtml(T, o)}
+      ${pfStatsHtml(T)}`;
   }
+  // la tarjeta de T en box: sus caras, el banner de su píldora y sus pedestales
+  function pfTarjetaPon(box, T, o) {
+    box.innerHTML = pfTarjetaHtml(T, o);
+    pfDraw(box);
+    pfBanner($('.pf-name', box), T.cur.banner);
+    if (SS.PG && SS.PG.pedFx) for (const el of $$('.pf-ped', box)) SS.PG.pedFx(el);
+  }
+  // la del Perfil, la tuya (un pedestal vacío: a elegir ese favorito)
+  function pfCardFill() {
+    const box = $('#pf-card'); if (!box) return;
+    pfTarjetaPon(box, pfDatos(D()), { editar: true });
+    $$('[data-fav-slot]', box).forEach((b) => (b.onclick = () => {
+      click(); pfFavSlot = +b.dataset.favSlot; pfTab = 'fav';
+      for (const x of $$('#pf-tabs .atab')) x.classList.toggle('on', x.dataset.tab === 'fav');
+      pfFill(); $('#pf-body').scrollTop = 0;
+    }));
+  }
+  // la tarjeta del perfil de la cuenta d, en una ventana: con «Cerrar» (y tocando fuera o con Esc) y, la tuya, con
+  // «Editar perfil», que abre el Perfil
+  function pfTarjetaVer(d) {
+    if (!d || !d.name) return;
+    const T = pfDatos(d);
+    const m = dialog(`<div class="pf-pop">
+      <section class="pf-card pf-tarjeta" aria-label="Tarjeta de perfil"></section>
+      <div class="pf-pop-btns">${T.me ? '<button class="btn" type="button" id="pf-pop-ed">Editar perfil</button>' : ''}<button class="btn ghost" type="button" id="pf-pop-x">Cerrar</button></div>
+    </div>`);
+    pfTarjetaPon($('.pf-tarjeta', m), T, {});
+    $('#pf-pop-x', m).onclick = () => { click(); closeDialog(); };
+    const ed = $('#pf-pop-ed', m); if (ed) ed.onclick = () => { click(); closeDialog(); if (curScreen !== 'perfil') goScreen('perfil'); };
+  }
+  // la cuenta de nombre name: la tuya, otra de este dispositivo o un amigo del grupo (los de prueba, ?grupo: lobbyDemo)
+  function pfCuenta(name) {
+    const k = String(name || '').toLowerCase(), me = D();
+    if (me && String(me.name).toLowerCase() === k) return me;
+    const o = Save.otherAccounts().find((x) => String(x.name).toLowerCase() === k);
+    if (o) return o;
+    const m = lobbyMembers.find((x) => x && String(x.name).toLowerCase() === k);
+    return m ? lobbyDemo(m) : null;
+  }
+  UI.tarjeta = (name) => { const d = pfCuenta(name); if (d) pfTarjetaVer(d); else toast('No se encuentra la tarjeta de ' + escN(name) + '.'); };
+  // (cualquier nombre de jugador con data-quien: al tocarlo, su tarjeta)
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-quien]'); if (!b) return;
+    e.preventDefault(); click(); if (e.detail) b.blur();
+    UI.tarjeta(b.dataset.quien);
+  });
   // una opción: k (lo que elige: foto, marco…), v (su valor), on (la elegida), lock (cómo se consigue, si está
   // bloqueada), prev (su dibujo) y su nombre
   const pfOpt = (k, v, on, lock, prev, name, cls = '') => `<button type="button" class="pf-opt ${cls}${on ? ' on' : ''}${lock ? ' lock' : ''}" data-k="${k}" data-v="${v}" title="${lock || name}" aria-pressed="${on}">${prev}<span class="pf-nm">${name}</span>${lock ? `<small class="pf-how">${ic('i_lock')}<span>${lock}</span></small>` : ''}</button>`;
@@ -4641,6 +4744,7 @@
     const box = $('#pf-body');
     $$('.pf-opt', root).forEach((b) => (b.onclick = () => {
       if (b.classList.contains('lock')) { click(); toast(ic('i_lock') + ' ' + ($('.pf-how span', b) || b).textContent, 2600); return; }
+      if (b.dataset.k === 'fav') { click(); pfFavPick(b.dataset.v); return; }
       if (b.classList.contains('on')) return;
       click();
       const k = b.dataset.k, v = b.dataset.v;
@@ -4654,7 +4758,7 @@
     const box = $('#pf-list'); if (!box) return;
     const d = D(), p = d.perfil, x = SS.perfilCtx(d), cur = pfCur(x);
     // (los que encajan con los filtros, en el orden de la Colección, y de ellos, los que tiene; para la foto, con retrato)
-    const all = (SS.CHAR_ORDER || Object.keys(SS.CHARS)).filter(pfFits), mine = all.filter(pfOwned), own = pfTab === 'foto' ? mine.filter(hasPortrait) : mine;
+    const all = (SS.CHAR_ORDER || Object.keys(SS.CHARS)).filter(pfFits), mine = all.filter((id) => pfOwned(id)), own = pfTab === 'foto' ? mine.filter(hasPortrait) : mine;
     const none = `<p class="pf-note">${ic('i_user')}<span>${pfFActive() ? 'Ningún personaje tuyo encaja con estos filtros.' : 'Aún no tienes ningún personaje.'}</span></p>`;
     let h = '';
     if (pfTab === 'foto') {
@@ -4668,11 +4772,38 @@
           : `<p class="pf-note">${ic('m_foto')}<span>Sube la maestría de un personaje a 10.000 puntos para conseguir su foto dorada.</span></p>`);
       h += pfHead('Tus personajes', own.length, all.length) + (own.length ? `<div class="pf-grid g-face">${own.map((id) => pfOpt('foto', id, p.foto === id, '', pfFace(id), SS.CHARS[id].short)).join('')}</div>` : none);
     } else {
-      h += pfHead('Personaje favorito') + `<div class="pf-grid g-face">${pfOpt('fav', '', !cur.fav, '', pfFace(null), 'Ninguno')}</div>`;
-      h += pfHead('Tus personajes', own.length, all.length) + (own.length ? `<div class="pf-grid g-face">${own.map((id) => pfOpt('fav', id, cur.fav === id, '', pfFace(id), SS.CHARS[id].short)).join('')}</div>` : none);
+      // (los tres favoritos, 19-12-2026: arriba, sus tres huecos, como en la tarjeta; el encendido es donde va el siguiente
+      // que toques; los que ya lo son, con su número)
+      const favs = cur.favs, n = favs.filter(Boolean).length;
+      if (!(pfFavSlot >= 0 && pfFavSlot < favs.length)) pfFavSlot = Math.max(0, favs.indexOf(null));
+      const POS = ['En medio', 'Izquierda', 'Derecha'];
+      const slot = (i) => {
+        const id = favs[i], c = id && SS.CHARS[id];
+        return `<div class="pf-fslot${i === pfFavSlot ? ' on' : ''}${c ? '' : ' vacio'}"><button type="button" class="pf-fslot-b" data-fslot="${i}" aria-pressed="${i === pfFavSlot}" title="${c ? 'Cambiar este favorito' : 'Poner aquí un favorito'}">${pfFace(id)}<b class="pf-fpos">${i + 1}</b><span class="pf-nm">${c ? c.short : POS[i]}</span><small>${c ? POS[i] : 'Vacío'}</small></button>`
+          + `${c ? `<button type="button" class="pf-fslot-x" data-fquita="${i}" title="Quitar" aria-label="Quitar a ${c.short} de tus favoritos">✕</button>` : ''}</div>`;
+      };
+      h += pfHead('Tus favoritos', n, favs.length) + `<p class="pf-note pf-fnote">${gi('star')}<span>Toca un hueco y luego un personaje para ponerlo ahí. Toca un favorito para quitarlo.</span></p><div class="pf-fslots">${PF_PED_ORDEN.map(slot).join('')}</div>`;
+      h += pfHead('Tus personajes', own.length, all.length) + (own.length ? `<div class="pf-grid g-face">${own.map((id) => { const at = favs.indexOf(id); return pfOpt('fav', id, at >= 0, '', pfFace(id) + (at >= 0 ? `<b class="pf-fpos">${at + 1}</b>` : ''), SS.CHARS[id].short); }).join('')}</div>` : none);
     }
     box.innerHTML = h;
     pfDraw(box); pfBindOpts(box);
+    $$('[data-fslot]', box).forEach((b) => (b.onclick = () => { if (pfFavSlot === +b.dataset.fslot) return; click(); pfFavSlot = +b.dataset.fslot; pfList(); }));
+    $$('[data-fquita]', box).forEach((b) => (b.onclick = () => { click(); const i = +b.dataset.fquita, f = SS.pfFavs(D()); f[i] = null; pfFavSlot = i; Save.setPerfil('favs', f); pfList(); pfCardFill(); }));
+  }
+  // tocar un personaje en la pestaña Favorito (19-12-2026): si ya es favorito, se quita (y su hueco queda encendido); si
+  // no, va al hueco encendido (si estaba ocupado, en lugar del que había) y se enciende el siguiente vacío
+  let pfFavSlot = -1;
+  function pfFavPick(id) {
+    if (!SS.CHARS[id]) return;
+    const f = SS.pfFavs(D()), at = f.indexOf(id);
+    if (at >= 0) { f[at] = null; pfFavSlot = at; }
+    else {
+      const i = pfFavSlot >= 0 && pfFavSlot < f.length ? pfFavSlot : Math.max(0, f.indexOf(null));
+      f[i] = id;
+      const nx = f.indexOf(null); pfFavSlot = nx >= 0 ? nx : i;
+    }
+    Save.setPerfil('favs', f);
+    pfList(); pfCardFill();
   }
   // lo de la pestaña abierta
   function pfFill() {
@@ -4723,6 +4854,7 @@
     pfBindOpts(box);
   }
   SCREENS.perfil = () => {
+    pfFavSlot = -1;
     setScreen('Perfil', `<div class="pf-scr"><section class="pf-card" id="pf-card"></section>
       <section class="pf-edit"><div class="set-tabs pf-tabs" id="pf-tabs">${PF_TABS.map(([k, t]) => `<button class="atab ${k === pfTab ? 'on' : ''}" data-tab="${k}"><span class="an">${t}</span></button>`).join('')}</div>
       <div class="panel box pf-body" id="pf-body"></div></section></div>`);
@@ -6239,10 +6371,15 @@
     // Ajustes (14-12-2026, a petición: la primera píldora de la barra; antes se llegaba con la de la cuenta) y la píldora
     // del perfil, que abre el Perfil del jugador (desde el 14-12-2026; hasta entonces, un aviso: «llegará muy pronto»)
     $('#tb-set').onclick = (e) => { click(); if (e.detail) $('#tb-set').blur(); goScreen('settings'); };
-    $('#hero-prof').onclick = () => { click(); goScreen('perfil'); };
+    // (desde el 19-12-2026, tu tarjeta del perfil, con «Editar perfil»: Sergio, «Cuando pulsemos la burbuja de nombre de
+    // cualquier jugador, incluido el nuestro, esta mostrará la tarjeta de perfil del jugador». El Perfil, también desde el
+    // dock)
+    $('#hero-prof').onclick = (e) => { click(); if (e.detail) $('#hero-prof').blur(); pfTarjetaVer(D()); };
     // (las baldosas del grupo: al tocarlas, que llegará pronto; 18-12-2026. Al principio solo las vacías; luego, a
     // petición, todas, como un botón más)
     $('#lobby').onclick = (e) => {
+      // (el nombre de un amigo: su tarjeta del perfil, 19-12-2026; ver el aviso de data-quien)
+      if (e.target.closest && e.target.closest('[data-quien]')) return;
       const t = e.target.closest && e.target.closest('.lb-tile'); if (!t) return;
       click(); if (e.detail) t.blur();
       toast('Jugar con amigos llegará muy pronto.');
